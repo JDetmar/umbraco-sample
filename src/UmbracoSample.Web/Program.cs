@@ -1,5 +1,6 @@
 using UmbracoSample.Security;
 using UmbracoSample.Web.Health;
+using UmbracoSample.Web.Hosting;
 using UmbracoSample.Web.Leads;
 using UmbracoSample.Web.Redirects;
 using UmbracoSample.Web.Security;
@@ -11,6 +12,9 @@ builder.AddServiceDefaults();
 
 // Do not advertise the server software (TST-09).
 builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
+
+// TLS ends at the Container Apps ingress; trust its X-Forwarded-Proto so the site sees HTTPS (back-office sign-in needs it).
+builder.Services.AddForwardedHttps();
 
 builder.CreateUmbracoBuilder()
     .AddBackOffice()
@@ -30,6 +34,9 @@ var redirects = RedirectMiddleware.Load(builder.Environment.ContentRootPath);
 WebApplication app = builder.Build();
 
 await app.BootUmbracoAsync();
+
+// First, so everything after it sees the visitor's scheme.
+app.UseForwardedHeaders();
 
 app.UseSecurityHeaders(ThirdPartyAllowlist.Origins);
 app.UseRedirectMap(redirects);

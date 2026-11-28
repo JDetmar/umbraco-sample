@@ -64,4 +64,18 @@ check_header / "Content-Security-Policy" "default-src 'self'"
 check_header / "Content-Security-Policy" "frame-ancestors 'self'"
 check_header_absent_text / "Content-Security-Policy" "unsafe-"
 check_header / "X-Content-Type-Options" "nosniff"
+# The back-office sign-in starts: Umbraco's authorization endpoint must answer the back-office client's own request
+# with a redirect to the login page, not an OpenIddict error (such as ID2083 when the site does not see HTTPS).
+check_backoffice_signin() {
+  local path="/umbraco/management/api/v1/security/back-office/authorize" status
+  local query="client_id=umbraco-back-office&redirect_uri=${base_url}/umbraco/oauth_complete&response_type=code&scope=offline_access&code_challenge=smoke-test-code-challenge-0123456789abcdefghij&code_challenge_method=S256"
+  status="$(curl --silent --show-error --max-time 20 --retry "${SMOKE_RETRIES:-12}" --retry-delay 10 --retry-all-errors \
+    --output /dev/null --write-out '%{http_code}' --get --data "$query" "$base_url$path")"
+  if [[ "$status" != 302 ]]; then
+    echo "FAIL back-office sign-in: authorize answered $status, expected a 302 to the login page" >&2
+    exit 1
+  fi
+  echo "ok   back-office sign-in starts"
+}
+check_backoffice_signin
 echo "Smoke test passed for $base_url"
