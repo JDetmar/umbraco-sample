@@ -375,6 +375,40 @@ jobs:
           ARM_CLIENT_ID: ${{ vars.AZURE_DEPLOY_CLIENT_ID }}
           ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      # pulumi up returns once the new revision is created, while the old one still serves. Wait until the latest
+      # revision runs the image just deployed, is ready, and is the only active one (ADR 0015), so the smoke test
+      # checks what was deployed. Only revision names, images and states are printed: the full resource includes
+      # systemData (ADR 0014). A transient az error is retried; a failed revision stops at once.
+      - name: Wait for the new revision
+        if: steps.current.outputs.deploy == 'true'
+        timeout-minutes: 12
+        env:
+          SITE_URL: ${{ steps.up.outputs.siteUrl }}
+          SITE_IMAGE: ${{ steps.up.outputs.siteImage }}
+          RESOURCE_GROUP: ${{ steps.up.outputs.resourceGroup }}
+        run: |
+          set -uo pipefail
+          host="${SITE_URL#https://}"
+          app="${host%%.*}" # the Container Apps ingress host starts with the app name; there is no custom domain yet
+          rg=(--resource-group "${RESOURCE_GROUP}" --name "${app}")
+          for _ in $(seq 60); do
+            sleep 10
+            latest="$(az containerapp show "${rg[@]}" --query properties.latestRevisionName --output tsv)" || { echo "az failed; retrying"; continue; }
+            ready="$(az containerapp show "${rg[@]}" --query properties.latestReadyRevisionName --output tsv)" || { echo "az failed; retrying"; continue; }
+            image="$(az containerapp revision show "${rg[@]}" --revision "${latest}" --query "properties.template.containers[0].image" --output tsv)" || { echo "az failed; retrying"; continue; }
+            state="$(az containerapp revision show "${rg[@]}" --revision "${latest}" --query properties.provisioningState --output tsv)" || { echo "az failed; retrying"; continue; }
+            active="$(az containerapp revision list "${rg[@]}" --query "[?properties.active].name" --output tsv | tr '\n' ' ')" || { echo "az failed; retrying"; continue; }
+            echo "latest ${latest} (${state}), ready ${ready}, active: ${active}"
+            if [[ "${state}" == Failed ]]; then
+              echo "::error::revision ${latest} failed to provision"
+              exit 1
+            fi
+            if [[ "${image}" == "${SITE_IMAGE}" && "${latest}" == "${ready}" && "${active}" == "${latest} " ]]; then
+              exit 0
+            fi
+          done
+          echo "::error::the deployed image did not become the only ready, active revision within 10 minutes"
+          exit 1
       # The post-deployment check (ES-030): a cold start may wait for the serverless database to resume.
       - name: Smoke test dev
         if: steps.current.outputs.deploy == 'true'
