@@ -1,8 +1,8 @@
 # 0021. One Data Protection key ring in Blob storage, wrapped by a Key Vault key
 
-- Status: Proposed (awaiting the owner's acceptance)
+- Status: Accepted by the owner on 2026-11-28 (project thread, recorded in pull request 63)
 - Date: 2026-11-27
-- Decider: owner (the packages and this option were approved in the project thread on 2026-11-27, recorded in pull request 63; acceptance of this record is pending)
+- Decider: owner (the packages and this option were approved in the project thread on 2026-11-27, recorded in pull request 63)
 - Clauses: ES-019, ES-015, ES-023, ES-024, ES-030
 - Amends: ADR 0010 (role assignments: adds a fourth, key-scoped role). That also widens the deploy identity's role condition, a review trigger of DEV-017 (threat model 0002, R4).
 
