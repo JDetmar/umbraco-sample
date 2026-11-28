@@ -87,6 +87,19 @@ public sealed partial class SupplyChainPolicyTests
     }
 
     [Fact]
+    public void The_dev_smoke_test_waits_for_the_deployed_image_to_serve()
+    {
+        // pulumi up returns while the old revision still serves; without the wait the smoke test checks the old code.
+        var job = JobBlock("ci.yml", "deploy-dev");
+        var wait = job.IndexOf("- name: Wait for the new revision", StringComparison.Ordinal);
+        var smoke = job.IndexOf("- name: Smoke test dev", StringComparison.Ordinal);
+
+        wait.ShouldBeGreaterThan(job.IndexOf("id: up", StringComparison.Ordinal));
+        smoke.ShouldBeGreaterThan(wait);
+        job[wait..smoke].ShouldContain("steps.up.outputs.siteImage");
+    }
+
+    [Fact]
     public void The_daily_dev_check_only_previews_reviewed_code()
     {
         // It borrows the deploy identity (DEV-017), so it must stay read-only, main-only and owner-enabled.
