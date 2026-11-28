@@ -375,6 +375,33 @@ jobs:
           ARM_CLIENT_ID: ${{ vars.AZURE_DEPLOY_CLIENT_ID }}
           ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      # pulumi up returns once the new revision is created, while the old one still serves. Wait until the new one is
+      # ready and takes all traffic, so the smoke test checks what was just deployed. Only revision names and the
+      # traffic weight are printed: the full resource includes systemData (see the diff note above).
+      - name: Wait for the new revision
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          SITE_URL: ${{ steps.up.outputs.siteUrl }}
+          RESOURCE_GROUP: ${{ steps.up.outputs.resourceGroup }}
+        run: |
+          host="${SITE_URL#https://}"
+          app="${host%%.*}"
+          for _ in $(seq 60); do
+            names="$(az containerapp show --resource-group "${RESOURCE_GROUP}" --name "${app}" \
+              --query "[properties.latestRevisionName, properties.latestReadyRevisionName]" --output tsv)"
+            latest="$(sed -n 1p <<<"${names}")"
+            ready="$(sed -n 2p <<<"${names}")"
+            weight=""
+            if [[ -n "${latest}" && "${latest}" == "${ready}" ]]; then
+              weight="$(az containerapp revision show --resource-group "${RESOURCE_GROUP}" --name "${app}" \
+                --revision "${latest}" --query properties.trafficWeight --output tsv)"
+            fi
+            echo "latest ${latest}, ready ${ready}, traffic ${weight:-?}"
+            [[ "${weight}" == 100 ]] && exit 0
+            sleep 10
+          done
+          echo "::error::revision ${latest} did not become ready with all traffic within 10 minutes"
+          exit 1
       # The post-deployment check (ES-030): a cold start may wait for the serverless database to resume.
       - name: Smoke test dev
         if: steps.current.outputs.deploy == 'true'
