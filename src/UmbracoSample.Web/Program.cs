@@ -35,7 +35,7 @@ WebApplication app = builder.Build();
 
 await app.BootUmbracoAsync();
 
-// First, so everything after it sees the visitor's scheme.
+// Before any Umbraco or security middleware, so they see the visitor's scheme.
 app.UseForwardedHeaders();
 
 app.UseSecurityHeaders(ThirdPartyAllowlist.Origins);

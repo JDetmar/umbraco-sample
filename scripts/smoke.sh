@@ -7,6 +7,8 @@ base_url="${1:?usage: smoke.sh <base-url>}"
 base_url="${base_url%/}"
 # ES-043: every request has a deadline; the retry budget covers a cold container start.
 curl_opts=(--silent --show-error --fail --max-time 20 --retry "${SMOKE_RETRIES:-12}" --retry-delay 10 --retry-all-errors)
+# The same without --fail, for a check that must see a 4xx answer to report it.
+curl_any_status_opts=(--silent --show-error --max-time 20 --retry "${SMOKE_RETRIES:-12}" --retry-delay 10 --retry-all-errors)
 
 fetch() {
   curl "${curl_opts[@]}" "$base_url$1"
@@ -67,12 +69,24 @@ check_header / "X-Content-Type-Options" "nosniff"
 # The back-office sign-in starts: Umbraco's authorization endpoint must answer the back-office client's own request
 # with a redirect to the login page, not an OpenIddict error (such as ID2083 when the site does not see HTTPS).
 check_backoffice_signin() {
-  local path="/umbraco/management/api/v1/security/back-office/authorize" status
-  local query="client_id=umbraco-back-office&redirect_uri=${base_url}/umbraco/oauth_complete&response_type=code&scope=offline_access&code_challenge=smoke-test-code-challenge-0123456789abcdefghij&code_challenge_method=S256"
-  status="$(curl --silent --show-error --max-time 20 --retry "${SMOKE_RETRIES:-12}" --retry-delay 10 --retry-all-errors \
-    --output /dev/null --write-out '%{http_code}' --get --data "$query" "$base_url$path")"
-  if [[ "$status" != 302 ]]; then
-    echo "FAIL back-office sign-in: authorize answered $status, expected a 302 to the login page" >&2
+  local path="/umbraco/management/api/v1/security/back-office/authorize" origin="$base_url" query response status location
+  local -a forwarded=()
+  # A container smoke test (CI) reaches the site over plain HTTP with no proxy in front; it plays the ingress's part by
+  # sending the scheme the ingress would. Against a deployed https URL nothing is added, so the real ingress is tested.
+  if [[ "$base_url" == http://* ]]; then
+    forwarded=(--header "X-Forwarded-Proto: https")
+    origin="https://${base_url#http://}"
+  fi
+  query="client_id=umbraco-back-office&redirect_uri=${origin}/umbraco/oauth_complete&response_type=code&scope=offline_access&code_challenge=smoke-test-code-challenge-0123456789abcdefghij&code_challenge_method=S256"
+  response="$(curl "${curl_any_status_opts[@]}" "${forwarded[@]}" --output /dev/null --write-out '%{http_code} %header{location}' \
+    --get --data "$query" "$base_url$path")" || { echo "FAIL back-office sign-in: no answer from $base_url$path" >&2; exit 1; }
+  status="${response%% *}"
+  location="${response#* }"
+  # OpenIddict reports most errors as a redirect back to redirect_uri with error=, so only a redirect to the login page
+  # passes; an absolute one must stay on https.
+  if [[ "$status" != 302 || "$location" != *"/umbraco/login"* || "$location" == *"error="* \
+    || ( "$location" == *://* && "$location" != https://* ) ]]; then
+    echo "FAIL back-office sign-in: authorize answered $status to '$location', expected a 302 to the https login page" >&2
     exit 1
   fi
   echo "ok   back-office sign-in starts"

@@ -19,6 +19,7 @@ public sealed class ForwardedHttpsTests
         ForwardedHttps.Configure(options);
         var context = new DefaultHttpContext();
         context.Request.Scheme = "http";
+        context.Request.Host = new HostString("site.example");
         context.Connection.RemoteIpAddress = Ingress;
         foreach (var (name, value) in headers)
         {
@@ -51,5 +52,21 @@ public sealed class ForwardedHttpsTests
         var context = await Forward();
 
         context.Request.IsHttps.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task The_host_is_never_taken_from_x_forwarded_host()
+    {
+        var context = await Forward(("X-Forwarded-Proto", "https"), ("X-Forwarded-Host", "attacker.example"));
+
+        context.Request.Host.Host.ShouldBe("site.example", "the host decides redirect URIs and Umbraco's URLs");
+    }
+
+    [Fact]
+    public async Task Only_the_value_the_ingress_added_last_is_used()
+    {
+        var context = await Forward(("X-Forwarded-Proto", "http, https"));
+
+        context.Request.IsHttps.ShouldBeTrue("with a forward limit of one only the nearest proxy's value counts");
     }
 }

@@ -3,15 +3,17 @@ using Shouldly;
 namespace UmbracoSample.Integration.Tests;
 
 /// <summary>
-/// The back-office sign-in starts behind a TLS-ending proxy, as on Azure Container Apps: the authorization request the
-/// smoke test sends is answered with a redirect to the login page, and the site takes the scheme from
-/// X-Forwarded-Proto, so the redirect stays on https.
+/// The back-office sign-in starts behind a TLS-ending proxy, as on Azure Container Apps. The request names an https
+/// redirect URI, which Umbraco accepts only when the request itself is https; over plain HTTP it can be https only
+/// through X-Forwarded-Proto, so without forwarded-header handling this answers 400. The stack runs in Development,
+/// where OpenIddict does not insist on transport security, so this does not reproduce ID2083 itself; the smoke test,
+/// run against the production image in CI and after every deploy, covers that.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class BackOfficeSignInTests(SiteFixture site)
 {
     [Fact]
-    public async Task The_sign_in_starts_and_keeps_the_forwarded_https_scheme()
+    public async Task The_sign_in_starts_when_the_proxy_says_the_visitor_used_https()
     {
         using var handler = new HttpClientHandler { AllowAutoRedirect = false };
         using var client = new HttpClient(handler) { BaseAddress = site.Web.BaseAddress, Timeout = TimeSpan.FromSeconds(60) };
@@ -33,5 +35,6 @@ public sealed class BackOfficeSignInTests(SiteFixture site)
         }
 
         location.OriginalString.ShouldContain("/umbraco/login", Case.Insensitive);
+        location.OriginalString.ShouldNotContain("error=", Case.Insensitive, "OpenIddict reports errors as a redirect too");
     }
 }
