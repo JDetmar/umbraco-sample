@@ -351,12 +351,12 @@ deviations:
     obligations:
       - Automated accessibility checks run in the authoritative gate
       - Periodic real keyboard and screen-reader assessment (SHOULD)
-    summary: The e2e job runs axe on every seeded page and has been a required check on main since 2026-11-24 (ruleset main-2), but admins can bypass that requirement (DEV-001). No periodic manual keyboard and screen-reader assessment is scheduled.
+    summary: The e2e job runs axe on every seeded page and has been a required check on main since 2026-11-24 (ruleset main-2), but admins can bypass that requirement (DEV-001). A manual keyboard and screen-reader procedure is documented (docs/accessibility-manual-check.md), but no run is recorded yet.
     consequence: An admin, or the agent acting as one, could merge with an accessibility failure. Automated rules catch roughly a third to a half of real accessibility problems; the rest need people.
     compensating_controls: The delegation envelope forbids agents merging with a failing check; axe, keyboard journeys and contrast tests run on every pull request.
     owner: repository-owner
     opened: 2026-11-24
-    disposition: The gate part rests on DEV-001 (an accepted risk for a single maintainer) and reopens with its review triggers. Schedule a manual keyboard and screen-reader pass (for example NVDA and VoiceOver on the fixture pages) before the first public release, and record it here.
+    disposition: The gate part rests on DEV-001 (an accepted risk for a single maintainer) and reopens with its review triggers. Run the manual keyboard and screen-reader check in docs/accessibility-manual-check.md before the first public release, after layout or component markup changes and at least every six months, and record each run as evidence on the ES-036 obligation for periodic assessment.
 
   - id: DEV-010
     kind: gap
