@@ -33,6 +33,7 @@ const shared = {
   'resource-summary:script:count': ['error', { maxNumericValue: 1, aggregationMethod: 'pessimistic' }],
   'resource-summary:script:size': ['error', { maxNumericValue: 5000, aggregationMethod: 'pessimistic' }],
   'resource-summary:third-party:count': ['error', { maxNumericValue: 0, aggregationMethod: 'pessimistic' }],
+  // Byte budgets are transfer sizes: the site sends CSS and JS compressed, never pages (StaticAssetCompression).
   'resource-summary:stylesheet:size': ['error', { maxNumericValue: 30000, aggregationMethod: 'pessimistic' }],
   'resource-summary:image:size': ['error', { maxNumericValue: 300000, aggregationMethod: 'pessimistic' }],
   'resource-summary:font:count': ['error', { maxNumericValue: 0, aggregationMethod: 'pessimistic' }],
