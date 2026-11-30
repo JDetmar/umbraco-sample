@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Umbraco.Cms.Core.Composing;
 
 namespace UmbracoSample.Web.Health;
@@ -39,6 +40,12 @@ public static class HealthEndpoints
         app.MapHealthChecks(StartupIndexPath, new HealthCheckOptions
         {
             Predicate = registration => registration.Tags.Contains(StartupIndexHealthCheck.Tag),
+            ResultStatusCodes =
+            {
+                [HealthStatus.Healthy] = StatusCodes.Status200OK,
+                [HealthStatus.Degraded] = StatusCodes.Status503ServiceUnavailable,
+                [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable,
+            },
         });
 
         return app;

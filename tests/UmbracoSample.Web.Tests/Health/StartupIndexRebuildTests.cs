@@ -24,10 +24,10 @@ public sealed class StartupIndexRebuildTests
     [Theory]
     [InlineData(StartupIndexPhase.Complete, HealthStatus.Healthy)]
     [InlineData(StartupIndexPhase.Skipped, HealthStatus.Healthy)]
-    [InlineData(StartupIndexPhase.Waiting, HealthStatus.Unhealthy)]
-    [InlineData(StartupIndexPhase.Rebuilding, HealthStatus.Unhealthy)]
+    [InlineData(StartupIndexPhase.Waiting, HealthStatus.Degraded)]
+    [InlineData(StartupIndexPhase.Rebuilding, HealthStatus.Degraded)]
     [InlineData(StartupIndexPhase.Failed, HealthStatus.Unhealthy)]
-    public void Only_a_finished_or_absent_rebuild_is_healthy(StartupIndexPhase phase, HealthStatus expected) =>
+    public void Only_a_finished_or_absent_rebuild_is_healthy_and_expected_waits_are_degraded(StartupIndexPhase phase, HealthStatus expected) =>
         StartupIndexHealthCheck.Evaluate(phase).Status.ShouldBe(expected);
 
     [Fact]
@@ -88,6 +88,24 @@ public sealed class StartupIndexRebuildTests
         state.Phase.ShouldBe(StartupIndexPhase.Rebuilding);
         release.SetResult();
         await state.Completion;
+        state.Phase.ShouldBe(StartupIndexPhase.Complete);
+    }
+
+    [Fact]
+    public async Task Shutting_down_during_the_rebuild_lets_it_finish()
+    {
+        // The rebuilder takes no token on this path (ADR 0023): stopping does not interrupt a rebuild under way.
+        var release = new TaskCompletionSource();
+        var rebuilder = new FakeIndexRebuilder { Gate = release.Task };
+        using var lifetime = new FakeLifetime();
+        var (handler, state) = Create(rebuilder, lifetime: lifetime);
+
+        await handler.HandleAsync(new UmbracoApplicationStartedNotification(false), CancellationToken.None);
+        await rebuilder.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await lifetime.StopAsync();
+        release.SetResult();
+        await state.Completion.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
         state.Phase.ShouldBe(StartupIndexPhase.Complete);
     }
 

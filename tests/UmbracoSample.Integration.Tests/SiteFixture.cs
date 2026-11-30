@@ -62,23 +62,45 @@ public sealed class SiteFixture : IAsyncLifetime
 
         Web = _app.CreateHttpClient("web", "http");
         Web.Timeout = TimeSpan.FromSeconds(60);
-        await WaitForStartupIndexRebuildAsync(Web, deadline.Token);
+        IndexWasPendingWhileReady = await WaitForStartupIndexRebuildAsync(Web, deadline.Token);
         MapStub = _app.CreateHttpClient("map-stub", "http");
     }
 
-    private static async Task WaitForStartupIndexRebuildAsync(HttpClient web, CancellationToken cancellationToken)
-    {
-        while (true)
-        {
-            using (var response = await web.GetAsync(new Uri("/health/index", UriKind.Relative), cancellationToken))
-            {
-                if (response.IsSuccessStatusCode)
-                {
-                    return;
-                }
-            }
+    /// <summary>
+    /// Whether <c>/health/index</c> answered 503 at a moment <c>/health/ready</c> answered 200: readiness must not wait
+    /// for the start-up rebuild, or every cold start would stay out of rotation for a minute (ADR 0023).
+    /// </summary>
+    public bool IndexWasPendingWhileReady { get; private set; }
 
-            await Task.Delay(IndexPollInterval, cancellationToken);
+    /// <summary>Returns whether the index endpoint was seen pending while readiness was already healthy.</summary>
+    private static async Task<bool> WaitForStartupIndexRebuildAsync(HttpClient web, CancellationToken cancellationToken)
+    {
+        var pendingWhileReady = false;
+        var last = "no response";
+        try
+        {
+            while (true)
+            {
+                using (var index = await web.GetAsync(new Uri("/health/index", UriKind.Relative), cancellationToken))
+                {
+                    last = $"{(int)index.StatusCode}";
+                    if (index.IsSuccessStatusCode)
+                    {
+                        return pendingWhileReady;
+                    }
+                }
+
+                using (var ready = await web.GetAsync(new Uri("/health/ready", UriKind.Relative), cancellationToken))
+                {
+                    pendingWhileReady |= ready.IsSuccessStatusCode;
+                }
+
+                await Task.Delay(IndexPollInterval, cancellationToken);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"/health/index did not report the start-up index rebuild finished (last: {last}).");
         }
     }
 

@@ -98,6 +98,11 @@ public sealed partial class TrackedStartupIndexRebuildHandler(
             // If it's not a cold boot, only rebuild empty ones (as Umbraco does).
             var onlyEmptyIndexes = syncBootStateAccessor.GetSyncBootState() != SyncBootState.ColdBoot;
             state.Set(StartupIndexPhase.Rebuilding);
+            // Umbraco's own handler queues the rebuild on its background queue, which hands the populators the host's
+            // stopping token. Running it inline here (so its end can be observed) gives the rebuilder no token: stopping
+            // cancels the delay above, but a rebuild already under way runs until the process exits. The outcome is the
+            // same as Umbraco cancelling between populators, a partial index; an exception from disposed services lands
+            // as Failed (ADR 0023, Consequences).
             var result = await indexRebuilder.RebuildIndexesAsync(onlyEmptyIndexes, TimeSpan.Zero, useBackgroundThread: false);
 
             // A failed attempt here means the rebuilder may not run on this instance (it is not the main domain).
@@ -134,13 +139,23 @@ public sealed class StartupIndexHealthCheck(StartupIndexRebuildState state) : IH
     public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) =>
         Task.FromResult(Evaluate(state.Phase));
 
-    /// <summary>Pure, so every phase is unit-tested.</summary>
+    /// <summary>
+    /// Pure, so every phase is unit-tested. Waiting and rebuilding are Degraded, not Unhealthy: they are expected for a
+    /// minute after every start, and the health check service logs every Unhealthy result as an error. The endpoint maps
+    /// Degraded to 503 as well.
+    /// </summary>
+    /// <remarks>
+    /// Complete means the rebuild ran, not that every document indexed: Umbraco logs and swallows a populator's error,
+    /// and returns success without rebuilding when another full rebuild (for example one started in the back office) is
+    /// already running. Skipped means this instance is not Umbraco's main domain and keeps no indexes of its own to wait
+    /// for; the site runs as a single server (ServerRoleComposer), so that does not happen in this repository today.
+    /// </remarks>
     public static HealthCheckResult Evaluate(StartupIndexPhase phase) => phase switch
     {
         StartupIndexPhase.Complete => HealthCheckResult.Healthy("The start-up index rebuild has finished."),
         StartupIndexPhase.Skipped => HealthCheckResult.Healthy("This instance does not rebuild indexes at start-up."),
-        StartupIndexPhase.Waiting => HealthCheckResult.Unhealthy("The start-up index rebuild has not run yet."),
-        StartupIndexPhase.Rebuilding => HealthCheckResult.Unhealthy("The indexes are rebuilding; listings and search may be incomplete."),
+        StartupIndexPhase.Waiting => HealthCheckResult.Degraded("The start-up index rebuild has not run yet."),
+        StartupIndexPhase.Rebuilding => HealthCheckResult.Degraded("The indexes are rebuilding; listings and search may be incomplete."),
         StartupIndexPhase.Failed => HealthCheckResult.Unhealthy("The start-up index rebuild failed; listings and search may be incomplete."),
         _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, "Unknown start-up index phase."),
     };

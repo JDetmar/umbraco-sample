@@ -37,6 +37,11 @@ public sealed class WalkingSkeletonTests(SiteFixture site)
     }
 
     [Fact]
+    public void Readiness_does_not_wait_for_the_startup_index_rebuild() =>
+        // ADR 0023: the fixture saw /health/index pending while /health/ready was already healthy.
+        site.IndexWasPendingWhileReady.ShouldBeTrue();
+
+    [Fact]
     public async Task Schema_matches_the_uSync_files_after_first_boot()
     {
         using var response = await site.Web.GetAsync("/health/schema", TestContext.Current.CancellationToken);
