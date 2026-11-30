@@ -7,8 +7,9 @@ namespace UmbracoSample.Web.Hosting;
 /// 8080); peer-to-peer encryption (ADR 0010) protects the network hop, not the scheme the site sees. The ingress says
 /// in <c>X-Forwarded-Proto</c> that the visitor used HTTPS. Without trusting that header the site believes every request
 /// is insecure: Umbraco's back-office sign-in (OpenIddict) refuses it with ID2083, and redirect and cookie decisions use
-/// the wrong scheme. Only the scheme is taken from the proxy. The client address is not (<c>X-Forwarded-For</c> is
-/// ignored), because the lead form's rate limit decides the client itself (threat model 0001).
+/// the wrong scheme. Only the scheme is taken from the proxy here. The connection address is left alone: the lead form's
+/// rate limit decides the client itself (<c>ClientIdentity</c>; in dev, where there is no Front Door, from the last
+/// <c>X-Forwarded-For</c> entry, ADR 0022).
 /// </summary>
 public static class ForwardedHttps
 {

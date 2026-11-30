@@ -412,7 +412,7 @@ public sealed class SiteInfrastructure
         };
         if (settings.MapStub)
         {
-            DeclareMapStub(name, settings, group, environment, vault, identity, secrets, tags, siteSecrets, siteEnv, [secretsReader, secretAccessPropagated]);
+            DeclareMapStub(name, settings, group, environment, vault, identity, client, secrets, tags, siteSecrets, siteEnv);
         }
 
         var site = new ContainerApp($"{name}-web", new ContainerAppArgs
@@ -632,15 +632,32 @@ public sealed class SiteInfrastructure
         ManagedEnvironment environment,
         Vault vault,
         UserAssignedIdentity identity,
+        Output<GetClientConfigResult> client,
         SiteSecrets secrets,
         InputMap<string> tags,
         InputList<Pulumi.AzureNative.App.Inputs.SecretArgs> siteSecrets,
-        InputList<EnvironmentVarArgs> siteEnv,
-        Pulumi.Resource[] dependsOn)
+        InputList<EnvironmentVarArgs> siteEnv)
     {
+
         var apiKey = StoreSecret(MapStubKeySecret, vault, group, secrets.ImagingHmacKey.Apply(MapStubApiKey));
-        var keyRef = new Pulumi.AzureNative.App.Inputs.SecretArgs { Name = MapStubKeySecret, KeyVaultUrl = apiKey.Properties.Apply(p => p.SecretUri), Identity = identity.Id };
+        Pulumi.AzureNative.App.Inputs.SecretArgs KeyRef(UserAssignedIdentity reader) =>
+            new() { Name = MapStubKeySecret, KeyVaultUrl = apiKey.Properties.Apply(p => p.SecretUri), Identity = reader.Id };
         var appName = $"{name}-map";
+
+        // The stub has its own identity, which can read this one secret and nothing else: not the site's database,
+        // media, key ring or other secrets (least privilege, ES-023).
+        var stubIdentity = new UserAssignedIdentity($"{appName}-id", new UserAssignedIdentityArgs
+        {
+            ResourceGroupName = group.Name,
+            ResourceName = $"{appName}-id",
+            Tags = tags,
+        });
+        var stubKeyReader = Grant("map-stub-key-reader", apiKey.Id, KeyVaultSecretsUser, stubIdentity, client);
+        var stubAccessPropagated = new LocalCommand("wait-for-map-stub-key-access", new LocalCommandArgs
+        {
+            Create = "sleep 120",
+            Triggers = stubKeyReader.Id.Apply(id => ImmutableArray.Create<object>(id)),
+        }, new CustomResourceOptions { DependsOn = { stubKeyReader } });
 
         _ = new ContainerApp(appName, new ContainerAppArgs
         {
@@ -651,14 +668,14 @@ public sealed class SiteInfrastructure
             Identity = new Pulumi.AzureNative.App.Inputs.ManagedServiceIdentityArgs
             {
                 Type = Pulumi.AzureNative.App.ManagedServiceIdentityType.UserAssigned,
-                UserAssignedIdentities = { identity.Id },
+                UserAssignedIdentities = { stubIdentity.Id },
             },
             Configuration = new ConfigurationArgs
             {
                 ActiveRevisionsMode = ActiveRevisionsMode.Single,
-                // Reachable only from inside the environment: its test-control endpoints have no authentication.
+                // Reachable only from inside the environment; the deployed stub serves only its authenticated API.
                 Ingress = new IngressArgs { External = false, TargetPort = 8080, AllowInsecure = false, Transport = IngressTransportMethod.Auto },
-                Secrets = { keyRef },
+                Secrets = { KeyRef(stubIdentity) },
             },
             Template = new TemplateArgs
             {
@@ -686,9 +703,9 @@ public sealed class SiteInfrastructure
                 Scale = new ScaleArgs { MinReplicas = 0, MaxReplicas = 1 },
             },
             Tags = tags,
-        }, new CustomResourceOptions { DependsOn = dependsOn });
+        }, new CustomResourceOptions { DependsOn = { stubAccessPropagated } });
 
-        siteSecrets.Add(keyRef);
+        siteSecrets.Add(KeyRef(identity));
         siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Enabled", Value = "true" });
         siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Map__BaseAddress", Value = environment.DefaultDomain.Apply(d => $"https://{appName}.internal.{d}/") });
         siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Map__ApiKey", SecretRef = MapStubKeySecret });

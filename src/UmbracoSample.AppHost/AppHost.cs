@@ -28,6 +28,7 @@ var mapApiKey = builder.AddParameter(
 var mapStub = builder.AddDotnetProject("map-stub", "../../tests/UmbracoSample.MapStub/UmbracoSample.MapStub.csproj")
     .WithHttpEndpoint()
     .WithEnvironment("MapStub__ApiKey", mapApiKey)
+    .WithEnvironment("MapStub__TestControls", "true")
     .WithHttpHealthCheck("/stub/health");
 
 builder.AddDotnetProject("web", "../UmbracoSample.Web/UmbracoSample.Web.csproj")

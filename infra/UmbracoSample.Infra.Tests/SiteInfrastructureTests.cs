@@ -82,6 +82,19 @@ public sealed class SiteInfrastructureTests
     }
 
     [Fact]
+    public async Task The_stub_has_its_own_identity_that_can_read_only_its_key()
+    {
+        var mocks = await Declare(DevWithStub);
+        var stubIdentities = (ImmutableArray<object>)Map(App(mocks, "umbraco-sample-dev-map")["identity"])["userAssignedIdentities"];
+        var grants = mocks.Resources.Where(r => r.Type == "azure-native:authorization:RoleAssignment" && (string)r.Inputs["principalId"] == "umbraco-sample-dev-map-id-principal").ToList();
+
+        stubIdentities.ShouldBe(["/mock/azure-native:managedidentity:UserAssignedIdentity/umbraco-sample-dev-map-id"]);
+        var grant = grants.ShouldHaveSingleItem().Inputs;
+        ((string)grant["roleDefinitionId"]).ShouldEndWith(SiteInfrastructure.KeyVaultSecretsUser);
+        ((string)grant["scope"]).ShouldEndWith($"/{SiteInfrastructure.MapStubKeySecret}", customMessage: "scoped to the one secret, not the vault");
+    }
+
+    [Fact]
     public async Task The_site_sends_leads_to_the_stub_over_https_and_rate_limits_on_the_ingress_address()
     {
         var env = EnvOf(App(await Declare(DevWithStub), "umbraco-sample-dev-web"));

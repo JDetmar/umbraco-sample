@@ -103,11 +103,42 @@ check_not_found() {
   fi
   echo "ok   $path is the site's not-found page"
 }
-# Where the lead form is on (dev, ADR 0022), the seeded Contact page renders it with its render token. The form renders
-# nothing while it is off, so this fails if the stack lost Leads:Enabled. It does not post: a post would spend the
-# smoke runner's rate-limit allowance and is checked by the integration tests instead.
+# Where the lead form is on (dev, ADR 0022), one synthetic lead goes from the seeded Contact page through the site to
+# the MAP stub and must get the thank-you. That proves the stub's internal address, TLS and API key, which rendering
+# alone would not. It spends one of the runner's 3 posts per 10 minutes; a second attempt covers a stub cold start.
+hidden_field() {
+  python3 -c 'import html,re,sys
+m=re.search(r"<input[^>]*name=\"" + re.escape(sys.argv[1]) + r"\"[^>]*value=\"([^\"]*)\"", sys.stdin.read())
+print(html.unescape(m.group(1)) if m else "")' "$1"
+}
+post_lead_once() {
+  local jar page token av route
+  jar="$(mktemp)"
+  page="$(curl "${curl_opts[@]}" --cookie-jar "$jar" "$base_url/contact/")" || { rm -f "$jar"; return 1; }
+  token="$(hidden_field RenderToken <<<"$page")"
+  av="$(hidden_field __RequestVerificationToken <<<"$page")"
+  route="$(hidden_field ufprt <<<"$page")"
+  if [[ -z "$token" || -z "$av" || -z "$route" ]]; then
+    rm -f "$jar"
+    echo "FAIL /contact/: the lead form did not render" >&2
+    exit 1
+  fi
+  sleep 4 # the site refuses a post sooner than 3 s after the render
+  curl --silent --show-error --max-time 30 --cookie "$jar" "$base_url/contact/" \
+    --data-urlencode "RenderToken=$token" --data-urlencode "__RequestVerificationToken=$av" --data-urlencode "ufprt=$route" \
+    --data-urlencode "ConsentVersion=2026-11" --data-urlencode "Name=Smoke Test" --data-urlencode "Email=smoke@example.invalid" \
+    --data-urlencode "Message=Post-deployment smoke test (synthetic)." | grep -q 'class="c-form__thanks"'
+  local ok=$?
+  rm -f "$jar"
+  return $ok
+}
 check_lead_form() {
-  check_contains "/contact/" 'name="RenderToken"'
+  if post_lead_once || post_lead_once; then
+    echo "ok   /contact/ sends a lead to the MAP stub"
+  else
+    echo "FAIL /contact/: a lead did not reach the MAP stub" >&2
+    exit 1
+  fi
 }
 check_not_found
 check_backoffice_signin
