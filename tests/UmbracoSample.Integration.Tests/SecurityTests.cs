@@ -49,8 +49,20 @@ public sealed partial class SecurityTests(SiteFixture site)
         // built-in page, whose inline style block the policy blocks (DEV-012).
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         html.ShouldContain("class=\"skip-link\"");
-        html.ShouldContain("<h1>Page not found</h1>");
+        html.ShouldContain("Go to the home page", customMessage: "the seeded page's call to action, not Umbraco's built-in page");
         html.ShouldNotContain("<style", Case.Insensitive);
+        html.ShouldContain("<meta name=\"robots\" content=\"noindex\">");
+        html.ShouldNotContain("rel=\"canonical\"", customMessage: "a 404 must not name a canonical page");
+        html.ShouldNotContain("application/ld+json");
+    }
+
+    [Fact]
+    public async Task The_not_found_page_itself_is_never_indexed()
+    {
+        using var response = await site.Web.GetAsync("/page-not-found/", TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        html.ShouldContain("<meta name=\"robots\" content=\"noindex\">");
     }
 
     [Fact]

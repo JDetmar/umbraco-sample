@@ -1,4 +1,5 @@
 @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@inject Microsoft.Extensions.Options.IOptions<Umbraco.Cms.Core.Configuration.Models.ContentSettings> ContentSettings
 @{
     var title = Model.Value<string>("title") ?? Model.Name;
     var description = Model.Value<string>("metaDescription");
@@ -6,6 +7,9 @@
     // instance names its own site (ADR 0020).
     var site = Model.Root();
     var siteName = site.Value<string>("title") ?? site.Name;
+    // The configured not-found page (Error404Collection) renders for unknown addresses with a 404. It is never indexed
+    // and declares no canonical address or structured data, which would point a 404 at a page that answers 200.
+    var isNotFoundPage = ContentSettings.Value.Error404Collection.Any(page => page.ContentKey == Model.Key);
 }
 <!doctype html>
 <html lang="en">
@@ -17,9 +21,19 @@
     {
         <meta name="description" content="@description">
     }
-    <link rel="canonical" href="@Model.Url(mode: UrlMode.Absolute)">
+    @if (isNotFoundPage)
+    {
+        <meta name="robots" content="noindex">
+    }
+    else
+    {
+        <link rel="canonical" href="@Model.Url(mode: UrlMode.Absolute)">
+    }
     <link rel="stylesheet" href="~/dist/site.css" asp-append-version="true">
-    @await Html.PartialAsync("StructuredData", Model)
+    @if (!isNotFoundPage)
+    {
+        @await Html.PartialAsync("StructuredData", Model)
+    }
 </head>
 <body>
     <a class="skip-link" href="#main">Skip to main content</a>

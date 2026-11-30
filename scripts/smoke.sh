@@ -91,5 +91,18 @@ check_backoffice_signin() {
   fi
   echo "ok   back-office sign-in starts"
 }
+# An unknown address gets the site's own not-found page with a 404, not Umbraco's unstyled built-in page (DEV-012).
+check_not_found() {
+  local path="/smoke-test-page-that-does-not-exist/" status body
+  body="$(curl "${curl_any_status_opts[@]}" --write-out '\n%{http_code}' "$base_url$path")" \
+    || { echo "FAIL $path: no answer" >&2; exit 1; }
+  status="${body##*$'\n'}"
+  if [[ "$status" != 404 || "$body" != *'class="skip-link"'* ]]; then
+    echo "FAIL $path: expected a 404 with the site's own not-found page, got $status" >&2
+    exit 1
+  fi
+  echo "ok   $path is the site's not-found page"
+}
+check_not_found
 check_backoffice_signin
 echo "Smoke test passed for $base_url"
