@@ -13,6 +13,12 @@ export const listingPage = { name: 'article-listing', path: '/fixture-articles/'
 export const articlePage = { name: 'article', path: '/fixture-articles/designing-forms-everyone-can-finish/' };
 pages.push(listingPage, { name: 'article-listing-filtered', path: '/fixture-articles/?type=insight&topic=content-design' }, articlePage);
 
+// People and offices (docs/components/people.md, leadership.md, office-finder.md).
+export const leadershipPage = { name: 'leadership', path: '/fixture-leadership/' };
+export const bioPage = { name: 'bio', path: '/people/alex-example/' };
+export const finderPage = { name: 'office-finder', path: '/fixture-offices/' };
+pages.push(leadershipPage, bioPage, finderPage);
+
 // The lead form's fixture. Locally and in CI the form is on and posts to the in-memory MAP stub.
 export const formPage = { name: 'fixture-form', path: '/fixture-form/' };
 pages.push(formPage);

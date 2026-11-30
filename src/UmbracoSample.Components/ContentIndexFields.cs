@@ -6,15 +6,17 @@ using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
+using UmbracoSample.Components.Articles;
 
-namespace UmbracoSample.Components.Articles;
+namespace UmbracoSample.Components;
 
 /// <summary>
-/// Adds the article fields to Umbraco's external index: the type slug, each topic key, the publish date as sortable
-/// ticks, the year, and every ancestor id (docs/components/articles.md, "Index fields"). They are written while each
-/// article is indexed, from the values Umbraco indexes, so a re-index always rebuilds them.
+/// Adds the site's own fields to Umbraco's external index. For articles: the type slug, each topic key, the publish date
+/// as sortable ticks, the year, and every ancestor id (docs/components/articles.md, "Index fields"). For offices: the
+/// region key, the place tokens and the ancestors (docs/components/office-finder.md). They are written while each item
+/// is indexed, from the values Umbraco indexes, so a re-index always rebuilds them.
 /// </summary>
-public sealed partial class ArticleIndexFields(IExamineManager examine) : INotificationHandler<UmbracoApplicationStartingNotification>
+public sealed partial class ContentIndexFields(IExamineManager examine) : INotificationHandler<UmbracoApplicationStartingNotification>
 {
     public void Handle(UmbracoApplicationStartingNotification notification)
     {
@@ -25,6 +27,10 @@ public sealed partial class ArticleIndexFields(IExamineManager examine) : INotif
                 if (e.ValueSet.ItemType == ArticleFields.ArticleAlias)
                 {
                     e.SetValues(Transform(e.ValueSet.Values));
+                }
+                else if (e.ValueSet.ItemType == Offices.OfficeFields.OfficeAlias)
+                {
+                    e.SetValues(TransformOffice(e.ValueSet.Values));
                 }
             };
         }
@@ -54,6 +60,12 @@ public sealed partial class ArticleIndexFields(IExamineManager examine) : INotif
             result[ArticleFields.YearField] = [date.Year.ToString(CultureInfo.InvariantCulture)];
         }
 
+        AddAncestors(values, result);
+        return result;
+    }
+
+    private static void AddAncestors(IReadOnlyDictionary<string, IReadOnlyList<object>> values, Dictionary<string, IEnumerable<object>> result)
+    {
         var ancestors = (First(values, "path") ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(id => id.All(char.IsAsciiDigit))
@@ -63,7 +75,37 @@ public sealed partial class ArticleIndexFields(IExamineManager examine) : INotif
         {
             result[ArticleFields.AncestorField] = ancestors;
         }
+    }
 
+    /// <summary>
+    /// The indexed values of an office with its region key, its place tokens (city and postal code, and the postal code
+    /// without spaces) and its ancestors added. Pure, so every rule is unit-tested.
+    /// </summary>
+    public static IDictionary<string, IEnumerable<object>> TransformOffice(IReadOnlyDictionary<string, IReadOnlyList<object>> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+
+        var result = values.ToDictionary(pair => pair.Key, pair => (IEnumerable<object>)pair.Value);
+
+        if (Keys(First(values, "region")).FirstOrDefault() is var region && region != Guid.Empty)
+        {
+            result[Offices.OfficeFields.RegionField] = [region.ToString("N")];
+        }
+
+        var city = First(values, "city") ?? string.Empty;
+        var postalCode = First(values, "postalCode") ?? string.Empty;
+        var place = Domain.Offices.OfficeFinderQuery.Tokenise(city)
+            .Concat(Domain.Offices.OfficeFinderQuery.Tokenise(postalCode))
+            .Concat(Domain.Offices.OfficeFinderQuery.Tokenise(postalCode.Replace(" ", string.Empty, StringComparison.Ordinal)))
+            .Distinct(StringComparer.Ordinal)
+            .Select(token => (object)token)
+            .ToList();
+        if (place.Count > 0)
+        {
+            result[Offices.OfficeFields.PlaceField] = place;
+        }
+
+        AddAncestors(values, result);
         return result;
     }
 
@@ -99,8 +141,8 @@ public sealed partial class ArticleIndexFields(IExamineManager examine) : INotif
     private static partial Regex KeyText();
 }
 
-/// <summary>Declares the article fields' types on the external index: exact values, and the date as a sortable number.</summary>
-public sealed class ArticleIndexOptions : IConfigureNamedOptions<LuceneDirectoryIndexOptions>
+/// <summary>Declares the site's index fields' types on the external index: exact values, and the date as a sortable number.</summary>
+public sealed class ContentIndexOptions : IConfigureNamedOptions<LuceneDirectoryIndexOptions>
 {
     public void Configure(string? name, LuceneDirectoryIndexOptions options)
     {
@@ -115,6 +157,8 @@ public sealed class ArticleIndexOptions : IConfigureNamedOptions<LuceneDirectory
         options.FieldDefinitions.AddOrUpdate(new FieldDefinition(ArticleFields.YearField, FieldDefinitionTypes.Raw));
         options.FieldDefinitions.AddOrUpdate(new FieldDefinition(ArticleFields.AncestorField, FieldDefinitionTypes.Raw));
         options.FieldDefinitions.AddOrUpdate(new FieldDefinition(ArticleFields.DateField, FieldDefinitionTypes.Long));
+        options.FieldDefinitions.AddOrUpdate(new FieldDefinition(Offices.OfficeFields.RegionField, FieldDefinitionTypes.Raw));
+        options.FieldDefinitions.AddOrUpdate(new FieldDefinition(Offices.OfficeFields.PlaceField, FieldDefinitionTypes.Raw));
     }
 
     public void Configure(LuceneDirectoryIndexOptions options) => Configure(Options.DefaultName, options);

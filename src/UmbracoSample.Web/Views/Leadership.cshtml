@@ -1,0 +1,54 @@
+﻿@* A leadership page (docs/components/leadership.md). With two or more groups it is the tabs pattern, with the same
+   markup and no-script behaviour as the Tabs block, so the site module enhances it; with one group, a plain list. *@
+@inherits UmbracoViewPage
+@inject UmbracoSample.Components.People.PeopleCatalog People
+@{
+    var leadership = People.Leadership(Model);
+    var title = Model.Value<string>("title") ?? Model.Name;
+}
+<h1>@title</h1>
+@if (leadership.Intro is not null)
+{
+    <p class="c-leadership__intro">@leadership.Intro</p>
+}
+@if (leadership.AsTabs)
+{
+    <section class="c-tabs c-leadership" data-tabs>
+        <ul class="c-tabs__list" data-tabs-list aria-label="@title">
+            @for (var i = 0; i < leadership.Groups.Count; i++)
+            {
+                <li class="c-tabs__list-item"><a class="c-tabs__tab" href="#@leadership.PanelId(i)" id="@leadership.PanelId(i)-tab">@leadership.Groups[i].Label</a></li>
+            }
+        </ul>
+        <div class="c-tabs__panels">
+            @for (var i = 0; i < leadership.Groups.Count; i++)
+            {
+                var group = leadership.Groups[i];
+                <section class="c-tabs__panel" id="@leadership.PanelId(i)" aria-labelledby="@leadership.PanelId(i)-title">
+                    <h2 class="c-tabs__panel-heading" id="@leadership.PanelId(i)-title">@group.Label</h2>
+                    <ul class="c-leadership__people">
+                        @foreach (var person in group.People)
+                        {
+                            <li>@await Html.PartialAsync("Components/PersonCard", person)</li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+    </section>
+}
+else
+{
+    @foreach (var group in leadership.Groups)
+    {
+        <section class="c-leadership">
+            <h2 class="c-leadership__heading">@group.Label</h2>
+            <ul class="c-leadership__people">
+                @foreach (var person in group.People)
+                {
+                    <li>@await Html.PartialAsync("Components/PersonCard", person)</li>
+                }
+            </ul>
+        </section>
+    }
+}

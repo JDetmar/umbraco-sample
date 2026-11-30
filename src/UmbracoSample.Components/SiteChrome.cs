@@ -25,7 +25,19 @@ public sealed class SiteChrome(ILogger<SiteChrome> logger, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        return SiteChromeMapper.Breadcrumbs([.. page.AncestorsOrSelf().Reverse().Select(item => (TitleOf(item), item.Url()))]);
+        return SiteChromeMapper.Breadcrumbs([.. Trail(page).Select(item => (TitleOf(item), item.Url()))]);
+    }
+
+    /// <summary>
+    /// The pages from the site root down to <paramref name="page"/>, leaving out folders without a template, such as a
+    /// people folder, which answer 404 and so are no place to send a visitor. The breadcrumbs and the structured data's
+    /// BreadcrumbList both use it, so they always match.
+    /// </summary>
+    public static IEnumerable<IPublishedContent> Trail(IPublishedContent page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return page.AncestorsOrSelf().Reverse().Where(item => item.Key == page.Key || item.TemplateId is > 0);
     }
 
     /// <summary>The same title rule as the page's <c>&lt;title&gt;</c>, <c>h1</c> and structured data.</summary>

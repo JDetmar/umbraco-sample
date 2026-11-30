@@ -1,0 +1,23 @@
+@* An office's postal address and how to reach it: used by the office page, the finder and contact panels. *@
+@model UmbracoSample.Components.Offices.OfficeModel
+<address class="c-office-address">
+    @foreach (var line in Model.AddressLines)
+    {
+        <span class="c-office-address__line">@line</span>
+    }
+    <span class="c-office-address__line">@Model.City@(Model.StateProvince is null ? null : ", " + Model.StateProvince)@(Model.PostalCode is null ? null : " " + Model.PostalCode)</span>
+    <span class="c-office-address__line">@Model.Country</span>
+</address>
+@if (Model.Phone is not null || Model.Email is not null)
+{
+    <ul class="c-contact__methods">
+        @if (Model.Phone is not null)
+        {
+            <li>Phone: <a href="@Model.Phone.Url">@Model.Phone.Text</a></li>
+        }
+        @if (Model.Email is not null)
+        {
+            <li>Email: <a href="@Model.Email.Url">@Model.Email.Text</a></li>
+        }
+    </ul>
+}

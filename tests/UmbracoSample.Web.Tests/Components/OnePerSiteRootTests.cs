@@ -23,6 +23,7 @@ public sealed class OnePerSiteRootTests
     private static readonly IShortStringHelper Strings = new DefaultShortStringHelper(new DefaultShortStringHelperConfig());
     private static readonly ContentType SettingsType = new(Strings, -1) { Alias = SiteChromeMapper.SettingsAlias };
     private static readonly ContentType PageType = new(Strings, -1) { Alias = "contentPage" };
+    private static readonly ContentType PeopleFolderType = new(Strings, -1) { Alias = UmbracoSample.Components.People.PeopleFields.FolderAlias };
     private static readonly ContentType TaxonomyType = new(Strings, -1) { Alias = UmbracoSample.Components.Articles.ArticleFields.TaxonomyAlias };
 
     [Fact]
@@ -48,6 +49,17 @@ public sealed class OnePerSiteRootTests
         var refused = Saving(second, New(TaxonomyType, HomeId));
         Handler(Children(HomeId, Existing(TaxonomyType, HomeId, 12))).Handle(refused);
         refused.Cancel.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void A_second_people_folder_is_refused()
+    {
+        using var messages = new EventMessages();
+        var notification = Saving(messages, New(PeopleFolderType, HomeId));
+
+        Handler(Children(HomeId, Existing(PeopleFolderType, HomeId, 13))).Handle(notification);
+
+        notification.Cancel.ShouldBeTrue();
     }
 
     [Fact]

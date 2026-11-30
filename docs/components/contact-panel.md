@@ -12,6 +12,7 @@ Element type `contactPanelBlock`, view `Views/Partials/Components/ContactPanel.c
 | Contact email | `contactEmail` | Textstring | No | |
 | Contact phone | `contactPhone` | Textstring | No | As it should read |
 | Link | `link` | Single link | No | Unsafe URLs are dropped |
+| Office | `office` | Office picker (one) | No | Shows the office's name, address, phone and email ([office-finder.md](office-finder.md)) |
 
 ## Email and phone
 

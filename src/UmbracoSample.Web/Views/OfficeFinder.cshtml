@@ -1,0 +1,80 @@
+﻿@* The office finder (docs/components/office-finder.md): a GET form that works without script, then every office below
+   the finder grouped by region. Filtered addresses are not indexed and name the unfiltered finder as canonical. *@
+@inherits UmbracoViewPage
+@using UmbracoSample.Domain.Offices
+@inject UmbracoSample.Components.Offices.OfficeCatalog Offices
+@{
+    var parameters = Context.Request.Query.ToDictionary(pair => pair.Key, pair => pair.Value.FirstOrDefault(), StringComparer.OrdinalIgnoreCase);
+    var finder = Offices.Finder(Model, parameters);
+    var query = finder.Query;
+    var url = Model.Url();
+    if (query.IsFiltered)
+    {
+        ViewData["Robots"] = "noindex,follow";
+    }
+
+    var title = Model.Value<string>("title") ?? Model.Name;
+    var intro = Model.Value<string>("intro");
+}
+<h1>@title</h1>
+@if (!string.IsNullOrWhiteSpace(intro))
+{
+    <p class="c-listing__intro">@intro</p>
+}
+<form class="c-filters" method="get" action="@url" aria-label="Find an office">
+    @if (finder.Regions.Count > 0)
+    {
+        <div class="c-filters__field">
+            <label class="c-filters__label" for="filter-region">Region</label>
+            <select class="c-filters__select" id="filter-region" name="@OfficeFinderQuery.RegionKey">
+                <option value="">All regions</option>
+                @foreach (var option in finder.Regions)
+                {
+                    <option value="@option.Value" selected="@option.Selected">@option.Label</option>
+                }
+            </select>
+        </div>
+    }
+    <div class="c-filters__field">
+        <label class="c-filters__label" for="filter-place">City or postal code</label>
+        <input class="c-filters__input" id="filter-place" name="@OfficeFinderQuery.TextKey" type="search" value="@query.Text" maxlength="@OfficeFinderQuery.MaxTextLength" autocomplete="off">
+    </div>
+    <div class="c-filters__actions">
+        <button class="c-filters__submit" type="submit">Find offices</button>
+        @if (query.IsFiltered)
+        {
+            <a class="c-filters__clear" href="@url">Clear filters</a>
+        }
+    </div>
+</form>
+<p class="c-listing__count">@(finder.Total == 1 ? "1 office" : $"{finder.Total} offices")</p>
+@if (finder.Groups.Count == 0)
+{
+    @if (query.HasUnusableText)
+    {
+        <p class="c-listing__empty">No offices match. Enter a city or postal code using letters or digits, or <a href="@url">show every office</a>.</p>
+    }
+    else if (query.IsFiltered)
+    {
+        <p class="c-listing__empty">No offices match. Try another city or postal code, or <a href="@url">show every office</a>.</p>
+    }
+    else
+    {
+        <p class="c-listing__empty">There are no offices here yet.</p>
+    }
+}
+@foreach (var group in finder.Groups)
+{
+    <section class="c-office-group">
+        <h2 class="c-office-group__heading">@(group.Region?.Name ?? "Other offices")</h2>
+        <ul class="c-office-group__list">
+            @foreach (var office in group.Offices)
+            {
+                <li class="c-office-card">
+                    <h3 class="c-office-card__name"><a href="@office.Url">@office.Name</a></h3>
+                    @await Html.PartialAsync("Components/OfficeAddress", office)
+                </li>
+            }
+        </ul>
+    </section>
+}

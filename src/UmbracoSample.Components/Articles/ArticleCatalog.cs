@@ -11,7 +11,7 @@ namespace UmbracoSample.Components.Articles;
 /// (docs/components/articles.md). Cards are built only from an article's published fields, so a card never shows more
 /// than the article does; an article missing a required field is left out of every list.
 /// </summary>
-public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContextAccessor contexts, ILogger<ArticleCatalog> logger, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
+public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContextAccessor contexts, ILogger<ArticleCatalog> logger, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, People.PeopleCatalog people)
 {
     /// <summary>Card images are requested at this width: twice the widest card.</summary>
     public const int CardImageWidth = 800;
@@ -78,20 +78,7 @@ public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContex
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        var items = httpContextAccessor.HttpContext?.Items;
-        var cacheKey = $"{nameof(ArticleCatalog)}:{page.Key:N}";
-        if (items?.TryGetValue(cacheKey, out var cached) == true)
-        {
-            return cached as ArticleModel;
-        }
-
-        var model = BuildArticle(page);
-        if (items is not null)
-        {
-            items[cacheKey] = model;
-        }
-
-        return model;
+        return RequestCache.GetOrAdd(httpContextAccessor, $"{nameof(ArticleCatalog)}:{page.Key:N}", () => BuildArticle(page));
     }
 
     private ArticleModel? BuildArticle(IPublishedContent page)
@@ -106,7 +93,10 @@ public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContex
         var disclaimer = Text(source.Text("disclaimer")) ?? Text(settings?.Value<string>("defaultDisclaimer"));
         var listing = page.Ancestors().FirstOrDefault(ancestor => ancestor.ContentType.Alias == ArticleFields.ListingAlias);
 
-        return new ArticleModel(summary, Text(source.Text("authorLine")), source.Link("mediaLink"), disclaimer, listing?.Url());
+        // A picked author links to their page; the plain author line is the fallback.
+        var author = people.People(source.Contents("author"), page) is { Count: > 0 } authors ? authors[0] : null;
+
+        return new ArticleModel(summary, author, Text(source.Text("authorLine")), source.Link("mediaLink"), disclaimer, listing?.Url());
     }
 
     /// <summary>

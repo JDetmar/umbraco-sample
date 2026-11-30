@@ -1,0 +1,11 @@
+@* A person's profile on a leadership page: the name is the card's only link, to their bio page. *@
+@model UmbracoSample.Components.People.PersonModel
+<article class="c-person-card">
+    @if (Model.Photo is not null)
+    {
+        <img class="c-person-card__photo" src="@Model.Photo.Url" alt="@Model.Photo.Alt" loading="lazy" decoding="async">
+    }
+    <h3 class="c-person-card__name"><a href="@Model.Url">@Model.Name</a></h3>
+    <p class="c-person-card__job">@Model.JobTitle</p>
+    <p class="c-person-card__bio">@Model.ShortBio</p>
+</article>

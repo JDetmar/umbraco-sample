@@ -20,6 +20,7 @@ public sealed record ArticleSummary(
 /// <summary>An article page: its summary fields and what only the page itself shows.</summary>
 public sealed record ArticleModel(
     ArticleSummary Summary,
+    People.PersonModel? Author,
     string? AuthorLine,
     LinkModel? MediaLink,
     string? Disclaimer,

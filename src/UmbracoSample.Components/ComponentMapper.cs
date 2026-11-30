@@ -245,7 +245,8 @@ public static partial class ComponentMapper
                 heading,
                 Optional(block.Text("text")),
                 ContactModel.TryCreate(block.Text("contactName"), block.Text("contactRole"), block.Text("contactEmail"), block.Text("contactPhone")),
-                block.Link("link"))
+                block.Link("link"),
+                block.Contents("office") is { Count: > 0 } office ? office[0] : null)
             : null;
 
     private static ContactDirectoryModel? ContactDirectory(IBlockSource block)

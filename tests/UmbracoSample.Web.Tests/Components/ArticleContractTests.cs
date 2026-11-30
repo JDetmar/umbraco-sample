@@ -100,7 +100,7 @@ public sealed class ArticleContractTests
             ["nodeName"] = ["Unchanged"],
         };
 
-        var fields = ArticleIndexFields.Transform(values);
+        var fields = ContentIndexFields.Transform(values);
 
         fields[ArticleFields.TypeField].ShouldBe(["news-release"]);
         fields[ArticleFields.TopicField].ShouldBe([topicA.ToString("N"), topicB.ToString("N")]);
@@ -113,7 +113,7 @@ public sealed class ArticleContractTests
     [Fact]
     public void Indexing_leaves_out_fields_it_cannot_read()
     {
-        var fields = ArticleIndexFields.Transform(new Dictionary<string, IReadOnlyList<object>>
+        var fields = ContentIndexFields.Transform(new Dictionary<string, IReadOnlyList<object>>
         {
             ["articleType"] = ["[\"Blog post\"]"],
             ["topics"] = ["not a key"],
@@ -133,23 +133,23 @@ public sealed class ArticleContractTests
     [InlineData("Insight", "Insight")]
     [InlineData("  Webinar ", "Webinar")]
     public void A_dropdown_value_is_read_as_stored_json_or_plain_text(string raw, string expected) =>
-        ArticleIndexFields.DropdownValue(raw).ShouldBe(expected);
+        ContentIndexFields.DropdownValue(raw).ShouldBe(expected);
 
     [Theory]
     [InlineData("2025-03-14T00:00:00", 2025)]
     [InlineData("2026-11-02 09:30:00", 2026)]
     public void An_indexed_date_is_read_from_text(string text, int year) =>
-        ArticleIndexFields.Date(text)!.Value.Year.ShouldBe(year);
+        ContentIndexFields.Date(text)!.Value.Year.ShouldBe(year);
 
     [Fact]
     public void An_indexed_date_is_read_from_ticks_and_offsets()
     {
         var date = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc);
 
-        ArticleIndexFields.Date(date.Ticks).ShouldBe(date);
-        ArticleIndexFields.Date(new DateTimeOffset(date)).ShouldBe(date);
-        ArticleIndexFields.Date(-1L).ShouldBeNull();
-        ArticleIndexFields.Date(null).ShouldBeNull();
+        ContentIndexFields.Date(date.Ticks).ShouldBe(date);
+        ContentIndexFields.Date(new DateTimeOffset(date)).ShouldBe(date);
+        ContentIndexFields.Date(-1L).ShouldBeNull();
+        ContentIndexFields.Date(null).ShouldBeNull();
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class ArticleContractTests
     {
         var key = Guid.NewGuid();
 
-        ArticleIndexFields.Keys($"umb://document/{key:N},{key},[\"{key:D}\"]").ShouldBe([key]);
-        ArticleIndexFields.Keys(null).ShouldBeEmpty();
+        ContentIndexFields.Keys($"umb://document/{key:N},{key},[\"{key:D}\"]").ShouldBe([key]);
+        ContentIndexFields.Keys(null).ShouldBeEmpty();
     }
 }

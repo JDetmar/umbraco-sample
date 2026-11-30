@@ -184,7 +184,7 @@ public sealed record DataTableModel(Guid BlockKey, string Caption, TableText Tab
 }
 
 /// <summary>A heading, short text, an optional named contact and an optional link. Docs: docs/components/contact-panel.md.</summary>
-public sealed record ContactPanelModel(string Heading, string? Text, ContactModel? Contact, LinkModel? Link) : IComponentModel, IHeadedComponent
+public sealed record ContactPanelModel(string Heading, string? Text, ContactModel? Contact, LinkModel? Link, Guid? OfficeKey = null, Offices.OfficeModel? Office = null) : IComponentModel, IHeadedComponent
 {
     string? IHeadedComponent.NavHeading => Heading;
 

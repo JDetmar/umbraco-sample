@@ -14,8 +14,11 @@ public sealed class ComponentsComposer : IComposer
         builder.Services.AddSingleton<PageComponents>();
         builder.Services.AddSingleton<Articles.IArticleSearch, Articles.ExamineArticleSearch>();
         builder.Services.AddSingleton<Articles.ArticleCatalog>();
-        builder.Services.ConfigureOptions<Articles.ArticleIndexOptions>();
-        builder.AddNotificationHandler<UmbracoApplicationStartingNotification, Articles.ArticleIndexFields>();
+        builder.Services.AddSingleton<Offices.IOfficeSearch, Offices.ExamineOfficeSearch>();
+        builder.Services.AddSingleton<Offices.OfficeCatalog>();
+        builder.Services.AddSingleton<People.PeopleCatalog>();
+        builder.Services.ConfigureOptions<ContentIndexOptions>();
+        builder.AddNotificationHandler<UmbracoApplicationStartingNotification, ContentIndexFields>();
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<SiteChrome>();
         builder.AddNotificationHandler<ContentSavingNotification, OnePerSiteRoot>();

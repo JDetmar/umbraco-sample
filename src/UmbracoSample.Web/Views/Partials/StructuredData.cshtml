@@ -4,6 +4,8 @@
 @using UmbracoSample.Web.StructuredData
 @inject UmbracoSample.Components.PageComponents Components
 @inject UmbracoSample.Components.Articles.ArticleCatalog Articles
+@inject UmbracoSample.Components.People.PeopleCatalog People
+@inject UmbracoSample.Components.Offices.OfficeCatalog Offices
 @{
     // The same title rule as the layout's <title> and the page's <h1>.
     static string TitleOf(IPublishedContent page) => page.Value<string>("title") ?? page.Name;
@@ -16,7 +18,22 @@
         && Uri.TryCreate(pageUrl, UriKind.Absolute, out var pageUri))
     {
         var image = article.Summary.Image is { } picture && Uri.TryCreate(pageUri, picture.Url, out var imageUri) ? imageUri : null;
-        articleFacts = new ArticleFacts(article.Summary.Title, article.Summary.PublishDate, article.AuthorLine, TitleOf(Model.Root()), image);
+        var authorUrl = article.Author is { } author && Uri.TryCreate(pageUri, author.Url, out var authorUri) ? authorUri : null;
+        articleFacts = new ArticleFacts(article.Summary.Title, article.Summary.PublishDate, article.Author?.Name ?? article.AuthorLine, TitleOf(Model.Root()), image, authorUrl);
+    }
+
+    PersonFacts? personFacts = null;
+    if (Model.ContentType.Alias == UmbracoSample.Components.People.PeopleFields.PersonAlias && People.Person(Model) is { } person
+        && Uri.TryCreate(pageUrl, UriKind.Absolute, out var personPage))
+    {
+        var photo = person.Photo is { } picture && Uri.TryCreate(personPage, picture.Url, out var photoUri) ? photoUri : null;
+        personFacts = new PersonFacts(person.Name, person.JobTitle, TitleOf(Model.Root()), photo, person.Email?.Text, person.Phone?.Text);
+    }
+
+    OfficeFacts? officeFacts = null;
+    if (Model.ContentType.Alias == UmbracoSample.Components.Offices.OfficeFields.OfficeAlias && Offices.Office(Model) is { } office)
+    {
+        officeFacts = new OfficeFacts(office.Name, office.AddressLines, office.City, office.StateProvince, office.PostalCode, office.Country, office.Phone?.Text, office.Email?.Text);
     }
 
     var json = PageStructuredData.TryBuild(
@@ -24,9 +41,11 @@
         Model.Value<string>("metaDescription"),
         Model.Url(mode: UrlMode.Absolute),
         new DateTimeOffset(updated),
-        Model.AncestorsOrSelf().Reverse().Select(page => (TitleOf(page), page.Url(mode: UrlMode.Absolute))),
+        UmbracoSample.Components.SiteChrome.Trail(Model).Select(page => (TitleOf(page), page.Url(mode: UrlMode.Absolute))),
         Components.FaqFor(Model),
-        articleFacts);
+        articleFacts,
+        personFacts,
+        officeFacts);
 }
 @if (json is not null)
 {

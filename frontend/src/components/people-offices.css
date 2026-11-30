@@ -1,0 +1,164 @@
+/* docs/components/people.md, leadership.md and office-finder.md */
+.c-person__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-l);
+  margin-block-end: var(--space-l);
+}
+
+.c-person__photo {
+  display: block;
+  width: 12rem;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-m);
+}
+
+.c-person__intro {
+  flex: 1 1 20rem;
+}
+
+.c-person__name {
+  margin-block: 0 var(--space-s);
+}
+
+.c-person__job,
+.c-person__offices {
+  margin-block: 0 var(--space-s);
+  font-size: var(--font-size-l);
+}
+
+.c-person__offices {
+  font-size: var(--font-size-m);
+}
+
+.c-person__bio {
+  max-width: var(--measure-text);
+}
+
+.c-leadership__intro {
+  max-width: var(--measure-text);
+  font-size: var(--font-size-l);
+}
+
+.c-leadership {
+  margin-block: var(--space-l);
+}
+
+/* A panel of profiles uses the page width, not the reading measure of a text panel. */
+.c-leadership .c-tabs__panel {
+  max-width: none;
+}
+
+.c-leadership__people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-m);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.c-person-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  height: 100%;
+}
+
+.c-person-card > * {
+  margin: 0;
+}
+
+.c-person-card__photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block-end: var(--space-s);
+  border-radius: var(--radius-m);
+}
+
+.c-person-card__name {
+  font-size: var(--font-size-l);
+}
+
+.c-person-card__job {
+  font-weight: 600;
+}
+
+.c-person-card__bio {
+  color: var(--color-text-muted);
+}
+
+.c-office__region {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--font-size-s);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.c-office__name {
+  margin-block: 0 var(--space-m);
+}
+
+.c-office__subheading {
+  margin-block: var(--space-l) var(--space-s);
+  font-size: var(--font-size-l);
+}
+
+.c-office__hours,
+.c-office__directions {
+  margin-block: 0 var(--space-m);
+}
+
+.c-office-address {
+  font-style: normal;
+}
+
+.c-office-address__line {
+  display: block;
+}
+
+.c-office-group {
+  margin-block: var(--space-l);
+}
+
+.c-office-group__heading {
+  margin-block: 0 var(--space-m);
+}
+
+.c-office-group__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-m);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.c-office-card {
+  padding: var(--space-m);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+}
+
+.c-office-card__name {
+  margin-block: 0 var(--space-s);
+  font-size: var(--font-size-l);
+}
+
+.c-contact-panel__office {
+  margin-block-end: var(--space-m);
+}
+
+.c-filters__input {
+  min-width: 14rem;
+  padding: var(--space-s);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+}
