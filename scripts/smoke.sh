@@ -106,7 +106,8 @@ check_not_found() {
 # Where the lead form is on (dev, ADR 0022), one synthetic lead goes from the seeded Contact page through the site to
 # the MAP stub and must get the thank-you. That proves the stub's internal address, TLS and API key, which rendering
 # alone would not. The stub scales to zero and a cold start can outlast the site's 10-second MAP budget (accepted by
-# the owner, ADR 0022), so up to 3 attempts 45 s apart: the most the runner's 3 posts per 10 minutes allow.
+# the owner, ADR 0022), so up to 3 attempts 45 s apart: the most the runner's 3 posts per 10 minutes allow, if it has posted nothing else
+# in the last 10 minutes (a manual rerun soon after a failed run gets 429s).
 hidden_field() {
   python3 -c 'import html,re,sys
 m=re.search(r"<input[^>]*name=\"" + re.escape(sys.argv[1]) + r"\"[^>]*value=\"([^\"]*)\"", sys.stdin.read())
@@ -125,13 +126,20 @@ post_lead_once() {
     exit 1
   fi
   sleep 4 # the site refuses a post sooner than 3 s after the render
-  curl --silent --show-error --max-time 30 --cookie "$jar" "$base_url/contact/" \
+  local response status result
+  response="$(curl --silent --show-error --max-time 30 --write-out '\n%{http_code}' --cookie "$jar" "$base_url/contact/" \
     --data-urlencode "RenderToken=$token" --data-urlencode "__RequestVerificationToken=$av" --data-urlencode "ufprt=$route" \
     --data-urlencode "ConsentVersion=2026-11" --data-urlencode "Name=Smoke Test" --data-urlencode "Email=smoke@example.invalid" \
-    --data-urlencode "Message=Post-deployment smoke test (synthetic)." | grep -q 'class="c-form__thanks"'
-  local ok=$?
+    --data-urlencode "Message=Post-deployment smoke test (synthetic).")" || response=$'\n000'
   rm -f "$jar"
-  return $ok
+  status="${response##*$'\n'}"
+  if [[ "$response" == *'class="c-form__thanks"'* ]]; then
+    return 0
+  fi
+  # Say why without printing any form value: the result element's class, or none.
+  result="$(grep -o 'class="c-form__\(notice\|summary\)"' <<<"$response" | head -1 || true)"
+  echo "     /contact/ attempt: no thank-you (HTTP $status, ${result:-no result element})" >&2
+  return 1
 }
 check_lead_form() {
   if post_lead_once || { sleep 45; post_lead_once; } || { sleep 45; post_lead_once; }; then
