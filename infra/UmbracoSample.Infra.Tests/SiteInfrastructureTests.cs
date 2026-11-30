@@ -78,6 +78,7 @@ public sealed class SiteInfrastructureTests
         container["image"].ShouldBe(Digest);
         ((ImmutableArray<object>)container["command"]).ShouldBe(["dotnet", "tools/map-stub/UmbracoSample.MapStub.dll"]);
         Map(Map(stub["template"])["scale"])["maxReplicas"].ShouldBe(1, "the stub's store is in memory");
+        Map(Map(stub["template"])["scale"])["minReplicas"].ShouldBe(0, "the owner accepted cold starts to keep dev free when idle (ADR 0022)");
         EnvOf(stub)["MapStub__ApiKey"]["secretRef"].ShouldBe(SiteInfrastructure.MapStubKeySecret);
     }
 
