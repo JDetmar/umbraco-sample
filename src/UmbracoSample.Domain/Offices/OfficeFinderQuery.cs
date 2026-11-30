@@ -1,5 +1,4 @@
-using System.Globalization;
-using System.Text;
+using UmbracoSample.Domain.Text;
 
 namespace UmbracoSample.Domain.Offices;
 
@@ -22,7 +21,7 @@ public sealed record OfficeFinderQuery(string? Region, string Text, IReadOnlyLis
     public const int MaxTokens = 5;
 
     /// <summary>Longest token, in characters.</summary>
-    public const int MaxTokenLength = 40;
+    public const int MaxTokenLength = SearchText.MaxWordLength;
 
     public static OfficeFinderQuery Unfiltered { get; } = new(null, string.Empty, []);
 
@@ -53,119 +52,16 @@ public sealed record OfficeFinderQuery(string? Region, string Text, IReadOnlyLis
     }
 
     /// <summary>
-    /// The text as the form shows it again: control characters and unpaired surrogates removed, white space collapsed, trimmed and cut to
-    /// <see cref="MaxTextLength"/> characters without splitting a surrogate pair.
+    /// The text as the form shows it again: control characters and unpaired surrogates removed, white space collapsed,
+    /// trimmed and cut to <see cref="MaxTextLength"/> characters without splitting a surrogate pair.
     /// </summary>
-    public static string Clean(string? text)
-    {
-        if (string.IsNullOrEmpty(text))
-        {
-            return string.Empty;
-        }
-
-        var builder = new StringBuilder(Math.Min(text.Length, MaxTextLength));
-        var space = false;
-        for (var i = 0; i < text.Length; i++)
-        {
-            var c = text[i];
-
-            // A surrogate without its other half is not text; it would also break escaping and normalisation.
-            if (char.IsHighSurrogate(c) && (i + 1 >= text.Length || !char.IsLowSurrogate(text[i + 1])))
-            {
-                continue;
-            }
-
-            if (char.IsLowSurrogate(c) && (i == 0 || !char.IsHighSurrogate(text[i - 1])))
-            {
-                continue;
-            }
-
-            if (char.IsWhiteSpace(c) || char.IsControl(c))
-            {
-                space = builder.Length > 0;
-                continue;
-            }
-
-            if (space)
-            {
-                builder.Append(' ');
-                space = false;
-            }
-
-            builder.Append(c);
-        }
-
-        var clean = builder.ToString();
-        if (clean.Length <= MaxTextLength)
-        {
-            return clean;
-        }
-
-        var cut = char.IsHighSurrogate(clean[MaxTextLength - 1]) ? MaxTextLength - 1 : MaxTextLength;
-        return clean[..cut].TrimEnd();
-    }
+    public static string Clean(string? text) => SearchText.Clean(text, MaxTextLength);
 
     /// <summary>
-    /// The search tokens in <paramref name="text"/>: accents removed, then runs of ASCII letters and digits, lower case,
-    /// at most <see cref="MaxTokens"/> of them, each at most <see cref="MaxTokenLength"/> characters, without repeats.
-    /// Everything else, punctuation and query syntax included, only separates tokens.
+    /// The search tokens in <paramref name="text"/> (<see cref="SearchText.Words"/>): at most <see cref="MaxTokens"/>
+    /// of them, each at most <see cref="MaxTokenLength"/> characters, without repeats.
     /// </summary>
-    public static IReadOnlyList<string> Tokenise(string? text)
-    {
-        if (string.IsNullOrEmpty(text))
-        {
-            return [];
-        }
-
-        var tokens = new List<string>();
-        var token = new StringBuilder();
-        foreach (var c in Fold(Clean(text)).Normalize(NormalizationForm.FormD))
-        {
-            if (char.IsAsciiLetterOrDigit(c))
-            {
-                token.Append(char.ToLowerInvariant(c));
-            }
-            else if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-            {
-                Add(tokens, token);
-            }
-        }
-
-        Add(tokens, token);
-        return tokens;
-    }
-
-    /// <summary>
-    /// Letters that do not decompose into an ASCII letter and a mark, written as people type them without accents, so
-    /// "Łódź" and "Lodz" are the same token.
-    /// </summary>
-    private static string Fold(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        foreach (var c in text)
-        {
-            builder.Append(c switch
-            {
-                'ł' => "l",
-                'Ł' => "L",
-                'ø' => "o",
-                'Ø' => "O",
-                'ß' => "ss",
-                'æ' => "ae",
-                'Æ' => "AE",
-                'œ' => "oe",
-                'Œ' => "OE",
-                'đ' or 'ð' => "d",
-                'Đ' or 'Ð' => "D",
-                'þ' => "th",
-                'Þ' => "TH",
-                'ı' => "i",
-                _ => c.ToString(),
-            });
-        }
-
-        return builder.ToString();
-    }
+    public static IReadOnlyList<string> Tokenise(string? text) => SearchText.Words(text, MaxTextLength, MaxTokens);
 
     /// <summary>The query string for this query: only the parameters that are set.</summary>
     public string ToQueryString()
@@ -182,19 +78,5 @@ public sealed record OfficeFinderQuery(string? Region, string Text, IReadOnlyLis
         }
 
         return parts.Count == 0 ? string.Empty : "?" + string.Join('&', parts);
-    }
-
-    private static void Add(List<string> tokens, StringBuilder token)
-    {
-        if (token.Length > 0 && tokens.Count < MaxTokens)
-        {
-            var value = token.Length > MaxTokenLength ? token.ToString(0, MaxTokenLength) : token.ToString();
-            if (!tokens.Contains(value, StringComparer.Ordinal))
-            {
-                tokens.Add(value);
-            }
-        }
-
-        token.Clear();
     }
 }

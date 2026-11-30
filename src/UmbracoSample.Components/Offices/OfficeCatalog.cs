@@ -30,6 +30,16 @@ public sealed partial class OfficeCatalog(IOfficeSearch search, IUmbracoContextA
             .Select(region => new RegionModel(region.Key, region.Name, Anchor.Unique(Anchor.Words(region.Name), used)))];
     }
 
+    /// <summary>True when the office has what every list needs: address lines, a city and a country. Logs nothing.</summary>
+    public static bool IsComplete(IPublishedContent office)
+    {
+        ArgumentNullException.ThrowIfNull(office);
+        return office.ContentType.Alias == OfficeFields.OfficeAlias
+            && Lines(office.Value<string>("addressLines")).Count > 0
+            && Text(office.Value<string>("city")) is not null
+            && Text(office.Value<string>("country")) is not null;
+    }
+
     /// <summary>An office as pages show it, or null when it is not a complete office.</summary>
     public OfficeModel? Office(IPublishedContent office, IReadOnlyList<RegionModel> regions)
     {

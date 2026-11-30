@@ -18,7 +18,10 @@ public sealed class SiteChrome(ILogger<SiteChrome> logger, TimeProvider clock)
         // The site is named by its root's title, as the structured data's WebSite is (ADR 0020).
         var root = page.Root();
         var settings = root.Children().FirstOrDefault(child => child.ContentType.Alias == SiteChromeMapper.SettingsAlias);
-        return SiteChromeMapper.Map(settings is null ? null : new PublishedBlockSource(settings, logger), TitleOf(root), clock.GetUtcNow());
+        var chrome = SiteChromeMapper.Map(settings is null ? null : new PublishedBlockSource(settings, logger), TitleOf(root), clock.GetUtcNow());
+
+        // The header's search form sends to this site's search page, found the same way as its settings.
+        return Search.SiteSearch.SearchPageFor(root) is { } search ? chrome with { Header = chrome.Header with { SearchUrl = search.Url() } } : chrome;
     }
 
     public static BreadcrumbsModel? BreadcrumbsFor(IPublishedContent page)

@@ -18,6 +18,9 @@ public sealed class ComponentsComposer : IComposer
         builder.Services.AddSingleton<Offices.OfficeCatalog>();
         builder.Services.AddSingleton<People.PeopleCatalog>();
         builder.Services.AddSingleton<Offerings.OfferingCatalog>();
+        builder.Services.AddSingleton<Search.SearchDocuments>();
+        builder.Services.AddSingleton<Search.ISiteSearch, Search.ExamineSiteSearch>();
+        builder.Services.AddSingleton<Search.SiteSearch>();
         builder.Services.ConfigureOptions<ContentIndexOptions>();
         builder.AddNotificationHandler<UmbracoApplicationStartingNotification, ContentIndexFields>();
         builder.Services.TryAddSingleton(TimeProvider.System);

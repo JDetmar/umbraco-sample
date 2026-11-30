@@ -159,7 +159,8 @@ test.describe('without script', () => {
   test('every destination is a plain link, and panels open as link targets', async ({ page, isMobile }) => {
     await page.goto('/');
 
-    await expect(page.getByRole('button')).toHaveCount(0);
+    // The search form's submit button works without script; every other control starts as a link.
+    await expect(page.getByRole('button').and(page.locator(':not(.c-search-form__submit)'))).toHaveCount(0);
     if (isMobile) {
       await page.getByRole('link', { name: 'Menu' }).click();
     }

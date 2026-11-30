@@ -25,6 +25,12 @@ export const servicePage = { name: 'service', path: '/fixture-expertise/risk-adv
 export const industryPage = { name: 'industry', path: '/fixture-expertise/manufacturing/' };
 pages.push(landingPage, servicePage, industryPage);
 
+// Site search (docs/components/search.md): results, no results and the empty search page.
+export const searchPage = { name: 'search', path: '/search/' };
+export const searchResultsPage = { name: 'search-results', path: '/search/?q=synthetic' };
+export const searchNoResultsPage = { name: 'search-no-results', path: '/search/?q=zzyzx' };
+pages.push(searchPage, searchResultsPage, searchNoResultsPage);
+
 // The lead form's fixture. Locally and in CI the form is on and posts to the in-memory MAP stub.
 export const formPage = { name: 'fixture-form', path: '/fixture-form/' };
 pages.push(formPage);

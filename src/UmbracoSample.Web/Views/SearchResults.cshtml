@@ -1,0 +1,88 @@
+﻿@* The site search page (docs/components/search.md): a GET form that works without script, then the results for the
+   query, a prompt when there is nothing to search for, or suggestions when nothing matches. No results page is
+   indexed by search engines; every one names the bare search page as its canonical address. *@
+@inherits UmbracoViewPage
+@using UmbracoSample.Domain.Search
+@inject UmbracoSample.Components.Search.SiteSearch Search
+@inject UmbracoSample.Components.SiteChrome Chrome
+@{
+    var parameters = Context.Request.Query.ToDictionary(pair => pair.Key, pair => pair.Value.FirstOrDefault(), StringComparer.OrdinalIgnoreCase);
+    var results = Search.Results(Model, parameters);
+    var query = results.Query;
+    var url = Model.Url();
+    var title = Model.Value<string>("title") ?? Model.Name;
+    var intro = Model.Value<string>("intro");
+    ViewData["Robots"] = "noindex,follow";
+    // Sections to browse when nothing matches: the primary navigation's own destinations.
+    var sections = Chrome.For(Model).Header.PrimaryNavigation
+        .Select(item => item.Link ?? item.Panel?.Overview)
+        .OfType<UmbracoSample.Components.LinkModel>()
+        .ToList();
+}
+<h1>@title</h1>
+@if (!query.CanSearch && !string.IsNullOrWhiteSpace(intro))
+{
+    <p class="c-listing__intro">@intro</p>
+}
+<form class="c-filters c-search" method="get" action="@url" role="search" aria-label="New search">
+    <div class="c-filters__field c-search__field">
+        <label class="c-filters__label" for="search-query">Search for</label>
+        <input class="c-filters__input" id="search-query" type="search" name="@SearchQuery.TextKey" value="@query.Text" maxlength="@SearchQuery.MaxTextLength" autocomplete="off">
+    </div>
+    <div class="c-filters__actions">
+        <button class="c-filters__submit" type="submit">Search</button>
+    </div>
+</form>
+@if (query.HasUnusableText)
+{
+    <p class="c-listing__empty">Enter a word to search for, using letters or digits.</p>
+}
+else if (!query.CanSearch)
+{
+    <p class="c-listing__empty">Enter a word or two to search this site.</p>
+}
+else if (results.Total == 0)
+{
+    <div class="c-search__none">
+        <p class="c-listing__count">No results for “@query.Text”.</p>
+        <h2 class="c-search__suggestions-heading">Suggestions</h2>
+        <ul class="c-search__suggestions">
+            <li>Check the spelling of your words.</li>
+            <li>Try fewer words, or more general ones.</li>
+            @if (sections.Count > 0)
+            {
+                <li>
+                    Browse a section:
+                    <ul class="c-search__sections">
+                        @foreach (var section in sections)
+                        {
+                            <li>@await Html.PartialAsync("Components/Link", section)</li>
+                        }
+                    </ul>
+                </li>
+            }
+        </ul>
+    </div>
+}
+else
+{
+    <p class="c-listing__count">Showing @results.First–@results.Last of @(results.Total == 1 ? "1 result" : $"{results.Total} results") for “@query.Text”</p>
+    <ol class="c-search__results" start="@results.First">
+        @foreach (var item in results.Items)
+        {
+            <li class="c-search-result">
+                <p class="c-search-result__type">@item.TypeLabel</p>
+                <h2 class="c-search-result__title"><a href="@item.Url">@item.Title</a></h2>
+                @if (item.Date is { } date)
+                {
+                    <p class="c-search-result__date">@await Html.PartialAsync("Components/ArticleDate", date)</p>
+                }
+                @if (item.Text is not null)
+                {
+                    <p class="c-search-result__text">@item.Text</p>
+                }
+            </li>
+        }
+    </ol>
+    @await Html.PartialAsync("Components/Pagination", new UmbracoSample.Components.PaginationView(query.Page, results.LastPage, results.PageNumbers, number => url + query.ToQueryString(number)))
+}

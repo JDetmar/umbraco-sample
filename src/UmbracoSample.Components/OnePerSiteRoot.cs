@@ -18,7 +18,7 @@ public sealed class OnePerSiteRoot(IContentService contentService) :
     private const int PageSize = 100;
 
     /// <summary>The document types a site root holds at most one of.</summary>
-    public static IReadOnlySet<string> Aliases { get; } = new HashSet<string>(StringComparer.Ordinal) { SiteChromeMapper.SettingsAlias, Articles.ArticleFields.TaxonomyAlias, People.PeopleFields.FolderAlias };
+    public static IReadOnlySet<string> Aliases { get; } = new HashSet<string>(StringComparer.Ordinal) { SiteChromeMapper.SettingsAlias, Articles.ArticleFields.TaxonomyAlias, People.PeopleFields.FolderAlias, Search.SearchFields.SearchResultsAlias };
 
     public void Handle(ContentSavingNotification notification)
     {

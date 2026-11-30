@@ -1,0 +1,91 @@
+/* docs/components/search.md: the header's search form and the search results page. */
+.c-search-form {
+  display: flex;
+  gap: var(--space-xs);
+  padding-block: var(--space-xs);
+}
+
+.c-search-form__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--space-xs) var(--space-s);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.c-search-form__submit {
+  padding: var(--space-xs) var(--space-m);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--color-accent);
+  color: var(--color-background);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (min-width: 48rem) {
+  /* The navigation and the search form share one row; the form sits at its end. */
+  .c-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s) var(--space-l);
+  }
+
+  .c-search-form__input {
+    width: 14rem;
+  }
+}
+
+.c-search__field {
+  flex: 1 1 20rem;
+}
+
+.c-search__results {
+  max-width: var(--measure-text);
+  margin: var(--space-l) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.c-search-result {
+  padding-block: var(--space-m);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.c-search-result > * {
+  margin-block: 0 var(--space-xs);
+}
+
+.c-search-result > :last-child {
+  margin-block-end: 0;
+}
+
+.c-search-result__type {
+  font-size: var(--font-size-s);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.c-search-result__title {
+  font-size: var(--font-size-l);
+}
+
+.c-search-result__date {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}
+
+.c-search__none {
+  max-width: var(--measure-text);
+}
+
+.c-search__suggestions-heading {
+  margin-block: var(--space-l) var(--space-s);
+  font-size: var(--font-size-l);
+}
