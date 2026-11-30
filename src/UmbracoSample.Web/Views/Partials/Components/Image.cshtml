@@ -1,7 +1,7 @@
 @* Docs: docs/components/image.md. *@
 @model UmbracoSample.Components.FigureModel
 <figure class="c-image">
-    <img class="c-image__image" src="@Model.Image.Url" alt="@Model.Image.Alt" loading="lazy" decoding="async">
+    <img class="c-image__image" src="@Model.Image.Url" alt="@Model.Image.Alt" width="@Model.Image.Width" height="@Model.Image.Height" loading="lazy" decoding="async">
     @if (Model.Caption is not null || Model.Credit is not null)
     {
         <figcaption class="c-image__caption">

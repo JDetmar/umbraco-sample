@@ -16,6 +16,7 @@ node scripts/seed-images.mjs
 ```
 
 The images are committed under `src/UmbracoSample.Web/SeedMedia/`, at the path under the media root that their uSync media item names (`/media/fixtures/hero-with-alt.png` is `SeedMedia/fixtures/hero-with-alt.png`).
+Each image media item also records its pixel size (`umbracoWidth`, `umbracoHeight`), as an upload would; `scripts/test/media-dimensions.test.mjs` checks that it matches the file.
 `scripts/test/seed-images.test.mjs` checks that the committed files are exactly what the script draws, that every image a media item names is seeded and none is extra, that the colours come from the tokens, and that the total stays under 300 KB.
 
 They are PNG, not SVG: uploads of SVG to `/media` are refused (ADR 0008), and the image pipeline (ImageSharp) crops and resizes PNG.

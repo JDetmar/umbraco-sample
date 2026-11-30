@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Html;
 using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core.Models;
@@ -118,7 +119,8 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
 
         var url = media.GetCropUrl(width: width) ?? media.Url();
         var alt = media.Content.GetProperty("altText")?.GetValue() as string;
-        var image = ImageModel.TryCreate(url, alt);
+        var size = ImageModel.ServedSize(Pixels(media, "umbracoWidth"), Pixels(media, "umbracoHeight"), width);
+        var image = ImageModel.TryCreate(url, alt, size);
         if (image is null)
         {
             LogImageWithoutAltText(logger, element.Key, media.Content.Key);
@@ -126,6 +128,15 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
 
         return image;
     }
+
+    // Umbraco records an uploaded image's pixel size in these label properties; seeded media carry them in uSync.
+    private static int? Pixels(MediaWithCrops media, string alias) => media.Content.GetProperty(alias)?.GetValue() switch
+    {
+        int value => value,
+        long value when value is > 0 and <= int.MaxValue => (int)value,
+        string text when int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) => value,
+        _ => null,
+    };
 
     public IReadOnlyList<IBlockSource> Blocks(string propertyAlias) =>
         Value(propertyAlias) is BlockListModel blocks

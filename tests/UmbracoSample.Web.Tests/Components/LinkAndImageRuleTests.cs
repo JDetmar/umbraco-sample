@@ -62,4 +62,24 @@ public sealed class LinkAndImageRuleTests
     [Fact]
     public void Image_with_alt_text_is_rendered_with_trimmed_alt() =>
         ImageModel.TryCreate("/media/a.jpg", "  A cat  ").ShouldBe(new ImageModel("/media/a.jpg", "A cat"));
+
+    [Fact]
+    public void Image_keeps_its_pixel_size_so_its_space_is_reserved() =>
+        ImageModel.TryCreate("/media/a.jpg", "A cat", (800, 450)).ShouldBe(new ImageModel("/media/a.jpg", "A cat", 800, 450));
+
+    [Theory]
+    [InlineData(1200, 675, 1600, 1200, 675)] // smaller than requested: served as is, never scaled up
+    [InlineData(3200, 1800, 1600, 1600, 900)] // larger: scaled down to the requested width
+    [InlineData(1000, 333, 320, 320, 107)] // the height rounds to the nearest pixel
+    [InlineData(1600, 900, 1600, 1600, 900)]
+    public void Served_size_keeps_the_aspect_ratio(int width, int height, int requested, int servedWidth, int servedHeight) =>
+        ImageModel.ServedSize(width, height, requested).ShouldBe((servedWidth, servedHeight));
+
+    [Theory]
+    [InlineData(null, 450)]
+    [InlineData(800, null)]
+    [InlineData(0, 450)]
+    [InlineData(800, -1)]
+    public void Unknown_size_gives_no_dimensions(int? width, int? height) =>
+        ImageModel.ServedSize(width, height, 1600).ShouldBeNull();
 }
