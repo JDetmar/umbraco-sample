@@ -60,6 +60,8 @@ With no settings node, or an empty one, a page shows the site's name and no navi
 
 ## Behaviour
 
+The site's name, its root page's title ("Example Advisory Group" in the seed), is the header's wordmark: styled text with a small accent-coloured mark drawn in CSS before it, never an image, so it is always its own accessible name.
+
 When the site has a [search page](search.md), the header adds a plain `GET` search form at the end of the navigation row; on small screens it is inside the menu.
 
 - **The mega-menu is the disclosure pattern.** An item with a panel is a `button` with `aria-expanded` and `aria-controls`, opened by click, Enter or Space, never by hover alone.

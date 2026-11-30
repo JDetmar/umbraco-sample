@@ -188,8 +188,8 @@ public sealed partial class ArticleTests(SiteFixture site)
         article.GetProperty("headline").GetString().ShouldBe("Designing forms everyone can finish");
         article.GetProperty("datePublished").GetString().ShouldBe("2026-11-02");
         article.GetProperty("author").GetProperty("name").GetString().ShouldBe("Pat Example");
-        article.GetProperty("publisher").GetProperty("name").GetString().ShouldBe("Umbraco sample");
-        article.GetProperty("image").GetString()!.ShouldContain("/media/fixtures/hero-with-alt.jpg");
+        article.GetProperty("publisher").GetProperty("name").GetString().ShouldBe("Example Advisory Group");
+        article.GetProperty("image").GetString()!.ShouldContain("/media/fixtures/hero-with-alt.png");
 
         var noImage = await site.Web.GetStringAsync("/fixture-articles/november-newsletter/", TestContext.Current.CancellationToken);
         using var other = JsonDocument.Parse(JsonLd().Match(noImage).Groups["json"].Value);

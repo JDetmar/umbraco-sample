@@ -49,6 +49,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `src/UmbracoSample.AppHost` | Aspire orchestration for local development and integration tests |
 | `src/UmbracoSample.ServiceDefaults` | Telemetry, health checks and resilience shared by services |
 | `src/UmbracoSample.Domain` | Pure domain logic with no framework or package references (ADR 0009), such as the redirect map parser |
+| `src/UmbracoSample.Web/SeedMedia` | Seed images drawn by `scripts/seed-images.mjs`, written into the media store where content is imported (`docs/seed-media.md`) |
 | `src/UmbracoSample.Web/redirects.csv` | The redirect map: `source,target,kind`, parsed at startup (ADR 0009); a `redirects.<host>.csv` replaces it for that host (ADR 0020) |
 | `src/UmbracoSample.Security` | Shared: security headers and the content security policy built per host from an allowlist (ADR 0008, ADR 0020) |
 | `src/UmbracoSample.Components` | Shared: component and site chrome view models and their mapping from blocks and the `siteSettings` node; views stay in the host, in `Views/Partials/Components` and `Views/Partials/Chrome` |

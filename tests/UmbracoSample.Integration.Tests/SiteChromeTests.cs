@@ -23,7 +23,7 @@ public sealed partial class SiteChromeTests(SiteFixture site)
         var html = await GetAsync(path);
 
         var header = Between(html, "<header class=\"c-header\"", "</header>");
-        header.ShouldContain("<a class=\"c-header__brand\" href=\"/\">Umbraco sample</a>");
+        header.ShouldContain("<a class=\"c-header__brand\" href=\"/\">Example Advisory Group</a>");
         header.ShouldContain("<nav class=\"c-header__utility\" aria-label=\"Utility\">");
         header.ShouldContain("<a class=\"c-header__menu\" href=\"#site-nav\" data-nav-menu>Menu</a>");
         header.ShouldContain("<nav class=\"c-nav\" id=\"site-nav\" aria-label=\"Main\">");
