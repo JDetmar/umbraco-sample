@@ -161,6 +161,9 @@ clauses:
       - obligation: Outputs are encoded appropriately at trust boundaries
         status: deviation
         deviation: DEV-012
+      - obligation: Tamper-evident audit evidence of security-relevant access, authorization and administrative actions
+        status: deviation
+        deviation: DEV-020
   ES-027:
     status: compliant
     evidence:
@@ -478,3 +481,15 @@ deviations:
     owner: repository-owner
     opened: 2026-11-25
     disposition: Add an integration test that sends the batch to the Aspire SQL Server container with SET PARSEONLY ON (TYPE = E users themselves exist only in Azure SQL, so execution stays covered by the dev deploy). Not done in the fix PR to keep the production fix small.
+
+  - id: DEV-020
+    kind: gap
+    clauses: [ES-026]
+    obligations:
+      - Tamper-evident audit evidence of security-relevant access, authorization and administrative actions
+    summary: Back-office sign-ins, permission changes and content actions are recorded only in Umbraco's own audit tables in the site database. The site's identity can change or delete those rows, and nothing copies them to a store it cannot write.
+    consequence: Someone who takes over the site or its database identity could act in the back office and remove the record of it.
+    compensating_controls: Dev only, with synthetic content and one back-office user; Azure SQL keeps point-in-time backups (ADR 0019 tests restoring them); Azure activity logs record infrastructure changes outside the site.
+    owner: repository-owner
+    opened: 2026-11-30
+    disposition: "Plan Phase 6. Before any environment with real editors: forward Umbraco audit and security notifications (sign-in, failed sign-in, user and group changes, publish and delete) to an append-only store the site can write but not change, such as Log Analytics or an immutable blob container, with a field allowlist (ES-025)."

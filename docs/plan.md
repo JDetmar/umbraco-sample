@@ -97,8 +97,31 @@ Expected total: about $60-90/month with Front Door Standard in prod, or about $3
 
 - Every page has an owner and a review date, with a backoffice dashboard flagging expired or ownerless pages (GOV-02, GOV-03). Partly done (ADR 0018 v1; the accepted revision is not yet implemented): owner and review date on every page type, flagged by a back-office health check on demand. Not yet enforced at publish or flagged on a schedule.
 - Structured data (JSON-LD) on pages (ARC-08). Done: `StructuredData/PageStructuredData.cs`, its unit tests and `StructuredDataTests` (integration).
-- Backoffice audit events forwarded to an append-only log store (ES-026).
+- Backoffice audit events forwarded to an append-only log store (ES-026). Not started; tracked as DEV-020.
 - `docs/traceability.md` maps every framework ID and ES clause to its evidence, or to a ledger entry. Done; `TraceabilityPolicyTests` keeps it complete and in step with the ledger.
+
+## Remaining work
+
+Every item still open, with where it is tracked. Status as of 2026-11-30; the ledger (`docs/engineering-conformance.yml`) is authoritative for gaps.
+
+| Phase | Item | Tracked in |
+|---|---|---|
+| 3 | Custom 404 page under the site's content security policy | DEV-012 |
+| 3 | Periodic manual keyboard and screen-reader pass (needs a person) | DEV-008 |
+| 4 | Enable the lead form on a deployed environment; today it is off everywhere because the edge does not exist (threat model 0001, R2), and dev has no MAP to post to | Threat model 0001 R2, DEV-010 |
+| 4 | CAPTCHA (deferred by the owner; the `Forms:Captcha` switch fails closed) | Threat model 0001 |
+| 5 | Front Door Standard with WAF, HSTS and http-to-https redirect, asserted by the smoke test | DEV-010 |
+| 5 | Content security policy violation reporting | DEV-011 |
+| 5 | Verify peer-to-peer encryption on a deployed environment and close the gap | DEV-013 |
+| 5 | Signed image with build provenance and an SBOM attestation (new actions need owner approval) | DEV-014 |
+| 5 | Second replica: scheduling publisher and subscriber roles, and the uSync import on one server only | DEV-015 |
+| 5 | Narrow the deploy identity (separate prod subscription, dev-only SQL group, resource-group Contributor, team token) | DEV-017 |
+| 5 | Parse the database user tool's SQL in CI | DEV-018 |
+| 5 | Signed image URLs (per-environment HMAC key) | DEV-004 |
+| 5 | Staging and prod stacks, promotion path and PR preview environments (deferred by the owner, 2026-11-25) | Phase 5 above |
+| 6 | Implement the accepted ADR 0018 revision: inherited owner and review cycle, default cycle per document type, CSV export, scheduled flagging, enforcement at publish | ADR 0018; traceability GOV-02, GOV-03 (partly) |
+| 6 | Back-office audit events to an append-only store | DEV-020 |
+| Any | Owner decisions: Umbraco upgrade migrations (DEV-003), server-side rich-text sanitizer package (DEV-007), copying public content to staging (DEV-002, parked) | Ledger |
 
 ## Where the framework and standard differ
 
