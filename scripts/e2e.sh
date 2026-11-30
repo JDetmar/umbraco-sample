@@ -36,6 +36,8 @@ for name in HTTPS_PROXY HTTP_PROXY NO_PROXY https_proxy http_proxy no_proxy; do
   if [[ -n "${!name:-}" ]]; then extra+=(-e "$name"); fi
 done
 
+# Lighthouse runs the same readiness wait as Playwright's global setup (e2e/global-setup.mjs) first, so it never
+# audits listings that the start-up index rebuild has emptied or not yet filled.
 task=playwright
 if [[ "${1:-}" == "--lighthouse" ]]; then
   task=lighthouse
@@ -55,4 +57,4 @@ export E2E_SITE_READY_AT="${E2E_SITE_READY_AT:-}"
   ${extra[@]+"${extra[@]}"} \
   -v "$root/e2e:/e2e" -w /e2e \
   "$image" \
-  bash -c 'npm ci --no-audit && if [[ "$0" == lighthouse ]]; then npx lhci autorun "$@"; else npx playwright test "$@"; fi' "$task" "$@"
+  bash -c 'npm ci --no-audit && if [[ "$0" == lighthouse ]]; then node --input-type=module -e "await (await import(\"./global-setup.mjs\")).default()" && npx lhci autorun "$@"; else npx playwright test "$@"; fi' "$task" "$@"
