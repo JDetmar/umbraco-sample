@@ -365,7 +365,7 @@ deviations:
       - Sensitive data is encrypted in transit
     summary: The site does not send Strict-Transport-Security. The container sees plain HTTP behind the edge, so HSTS is planned at Front Door (ADR 0008).
     consequence: Until the edge sends it, a visitor's first request over http can be downgraded. The infrastructure (ADR 0010) makes a dev stack deployable without the edge, so a deployed dev site, including its back office, would be public over HTTPS without HSTS or a WAF.
-    compensating_controls: Prod cannot deploy without the edge (SiteSettings.Validate). Dev uses synthetic content only, the lead form stays off, the Container Apps ingress refuses plain HTTP, and Umbraco installs unattended so the installer is never public. The owner accepted this for dev only on 2026-11-24 (threat model 0002, R1); it does not extend to prod.
+    compensating_controls: Prod cannot deploy without the edge (SiteSettings.Validate). Dev uses synthetic content only, the lead form is on in dev only against an internal stub that keeps no personal data (ADR 0022; threat model 0001, R2, accepted for dev only by the owner on 2026-11-30), the Container Apps ingress refuses plain HTTP, and Umbraco installs unattended so the installer is never public. The owner accepted this for dev only on 2026-11-24 (threat model 0002, R1); it does not extend to prod.
     owner: repository-owner
     opened: 2026-11-24
     approver: repository-owner
@@ -403,8 +403,8 @@ deviations:
     obligations:
       - Sensitive data is encrypted in transit
     summary: "Planned topology: Front Door to the Container Apps ingress is HTTPS, but inside the Container Apps environment the ingress forwards plain HTTP to the site container. Lead form submissions (personal data, threat model 0001) cross that hop unencrypted."
-    consequence: Anything able to observe traffic inside the Container Apps environment's network could read submissions. Only dev is deployed, with the lead form off, so no submission crosses the hop today.
-    compensating_controls: The hop stays inside the managed environment's private network; forms are not enabled on a public environment before Phase 5 (threat model 0001, R2).
+    consequence: Anything able to observe traffic inside the Container Apps environment's network could read submissions. Only dev is deployed. Its lead form is on against the MAP stub (ADR 0022), so synthetic test submissions cross the hop, and the site-to-stub call stays inside the environment over HTTPS.
+    compensating_controls: The hop stays inside the managed environment's private network; the form is enabled only in dev, with synthetic content and a stub that keeps no personal data (ADR 0022); staging and prod cannot set the stub.
     owner: repository-owner
     opened: 2026-11-24
     disposition: "Fix declared in infra (ADR 0010): the Container Apps environment enables peer-to-peer encryption, so the ingress-to-container hop is TLS, at no extra charge (mock test The_container_apps_environment_runs_in_the_apps_subnet). Closes when a deployed environment is verified with it enabled."

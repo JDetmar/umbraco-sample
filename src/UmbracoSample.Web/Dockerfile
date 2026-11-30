@@ -17,8 +17,10 @@ COPY src/UmbracoSample.Leads/*.csproj src/UmbracoSample.Leads/packages.lock.json
 COPY src/UmbracoSample.Web/*.csproj src/UmbracoSample.Web/packages.lock.json src/UmbracoSample.Web/
 COPY infra/Directory.Packages.props infra/
 COPY infra/UmbracoSample.Infra.DatabaseUser/*.csproj infra/UmbracoSample.Infra.DatabaseUser/packages.lock.json infra/UmbracoSample.Infra.DatabaseUser/
+COPY tests/UmbracoSample.MapStub/*.csproj tests/UmbracoSample.MapStub/packages.lock.json tests/UmbracoSample.MapStub/
 RUN dotnet restore src/UmbracoSample.Web/UmbracoSample.Web.csproj \
-    && dotnet restore infra/UmbracoSample.Infra.DatabaseUser/UmbracoSample.Infra.DatabaseUser.csproj
+    && dotnet restore infra/UmbracoSample.Infra.DatabaseUser/UmbracoSample.Infra.DatabaseUser.csproj \
+    && dotnet restore tests/UmbracoSample.MapStub/UmbracoSample.MapStub.csproj
 
 COPY src/UmbracoSample.ServiceDefaults/ src/UmbracoSample.ServiceDefaults/
 COPY src/UmbracoSample.Domain/ src/UmbracoSample.Domain/
@@ -34,6 +36,10 @@ RUN dotnet publish src/UmbracoSample.Web/UmbracoSample.Web.csproj -c Release --n
 # virtual network (ADR 0017), so no second image or registry is needed.
 COPY infra/UmbracoSample.Infra.DatabaseUser/ infra/UmbracoSample.Infra.DatabaseUser/
 RUN dotnet publish infra/UmbracoSample.Infra.DatabaseUser/UmbracoSample.Infra.DatabaseUser.csproj -c Release --no-restore -o /app/tools/database-user /p:UseAppHost=false
+# The MAP stand-in is a third entry point, run only in dev as an internal container app so the lead form has something
+# to post to there (ADR 0022). It holds no personal data; no other environment starts it.
+COPY tests/UmbracoSample.MapStub/ tests/UmbracoSample.MapStub/
+RUN dotnet publish tests/UmbracoSample.MapStub/UmbracoSample.MapStub.csproj -c Release --no-restore -o /app/tools/map-stub /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS final
 WORKDIR /app

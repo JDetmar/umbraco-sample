@@ -103,6 +103,15 @@ check_not_found() {
   fi
   echo "ok   $path is the site's not-found page"
 }
+# Where the lead form is on (dev, ADR 0022), the seeded Contact page renders it with its render token. The form renders
+# nothing while it is off, so this fails if the stack lost Leads:Enabled. It does not post: a post would spend the
+# smoke runner's rate-limit allowance and is checked by the integration tests instead.
+check_lead_form() {
+  check_contains "/contact/" 'name="RenderToken"'
+}
 check_not_found
 check_backoffice_signin
+if [[ "${SMOKE_LEAD_FORM:-false}" == true ]]; then
+  check_lead_form
+fi
 echo "Smoke test passed for $base_url"

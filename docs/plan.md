@@ -110,7 +110,7 @@ Every open ledger entry, ADR follow-up, threat-model item and unproved plan item
 | 3 | Test extractor covers SVG `image`/`use href`, `a ping` and `preconnect`; integration test that the Management API refuses a `.js` upload; a fuller back-office policy once Umbraco supports one (`ICspNonceService`) | DEV-012, ADR 0008 |
 | 3 | Periodic manual keyboard and screen-reader pass (needs a person) | DEV-008 |
 | 3 | Parse the database user tool's SQL against SQL Server in CI | DEV-018 |
-| 4 | Enable the lead form on a deployed environment. Today it is off everywhere: the edge does not exist (R2), dev has no MAP to post to, and the shared key ring (R3) is built but not yet checked on dev. Enabling it without the edge reopens R2 and needs the owner to accept that, with DEV-010 and DEV-013 updated | Threat model 0001 R2, R3; DEV-010, DEV-013 |
+| 4 | Enable the lead form on a deployed environment. **Dev: built (ADR 0022)**, against the MAP stub as an internal app, with the owner accepting R2 for dev only; still to check on dev that the key ring (R3) keeps a form open across a new revision. Staging and prod need the edge and a real MAP (D4) first | Threat model 0001 R2, R3; DEV-010, DEV-013 |
 | 4 | CAPTCHA (deferred by the owner; the `Forms:Captcha` switch fails closed) | Threat model 0001 D1 |
 | 5 | Front Door Standard with WAF, HSTS and http-to-https redirect, asserted by the smoke test; Premium managed rule sets (OPS-01) stay a toggle | DEV-010; traceability OPS-01 |
 | 5 | Content security policy violation reporting | DEV-011 |

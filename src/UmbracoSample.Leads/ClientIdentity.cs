@@ -14,6 +14,15 @@ public sealed class EdgeOptions
     /// R2 and DEV-010); until then the ID must stay unset.
     /// </summary>
     public string? FrontDoorId { get; set; }
+
+    /// <summary>
+    /// For an environment with no edge in front of the Azure Container Apps ingress (dev, ADR 0022): count the client the
+    /// ingress names. The ingress appends the address it accepted the connection from to <c>X-Forwarded-For</c>, so only
+    /// the last entry is believed; anything a client sent comes before it. Without this, every visitor arrives from the
+    /// ingress's own address and shares one limit. Never set together with <see cref="FrontDoorId"/>: behind an edge the
+    /// last entry would be the edge itself.
+    /// </summary>
+    public bool TrustIngressForwardedFor { get; set; }
 }
 
 /// <summary>
@@ -40,7 +49,25 @@ public static class ClientIdentity
             return Key(client);
         }
 
+        if (string.IsNullOrEmpty(edge.FrontDoorId) && edge.TrustIngressForwardedFor
+            && LastForwardedFor(headers["X-Forwarded-For"]) is { } ingressClient)
+        {
+            return Key(ingressClient);
+        }
+
         return context.Connection.RemoteIpAddress is { } connection ? Key(connection) : "unknown";
+    }
+
+    // The entry the nearest proxy added: the last one across every X-Forwarded-For header line.
+    private static IPAddress? LastForwardedFor(Microsoft.Extensions.Primitives.StringValues values)
+    {
+        if (values.Count == 0)
+        {
+            return null;
+        }
+
+        var last = values[^1]?.Split(',')[^1].Trim();
+        return IPAddress.TryParse(last, out var address) ? address : null;
     }
 
     private static string Key(IPAddress address)

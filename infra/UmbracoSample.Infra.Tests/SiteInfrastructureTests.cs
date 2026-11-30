@@ -45,6 +45,74 @@ public sealed class SiteInfrastructureTests
     private static Dictionary<string, ImmutableDictionary<string, object>> Env(RecordingMocks mocks) =>
         ((ImmutableArray<object>)SiteContainer(mocks)["env"]).Select(Map).ToDictionary(e => (string)e["name"]);
 
+    private static readonly SiteSettings DevWithStub = Dev with { MapStub = true };
+
+    private static ImmutableDictionary<string, object> App(RecordingMocks mocks, string name) =>
+        mocks.Resources.Where(r => r.Type == "azure-native:app:ContainerApp" && r.Name == name).ShouldHaveSingleItem().Inputs;
+
+    private static ImmutableDictionary<string, object> OnlyContainer(ImmutableDictionary<string, object> app) =>
+        Map(((ImmutableArray<object>)Map(app["template"])["containers"]).ShouldHaveSingleItem());
+
+    private static Dictionary<string, ImmutableDictionary<string, object>> EnvOf(ImmutableDictionary<string, object> app) =>
+        ((ImmutableArray<object>)OnlyContainer(app)["env"]).Select(Map).ToDictionary(e => (string)e["name"]);
+
+    [Fact]
+    public async Task Without_the_stub_setting_there_is_no_stub_and_the_form_stays_off()
+    {
+        var mocks = await Declare(Dev);
+
+        mocks.Resources.ShouldNotContain(r => r.Name == "umbraco-sample-dev-map");
+        Env(mocks).Keys.ShouldNotContain(k => k.StartsWith("Leads__", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_map_stub_runs_from_the_site_image_and_is_reachable_only_inside_the_environment()
+    {
+        var mocks = await Declare(DevWithStub);
+        var stub = App(mocks, "umbraco-sample-dev-map");
+        var ingress = Map(Map(stub["configuration"])["ingress"]);
+        var container = OnlyContainer(stub);
+
+        ingress["external"].ShouldBe(false, "ADR 0022: the stub's test controls have no authentication.");
+        ingress["allowInsecure"].ShouldBe(false);
+        container["image"].ShouldBe(Digest);
+        ((ImmutableArray<object>)container["command"]).ShouldBe(["dotnet", "tools/map-stub/UmbracoSample.MapStub.dll"]);
+        Map(Map(stub["template"])["scale"])["maxReplicas"].ShouldBe(1, "the stub's store is in memory");
+        EnvOf(stub)["MapStub__ApiKey"]["secretRef"].ShouldBe(SiteInfrastructure.MapStubKeySecret);
+    }
+
+    [Fact]
+    public async Task The_site_sends_leads_to_the_stub_over_https_and_rate_limits_on_the_ingress_address()
+    {
+        var env = EnvOf(App(await Declare(DevWithStub), "umbraco-sample-dev-web"));
+
+        env["Leads__Enabled"]["value"].ShouldBe("true");
+        env["Leads__Map__BaseAddress"]["value"].ShouldBe("https://umbraco-sample-dev-map.internal.env.region.example/");
+        env["Leads__Map__ApiKey"]["secretRef"].ShouldBe(SiteInfrastructure.MapStubKeySecret);
+        env["Leads__Edge__TrustIngressForwardedFor"]["value"].ShouldBe("true");
+    }
+
+    [Fact]
+    public async Task The_stub_key_is_a_key_vault_reference_and_its_value_reaches_only_key_vault()
+    {
+        var mocks = await Declare(DevWithStub);
+        var key = SiteInfrastructure.MapStubApiKey(ImagingKey);
+
+        key.ShouldNotBe(ImagingKey);
+        foreach (var app in new[] { "umbraco-sample-dev-web", "umbraco-sample-dev-map" })
+        {
+            var secrets = ((ImmutableArray<object>)Map(App(mocks, app)["configuration"])["secrets"]).Select(Map).ToList();
+            var stubKey = secrets.Where(s => (string)s["name"] == SiteInfrastructure.MapStubKeySecret).ShouldHaveSingleItem();
+            stubKey.ShouldNotContainKey("value");
+            ((string)stubKey["keyVaultUrl"]).ShouldStartWith("https://");
+        }
+
+        foreach (var (type, name, inputs) in mocks.Resources.Where(r => r.Type != "azure-native:keyvault:Secret"))
+        {
+            System.Text.Json.JsonSerializer.Serialize(inputs).ShouldNotContain(key, customMessage: $"{type} {name}");
+        }
+    }
+
     [Fact]
     public async Task Sql_accepts_connections_only_from_the_apps_subnet()
     {

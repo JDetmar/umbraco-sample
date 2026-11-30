@@ -65,4 +65,39 @@ public sealed class ClientIdentityTests
     [InlineData("203.0.113.7, 198.51.100.1")]
     public void An_unparseable_edge_client_ip_falls_back_to_the_connection(string value) =>
         ClientIdentity.Resolve(Request(("X-Azure-FDID", "fd-1234"), ("X-Azure-ClientIP", value)), Edge).ShouldBe("10.0.0.5");
+
+    private static readonly EdgeOptions Ingress = new() { TrustIngressForwardedFor = true };
+
+    [Fact]
+    public void Behind_the_ingress_alone_the_entry_the_ingress_added_is_the_client() =>
+        ClientIdentity.Resolve(Request(("X-Forwarded-For", "203.0.113.7")), Ingress).ShouldBe("203.0.113.7");
+
+    [Theory]
+    [InlineData("198.51.100.1, 203.0.113.7")]
+    [InlineData("not-an-ip, 203.0.113.7")]
+    public void Entries_a_client_sent_before_the_ingress_are_ignored(string value) =>
+        ClientIdentity.Resolve(Request(("X-Forwarded-For", value)), Ingress).ShouldBe("203.0.113.7");
+
+    [Fact]
+    public void The_last_of_several_header_lines_counts()
+    {
+        var context = Request();
+        context.Request.Headers["X-Forwarded-For"] = new Microsoft.Extensions.Primitives.StringValues(["198.51.100.1", "203.0.113.7"]);
+
+        ClientIdentity.Resolve(context, Ingress).ShouldBe("203.0.113.7");
+    }
+
+    [Theory]
+    [InlineData("203.0.113.7, not-an-ip")]
+    [InlineData("")]
+    public void An_unparseable_last_entry_falls_back_to_the_connection(string value) =>
+        ClientIdentity.Resolve(Request(("X-Forwarded-For", value)), Ingress).ShouldBe("10.0.0.5");
+
+    [Fact]
+    public void Without_the_setting_x_forwarded_for_is_ignored() =>
+        ClientIdentity.Resolve(Request(("X-Forwarded-For", "203.0.113.7")), new EdgeOptions()).ShouldBe("10.0.0.5");
+
+    [Fact]
+    public void A_front_door_id_wins_over_the_ingress_setting() =>
+        ClientIdentity.Resolve(Request(("X-Forwarded-For", "203.0.113.7")), new EdgeOptions { FrontDoorId = "fd-1234", TrustIngressForwardedFor = true }).ShouldBe("10.0.0.5");
 }
