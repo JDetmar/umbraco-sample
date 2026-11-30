@@ -17,10 +17,10 @@ The mapping reads the editor's choices; `PageComponents` fills in the items from
 
 - **Picked items:** the picked articles in order, skipping anything that is not a complete article in this site.
 - **Latest articles:** the newest articles anywhere in the site, optionally of one type or topic.
-- **Related to this page:** the newest articles that share at least one topic with the page, leaving the page out. Only an article with topics has related articles.
+- **Related to this page:** the newest articles related to the page, leaving the page out. On an article, those that share at least one topic with it; on a [service or industry page](service-and-industry.md), those that pick it. Other pages have no related articles.
 
 A card shows the type label, the title as an `h3` link, the date, the summary and the listing image when it has one; the list layout shows the title as a link with the type and date.
 
 **Not rendered when** the heading is empty or there is nothing to show, for example no related articles yet. An empty list is left out quietly, because "nothing related yet" is not an editor mistake.
 
-**Fixtures:** the minimal fixture shows the latest three. The maximal fixture shows the latest two news releases as cards and two picked articles as a list, in the editor's order. The first fixture article shows related articles.
+**Fixtures:** the minimal fixture shows the latest three. The maximal fixture shows the latest two news releases as cards and two picked articles as a list, in the editor's order. The first fixture article shows related articles by topic, and the Retail and consumer page shows the article that picks it.

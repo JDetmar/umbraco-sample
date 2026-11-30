@@ -29,6 +29,8 @@ Regions come with offices later; services and industries will be real pages pick
 | Author | `author` | Person picker (one) | No | The byline links to their bio page ([people.md](people.md)) |
 | Author line | `authorLine` | Textstring | No | Plain text, used when no author is picked |
 | Topics | `topics` | Topic picker | No | Starts at this site's taxonomy; only topics from this site's taxonomy are shown, whatever the picker holds |
+| Services | `services` | Services picker | No | The article is a related insight on these [service pages](service-and-industry.md) |
+| Industries | `industries` | Industries picker | No | The article is a related insight on these [industry pages](service-and-industry.md) |
 | Media link | `mediaLink` | Single link | No | For videos, podcasts and webinars: a link out; nothing is embedded |
 | Blocks | `blocks` | Page blocks | No | The same components as any page; a page header block is not shown on an article, whose header is its own |
 | Disclaimer | `disclaimer` | Textarea | No | Falls back to `defaultDisclaimer` on the site's `siteSettings` node |
@@ -54,6 +56,7 @@ Listings and content lists query Umbraco's external Examine index, which holds p
 | `sampleArticleTopic` | Raw, one value per topic | Each topic's key, 32 hex digits |
 | `sampleArticleDate` | Long, sortable | The publish date as ticks; lists sort on it, newest first |
 | `sampleArticleYear` | Raw | The publish year, four digits |
+| `sampleArticlePage` | Raw, one value per page | The key of each service and industry page the article picks, 32 hex digits: a service or industry page finds the articles about it |
 | `sampleAncestor` | Raw, one value per ancestor | Every ancestor's id, from the content path: a listing finds its descendants, a content list the articles in its site |
 
 The year filter's options read only the year field back from the index (`SelectField`), never whole documents.

@@ -54,7 +54,8 @@ public sealed partial class SiteChromeTests(SiteFixture site)
             nav.ShouldContain($"href=\"{path}\"");
         }
 
-        nav.ShouldContain("<a class=\"c-nav__toggle\" href=\"#nav-panel-2\" data-nav-toggle>Project</a>");
+        nav.ShouldMatch("<span class=\"c-nav__link\">\\s*<a href=\"/fixture-expertise/\">Expertise</a>\\s*</span>", "a landing page is a top-level item");
+        nav.ShouldContain("<a class=\"c-nav__toggle\" href=\"#nav-panel-3\" data-nav-toggle>Project</a>", customMessage: "panel ids follow the item's position");
         nav.ShouldMatch("<span class=\"c-nav__link\">\\s*<a href=\"/contact/\">Contact</a>\\s*</span>");
         nav.ShouldNotContain("<button", customMessage: "buttons that do nothing without script are never served");
         nav.ShouldNotContain("aria-expanded", customMessage: "the module adds disclosure state only once it can honour it");

@@ -1,0 +1,14 @@
+@* Page tiles: a landing page's child pages, or a service or industry page's related pages (docs/components/landing.md). *@
+@model UmbracoSample.Components.Offerings.PageGridModel
+<section class="c-page-grid">
+    @if (Model.Heading is not null)
+    {
+        <h2 class="c-page-grid__heading">@Model.Heading</h2>
+    }
+    <ul class="c-page-grid__list">
+        @foreach (var card in Model.Cards)
+        {
+            <li>@await Html.PartialAsync("Components/PageCard", card, new ViewDataDictionary(ViewData) { ["HeadingLevel"] = Model.CardHeadingLevel })</li>
+        }
+    </ul>
+</section>

@@ -42,9 +42,13 @@
 }
 
 .c-content-list,
-.c-listing__items,
-.c-content-list__cards {
+.c-listing__items {
   margin-block: var(--space-l);
+}
+
+/* The heading already spaces the cards from what is above, as in every other section. */
+.c-content-list__cards {
+  margin-block: 0;
 }
 
 .c-content-list__heading {

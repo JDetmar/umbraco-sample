@@ -202,8 +202,11 @@ public sealed record ContactDirectoryModel(string Heading, IReadOnlyList<Contact
 /// <summary>One named group in a <see cref="ContactDirectoryModel"/>.</summary>
 public sealed record ContactGroupModel(string Heading, IReadOnlyList<ContactModel> Contacts);
 
-/// <summary>A person to contact. Email and phone are links (mailto:, tel:) only when they are usable.</summary>
-public sealed partial record ContactModel(string Name, string? Role, LinkModel? Email, LinkModel? Phone)
+/// <summary>
+/// A person to contact. Email and phone are links (mailto:, tel:) only when they are usable. <see cref="Url"/> is the
+/// person's own page, when they have one, and the name links to it.
+/// </summary>
+public sealed partial record ContactModel(string Name, string? Role, LinkModel? Email, LinkModel? Phone, string? Url = null)
 {
     /// <summary>Returns null without a name. An email or phone number that cannot be a working link is left out.</summary>
     public static ContactModel? TryCreate(string? name, string? role, string? email, string? phone) =>

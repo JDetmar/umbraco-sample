@@ -29,6 +29,11 @@ public sealed class ExamineArticleSearch(IExamineManager examine) : IArticleSear
             query = query.And().Field(ArticleFields.TypeField, type);
         }
 
+        if (request.PickedBy is { } picked)
+        {
+            query = query.And().Field(ArticleFields.PageField, picked.ToString("N"));
+        }
+
         if (request.AnyTopics is { } topics)
         {
             if (topics.Count == 0)

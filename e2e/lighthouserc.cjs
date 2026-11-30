@@ -4,7 +4,7 @@
 const { chromium } = require('@playwright/test');
 
 const base = (process.env.E2E_BASE_URL || 'http://localhost:43835').replace(/\/$/, '');
-const paths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', '/fixture-articles/', '/fixture-offices/'];
+const paths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', '/fixture-articles/', '/fixture-offices/', '/fixture-expertise/manufacturing/'];
 
 module.exports = {
   ci: {
