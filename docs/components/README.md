@@ -67,6 +67,7 @@ A block with missing required values maps to `null` and is skipped with a warnin
 - **No layout or media in rich text, by editor configuration.** The `Rich text (components)` data type has no image, source-editing, style or class tools. That limits what the editor offers, not what can be stored: server-side sanitizing is ledger DEV-007, proposed for owner approval.
 - **Text is encoded.** Every text field is HTML-encoded by Razor; `Text_fields_are_html_encoded` checks script and quotes in the maximal fixture.
 - **Dropped values are logged.** A skipped block, an image without alt text and a rejected link each log a warning with keys and aliases only (ES-025).
+- **Block labels use Umbraco Flavored Markdown.** A block's label in the back office names a property as `{=heading}`. The `{{heading}}` form from Umbraco 13 and earlier shows literally to editors. `scripts/test/block-labels.test.mjs` rejects it and checks that every `{=alias}` is a property of the block's element type.
 
 ## Fixtures
 
