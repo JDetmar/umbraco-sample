@@ -27,7 +27,8 @@ public sealed class SiteSettingsOncePerSiteTests
     [Fact]
     public void Creating_the_first_settings_node_is_allowed()
     {
-        var notification = Saving(New(SettingsType, HomeId));
+        using var messages = new EventMessages();
+        var notification = Saving(messages, New(SettingsType, HomeId));
 
         Handler(Children(HomeId, Existing(PageType, HomeId, 10))).Handle(notification);
 
@@ -37,7 +38,8 @@ public sealed class SiteSettingsOncePerSiteTests
     [Fact]
     public void Creating_a_second_settings_node_is_refused_with_a_message()
     {
-        var notification = Saving(New(SettingsType, HomeId));
+        using var messages = new EventMessages();
+        var notification = Saving(messages, New(SettingsType, HomeId));
 
         Handler(Children(HomeId, Existing(SettingsType, HomeId, 11))).Handle(notification);
 
@@ -49,7 +51,8 @@ public sealed class SiteSettingsOncePerSiteTests
     public void Saving_the_existing_settings_node_again_is_allowed()
     {
         var existing = Existing(SettingsType, HomeId, 11);
-        var notification = Saving(existing);
+        using var messages = new EventMessages();
+        var notification = Saving(messages, existing);
 
         Handler(Children(HomeId, existing)).Handle(notification);
 
@@ -59,7 +62,8 @@ public sealed class SiteSettingsOncePerSiteTests
     [Fact]
     public void Two_new_settings_nodes_saved_together_are_refused()
     {
-        var notification = Saving(New(SettingsType, HomeId), New(SettingsType, HomeId));
+        using var messages = new EventMessages();
+        var notification = Saving(messages, New(SettingsType, HomeId), New(SettingsType, HomeId));
 
         Handler(Children(HomeId)).Handle(notification);
 
@@ -69,7 +73,8 @@ public sealed class SiteSettingsOncePerSiteTests
     [Fact]
     public void A_settings_node_under_another_site_root_does_not_count()
     {
-        var notification = Saving(New(SettingsType, HomeId));
+        using var messages = new EventMessages();
+        var notification = Saving(messages, New(SettingsType, HomeId));
 
         Handler(Children(HomeId), Children(OtherHomeId, Existing(SettingsType, OtherHomeId, 21))).Handle(notification);
 
@@ -80,7 +85,8 @@ public sealed class SiteSettingsOncePerSiteTests
     public void Copying_settings_beside_existing_settings_is_refused()
     {
         var original = Existing(SettingsType, HomeId, 11);
-        var notification = new ContentCopyingNotification(original, New(SettingsType, HomeId), HomeId, HomeKey, new EventMessages());
+        using var messages = new EventMessages();
+        var notification = new ContentCopyingNotification(original, New(SettingsType, HomeId), HomeId, HomeKey, messages);
 
         Handler(Children(HomeId, original)).Handle(notification);
 
@@ -91,7 +97,8 @@ public sealed class SiteSettingsOncePerSiteTests
     public void Copying_settings_to_a_site_without_any_is_allowed()
     {
         var original = Existing(SettingsType, HomeId, 11);
-        var notification = new ContentCopyingNotification(original, New(SettingsType, OtherHomeId), OtherHomeId, OtherHomeKey, new EventMessages());
+        using var messages = new EventMessages();
+        var notification = new ContentCopyingNotification(original, New(SettingsType, OtherHomeId), OtherHomeId, OtherHomeKey, messages);
 
         Handler(Children(HomeId, original), Children(OtherHomeId)).Handle(notification);
 
@@ -102,7 +109,8 @@ public sealed class SiteSettingsOncePerSiteTests
     public void Moving_settings_under_a_site_that_has_its_own_is_refused()
     {
         var moving = Existing(SettingsType, HomeId, 11);
-        var notification = new ContentMovingNotification(new MoveEventInfo<IContent>(moving, string.Empty, OtherHomeId, OtherHomeKey), new EventMessages());
+        using var messages = new EventMessages();
+        var notification = new ContentMovingNotification(new MoveEventInfo<IContent>(moving, string.Empty, OtherHomeId, OtherHomeKey), messages);
 
         Handler(Children(HomeId, moving), Children(OtherHomeId, Existing(SettingsType, OtherHomeId, 21))).Handle(notification);
 
@@ -113,14 +121,15 @@ public sealed class SiteSettingsOncePerSiteTests
     public void Moving_a_page_is_never_refused()
     {
         var moving = Existing(PageType, HomeId, 12);
-        var notification = new ContentMovingNotification(new MoveEventInfo<IContent>(moving, string.Empty, OtherHomeId, OtherHomeKey), new EventMessages());
+        using var messages = new EventMessages();
+        var notification = new ContentMovingNotification(new MoveEventInfo<IContent>(moving, string.Empty, OtherHomeId, OtherHomeKey), messages);
 
         Handler(Children(HomeId, moving), Children(OtherHomeId, Existing(SettingsType, OtherHomeId, 21))).Handle(notification);
 
         notification.Cancel.ShouldBeFalse();
     }
 
-    private static ContentSavingNotification Saving(params IContent[] content) => new(content, new EventMessages());
+    private static ContentSavingNotification Saving(EventMessages messages, params IContent[] content) => new(content, messages);
 
     private static Content New(ContentType type, int parentId) => new("New", parentId, type);
 
@@ -143,7 +152,7 @@ public sealed class SiteSettingsOncePerSiteTests
         public static IContentService Create((int ParentId, Guid ParentKey, IContent[] Children)[] tree)
         {
             var service = Create<IContentService, FakeContentService>();
-            ((FakeContentService)(object)service)._tree = tree;
+            ((FakeContentService)service)._tree = tree;
             return service;
         }
 

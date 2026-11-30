@@ -25,7 +25,7 @@ public sealed class SiteChrome(ILogger<SiteChrome> logger, TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        return SiteChromeMapper.Breadcrumbs([.. page.AncestorsOrSelf().Reverse().Select(item => (TitleOf(item), (string?)item.Url()))]);
+        return SiteChromeMapper.Breadcrumbs([.. page.AncestorsOrSelf().Reverse().Select(item => (TitleOf(item), item.Url()))]);
     }
 
     /// <summary>The same title rule as the page's <c>&lt;title&gt;</c>, <c>h1</c> and structured data.</summary>

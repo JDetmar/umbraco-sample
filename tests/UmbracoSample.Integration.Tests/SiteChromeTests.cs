@@ -100,9 +100,9 @@ public sealed partial class SiteChromeTests(SiteFixture site)
         var trail = json.RootElement.GetProperty("@graph").EnumerateArray()
             .Single(node => node.GetProperty("@type").GetString() == "WebPage")
             .GetProperty("breadcrumb").GetProperty("itemListElement").EnumerateArray()
-            .Select(item => (Name: item.GetProperty("name").GetString(), Path: new Uri(item.GetProperty("item").GetString()!).AbsolutePath))
+            .Select(item => (Name: item.GetProperty("name").GetString() ?? string.Empty, Path: new Uri(item.GetProperty("item").GetString()!).AbsolutePath))
             .ToList();
-        trail.ShouldBe(items.Select(item => ((string?)WebUtility.HtmlDecode(item.Groups["text"].Value), item.Groups["href"].Value)).ToList());
+        trail.ShouldBe(items.Select(item => (Name: WebUtility.HtmlDecode(item.Groups["text"].Value), Path: item.Groups["href"].Value)).ToList());
     }
 
     [Fact]
