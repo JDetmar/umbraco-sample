@@ -1,0 +1,86 @@
+@* The site header (docs/components/site-chrome.md). One navigation markup serves every viewport. Without script,
+   panels and the small-screen menu open as fragment targets (#id), so every destination is still a plain link; the
+   site module (frontend/src/site.js) turns those links into disclosure buttons. Group headings are text, never
+   heading elements, so the page keeps one h1 and its outline. *@
+@model UmbracoSample.Components.SiteChromeModel
+@{
+    var header = Model.Header;
+}
+<header class="c-header" data-site-header>
+    @if (Model.Notice is not null)
+    {
+        @await Html.PartialAsync("Chrome/Notice", Model.Notice)
+    }
+    <div class="c-header__bar">
+        <a class="c-header__brand" href="/">@header.SiteName</a>
+        @if (header.UtilityLinks.Count > 0)
+        {
+            <nav class="c-header__utility" aria-label="Utility">
+                <ul class="c-header__utility-list">
+                    @foreach (var link in header.UtilityLinks)
+                    {
+                        <li>@await Html.PartialAsync("Components/Link", link)</li>
+                    }
+                </ul>
+            </nav>
+        }
+        @if (header.PrimaryNavigation.Count > 0)
+        {
+            <a class="c-header__menu" href="#site-nav" data-nav-menu>Menu</a>
+        }
+    </div>
+    @if (header.PrimaryNavigation.Count > 0)
+    {
+        <nav class="c-nav" id="site-nav" aria-label="Main">
+            <ul class="c-nav__list">
+                @for (var i = 0; i < header.PrimaryNavigation.Count; i++)
+                {
+                    var item = header.PrimaryNavigation[i];
+                    var panelId = $"nav-panel-{i + 1}";
+                    <li class="c-nav__item">
+                        @if (item.Panel is { } panel)
+                        {
+                            <a class="c-nav__toggle" href="#@panelId" data-nav-toggle>@item.Label</a>
+                            <div class="c-nav__panel" id="@panelId">
+                                @if (panel.Intro is not null)
+                                {
+                                    <p class="c-nav__intro">@panel.Intro</p>
+                                }
+                                @if (panel.Overview is not null)
+                                {
+                                    <p class="c-nav__overview">@await Html.PartialAsync("Components/Link", panel.Overview)</p>
+                                }
+                                <div class="c-nav__groups">
+                                    @for (var g = 0; g < panel.Groups.Count; g++)
+                                    {
+                                        var group = panel.Groups[g];
+                                        var groupId = $"{panelId}-group-{g + 1}";
+                                        <div class="c-nav__group">
+                                            <p class="c-nav__group-heading" id="@groupId">@group.Heading</p>
+                                            <ul class="c-nav__group-list" aria-labelledby="@groupId">
+                                                @foreach (var link in group.Links)
+                                                {
+                                                    <li>@await Html.PartialAsync("Components/Link", link)</li>
+                                                }
+                                            </ul>
+                                        </div>
+                                    }
+                                </div>
+                                @if (panel.Closing is not null)
+                                {
+                                    <p class="c-nav__closing">@await Html.PartialAsync("Components/Link", panel.Closing)</p>
+                                }
+                                @* Without script, the only way to put a fragment-target panel away; the module hides it. *@
+                                <p class="c-nav__close"><a href="#site-nav">Close @item.Label</a></p>
+                            </div>
+                        }
+                        else if (item.Link is not null)
+                        {
+                            <span class="c-nav__link">@await Html.PartialAsync("Components/Link", item.Link)</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+</header>

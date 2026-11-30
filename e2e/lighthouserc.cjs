@@ -29,7 +29,9 @@ module.exports = {
         // Performance scores swing with machine load (CI runners, Apple Silicon emulating amd64), so they warn;
         // the byte and request budgets below are deterministic and fail the build, judged on the worst of the runs.
         'categories:performance': ['warn', { minScore: 0.85 }],
-        'resource-summary:script:count': ['error', { maxNumericValue: 0, aggregationMethod: 'pessimistic' }],
+        // One first-party module (dist/site.js) that enhances the navigation; nothing else (docs/components/site-chrome.md).
+        'resource-summary:script:count': ['error', { maxNumericValue: 1, aggregationMethod: 'pessimistic' }],
+        'resource-summary:script:size': ['error', { maxNumericValue: 5000, aggregationMethod: 'pessimistic' }],
         'resource-summary:third-party:count': ['error', { maxNumericValue: 0, aggregationMethod: 'pessimistic' }],
         'resource-summary:stylesheet:size': ['error', { maxNumericValue: 30000, aggregationMethod: 'pessimistic' }],
         'resource-summary:image:size': ['error', { maxNumericValue: 300000, aggregationMethod: 'pessimistic' }],

@@ -20,7 +20,7 @@ public sealed class WalkingSkeletonTests(SiteFixture site)
         // ADR 0020: the header names the site from its root node, so each root in a shared instance names its own site.
         var html = await site.Web.GetStringAsync("/fixture-minimal/", TestContext.Current.CancellationToken);
 
-        html.ShouldContain("<a class=\"site-header__brand\" href=\"/\">Umbraco sample</a>");
+        html.ShouldContain("<a class=\"c-header__brand\" href=\"/\">Umbraco sample</a>");
     }
 
     [Theory]
@@ -53,6 +53,17 @@ public sealed class WalkingSkeletonTests(SiteFixture site)
         response.IsSuccessStatusCode.ShouldBeTrue("run make frontend before the integration tests");
         response.Content.Headers.ContentType?.MediaType.ShouldBe("text/css");
         css.ShouldContain("--color-text:");
+    }
+
+    [Fact]
+    public async Task Navigation_module_is_served_from_the_site_itself()
+    {
+        using var response = await site.Web.GetAsync("/dist/site.js", TestContext.Current.CancellationToken);
+        var script = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.ShouldBeTrue("run make frontend before the integration tests");
+        response.Content.Headers.ContentType?.MediaType.ShouldBe("text/javascript");
+        script.ShouldContain("aria-expanded");
     }
 
     [Fact]

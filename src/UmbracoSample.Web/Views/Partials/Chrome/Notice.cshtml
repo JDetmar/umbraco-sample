@@ -1,0 +1,11 @@
+@* The site-wide notice (docs/components/site-chrome.md). Hidden by the mapping once its expiry has passed. *@
+@model UmbracoSample.Components.NoticeModel
+<div class="c-notice">
+    <p class="c-notice__text">
+        @Model.Text
+        @if (Model.Link is not null)
+        {
+            @await Html.PartialAsync("Components/Link", Model.Link)
+        }
+    </p>
+</div>

@@ -1,0 +1,208 @@
+/* docs/components/site-chrome.md: header, primary navigation and its disclosure panels.
+   Without script, a panel or the small-screen menu opens when it is the fragment target (:target). The site module
+   marks the header with data-enhanced and then opens them with buttons and the is-open class instead. */
+.c-header {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.c-header__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s) var(--space-m);
+}
+
+.c-header__brand {
+  color: var(--color-text);
+  font-size: var(--font-size-l);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.c-header__utility {
+  margin-inline-start: auto;
+  font-size: var(--font-size-s);
+}
+
+.c-header__utility-list,
+.c-nav__list,
+.c-nav__group-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.c-header__utility-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-m);
+}
+
+/* The menu control and the panel toggles look the same as a link or as the button that replaces it,
+   so the swap moves nothing on the page. */
+.c-header__menu,
+.c-nav__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  margin: 0;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.c-header__menu {
+  padding: var(--space-xs) var(--space-s);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.c-nav {
+  position: relative;
+  padding-block: 0;
+}
+
+.c-nav__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-l);
+}
+
+.c-nav__toggle {
+  padding: var(--space-s) 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-link);
+  text-decoration: underline;
+}
+
+.c-nav__toggle::after {
+  content: '';
+  width: 0.45em;
+  height: 0.45em;
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  transform: translateY(-25%) rotate(45deg);
+}
+
+.c-nav__toggle[aria-expanded='true']::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+
+.c-nav__link > a {
+  display: inline-block;
+  padding: var(--space-s) 0;
+}
+
+.c-nav__panel {
+  display: none;
+}
+
+.c-nav__panel:target {
+  display: block;
+}
+
+.c-header[data-enhanced] .c-nav__panel {
+  display: none;
+}
+
+.c-header[data-enhanced] .c-nav__panel.is-open {
+  display: block;
+}
+
+.c-nav__intro,
+.c-nav__overview,
+.c-nav__closing {
+  margin-block: 0 var(--space-m);
+}
+
+.c-nav__intro {
+  max-width: var(--measure-text);
+}
+
+.c-nav__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-m) var(--space-l);
+  margin-block-end: var(--space-m);
+}
+
+.c-nav__group-heading {
+  margin-block: 0 var(--space-xs);
+  font-weight: 700;
+}
+
+.c-nav__group-list li {
+  margin-block: var(--space-xs);
+}
+
+.c-nav__closing {
+  margin-block-end: 0;
+}
+
+.c-nav__close {
+  margin-block: var(--space-m) 0;
+  font-size: var(--font-size-s);
+}
+
+.c-header[data-enhanced] .c-nav__close {
+  display: none;
+}
+
+@media (max-width: 47.99rem) {
+  .c-nav {
+    display: none;
+    padding-block-end: var(--space-m);
+  }
+
+  .c-nav:target,
+  .c-nav:has(:target) {
+    display: block;
+  }
+
+  .c-header[data-enhanced] .c-nav {
+    display: none;
+  }
+
+  .c-header[data-enhanced] .c-nav.is-open {
+    display: block;
+  }
+
+  .c-header__utility {
+    margin-inline-start: 0;
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .c-header__menu {
+    margin-inline-start: auto;
+  }
+
+  .c-nav__list {
+    flex-direction: column;
+  }
+
+  .c-nav__panel {
+    padding: 0 0 var(--space-s) var(--space-m);
+  }
+}
+
+@media (min-width: 48rem) {
+  .c-header__menu {
+    display: none;
+  }
+
+  .c-nav__panel {
+    position: absolute;
+    inset-inline: var(--space-m);
+    top: 100%;
+    z-index: 1;
+    padding: var(--space-l);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-m);
+    background: var(--color-background);
+  }
+}

@@ -59,6 +59,8 @@ check_equals /health/ready "Healthy"
 check_equals /health/schema "Healthy"
 # The stylesheet built from design tokens is served.
 check_contains /dist/site.css "--color-text"
+# The first-party module that enhances the navigation is served.
+check_contains /dist/site.js "aria-expanded"
 # A marker from this site's own layout, so Umbraco's built-in "no content" page cannot pass.
 check_contains / "${SMOKE_HOME_MARKER:-class=\"skip-link\"}"
 # Security headers (TST-09, ADR 0008): the strict policy and nosniff reach visitors through the edge.

@@ -93,7 +93,7 @@ How to read the status column:
 | ENV-06 | Schema drift fails the build | met | `/health/schema` and the integration test `Schema_matches_the_uSync_files_after_first_boot`; the deploy smoke test checks `/health/schema`. |
 | TST-01 | Lint, format and type checks on every commit | met | `make format-check`, warnings as errors, analyzers, stylesheet rules (`make frontend-test`). |
 | TST-02 | Unit tests with a coverage bar | partly | Unit tests on every commit; weekly mutation testing of the domain fails below 75%. Line and branch coverage of the fast tests is reported on every CI run (coverlet.MTP, `scripts/coverage-report.mjs`), with a floor only on the domain (`tests/coverage-floors.json`: 95% lines, 90% branches). The plan reads TST-02 under ES-002: coverage as a diagnostic with a floor only on critical modules ([plan](plan.md), "Where the framework and standard differ"). |
-| TST-03 | Bundle size and image optimization limits | partly | Stylesheet size limit (`frontend/scripts/check-bundle-size.mjs`) and Lighthouse byte budgets, including 300 KB of images per page. No image format or responsive-image check. |
+| TST-03 | Bundle size and image optimization limits | partly | Stylesheet and script size limits (`frontend/scripts/check-bundle-size.mjs`) and Lighthouse byte budgets, including 300 KB of images per page. No image format or responsive-image check. |
 | TST-04 | Dependency, static code and secret scanning | met | `make vuln`, `make frontend-audit`, CodeQL, gitleaks (`make secrets`), Dependabot. As every gate, bypassable by admins (DEV-001). |
 | TST-05 | Contract tests: every component with empty, minimal and maximal content | met | `ComponentContractTests` and the integration fixture pages. |
 | TST-06 | Schema drift detection | met | As ENV-06. |
@@ -102,7 +102,7 @@ How to read the status column:
 | TST-09 | Security headers and content security policy checks | met | `SecurityHeadersTests` and `SecurityTests` (integration); the deploy smoke test checks the policy. |
 | TST-10 | Tracker allowlist; unapproved tags fail the build | met | `ThirdPartyAllowlist.cs` (ADR 0008) and `Pages_load_nothing_the_policy_does_not_allow`. |
 | TST-11 | Visual regression | partly | Visual baselines of the fixture pages (`e2e/tests/visual.spec.mjs`). There are no real pages yet, only synthetic ones. |
-| TST-12 | End-to-end tests on critical paths | partly | Navigation, skip link, links and 404 journeys (`e2e/tests/journeys.spec.mjs`); the lead form by keyboard and its error journey (`e2e/tests/form.spec.mjs`). Search is not built yet. |
+| TST-12 | End-to-end tests on critical paths | partly | Navigation, skip link, links and 404 journeys (`e2e/tests/journeys.spec.mjs`); the mega-menu by keyboard, pointer, small screen and without script, and breadcrumbs (`e2e/tests/navigation.spec.mjs`); the lead form by keyboard and its error journey (`e2e/tests/form.spec.mjs`). Search is not built yet. |
 | TST-13 | Automated accessibility scans against WCAG 2.2 AA | met | axe on every seeded page (`e2e/tests/accessibility.spec.mjs`), a required check. |
 | TST-14 | Performance budgets | met | Lighthouse CI with byte and request budgets (`e2e/lighthouserc.cjs`). |
 | TST-15 | SEO checks | partly | Lighthouse SEO category at 0.9 or above, canonical link, structured data tested. No broken-link crawl yet. |

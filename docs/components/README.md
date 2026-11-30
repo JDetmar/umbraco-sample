@@ -9,6 +9,22 @@ Pages are built from blocks in a Block List property called `blocks`, on both th
 | Card grid | `cardGridBlock` (cards: `cardBlock`) | [card-grid.md](card-grid.md) |
 | Call to action | `ctaBlock` | [call-to-action.md](call-to-action.md) |
 | Form | `formBlock` | [form.md](form.md) |
+| Site chrome: header, navigation, breadcrumbs, footer, notice | `siteSettings` node (`navItem`, `navGroup`), not a block | [site-chrome.md](site-chrome.md) |
+
+## Content model
+
+These choices shape every component and content type.
+
+1. **Pages stay on Block List.**
+   Layout is owned by the components, not by editors, so there is no Block Grid: an editor picks and orders components, and each component decides its own layout.
+2. **Taxonomy will be content, not tags.**
+   Topics, services, industries and regions will be content nodes under each site root, chosen with content pickers.
+   A node can carry its own fields and page, is renamed in one place, and belongs to one site; tags have none of that.
+3. **The sample site is seed content.**
+   The future sample site will be synthetic uSync content that ships in the image, as `home`, `contact` and `site-settings` do today, and is imported only where content import is on.
+   That is local development and CI (`FirstBootGroup: All` in `appsettings.Development.json`, and the CI container smoke test) and the deployed dev environment (`ImportAtStartup: All`, `UsyncImportGroup` in `infra/`).
+   Production imports settings only (`appsettings.json`, and `UsyncImportGroup` for any other stack), so seed content never overwrites what editors write there.
+   The fixture pages are kept out of the image altogether.
 
 ## How a block becomes HTML
 

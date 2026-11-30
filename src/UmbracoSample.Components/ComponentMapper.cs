@@ -3,7 +3,10 @@ using Microsoft.AspNetCore.Html;
 
 namespace UmbracoSample.Components;
 
-/// <summary>Reads one block's values. Implemented over Umbraco content at runtime and by fakes in contract tests.</summary>
+/// <summary>
+/// Reads one element's values: a block, or a settings node such as a site's <c>siteSettings</c>. Implemented over
+/// Umbraco content at runtime and by fakes in contract tests.
+/// </summary>
 public interface IBlockSource
 {
     /// <summary>The block's stable key. The Form block's render token names its block by this key.</summary>
@@ -16,6 +19,12 @@ public interface IBlockSource
     IHtmlContent? Html(string propertyAlias);
 
     LinkModel? Link(string propertyAlias);
+
+    /// <summary>Every safe link in a link property, in the editor's order; unsafe ones are dropped.</summary>
+    IReadOnlyList<LinkModel> Links(string propertyAlias);
+
+    /// <summary>A date and time as an absolute moment, or null when empty.</summary>
+    DateTimeOffset? Moment(string propertyAlias);
 
     ImageModel? Image(string propertyAlias);
 

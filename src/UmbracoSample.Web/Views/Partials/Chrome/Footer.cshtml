@@ -1,0 +1,34 @@
+@* The site footer (docs/components/site-chrome.md). Social links are plain text links: no third-party icons. *@
+@model UmbracoSample.Components.FooterModel
+@if (Model.IsEmpty)
+{
+    return;
+}
+<footer class="c-footer">
+    @if (Model.Links.Count > 0)
+    {
+        <nav aria-label="Footer">
+            <ul class="c-footer__list">
+                @foreach (var link in Model.Links)
+                {
+                    <li>@await Html.PartialAsync("Components/Link", link)</li>
+                }
+            </ul>
+        </nav>
+    }
+    @if (Model.SocialLinks.Count > 0)
+    {
+        <nav aria-label="Social media">
+            <ul class="c-footer__list">
+                @foreach (var link in Model.SocialLinks)
+                {
+                    <li>@await Html.PartialAsync("Components/Link", link)</li>
+                }
+            </ul>
+        </nav>
+    }
+    @if (Model.Copyright is not null)
+    {
+        <p class="c-footer__copyright">@Model.Copyright</p>
+    }
+</footer>

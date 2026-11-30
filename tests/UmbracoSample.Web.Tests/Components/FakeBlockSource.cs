@@ -3,7 +3,7 @@ using UmbracoSample.Components;
 
 namespace UmbracoSample.Web.Tests.Components;
 
-/// <summary>A behavioural fake of a block: values keyed by property alias (ES-004).</summary>
+/// <summary>A behavioural fake of a block or settings node: values keyed by property alias (ES-004).</summary>
 internal sealed class FakeBlockSource(string contentTypeAlias) : IBlockSource
 {
     private readonly Dictionary<string, object> _values = new(StringComparer.Ordinal);
@@ -24,6 +24,11 @@ internal sealed class FakeBlockSource(string contentTypeAlias) : IBlockSource
         _values.GetValueOrDefault(propertyAlias) is string html ? new HtmlString(html) : null;
 
     public LinkModel? Link(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) as LinkModel;
+
+    public IReadOnlyList<LinkModel> Links(string propertyAlias) =>
+        _values.GetValueOrDefault(propertyAlias) as IReadOnlyList<LinkModel> ?? [];
+
+    public DateTimeOffset? Moment(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) as DateTimeOffset?;
 
     public ImageModel? Image(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) as ImageModel;
 

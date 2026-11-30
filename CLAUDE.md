@@ -51,7 +51,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `src/UmbracoSample.Domain` | Pure domain logic with no framework or package references (ADR 0009), such as the redirect map parser |
 | `src/UmbracoSample.Web/redirects.csv` | The redirect map: `source,target,kind`, parsed at startup (ADR 0009); a `redirects.<host>.csv` replaces it for that host (ADR 0020) |
 | `src/UmbracoSample.Security` | Shared: security headers and the content security policy built per host from an allowlist (ADR 0008, ADR 0020) |
-| `src/UmbracoSample.Components` | Shared: component view models and the mapping from blocks; views stay in the host, in `Views/Partials/Components` |
+| `src/UmbracoSample.Components` | Shared: component and site chrome view models and their mapping from blocks and the `siteSettings` node; views stay in the host, in `Views/Partials/Components` and `Views/Partials/Chrome` |
 | `src/UmbracoSample.Governance` | Shared: the content governance health check (ADR 0018) |
 | `src/UmbracoSample.Leads` | Shared: the client that sends a parsed lead to the marketing automation platform (threat model 0001, `docs/map-api.md`) |
 | `src/UmbracoSample.Web/Security` | This site's third-party allowlist (ADR 0008) |

@@ -1,0 +1,19 @@
+/* docs/components/site-chrome.md: the footer. */
+.c-footer {
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}
+
+.c-footer__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s) var(--space-m);
+  margin: 0 0 var(--space-s);
+  padding: 0;
+  list-style: none;
+}
+
+.c-footer__copyright {
+  margin: 0;
+}
