@@ -14,6 +14,13 @@ public sealed class SiteFixture : IAsyncLifetime
     private static readonly TimeSpan StartupDeadline = TimeSpan.FromMinutes(8);
 
     /// <summary>
+    /// On a cold boot Umbraco rebuilds every Examine index about a minute after it starts, emptying it for a few
+    /// seconds (its <c>RebuildOnStartupHandler</c>). Tests start once this long after the site is healthy, which is
+    /// always past that rebuild, so no listing, finder or search is read while its index is empty.
+    /// </summary>
+    private static readonly TimeSpan IndexRebuildSettled = TimeSpan.FromSeconds(75);
+
+    /// <summary>
     /// The Front Door ID the site trusts in this run only, so each lead form test can name its own client IP through
     /// <c>X-Azure-ClientIP</c> and get its own rate-limit window. Deployed environments keep the ID unset (R2, DEV-010).
     /// </summary>
@@ -50,6 +57,8 @@ public sealed class SiteFixture : IAsyncLifetime
         _app = await builder.BuildAsync(deadline.Token);
         await _app.StartAsync(deadline.Token);
         await _app.ResourceNotifications.WaitForResourceHealthyAsync("web", deadline.Token);
+
+        await Task.Delay(IndexRebuildSettled, deadline.Token);
 
         Web = _app.CreateHttpClient("web", "http");
         Web.Timeout = TimeSpan.FromSeconds(60);

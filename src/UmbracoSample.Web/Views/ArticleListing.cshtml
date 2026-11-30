@@ -93,33 +93,4 @@ else
         }
     </ul>
 }
-@if (listing.LastPage > 1)
-{
-    <nav class="c-pagination" aria-label="Pagination">
-        <ul class="c-pagination__list">
-            @if (query.Page > 1)
-            {
-                <li><a class="c-pagination__step" href="@url@query.ToQueryString(query.Page - 1)" rel="prev">Previous<span class="visually-hidden"> page</span></a></li>
-            }
-            @foreach (var number in listing.PageNumbers)
-            {
-                if (number is not { } pageNumber)
-                {
-                    <li class="c-pagination__gap" aria-hidden="true">…</li>
-                }
-                else if (pageNumber == query.Page)
-                {
-                    <li><a class="c-pagination__page" href="@url@query.ToQueryString(pageNumber)" aria-current="page"><span class="visually-hidden">Page </span>@pageNumber</a></li>
-                }
-                else
-                {
-                    <li><a class="c-pagination__page" href="@url@query.ToQueryString(pageNumber)"><span class="visually-hidden">Page </span>@pageNumber</a></li>
-                }
-            }
-            @if (query.Page < listing.LastPage)
-            {
-                <li><a class="c-pagination__step" href="@url@query.ToQueryString(query.Page + 1)" rel="next">Next<span class="visually-hidden"> page</span></a></li>
-            }
-        </ul>
-    </nav>
-}
+@await Html.PartialAsync("Components/Pagination", new UmbracoSample.Components.PaginationView(query.Page, listing.LastPage, listing.PageNumbers, number => url + query.ToQueryString(number)))

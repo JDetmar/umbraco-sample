@@ -61,6 +61,7 @@ The result count reads "12 offices"; with nothing to show, an empty state links 
 The text is never put into a query as written.
 It is broken into tokens of lower-case ASCII letters and digits (at most five tokens of at most 40 characters, no repeats); every other character, quotes, wildcards, brackets, `~`, `^`, `:`, `\`, `&&`, `||` and the rest, only separates tokens.
 Accents are removed by Unicode decomposition, and letters that do not decompose are folded first: `ł` to `l`, `ø` to `o`, `ß` to `ss`, `æ` to `ae`, `œ` to `oe`, `đ` and `ð` to `d`, `þ` to `th`, `ı` to `i`; so "Łódź" searches for "lodz" and "Straße" for "strasse".
+The rule is `SearchText` in `UmbracoSample.Domain`, shared with [site search](search.md).
 Each token must match the start of a word of the office's city or postal code, or of the postal code without spaces: "nb1" finds "NB1 2AA", and "ex12ab" finds "EX1 2AB".
 All tokens must match.
 Text with no usable letters or digits, such as `*` or `")[{`, matches no office and shows the empty state, which asks for letters or digits; it never falls back to every office.

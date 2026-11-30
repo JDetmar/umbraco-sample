@@ -60,6 +60,8 @@ With no settings node, or an empty one, a page shows the site's name and no navi
 
 ## Behaviour
 
+When the site has a [search page](search.md), the header adds a plain `GET` search form at the end of the navigation row; on small screens it is inside the menu.
+
 - **The mega-menu is the disclosure pattern.** An item with a panel is a `button` with `aria-expanded` and `aria-controls`, opened by click, Enter or Space, never by hover alone.
   One panel is open at a time.
   Escape closes the open panel wherever focus is, and returns focus to its button when focus was in the header.

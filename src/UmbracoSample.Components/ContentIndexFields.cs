@@ -13,10 +13,14 @@ namespace UmbracoSample.Components;
 /// <summary>
 /// Adds the site's own fields to Umbraco's external index. For articles: the type slug, each topic key, each picked service
 /// and industry key, the publish date as sortable ticks, the year, and every ancestor id (docs/components/articles.md, "Index fields"). For offices: the
-/// region key, the place tokens and the ancestors (docs/components/office-finder.md). They are written while each item
+/// region key, the place tokens and the ancestors (docs/components/office-finder.md). For every searchable page: the
+/// site search fields (docs/components/search.md). They are written while each item
 /// is indexed, from the values Umbraco indexes, so a re-index always rebuilds them.
 /// </summary>
-public sealed partial class ContentIndexFields(IExamineManager examine) : INotificationHandler<UmbracoApplicationStartingNotification>
+public sealed partial class ContentIndexFields(
+    IExamineManager examine,
+    Umbraco.Cms.Core.Web.IUmbracoContextFactory contexts,
+    Search.SearchDocuments documents) : INotificationHandler<UmbracoApplicationStartingNotification>
 {
     public void Handle(UmbracoApplicationStartingNotification notification)
     {
@@ -24,15 +28,66 @@ public sealed partial class ContentIndexFields(IExamineManager examine) : INotif
         {
             provider.TransformingIndexValues += (_, e) =>
             {
-                if (e.ValueSet.ItemType == ArticleFields.ArticleAlias)
+                if (e.ValueSet.Category != Umbraco.Cms.Infrastructure.Examine.IndexTypes.Content)
                 {
-                    e.SetValues(Transform(e.ValueSet.Values));
+                    return;
                 }
-                else if (e.ValueSet.ItemType == Offices.OfficeFields.OfficeAlias)
+
+                var values = e.ValueSet.ItemType switch
                 {
-                    e.SetValues(TransformOffice(e.ValueSet.Values));
-                }
+                    ArticleFields.ArticleAlias => Transform(e.ValueSet.Values),
+                    Offices.OfficeFields.OfficeAlias => TransformOffice(e.ValueSet.Values),
+                    _ => e.ValueSet.Values.ToDictionary(pair => pair.Key, pair => (IEnumerable<object>)pair.Value),
+                };
+
+                AddSearch(values, e.ValueSet.Values, Document(e.ValueSet.Id));
+                e.SetValues(values);
             };
+        }
+    }
+
+    /// <summary>
+    /// Adds the site search fields to a page's indexed values when it is searchable (docs/components/search.md): the
+    /// searchable flag, its ancestors, and the words of its title, summary and body. Pure, so every rule is unit-tested.
+    /// </summary>
+    public static void AddSearch(IDictionary<string, IEnumerable<object>> result, IReadOnlyDictionary<string, IReadOnlyList<object>> values, Search.SearchDocument? document)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(values);
+
+        if (document is null)
+        {
+            return;
+        }
+
+        result[Search.SearchFields.SearchableField] = ["1"];
+        if (!result.ContainsKey(ArticleFields.AncestorField))
+        {
+            AddAncestors(values, result);
+        }
+
+        Add(result, Search.SearchFields.TitleField, Domain.Text.SearchText.Words(document.Title, Search.SearchFields.MaxShortLength, Search.SearchFields.MaxShortWords));
+        Add(result, Search.SearchFields.SummaryField, Domain.Text.SearchText.Words(document.Summary, Search.SearchFields.MaxShortLength, Search.SearchFields.MaxShortWords));
+        Add(result, Search.SearchFields.TextField, Domain.Text.SearchText.Words(document.Body, Search.SearchFields.MaxBodyLength, Search.SearchFields.MaxBodyWords));
+    }
+
+    /// <summary>The page's search text from the published cache, which is current by the time Umbraco indexes it; null when it is not searchable.</summary>
+    private Search.SearchDocument? Document(string id)
+    {
+        if (!int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var nodeId))
+        {
+            return null;
+        }
+
+        using var reference = contexts.EnsureUmbracoContext();
+        return reference.UmbracoContext.Content?.GetById(nodeId) is { } page ? documents.For(page) : null;
+    }
+
+    private static void Add(IDictionary<string, IEnumerable<object>> result, string field, IReadOnlyList<string> words)
+    {
+        if (words.Count > 0)
+        {
+            result[field] = [.. words.Cast<object>()];
         }
     }
 
@@ -70,7 +125,7 @@ public sealed partial class ContentIndexFields(IExamineManager examine) : INotif
         return result;
     }
 
-    private static void AddAncestors(IReadOnlyDictionary<string, IReadOnlyList<object>> values, Dictionary<string, IEnumerable<object>> result)
+    private static void AddAncestors(IReadOnlyDictionary<string, IReadOnlyList<object>> values, IDictionary<string, IEnumerable<object>> result)
     {
         var ancestors = (First(values, "path") ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -166,6 +221,10 @@ public sealed class ContentIndexOptions : IConfigureNamedOptions<LuceneDirectory
         options.FieldDefinitions.AddOrUpdate(new FieldDefinition(ArticleFields.DateField, FieldDefinitionTypes.Long));
         options.FieldDefinitions.AddOrUpdate(new FieldDefinition(Offices.OfficeFields.RegionField, FieldDefinitionTypes.Raw));
         options.FieldDefinitions.AddOrUpdate(new FieldDefinition(Offices.OfficeFields.PlaceField, FieldDefinitionTypes.Raw));
+        options.FieldDefinitions.AddOrUpdate(new FieldDefinition(Search.SearchFields.SearchableField, FieldDefinitionTypes.Raw));
+        options.FieldDefinitions.AddOrUpdate(new FieldDefinition(Search.SearchFields.TitleField, FieldDefinitionTypes.Raw));
+        options.FieldDefinitions.AddOrUpdate(new FieldDefinition(Search.SearchFields.SummaryField, FieldDefinitionTypes.Raw));
+        options.FieldDefinitions.AddOrUpdate(new FieldDefinition(Search.SearchFields.TextField, FieldDefinitionTypes.Raw));
     }
 
     public void Configure(LuceneDirectoryIndexOptions options) => Configure(Options.DefaultName, options);

@@ -32,6 +32,7 @@ Pages are built from blocks in a Block List property called `blocks`, on both th
 | Offices and the office finder: page types | `office`, `officeFinder`, `region` | [office-finder.md](office-finder.md) |
 | Landing pages: page type | `landing` | [landing.md](landing.md) |
 | Services and industries: page types | `service`, `industry` | [service-and-industry.md](service-and-industry.md) |
+| Site search: page type and header form | `searchResults` | [search.md](search.md) |
 | Site chrome: header, navigation, breadcrumbs, footer, notice | `siteSettings` node (`navItem`, `navGroup`), not a block | [site-chrome.md](site-chrome.md) |
 
 ## Content model

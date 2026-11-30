@@ -57,7 +57,8 @@ public sealed partial class SiteChromeTests(SiteFixture site)
         nav.ShouldMatch("<span class=\"c-nav__link\">\\s*<a href=\"/fixture-expertise/\">Expertise</a>\\s*</span>", "a landing page is a top-level item");
         nav.ShouldContain("<a class=\"c-nav__toggle\" href=\"#nav-panel-3\" data-nav-toggle>Project</a>", customMessage: "panel ids follow the item's position");
         nav.ShouldMatch("<span class=\"c-nav__link\">\\s*<a href=\"/contact/\">Contact</a>\\s*</span>");
-        nav.ShouldNotContain("<button", customMessage: "buttons that do nothing without script are never served");
+        // The search form's submit button works without script; every other control starts as a link.
+        nav[..nav.IndexOf("<form class=\"c-search-form\"", StringComparison.Ordinal)].ShouldNotContain("<button", customMessage: "buttons that do nothing without script are never served");
         nav.ShouldNotContain("aria-expanded", customMessage: "the module adds disclosure state only once it can honour it");
     }
 
@@ -69,7 +70,7 @@ public sealed partial class SiteChromeTests(SiteFixture site)
 
         header.ShouldContain("<div class=\"c-notice\">");
         header.ShouldContain("This is a sample site. Every page holds synthetic content.");
-        header.ShouldContain("<a href=\"/fixture-maximal/\">Read more</a>");
+        header.ShouldContain("<a href=\"/fixture-maximal/\">See every component</a>", customMessage: "link text that says where it goes, not \"Read more\"");
     }
 
     [Fact]

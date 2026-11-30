@@ -5,6 +5,7 @@
 @model UmbracoSample.Components.SiteChromeModel
 @{
     var header = Model.Header;
+    var hasMenu = header.PrimaryNavigation.Count > 0 || header.SearchUrl is not null;
 }
 <header class="c-header" data-site-header>
     @if (Model.Notice is not null)
@@ -24,63 +25,75 @@
                 </ul>
             </nav>
         }
-        @if (header.PrimaryNavigation.Count > 0)
+        @if (hasMenu)
         {
             <a class="c-header__menu" href="#site-nav" data-nav-menu>Menu</a>
         }
     </div>
-    @if (header.PrimaryNavigation.Count > 0)
+    @if (hasMenu)
     {
         <nav class="c-nav" id="site-nav" aria-label="Main">
-            <ul class="c-nav__list">
-                @for (var i = 0; i < header.PrimaryNavigation.Count; i++)
-                {
-                    var item = header.PrimaryNavigation[i];
-                    var panelId = $"nav-panel-{i + 1}";
-                    <li class="c-nav__item">
-                        @if (item.Panel is { } panel)
-                        {
-                            <a class="c-nav__toggle" href="#@panelId" data-nav-toggle>@item.Label</a>
-                            <div class="c-nav__panel" id="@panelId">
-                                @if (panel.Intro is not null)
-                                {
-                                    <p class="c-nav__intro">@panel.Intro</p>
-                                }
-                                @if (panel.Overview is not null)
-                                {
-                                    <p class="c-nav__overview">@await Html.PartialAsync("Components/Link", panel.Overview)</p>
-                                }
-                                <div class="c-nav__groups">
-                                    @for (var g = 0; g < panel.Groups.Count; g++)
+            @if (header.PrimaryNavigation.Count > 0)
+            {
+                <ul class="c-nav__list">
+                    @for (var i = 0; i < header.PrimaryNavigation.Count; i++)
+                    {
+                        var item = header.PrimaryNavigation[i];
+                        var panelId = $"nav-panel-{i + 1}";
+                        <li class="c-nav__item">
+                            @if (item.Panel is { } panel)
+                            {
+                                <a class="c-nav__toggle" href="#@panelId" data-nav-toggle>@item.Label</a>
+                                <div class="c-nav__panel" id="@panelId">
+                                    @if (panel.Intro is not null)
                                     {
-                                        var group = panel.Groups[g];
-                                        var groupId = $"{panelId}-group-{g + 1}";
-                                        <div class="c-nav__group">
-                                            <p class="c-nav__group-heading" id="@groupId">@group.Heading</p>
-                                            <ul class="c-nav__group-list" aria-labelledby="@groupId">
-                                                @foreach (var link in group.Links)
-                                                {
-                                                    <li>@await Html.PartialAsync("Components/Link", link)</li>
-                                                }
-                                            </ul>
-                                        </div>
+                                        <p class="c-nav__intro">@panel.Intro</p>
                                     }
+                                    @if (panel.Overview is not null)
+                                    {
+                                        <p class="c-nav__overview">@await Html.PartialAsync("Components/Link", panel.Overview)</p>
+                                    }
+                                    <div class="c-nav__groups">
+                                        @for (var g = 0; g < panel.Groups.Count; g++)
+                                        {
+                                            var group = panel.Groups[g];
+                                            var groupId = $"{panelId}-group-{g + 1}";
+                                            <div class="c-nav__group">
+                                                <p class="c-nav__group-heading" id="@groupId">@group.Heading</p>
+                                                <ul class="c-nav__group-list" aria-labelledby="@groupId">
+                                                    @foreach (var link in group.Links)
+                                                    {
+                                                        <li>@await Html.PartialAsync("Components/Link", link)</li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                        }
+                                    </div>
+                                    @if (panel.Closing is not null)
+                                    {
+                                        <p class="c-nav__closing">@await Html.PartialAsync("Components/Link", panel.Closing)</p>
+                                    }
+                                    @* Without script, the only way to put a fragment-target panel away; the module hides it. *@
+                                    <p class="c-nav__close"><a href="#site-nav">Close @item.Label</a></p>
                                 </div>
-                                @if (panel.Closing is not null)
-                                {
-                                    <p class="c-nav__closing">@await Html.PartialAsync("Components/Link", panel.Closing)</p>
-                                }
-                                @* Without script, the only way to put a fragment-target panel away; the module hides it. *@
-                                <p class="c-nav__close"><a href="#site-nav">Close @item.Label</a></p>
-                            </div>
-                        }
-                        else if (item.Link is not null)
-                        {
-                            <span class="c-nav__link">@await Html.PartialAsync("Components/Link", item.Link)</span>
-                        }
-                    </li>
-                }
-            </ul>
+                            }
+                            else if (item.Link is not null)
+                            {
+                                <span class="c-nav__link">@await Html.PartialAsync("Components/Link", item.Link)</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            @if (header.SearchUrl is not null)
+            {
+                @* A plain GET form to the site's search page (docs/components/search.md); on small screens it is inside the menu. *@
+                <form class="c-search-form" action="@header.SearchUrl" method="get" role="search" aria-label="Site">
+                    <label class="visually-hidden" for="site-search">Search this site</label>
+                    <input class="c-search-form__input" id="site-search" type="search" name="@UmbracoSample.Domain.Search.SearchQuery.TextKey" maxlength="@UmbracoSample.Domain.Search.SearchQuery.MaxTextLength" autocomplete="off">
+                    <button class="c-search-form__submit" type="submit">Search</button>
+                </form>
+            }
         </nav>
     }
 </header>

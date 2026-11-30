@@ -10,8 +10,11 @@ public sealed record SiteChromeModel(HeaderModel Header, FooterModel Footer, Not
     public static SiteChromeModel Empty(string siteName) => new(new HeaderModel(siteName, [], []), new FooterModel([], [], null), null);
 }
 
-/// <summary>The site's name, the primary navigation and the small utility links above it.</summary>
-public sealed record HeaderModel(string SiteName, IReadOnlyList<NavItemModel> PrimaryNavigation, IReadOnlyList<LinkModel> UtilityLinks);
+/// <summary>
+/// The site's name, the primary navigation and the small utility links above it. <see cref="SearchUrl"/> is the site's
+/// search page, which the header's search form sends to, or null when the site has none.
+/// </summary>
+public sealed record HeaderModel(string SiteName, IReadOnlyList<NavItemModel> PrimaryNavigation, IReadOnlyList<LinkModel> UtilityLinks, string? SearchUrl = null);
 
 /// <summary>
 /// One entry in the primary navigation. Exactly one of <see cref="Link"/> and <see cref="Panel"/> is set: an item is

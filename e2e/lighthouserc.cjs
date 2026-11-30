@@ -4,7 +4,30 @@
 const { chromium } = require('@playwright/test');
 
 const base = (process.env.E2E_BASE_URL || 'http://localhost:43835').replace(/\/$/, '');
-const paths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', '/fixture-articles/', '/fixture-offices/', '/fixture-expertise/manufacturing/'];
+const paths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', '/fixture-articles/', '/fixture-offices/', '/fixture-expertise/manufacturing/', '/search/?q=synthetic'];
+
+// The assertions every page is gated on.
+const shared = {
+  // Gate on what the site controls and what is stable under CPU emulation.
+  'categories:accessibility': ['error', { minScore: 0.95 }],
+  'categories:best-practices': ['error', { minScore: 0.9 }],
+  'categories:seo': ['error', { minScore: 0.9 }],
+  // Link text that says where it goes (WCAG 2.4.4); the SEO score alone would let one "Read more" through.
+  'link-text': 'error',
+  // Performance scores swing with machine load (CI runners, Apple Silicon emulating amd64), so they warn;
+  // the byte and request budgets below are deterministic and fail the build, judged on the worst of the runs.
+  'categories:performance': ['warn', { minScore: 0.85 }],
+  // One first-party module (dist/site.js) that enhances the navigation; nothing else (docs/components/site-chrome.md).
+  'resource-summary:script:count': ['error', { maxNumericValue: 1, aggregationMethod: 'pessimistic' }],
+  'resource-summary:script:size': ['error', { maxNumericValue: 5000, aggregationMethod: 'pessimistic' }],
+  'resource-summary:third-party:count': ['error', { maxNumericValue: 0, aggregationMethod: 'pessimistic' }],
+  'resource-summary:stylesheet:size': ['error', { maxNumericValue: 30000, aggregationMethod: 'pessimistic' }],
+  'resource-summary:image:size': ['error', { maxNumericValue: 300000, aggregationMethod: 'pessimistic' }],
+  'resource-summary:font:count': ['error', { maxNumericValue: 0, aggregationMethod: 'pessimistic' }],
+  'total-byte-weight': ['error', { maxNumericValue: 400000, aggregationMethod: 'pessimistic' }],
+  'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'pessimistic' }],
+  'largest-contentful-paint': ['warn', { maxNumericValue: 2500 }],
+};
 
 module.exports = {
   ci: {
@@ -21,25 +44,23 @@ module.exports = {
       },
     },
     assert: {
-      assertions: {
-        // Gate on what the site controls and what is stable under CPU emulation.
-        'categories:accessibility': ['error', { minScore: 0.95 }],
-        'categories:best-practices': ['error', { minScore: 0.9 }],
-        'categories:seo': ['error', { minScore: 0.9 }],
-        // Performance scores swing with machine load (CI runners, Apple Silicon emulating amd64), so they warn;
-        // the byte and request budgets below are deterministic and fail the build, judged on the worst of the runs.
-        'categories:performance': ['warn', { minScore: 0.85 }],
-        // One first-party module (dist/site.js) that enhances the navigation; nothing else (docs/components/site-chrome.md).
-        'resource-summary:script:count': ['error', { maxNumericValue: 1, aggregationMethod: 'pessimistic' }],
-        'resource-summary:script:size': ['error', { maxNumericValue: 5000, aggregationMethod: 'pessimistic' }],
-        'resource-summary:third-party:count': ['error', { maxNumericValue: 0, aggregationMethod: 'pessimistic' }],
-        'resource-summary:stylesheet:size': ['error', { maxNumericValue: 30000, aggregationMethod: 'pessimistic' }],
-        'resource-summary:image:size': ['error', { maxNumericValue: 300000, aggregationMethod: 'pessimistic' }],
-        'resource-summary:font:count': ['error', { maxNumericValue: 0, aggregationMethod: 'pessimistic' }],
-        'total-byte-weight': ['error', { maxNumericValue: 400000, aggregationMethod: 'pessimistic' }],
-        'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'pessimistic' }],
-        'largest-contentful-paint': ['warn', { maxNumericValue: 2500 }],
-      },
+      // Every page is gated on the same assertions, except that search results pages are noindex by design
+      // (docs/components/search.md): Lighthouse's crawlability audit, and so its SEO score, would always fail on them.
+      // Their other SEO audits still gate.
+      assertMatrix: [
+        { matchingUrlPattern: '^(?!.*/search/).*$', assertions: shared },
+        {
+          matchingUrlPattern: '/search/',
+          assertions: {
+            ...shared,
+            'categories:seo': 'off',
+            'document-title': 'error',
+            'http-status-code': 'error',
+            'crawlable-anchors': 'error',
+            canonical: 'error',
+          },
+        },
+      ],
     },
     upload: {
       target: 'filesystem',

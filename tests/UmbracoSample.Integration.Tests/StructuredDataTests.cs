@@ -8,7 +8,7 @@ namespace UmbracoSample.Integration.Tests;
 [Trait("Category", "Integration")]
 public sealed partial class StructuredDataTests(SiteFixture site)
 {
-    public static TheoryData<string> Pages => ["/", "/fixture-empty/", "/fixture-minimal/", "/fixture-maximal/", "/fixture-articles/", "/fixture-articles/designing-forms-everyone-can-finish/", "/fixture-leadership/", "/people/alex-example/", "/fixture-offices/", "/fixture-offices/northbridge-office/", "/fixture-expertise/", "/fixture-expertise/manufacturing/", "/fixture-expertise/risk-advisory/"];
+    public static TheoryData<string> Pages => ["/", "/fixture-empty/", "/fixture-minimal/", "/fixture-maximal/", "/fixture-articles/", "/fixture-articles/designing-forms-everyone-can-finish/", "/fixture-leadership/", "/people/alex-example/", "/fixture-offices/", "/fixture-offices/northbridge-office/", "/fixture-expertise/", "/fixture-expertise/manufacturing/", "/fixture-expertise/risk-advisory/", "/search/"];
 
     [Theory]
     [MemberData(nameof(Pages))]
