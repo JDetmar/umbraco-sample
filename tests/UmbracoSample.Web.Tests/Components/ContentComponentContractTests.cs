@@ -193,6 +193,28 @@ public sealed class ContentComponentContractTests
     }
 
     [Fact]
+    public void A_page_header_after_a_block_that_does_not_render_is_not_moved_up()
+    {
+        var quote = new QuoteModel("Words", "Person", null);
+
+        var body = PageBody.Arrange([null, new PageHeaderModel(null, "Second", null), quote], out var misplaced);
+
+        body.Header.ShouldBeNull("the editor's first block was not the page header");
+        body.Components.ShouldBe([quote]);
+        misplaced.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Blocks_that_do_not_render_are_left_out_of_the_body() =>
+        PageBody.Arrange([new PageHeaderModel(null, "Intro", null), null, new QuoteModel("Words", "Person", null)], out _)
+            .Components.ShouldBe([new QuoteModel("Words", "Person", null)]);
+
+    [Fact]
+    public void Each_line_of_a_quote_is_a_paragraph() =>
+        new QuoteModel("First line.\r\n\r\n  Second line. \nThird line.\n", "Person", null).Paragraphs
+            .ShouldBe(["First line.", "Second line.", "Third line."]);
+
+    [Fact]
     public void A_page_with_no_components_has_no_header()
     {
         var body = PageBody.Arrange([], out var misplaced);

@@ -5,7 +5,7 @@ Element type `quoteBlock`, view `Views/Partials/Components/Quote.cshtml`, model 
 
 | Property | Alias | Type | Required | Notes |
 |---|---|---|---|---|
-| Quote | `quote` | Textarea | Yes | Without quotation marks |
+| Quote | `quote` | Textarea | Yes | Without quotation marks; each line is a paragraph |
 | Name | `name` | Textstring | Yes | |
 | Role | `role` | Textstring | No | Their role or organisation |
 

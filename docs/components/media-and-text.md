@@ -8,7 +8,7 @@ Element type `mediaTextBlock`, view `Views/Partials/Components/MediaText.cshtml`
 | Image | `image` | Image media picker | Yes | Needs alt text on the media item (`ImageModel`) |
 | Image position | `imagePosition` | Dropdown: Left, Right | No | Left when empty or unknown |
 | Heading | `heading` | Textstring | Yes | Rendered as `h2` |
-| Text | `text` | Rich text (components) | Yes | Headings `h2` and `h3` only, as in the rich text component |
+| Text | `text` | Rich text (nested) | Yes | Offers `h3` only, so headings in the text sit under the block heading |
 | Link | `link` | Single link | No | Unsafe URLs are dropped |
 
 On wide screens (48rem and up) the image and text sit side by side; below that they stack, image first.

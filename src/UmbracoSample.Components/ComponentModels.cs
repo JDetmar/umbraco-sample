@@ -76,6 +76,10 @@ public sealed record FigureModel(ImageModel Image, string? Caption, string? Cred
 public sealed record QuoteModel(string Quote, string Name, string? Role) : IComponentModel
 {
     public string ViewName => "Quote";
+
+    /// <summary>Each line the editor wrote is a paragraph of the quotation; empty lines only separate them.</summary>
+    public IReadOnlyList<string> Paragraphs =>
+        [.. Quote.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 }
 
 /// <summary>A few figures, each with a label. Docs: docs/components/key-figures.md.</summary>
@@ -107,21 +111,27 @@ public sealed record LinkListModel(string Heading, string? Intro, IReadOnlyList<
     public string ViewName => "LinkList";
 }
 
+/// <summary>The page header with the page title it holds, for its view.</summary>
+public sealed record PageHeaderView(string Title, PageHeaderModel Header);
+
 /// <summary>
-/// A page's components arranged for rendering: the page header, when the first block is one, and the rest of the body.
+/// A page's components arranged for rendering: the page header, when the editor's first block is one, and the rest of
+/// the body.
 /// </summary>
 public sealed record PageBody(PageHeaderModel? Header, IReadOnlyList<IComponentModel> Components)
 {
     /// <summary>
-    /// Takes the page header from the front. A page header anywhere else is left out, because the page title it carries
-    /// must come first and only once; <paramref name="misplaced"/> counts them so the caller can log it.
+    /// Arranges the blocks in the editor's order, as mapped: null for a block that does not render. A page header is
+    /// taken out only when it is the very first block, so a header never moves up because a block before it did not
+    /// render. A page header anywhere else is left out, because the title it carries must come first and only once;
+    /// <paramref name="misplaced"/> counts them so the caller can log it.
     /// </summary>
-    public static PageBody Arrange(IReadOnlyList<IComponentModel> components, out int misplaced)
+    public static PageBody Arrange(IReadOnlyList<IComponentModel?> blocks, out int misplaced)
     {
-        ArgumentNullException.ThrowIfNull(components);
+        ArgumentNullException.ThrowIfNull(blocks);
 
-        var header = components.Count > 0 ? components[0] as PageHeaderModel : null;
-        var rest = components.Skip(header is null ? 0 : 1).ToList();
+        var header = blocks.Count > 0 ? blocks[0] as PageHeaderModel : null;
+        var rest = blocks.Skip(header is null ? 0 : 1).OfType<IComponentModel>().ToList();
         misplaced = rest.Count(component => component is PageHeaderModel);
         return new PageBody(header, [.. rest.Where(component => component is not PageHeaderModel)]);
     }

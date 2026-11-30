@@ -16,6 +16,10 @@
   margin: 0;
 }
 
+.c-quote__text p + p {
+  margin-block-start: var(--space-s);
+}
+
 .c-quote__attribution {
   margin-block-start: var(--space-m);
 }

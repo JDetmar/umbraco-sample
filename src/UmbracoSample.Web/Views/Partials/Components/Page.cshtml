@@ -8,7 +8,7 @@
 }
 @if (body.Header is { } header)
 {
-    @await Html.PartialAsync("Components/PageHeader", header, new ViewDataDictionary(ViewData) { ["PageTitle"] = title })
+    @await Html.PartialAsync("Components/PageHeader", new UmbracoSample.Components.PageHeaderView(title, header))
 }
 else
 {

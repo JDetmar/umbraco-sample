@@ -22,6 +22,8 @@ public sealed partial class ContentComponentFixtureTests(SiteFixture site)
         maximal.ShouldMatch("<p class=\"c-page-header__eyebrow\">Fixtures</p>\\s*<h1 class=\"c-page-header__title\">Component fixture: maximal</h1>");
         maximal.ShouldContain("Maximal page header link<span class=\"visually-hidden\"> (opens in a new tab)</span>");
         CountOf(maximal, "class=\"c-page-header\"").ShouldBe(1, "a page header that is not the first block is left out");
+        CountOf(minimal, "<h1").ShouldBe(1, "the banner holds the page's only h1");
+        CountOf(maximal, "<h1").ShouldBe(1, "the banner holds the page's only h1");
         maximal.ShouldNotContain("A page header that is not the first block is not shown.");
     }
 
@@ -64,7 +66,7 @@ public sealed partial class ContentComponentFixtureTests(SiteFixture site)
     {
         var main = await MainAsync("/fixture-maximal/");
 
-        main.ShouldMatch("<figure class=\"c-quote\">\\s*<blockquote class=\"c-quote__text\">\\s*<p>A longer quotation[^<]*</p>\\s*</blockquote>\\s*<figcaption class=\"c-quote__attribution\">\\s*<span class=\"c-quote__name\">Alex Example</span>\\s*<span class=\"c-quote__role\">Head of Examples, Sample Organisation</span>");
+        main.ShouldMatch("<figure class=\"c-quote\">\\s*<blockquote class=\"c-quote__text\">\\s*<p>A longer quotation[^<]*</p>\\s*<p>It has a second paragraph.</p>\\s*</blockquote>\\s*<figcaption class=\"c-quote__attribution\">\\s*<span class=\"c-quote__name\">Alex Example</span>\\s*<span class=\"c-quote__role\">Head of Examples, Sample Organisation</span>");
         (await MainAsync("/fixture-minimal/")).ShouldNotContain("c-quote__role");
     }
 

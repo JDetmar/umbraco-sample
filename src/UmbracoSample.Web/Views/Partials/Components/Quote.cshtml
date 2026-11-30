@@ -2,7 +2,10 @@
 @model UmbracoSample.Components.QuoteModel
 <figure class="c-quote">
     <blockquote class="c-quote__text">
-        <p>@Model.Quote</p>
+        @foreach (var paragraph in Model.Paragraphs)
+        {
+            <p>@paragraph</p>
+        }
     </blockquote>
     <figcaption class="c-quote__attribution">
         <span class="c-quote__name">@Model.Name</span>

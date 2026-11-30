@@ -112,7 +112,10 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger)
 {
     public const string BlocksAlias = "blocks";
 
-    public IReadOnlyList<IComponentModel> For(IPublishedContent page)
+    public IReadOnlyList<IComponentModel> For(IPublishedContent page) => [.. Blocks(page).OfType<IComponentModel>()];
+
+    /// <summary>Every block in the editor's order, mapped: null for one that does not render, which is logged.</summary>
+    private List<IComponentModel?> Blocks(IPublishedContent page)
     {
         ArgumentNullException.ThrowIfNull(page);
 
@@ -121,18 +124,17 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger)
             return [];
         }
 
-        var models = new List<IComponentModel>(blocks.Count);
+        var models = new List<IComponentModel?>(blocks.Count);
         foreach (var block in blocks)
         {
-            if (ComponentMapper.Map(new PublishedBlockSource(block.Content, logger)) is { } model)
-            {
-                models.Add(model);
-            }
-            else
+            var model = ComponentMapper.Map(new PublishedBlockSource(block.Content, logger));
+            if (model is null)
             {
                 // A skipped block is an editor problem, not a failure: log enough to find it, never content values (ES-025).
                 LogSkippedBlock(logger, block.Content.Key, block.Content.ContentType.Alias, page.Key);
             }
+
+            models.Add(model);
         }
 
         return models;
@@ -141,7 +143,7 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger)
     /// <summary>The page's components, with a leading page header taken out to render the title (docs/components/page-header.md).</summary>
     public PageBody BodyFor(IPublishedContent page)
     {
-        var body = PageBody.Arrange(For(page), out var misplaced);
+        var body = PageBody.Arrange(Blocks(page), out var misplaced);
         if (misplaced > 0)
         {
             LogMisplacedPageHeader(logger, misplaced, page.Key);
