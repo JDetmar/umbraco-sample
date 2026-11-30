@@ -30,6 +30,6 @@ Parameter names are not case sensitive; values are.
 - **The result count** reads "15 articles, page 1 of 2"; with nothing to show, an empty state links back to every article.
 - **Cards** are `article` elements with the title as an `h2` link and the only link on the card.
 - **Pagination** is a `nav` named "Pagination" with Previous and Next links and page numbers (the ends, the current page and its neighbours, with gaps marked); the current page has `aria-current="page"`.
-- **Indexing:** the canonical address is always the unfiltered first page (the layout's own canonical link). Any address with a filter, a page or any of these parameters adds `<meta name="robots" content="noindex,follow">`, so search engines follow the links but index only the first page.
+- **Indexing:** each unfiltered page is indexed and is its own canonical address, page parameter included (`/fixture-articles/?page=2`), so search engines reach every article through the pages. The canonical names the page actually shown, so `?page=99` or `?page=abc` canonicalises to the clamped page. An address with any filter (type, topic or year) adds `<meta name="robots" content="noindex,follow">` and names the unfiltered first page as its canonical. A sitemap comes later, with the sample site.
 
 **Fixtures:** `/fixture-articles/` with fifteen articles: two pages, every type, four topics and two years.

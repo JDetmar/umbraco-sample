@@ -126,7 +126,7 @@ public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContex
             topics.Select(topic => topic.Slug).ToHashSet(StringComparer.Ordinal),
             years.ToHashSet());
 
-        var topicKeys = query.Topic is { } slug ? (IReadOnlyCollection<Guid>)[.. topics.Where(topic => topic.Slug == slug).Select(topic => topic.Key)] : null;
+        IReadOnlyCollection<Guid>? topicKeys = query.Topic is { } slug ? [.. topics.Where(topic => topic.Slug == slug).Select(topic => topic.Key)] : null;
         var request = new ArticleSearchRequest(listing.Id, query.Type, topicKeys, query.Year, null, 0, ListingQuery.PageSize);
         var first = search.Search(request with { Skip = (query.Page - 1) * ListingQuery.PageSize });
 
@@ -175,7 +175,7 @@ public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContex
                 return Summaries(search.Search(new ArticleSearchRequest(root.Id, null, [.. own.Select(topic => topic.Key)], null, page.Id, 0, list.Count)).Ids, topics);
 
             default:
-                var topic = list.Topic is { } key ? (IReadOnlyCollection<Guid>)[key] : null;
+                IReadOnlyCollection<Guid>? topic = list.Topic is { } key ? [key] : null;
                 return Summaries(search.Search(new ArticleSearchRequest(root.Id, list.TypeSlug, topic, null, null, 0, list.Count)).Ids, topics);
         }
     }

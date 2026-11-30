@@ -40,7 +40,8 @@ test('a visitor pages through the listing with the pagination links', async ({ p
   await expect(page).toHaveURL(/\?page=2$/);
   await expect(cards(page)).toHaveCount(3);
   await expect(pagination.getByRole('link', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow');
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/fixture-articles\/\?page=2$/);
 
   await pagination.getByRole('link', { name: 'Previous page' }).click();
   await expect(page).toHaveURL(/\/fixture-articles\/$/);

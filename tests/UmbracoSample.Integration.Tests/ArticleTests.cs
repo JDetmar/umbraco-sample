@@ -55,9 +55,8 @@ public sealed partial class ArticleTests(SiteFixture site)
 
         html.ShouldContain($"<p class=\"c-listing__count\">{(count == 1 ? "1 article" : $"{count} articles")}</p>");
         CardTitle().Count(html).ShouldBe(Math.Min(count, 12));
-        foreach (var pair in query.TrimStart('?').Split('&'))
+        foreach (var value in query.TrimStart('?').Split('&').Select(pair => pair.Split('=')[1]))
         {
-            var value = pair.Split('=')[1];
             html.ShouldContain($"<option value=\"{value}\" selected=\"selected\">", customMessage: "the form keeps the chosen filter");
         }
 
@@ -105,10 +104,9 @@ public sealed partial class ArticleTests(SiteFixture site)
 
     [Theory]
     [InlineData("?type=news-release")]
-    [InlineData("?page=2")]
-    [InlineData("?page=1")]
-    [InlineData("?year=1999")]
-    public async Task Filtered_and_paged_addresses_are_not_indexed_and_name_the_unfiltered_page(string query)
+    [InlineData("?topic=performance&page=2")]
+    [InlineData("?year=2025")]
+    public async Task Filtered_addresses_are_not_indexed_and_name_the_unfiltered_first_page(string query)
     {
         var html = await ListingAsync(query);
 
@@ -116,13 +114,20 @@ public sealed partial class ArticleTests(SiteFixture site)
         html.ShouldMatch("<link rel=\"canonical\" href=\"https?://[^\"]+/fixture-articles/\">");
     }
 
-    [Fact]
-    public async Task The_unfiltered_first_page_is_indexed()
+    [Theory]
+    [InlineData("", "/fixture-articles/")]
+    [InlineData("?page=1", "/fixture-articles/")]
+    [InlineData("?page=2", "/fixture-articles/?page=2")]
+    [InlineData("?page=99", "/fixture-articles/?page=2")]
+    [InlineData("?page=abc", "/fixture-articles/")]
+    [InlineData("?page=0", "/fixture-articles/")]
+    [InlineData("?type=blog&page=2", "/fixture-articles/?page=2")]
+    public async Task Unfiltered_pages_are_indexed_and_their_own_canonical_page(string query, string canonical)
     {
-        var html = await ListingAsync(string.Empty);
+        var html = await ListingAsync(query);
 
         html.ShouldNotContain("name=\"robots\"");
-        html.ShouldMatch("<link rel=\"canonical\" href=\"https?://[^\"]+/fixture-articles/\">");
+        html.ShouldMatch($"<link rel=\"canonical\" href=\"https?://[^\"/]+{Regex.Escape(canonical)}\">");
     }
 
     [Fact]

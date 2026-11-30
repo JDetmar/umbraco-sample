@@ -1,23 +1,26 @@
 ﻿@* An article listing (docs/components/article-listing.md): a GET form that works without script, the results for the
-   query, and pagination. Filtered or paged addresses are not indexed: the canonical address is the unfiltered first
-   page, which the layout already names. *@
+   query, and pagination. Each unfiltered page is its own canonical address and is indexed, so search engines reach
+   every article through the pages; a filtered address is not indexed and names the unfiltered first page. *@
 @inherits UmbracoViewPage
 @using UmbracoSample.Domain.Articles
 @inject UmbracoSample.Components.Articles.ArticleCatalog Catalog
 @{
-    var parameters = Context.Request.Query.ToDictionary(pair => pair.Key, pair => (string?)pair.Value.FirstOrDefault(), StringComparer.OrdinalIgnoreCase);
+    var parameters = Context.Request.Query.ToDictionary(pair => pair.Key, pair => pair.Value.FirstOrDefault(), StringComparer.OrdinalIgnoreCase);
     var listing = Catalog.Listing(Model, parameters);
     var query = listing.Query;
     var url = Model.Url();
-    string[] keys = [ListingQuery.TypeKey, ListingQuery.TopicKey, ListingQuery.YearKey, ListingQuery.PageKey];
-    if (query.IsFilteredOrPaged || keys.Any(parameters.ContainsKey))
-    {
-        ViewData["Robots"] = "noindex,follow";
-    }
-
     var title = Model.Value<string>("title") ?? Model.Name;
     var intro = Model.Value<string>("intro");
     var filtered = query.Type is not null || query.Topic is not null || query.Year is not null;
+    if (filtered)
+    {
+        ViewData["Robots"] = "noindex,follow";
+    }
+    else
+    {
+        // The page as it was clamped, so ?page=99 or ?page=abc names the page actually shown. Page 1 is the bare address.
+        ViewData["Canonical"] = Model.Url(mode: UrlMode.Absolute) + query.ToQueryString(query.Page);
+    }
 }
 <h1>@title</h1>
 @if (!string.IsNullOrWhiteSpace(intro))

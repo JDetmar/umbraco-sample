@@ -32,10 +32,11 @@
     {
         @if (ViewData["Robots"] is string robots)
         {
-            @* Set by a view, such as a filtered or paged listing: its canonical address is the unfiltered page. *@
+            @* Set by a view, such as a filtered listing, whose canonical address is the unfiltered page. *@
             <meta name="robots" content="@robots">
         }
-        <link rel="canonical" href="@Model.Url(mode: UrlMode.Absolute)">
+        @* A view may name its own canonical address, such as a listing's page 2; otherwise it is the page's address. *@
+        <link rel="canonical" href="@(ViewData["Canonical"] as string ?? Model.Url(mode: UrlMode.Absolute))">
     }
     <link rel="stylesheet" href="~/dist/site.css" asp-append-version="true">
     @* A first-party module from 'self': it only enhances the navigation, which works as plain links without it. *@
