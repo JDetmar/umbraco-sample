@@ -29,8 +29,62 @@ public static class SiteChromeMapper
             settings.Links("utilityLinks"));
         var footer = new FooterModel(settings.Links("footerLinks"), settings.Links("socialLinks"), Optional(settings.Text("copyright")));
 
-        return new SiteChromeModel(header, footer, Notice(settings, now));
+        return new SiteChromeModel(header, footer, Notice(settings, now), Optional(settings.Text("theme")));
     }
+
+    /// <summary>
+    /// Marks the one navigation item that holds the page being rendered, so the header can say where the visitor is.
+    /// An item holds the page when its own link (a plain item's destination or a panel's overview) is the page or one of
+    /// its ancestors, or when one of its panel's group links is the page. The site root is left out of the ancestors,
+    /// because every page is under it. The first item that holds the page wins; the others stay unmarked.
+    /// </summary>
+    /// <param name="header">The header as mapped from the settings.</param>
+    /// <param name="rootToPage">The URLs of the trail from the site root to the page, as Umbraco renders them.</param>
+    public static HeaderModel MarkCurrent(HeaderModel header, IReadOnlyList<string?> rootToPage)
+    {
+        ArgumentNullException.ThrowIfNull(header);
+        ArgumentNullException.ThrowIfNull(rootToPage);
+        if (rootToPage.Count == 0 || rootToPage[^1] is not { } page)
+        {
+            return header;
+        }
+
+        var sections = rootToPage.Skip(1).OfType<string>().ToList();
+        var items = header.PrimaryNavigation.ToList();
+        for (var i = 0; i < items.Count; i++)
+        {
+            var current = CurrentOf(items[i], page, sections);
+            if (current != NavCurrent.None)
+            {
+                items[i] = items[i] with { Current = current };
+                return header with { PrimaryNavigation = items };
+            }
+        }
+
+        return header;
+    }
+
+    private static NavCurrent CurrentOf(NavItemModel item, string page, List<string> sections)
+    {
+        var own = item.Link ?? item.Panel?.Overview;
+        if (item.Panel is null && own is not null && SamePath(own.Url, page))
+        {
+            return NavCurrent.Page;
+        }
+
+        var inSection = own is not null && sections.Exists(section => SamePath(own.Url, section));
+        var inGroups = item.Panel?.Groups.Any(group => group.Links.Any(link => SamePath(link.Url, page))) ?? false;
+        return inSection || inGroups ? NavCurrent.Section : NavCurrent.None;
+    }
+
+    /// <summary>
+    /// Site-relative paths compared as Umbraco routes them: case-insensitive, with or without a trailing slash, and
+    /// ignoring any query or fragment, which address part of a page rather than another page.
+    /// </summary>
+    private static bool SamePath(string a, string b) =>
+        a.StartsWith('/') && b.StartsWith('/') && string.Equals(PathOf(a), PathOf(b), StringComparison.OrdinalIgnoreCase);
+
+    private static string PathOf(string url) => url[..(url.IndexOfAny(['?', '#']) is var end and >= 0 ? end : url.Length)].TrimEnd('/');
 
     /// <summary>
     /// Builds breadcrumbs from the trail of pages from the site root to the current page, as (title, URL as Umbraco

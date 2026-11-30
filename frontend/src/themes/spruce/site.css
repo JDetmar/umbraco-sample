@@ -1,0 +1,4 @@
+/* The spruce theme's bundle (docs/themes.md): its tokens, then the shared styles, then the theme's own rules. */
+@import '../../../build/spruce/tokens.css';
+@import '../../shared.css';
+@import './theme.css';

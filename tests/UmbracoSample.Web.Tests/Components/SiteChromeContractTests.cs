@@ -68,9 +68,12 @@ public sealed class SiteChromeContractTests
             .With("copyright", " Synthetic content. ")
             .With("noticeText", "Notice")
             .With("noticeLink", Contact)
-            .With("noticeExpires", Now.AddDays(1));
+            .With("noticeExpires", Now.AddDays(1))
+            .With("theme", " Spruce ");
 
         var chrome = SiteChromeMapper.Map(settings, SiteName, Now);
+
+        chrome.Theme.ShouldBe("Spruce", "passed on as picked, trimmed; the host decides what it means");
 
         chrome.Header.PrimaryNavigation.Count.ShouldBe(2);
         var panelItem = chrome.Header.PrimaryNavigation[0];
@@ -157,6 +160,7 @@ public sealed class SiteChromeContractTests
             Now);
 
         chrome.Notice.ShouldBeNull();
+        chrome.Theme.ShouldBeNull();
     }
 
     [Fact]
@@ -215,6 +219,73 @@ public sealed class SiteChromeContractTests
     [Fact]
     public void Another_new_settings_node_in_the_same_save_counts() =>
         OnePerSiteRoot.IsSecond(0, [], othersInBatch: 1).ShouldBeTrue();
+
+    [Theory]
+    [InlineData("/sustainability/", NavCurrent.Page, NavCurrent.None, NavCurrent.None)]
+    [InlineData("/SUSTAINABILITY", NavCurrent.Page, NavCurrent.None, NavCurrent.None)]
+    [InlineData("/sustainability/?from=home", NavCurrent.Page, NavCurrent.None, NavCurrent.None)]
+    [InlineData("/sustainability/reports/", NavCurrent.Section, NavCurrent.None, NavCurrent.None)]
+    [InlineData("/components/", NavCurrent.None, NavCurrent.Section, NavCurrent.None)]
+    [InlineData("/components/hero/", NavCurrent.None, NavCurrent.Section, NavCurrent.None)]
+    [InlineData("/offices/", NavCurrent.None, NavCurrent.None, NavCurrent.Section)]
+    [InlineData("/contact/", NavCurrent.None, NavCurrent.None, NavCurrent.None)]
+    [InlineData("/", NavCurrent.None, NavCurrent.None, NavCurrent.None)]
+    public void The_item_that_holds_the_page_is_marked(string page, NavCurrent link, NavCurrent panel, NavCurrent groupsOnly)
+    {
+        var header = MarkedFor(page);
+
+        header.PrimaryNavigation.Select(item => item.Current).ShouldBe([link, panel, groupsOnly, NavCurrent.None]);
+    }
+
+    [Fact]
+    public void Only_the_first_item_that_holds_the_page_is_marked()
+    {
+        var offices = new LinkModel("Offices", "/offices/", OpensInNewTab: false);
+        var header = new HeaderModel(SiteName, [new NavItemModel("Offices", offices, null), new NavItemModel("Also offices", offices, null)], []);
+
+        SiteChromeMapper.MarkCurrent(header, ["/", "/offices/"]).PrimaryNavigation.Select(item => item.Current).ShouldBe([NavCurrent.Page, NavCurrent.None]);
+    }
+
+    [Theory]
+    [InlineData("#")]
+    [InlineData(null)]
+    public void A_page_without_a_usable_url_marks_nothing(string? url) =>
+        MarkedFor(url).PrimaryNavigation.ShouldAllBe(item => item.Current == NavCurrent.None);
+
+    [Fact]
+    public void An_item_linking_to_the_site_root_is_marked_only_on_the_root()
+    {
+        var header = new HeaderModel(SiteName, [new NavItemModel("Home", new LinkModel("Home", "/", OpensInNewTab: false), null)], []);
+
+        SiteChromeMapper.MarkCurrent(header, ["/"]).PrimaryNavigation[0].Current.ShouldBe(NavCurrent.Page);
+        SiteChromeMapper.MarkCurrent(header, ["/", "/about/"]).PrimaryNavigation[0].Current.ShouldBe(NavCurrent.None);
+    }
+
+    /// <summary>
+    /// A plain link, a panel with an overview, a panel with groups only, and an external link, marked for a page whose
+    /// trail runs from the root through its ancestors.
+    /// </summary>
+    private static HeaderModel MarkedFor(string? page)
+    {
+        var header = new HeaderModel(
+            SiteName,
+            [
+                new NavItemModel("Sustainability", new LinkModel("Sustainability", "/sustainability/", OpensInNewTab: false), null),
+                new NavItemModel("Components", null, new NavPanelModel(null, Overview, [new NavGroupModel("All", [new LinkModel("Hero", "/components/hero/", OpensInNewTab: false)])], Closing)),
+                new NavItemModel("About", null, new NavPanelModel(null, null, [new NavGroupModel("Find us", [new LinkModel("Offices", "/offices/", OpensInNewTab: false)])], null)),
+                new NavItemModel("Source", External, null),
+            ],
+            []);
+        string?[] trail = page switch
+        {
+            null or "#" => ["/", page],
+            "/" => ["/"],
+            _ when page.Count(c => c == '/') > 2 => ["/", page[..(page.IndexOf('/', 1) + 1)], page],
+            _ => ["/", page],
+        };
+
+        return SiteChromeMapper.MarkCurrent(header, trail);
+    }
 
     private static void ShouldBeEmpty(SiteChromeModel chrome)
     {

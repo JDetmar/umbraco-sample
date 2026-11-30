@@ -88,7 +88,7 @@ public sealed partial class SecurityTests(SiteFixture site)
     [Fact]
     public async Task Static_files_and_health_endpoints_get_the_headers_too()
     {
-        foreach (var path in new[] { "/dist/site.css", "/health/live" })
+        foreach (var path in new[] { "/dist/site.js", "/health/live" })
         {
             using var response = await site.Web.GetAsync(path, TestContext.Current.CancellationToken);
             response.EnsureSuccessStatusCode();

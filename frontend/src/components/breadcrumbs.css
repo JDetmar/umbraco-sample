@@ -1,4 +1,6 @@
-/* docs/components/site-chrome.md: breadcrumbs. The separators are drawn, not written, so screen readers do not read them. */
+/* docs/components/site-chrome.md: breadcrumbs. The separators are drawn, not written, so screen readers do not read them.
+   On a light page header the trail is muted with link-coloured ancestors; inside a dark band (u-band--inverse) the
+   ancestors are white and the current page is muted. */
 .c-breadcrumbs__list {
   display: flex;
   flex-wrap: wrap;
@@ -7,6 +9,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  color: var(--color-text-muted);
   font-size: var(--font-size-s);
 }
 
@@ -26,6 +29,11 @@
 }
 
 .c-breadcrumbs [aria-current='page'] {
-  color: var(--color-text);
+  color: var(--color-text-muted);
   text-decoration: none;
+}
+
+.u-band--inverse .c-breadcrumbs__list,
+.u-band--inverse .c-breadcrumbs [aria-current='page'] {
+  color: var(--color-on-inverse-muted);
 }

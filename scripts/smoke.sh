@@ -57,8 +57,14 @@ check_header() {
 check_equals /health/live "Healthy"
 check_equals /health/ready "Healthy"
 check_equals /health/schema "Healthy"
-# The stylesheet built from design tokens is served.
-check_contains /dist/site.css "--color-text"
+# The stylesheet built from design tokens is served: the one the home page links, which is its site's theme
+# (docs/themes.md), so this script never names a theme bundle itself.
+stylesheet="$(fetch / | { grep -o '<link rel="stylesheet" href="[^"]*"' || true; } | head -n 1 | sed 's/.*href="//; s/"$//; s/&amp;/\&/g')"
+if [[ -z "$stylesheet" ]]; then
+  echo "FAIL /: no stylesheet link" >&2
+  exit 1
+fi
+check_contains "$stylesheet" "--color-text"
 # The first-party module that enhances the navigation is served.
 check_contains /dist/site.js "aria-expanded"
 # A marker from this site's own layout, so Umbraco's built-in "no content" page cannot pass.

@@ -1,4 +1,5 @@
-/* Base styles. Every value comes from a design token (tokens/*.json); the policy test rejects raw colours here. */
+/* Base styles. Every value comes from a design token (tokens/*.json); the policy test rejects raw colours here.
+   Motion is opt-in: every transition is declared inside prefers-reduced-motion: no-preference, at the end. */
 
 *,
 *::before,
@@ -6,7 +7,11 @@
   box-sizing: border-box;
 }
 
+/* The page is a column whose main region grows, so on a short page the footer still meets the bottom of the window. */
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   margin: 0;
   font-family: var(--font-family-body);
   font-size: var(--font-size-m);
@@ -15,14 +20,21 @@ body {
   background: var(--color-background);
 }
 
+/* Headings take the theme's family, weight and colour; no theme downloads a font. */
 h1,
 h2,
 h3 {
+  color: var(--color-brand);
+  font-family: var(--font-family-heading);
+  font-weight: var(--font-weight-heading);
   line-height: var(--font-line-height-heading);
+  text-wrap: balance;
 }
 
 h1 {
   font-size: var(--font-size-xxl);
+  line-height: var(--font-line-height-display);
+  letter-spacing: var(--font-letter-spacing-display);
 }
 
 h2 {
@@ -33,13 +45,110 @@ h3 {
   font-size: var(--font-size-l);
 }
 
+/* Links in running text stay underlined, so colour is never the only cue (WCAG 1.4.1); hover thickens the line. */
 a {
   color: var(--color-link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
 }
 
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* A stand-alone link, such as a "see all" link or a card title, whose place already says it is a link: the underline
+   draws in on hover and focus. */
+.u-link {
+  background: linear-gradient(currentcolor, currentcolor) no-repeat 0 100% / 0 2px;
+  text-decoration: none;
+}
+
+.u-link:hover,
+.u-link:focus-visible {
+  background-size: 100% 2px;
+}
+
+/* The focus ring sits outside the element, so it is drawn against the band behind it: the focus colour on light bands,
+   the inverse focus colour on dark ones. */
 :focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
-  outline-offset: 2px;
+  outline-offset: var(--focus-offset);
+}
+
+.u-eyebrow {
+  margin-block: 0 var(--space-s);
+  color: var(--color-accent-ink);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--font-letter-spacing-eyebrow);
+  line-height: var(--font-line-height-heading);
+  text-transform: uppercase;
+}
+
+/* Buttons: a link or a button that starts an action. Primary is the accent, secondary a brand-coloured outline, and
+   inverse a light pill for dark bands. Each is at least 44px tall (WCAG 2.5.8 asks for 24). */
+.c-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-s);
+  min-block-size: var(--size-target);
+  margin: 0;
+  padding: var(--space-s) var(--space-l);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: var(--font-weight-heading);
+  line-height: var(--font-line-height-heading);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.c-button--secondary {
+  border-color: var(--color-brand);
+  background: transparent;
+  color: var(--color-brand);
+}
+
+.c-button--secondary:hover {
+  background: var(--color-brand);
+  color: var(--color-background);
+}
+
+.c-button--inverse {
+  border-color: var(--color-on-inverse);
+  background: var(--color-on-inverse);
+  color: var(--color-inverse);
+}
+
+/* Bands: full-width sections that change the background. A dark band flips text, links and the focus ring. */
+.u-band--surface {
+  background: var(--color-surface);
+}
+
+.u-band--paper {
+  background: var(--color-paper);
+}
+
+.u-band--inverse {
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
+}
+
+.u-band--inverse :is(h1, h2, h3),
+.u-band--inverse a {
+  color: var(--color-on-inverse);
+}
+
+.u-band--inverse .u-eyebrow {
+  color: var(--color-inverse-accent);
+}
+
+.u-band--inverse :focus-visible {
+  outline-color: var(--color-focus-inverse);
 }
 
 .visually-hidden {
@@ -59,7 +168,7 @@ a {
 .skip-link:focus {
   left: var(--space-m);
   top: var(--space-m);
-  z-index: 1;
+  z-index: 2;
   padding: var(--space-m);
   background: var(--color-background);
 }
@@ -69,24 +178,39 @@ a {
 .c-header__bar,
 .c-nav,
 .c-breadcrumbs,
-main,
-.c-footer {
+main {
   max-width: var(--measure-page);
   margin-inline: auto;
   padding: var(--space-m);
 }
 
+.c-breadcrumbs,
+main {
+  width: 100%;
+}
+
+main {
+  flex-grow: 1;
+}
+
+/* A band that paints edge to edge keeps its content in the column with padding instead of a maximum width. */
 .c-footer {
-  max-width: none;
   padding-inline: max(var(--space-m), calc((100% - var(--measure-page)) / 2 + var(--space-m)));
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+@media (prefers-reduced-motion: no-preference) {
+  a,
+  .u-link,
+  .c-button {
+    transition:
+      background-color var(--motion-duration-fast) var(--motion-easing),
+      background-size var(--motion-duration-base) var(--motion-easing),
+      color var(--motion-duration-fast) var(--motion-easing),
+      text-decoration-thickness var(--motion-duration-fast) var(--motion-easing),
+      transform var(--motion-duration-fast) var(--motion-easing);
+  }
+
+  .c-button:hover {
+    transform: translateY(-1px);
   }
 }

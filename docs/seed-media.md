@@ -6,7 +6,7 @@ Fixture images (`SeedMedia/fixtures/`) seed locally and in CI only; the sample s
 
 ## The images
 
-`scripts/seed-images.mjs` draws them: abstract circles and bars in the design tokens' colours (`frontend/tokens/color.json`), on the surface colour.
+`scripts/seed-images.mjs` draws them: abstract circles and bars in the plain theme's colours (`frontend/tokens/themes/plain/color.json`, [themes.md](themes.md)), on the surface colour.
 They hold no people, no logos and no text.
 The script writes PNG with Node's own `zlib`, so it adds no dependency, and it is deterministic: the same name always gives the same bytes.
 Run it after changing the list of images or the colours:

@@ -1,4 +1,4 @@
-/* docs/components/site-chrome.md: the site-wide notice. */
+/* docs/components/site-chrome.md: the site-wide notice. A theme may turn it into a dark band (themes/<name>/theme.css). */
 .c-notice {
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -8,4 +8,10 @@
   margin: 0 auto;
   padding-block: var(--space-s);
   font-size: var(--font-size-s);
+  text-align: center;
+}
+
+.c-notice a {
+  margin-inline-start: var(--space-s);
+  font-weight: var(--font-weight-heading);
 }

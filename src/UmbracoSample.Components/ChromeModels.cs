@@ -4,7 +4,11 @@ namespace UmbracoSample.Components;
 /// Everything around a page's main content: header, footer and the site-wide notice. Built from the site's
 /// <c>siteSettings</c> node. Docs: docs/components/site-chrome.md.
 /// </summary>
-public sealed record SiteChromeModel(HeaderModel Header, FooterModel Footer, NoticeModel? Notice)
+/// <param name="Theme">
+/// The theme the site's editors picked, as the back office stores it, or null when none is picked. This library knows
+/// no theme names: the host resolves it to a stylesheet and falls back to its default (docs/themes.md, ADR 0020).
+/// </param>
+public sealed record SiteChromeModel(HeaderModel Header, FooterModel Footer, NoticeModel? Notice, string? Theme = null)
 {
     /// <summary>A site with no settings node still renders its name; it has no navigation, footer or notice.</summary>
     public static SiteChromeModel Empty(string siteName) => new(new HeaderModel(siteName, [], []), new FooterModel([], [], null), null);
@@ -20,7 +24,27 @@ public sealed record HeaderModel(string SiteName, IReadOnlyList<NavItemModel> Pr
 /// One entry in the primary navigation. Exactly one of <see cref="Link"/> and <see cref="Panel"/> is set: an item is
 /// either a plain link or a button that discloses a panel of grouped links.
 /// </summary>
-public sealed record NavItemModel(string Label, LinkModel? Link, NavPanelModel? Panel);
+public sealed record NavItemModel(string Label, LinkModel? Link, NavPanelModel? Panel)
+{
+    /// <summary>
+    /// Whether the page being rendered is this item or sits under it; set by <see cref="SiteChromeMapper.MarkCurrent"/>
+    /// and rendered as <c>aria-current</c>.
+    /// </summary>
+    public NavCurrent Current { get; init; }
+}
+
+/// <summary>How a navigation item relates to the page being rendered.</summary>
+public enum NavCurrent
+{
+    /// <summary>The page is not in this item.</summary>
+    None,
+
+    /// <summary>The page is in this item's section or panel: <c>aria-current="true"</c>.</summary>
+    Section,
+
+    /// <summary>The item is a plain link to the page itself: <c>aria-current="page"</c>.</summary>
+    Page,
+}
 
 /// <summary>A disclosure panel: intro, an overview link, groups of links and a closing link. It always has a group.</summary>
 public sealed record NavPanelModel(string? Intro, LinkModel? Overview, IReadOnlyList<NavGroupModel> Groups, LinkModel? Closing);

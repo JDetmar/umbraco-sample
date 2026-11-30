@@ -37,3 +37,7 @@ Components need shared visual decisions (colour, spacing, type) that designers a
 ## Revisited 2026-11-30
 
 The site chrome added the first JavaScript, `frontend/src/site.js`: a first-party module of about 86 lines that enhances the navigation, built by the same Vite step, served from `'self'` and budgeted at 3 KB in `check-bundle-size.mjs`. It adds no framework and no third-party script, and no Node stage was needed, so this decision stands. Revisit if a second bundle, a framework or a runtime dependency is proposed.
+
+## Revisited 2026-11-30 (themes)
+
+Sites can now pick a theme (ADR 0020, `docs/themes.md`). The tokens are a shared base (`frontend/tokens/base`) plus one set per theme (`frontend/tokens/themes/<theme>`). `frontend/scripts/build-tokens.mjs` runs Style Dictionary once per theme, and Vite emits one bundle per theme, `dist/site-<theme>.css`, holding the base plus that theme, in place of the single `dist/site.css`. A page still loads one stylesheet and the one shared `site.js`. Each bundle keeps the 10 KB gzipped budget in `check-bundle-size.mjs`, and the contrast and raw-colour tests run for every theme. No new tool or dependency was needed, so this decision stands.

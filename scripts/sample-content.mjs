@@ -558,6 +558,8 @@ export function generate(root) {
   settings = withProperty(settings, 'footerLinks', json(docs(['Our story', keys.story], ['Careers', keys.careers], ['Offices', keys.offices], ['Contact', CONTACT], ['Privacy notice', keys.privacy], ['Terms of use', keys.terms], ['Accessibility statement', keys.accessibility], ['Cookies', keys.cookies])));
   settings = withProperty(settings, 'noticeText', 'This is a sample site. Every page holds synthetic content.');
   settings = withProperty(settings, 'noticeLink', json([doc('About this sample', keys.story)]));
+  // The sample site wears the spruce theme (docs/themes.md); a site that picks none gets plain.
+  settings = withProperty(settings, 'theme', json(['Spruce']));
   settings = withProperty(settings, 'copyright', 'Example Advisory Group is a fictional firm. All content is synthetic.');
   files.set('Content/site-settings.config', settings);
   return files;

@@ -1,0 +1,41 @@
+{
+  "space": {
+    "$type": "dimension",
+    "xs": { "$value": "0.25rem" },
+    "s": { "$value": "0.5rem" },
+    "m": { "$value": "1rem" },
+    "l": { "$value": "2rem" },
+    "l-plus": { "$value": "3rem", "$description": "48px, between l and xl." },
+    "xl": { "$value": "4rem" },
+    "section": { "$value": "clamp(4rem, 3.1rem + 3.8vw, 6rem)", "$description": "Vertical rhythm between bands: 64px on phones to 96px on wide screens." }
+  },
+  "size": {
+    "$type": "dimension",
+    "target": { "$value": "2.75rem", "$description": "44px: the height of buttons, pills and fields, above WCAG 2.5.8's 24px." },
+    "wordmark": { "$value": "1.3125rem", "$description": "21px: the site name in the header." }
+  },
+  "measure": {
+    "$type": "dimension",
+    "text": { "$value": "68ch", "$description": "Maximum line length for readable text." },
+    "page": { "$value": "76rem" }
+  },
+  "radius": {
+    "$type": "dimension",
+    "m": { "$value": "0.5rem", "$description": "Fields and small controls." },
+    "card": { "$value": "1rem" },
+    "band": { "$value": "1.5rem" },
+    "pill": { "$value": "999px" }
+  },
+  "focus": {
+    "$type": "dimension",
+    "width": { "$value": "3px" },
+    "offset": { "$value": "3px" }
+  },
+  "motion": {
+    "duration": {
+      "fast": { "$value": "150ms" },
+      "base": { "$value": "200ms" }
+    },
+    "easing": { "$value": "ease-out" }
+  }
+}

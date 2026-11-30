@@ -1,0 +1,50 @@
+/* The spruce theme's own rules (docs/themes.md): the wordmark's mark, and the notice and footer as spruce bands. */
+
+/* A spruce tile with a copper chevron: a square with two copper edges, turned 45 degrees and centred on the tile. */
+.c-header__brand::before {
+  content: '';
+  flex: none;
+  inline-size: 2.125rem;
+  block-size: 2.125rem;
+  border-radius: var(--radius-m);
+  background: var(--color-brand);
+}
+
+.c-header__brand::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.6rem;
+  top: calc(50% - 0.12rem);
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+  border-top: 3px solid var(--color-accent);
+  border-left: 3px solid var(--color-accent);
+  border-top-left-radius: 2px;
+  transform: rotate(45deg);
+}
+
+/* The notice and the footer are spruce bands: white text, a brass notice link, white footer links, muted small print,
+   and the brass focus ring. */
+.c-notice,
+.c-footer {
+  border: 0;
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
+}
+
+.c-notice a {
+  color: var(--color-inverse-accent);
+}
+
+.c-footer a {
+  color: var(--color-on-inverse);
+}
+
+.c-footer__copyright {
+  border-top-color: var(--color-inverse-line);
+  color: var(--color-on-inverse-muted);
+}
+
+:is(.c-notice, .c-footer) :focus-visible {
+  outline-color: var(--color-focus-inverse);
+}

@@ -1,0 +1,19 @@
+{
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "heading": {
+        "$value": ["Charter", "Iowan Old Style", "Palatino Linotype", "Source Serif Pro", "Georgia", "serif"],
+        "$description": "Serifs already installed on the device; the site downloads no font."
+      }
+    },
+    "weight": { "heading": { "$value": 600 } },
+    "letter-spacing": { "display": { "$value": "-0.02em", "$description": "Slight negative tracking on h1." } }
+  },
+  "shadow": {
+    "hover": {
+      "$value": "0 12px 28px color-mix(in srgb, {color.brand} 14%, transparent)",
+      "$description": "The one shadow, used only on hover; mixed from a colour token, so no raw colour leaves the tokens."
+    }
+  }
+}

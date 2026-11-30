@@ -1,5 +1,7 @@
-/* docs/components/site-chrome.md: the footer. */
+/* docs/components/site-chrome.md: the footer. A theme may turn it into a dark band (themes/<name>/theme.css). */
 .c-footer {
+  margin-block-start: var(--space-section);
+  padding-block: var(--space-l-plus) var(--space-l);
   border-top: 1px solid var(--color-border);
   color: var(--color-text-muted);
   font-size: var(--font-size-s);
@@ -8,12 +10,22 @@
 .c-footer__list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-s) var(--space-m);
-  margin: 0 0 var(--space-s);
+  gap: var(--space-s) var(--space-l);
+  margin: 0 0 var(--space-l);
   padding: 0;
   list-style: none;
 }
 
+.c-footer__list a {
+  text-decoration: none;
+}
+
+.c-footer__list a:hover {
+  text-decoration: underline;
+}
+
 .c-footer__copyright {
   margin: 0;
+  padding-block-start: var(--space-m);
+  border-top: 1px solid var(--color-line);
 }

@@ -19,6 +19,7 @@ public sealed class SiteChrome(ILogger<SiteChrome> logger, TimeProvider clock)
         var root = page.Root();
         var settings = root.Children().FirstOrDefault(child => child.ContentType.Alias == SiteChromeMapper.SettingsAlias);
         var chrome = SiteChromeMapper.Map(settings is null ? null : new PublishedBlockSource(settings, logger), TitleOf(root), clock.GetUtcNow());
+        chrome = chrome with { Header = SiteChromeMapper.MarkCurrent(chrome.Header, [.. Trail(page).Select(item => item.Url())]) };
 
         // The header's search form sends to this site's search page, found the same way as its settings.
         return Search.SiteSearch.SearchPageFor(root) is { } search ? chrome with { Header = chrome.Header with { SearchUrl = search.Url() } } : chrome;

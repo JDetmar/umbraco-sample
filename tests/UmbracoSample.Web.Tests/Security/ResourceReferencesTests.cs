@@ -49,7 +49,7 @@ public sealed class ResourceReferencesTests
     [InlineData("<img src=\"x.png\" srcset=\"x.png 1x, /y.png 2x\">")]
     [InlineData("<img src=\"http://localhost:5000/abs.png\">")]
     [InlineData("<img src=\"data:image/png;base64,AAAA\">")]
-    [InlineData("<link rel=\"stylesheet\" href=\"/dist/site.css?v=abc\">")]
+    [InlineData("<link rel=\"stylesheet\" href=\"/dist/example.css?v=abc\">")]
     [InlineData("<link rel=\"canonical\" href=\"https://www.example.com/page/\">")]
     [InlineData("<link rel=\"alternate\" hreflang=\"fr\" href=\"https://fr.example.com/\">")]
     [InlineData("<a href=\"https://elsewhere.example/\">A link is navigation</a>")]

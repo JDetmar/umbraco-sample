@@ -9,6 +9,9 @@ function toDisclosureButton(link, controlled) {
   button.type = 'button';
   button.className = link.className;
   button.textContent = link.textContent;
+  // A panel that holds the current page keeps saying so once its link becomes a button.
+  const current = link.getAttribute('aria-current');
+  if (current) button.setAttribute('aria-current', current);
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', controlled.id);
   link.replaceWith(button);

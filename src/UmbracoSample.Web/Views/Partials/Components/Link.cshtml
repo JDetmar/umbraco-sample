@@ -1,10 +1,14 @@
 @model UmbracoSample.Components.LinkModel
-@* A new tab is announced to screen-reader users and cannot reach back into this page (ES-026). *@
+@* A new tab is announced to screen-reader users and cannot reach back into this page (ES-026). A caller may pass
+   ViewData["AriaCurrent"] ("page" or "true"), as the main navigation does; with none, the attribute is left out. *@
+@{
+    var current = ViewData["AriaCurrent"] as string;
+}
 @if (Model.OpensInNewTab)
 {
-    <a href="@Model.Url" target="_blank" rel="noopener noreferrer">@Model.Text<span class="visually-hidden"> (opens in a new tab)</span></a>
+    <a href="@Model.Url" target="_blank" rel="noopener noreferrer" aria-current="@current">@Model.Text<span class="visually-hidden"> (opens in a new tab)</span></a>
 }
 else
 {
-    <a href="@Model.Url">@Model.Text</a>
+    <a href="@Model.Url" aria-current="@current">@Model.Text</a>
 }

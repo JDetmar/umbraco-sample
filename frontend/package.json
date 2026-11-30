@@ -7,7 +7,7 @@
     "node": ">=26.0.0 <27.0.0"
   },
   "scripts": {
-    "tokens": "style-dictionary build --config style-dictionary.config.mjs",
+    "tokens": "node scripts/build-tokens.mjs",
     "build": "npm run tokens && vite build && node scripts/check-bundle-size.mjs",
     "audit": "node scripts/audit.mjs",
     "test": "npm run build && node --test \"test/**/*.test.mjs\""

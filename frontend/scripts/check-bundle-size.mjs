@@ -1,9 +1,11 @@
 // Bundle-size budgets (TST-03, ES-047): fail the build when a compressed bundle grows past its budget.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import { themes } from './themes.mjs';
 
 const budgets = [
-  { file: 'site.css', bytes: 10 * 1024 },
+  // Each theme's stylesheet is the one a page loads, so each has the whole budget (docs/themes.md).
+  ...themes.map((theme) => ({ file: `site-${theme}.css`, bytes: 10 * 1024 })),
   // The module only enhances the navigation; the site works without it, so it stays small.
   { file: 'site.js', bytes: 3 * 1024 },
 ];

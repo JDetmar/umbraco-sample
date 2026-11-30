@@ -1,0 +1,11 @@
+/* The plain theme's own rules (docs/themes.md): the wordmark's mark, a small square turned 45 degrees in the accent. */
+.c-header__brand::before {
+  content: '';
+  inline-size: 0.6em;
+  block-size: 0.6em;
+  /* A square turned 45 degrees overhangs its box by about a fifth of its side; the margin keeps the mark's left
+     corner on the content edge. */
+  margin-inline-start: 0.125em;
+  background: var(--color-accent);
+  transform: rotate(45deg);
+}

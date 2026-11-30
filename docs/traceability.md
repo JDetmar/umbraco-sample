@@ -46,7 +46,7 @@ How to read the status column:
 | ES-033 | Reader and contract | not assessed | One page per component in [docs/components](components/README.md). |
 | ES-034 | Failure semantics | not assessed | The site refuses to start on an invalid redirect map (ADR 0009). |
 | ES-035 | Accessible behavior | deviation | DEV-007. axe scans of every seeded page and keyboard journeys in `e2e/`. |
-| ES-036 | Verification | deviation | DEV-008: no periodic manual assistive-technology check yet. |
+| ES-036 | Verification | deviation | DEV-008: no periodic manual assistive-technology check yet. DEV-023: the axe, visual and Lighthouse runs render only the spruce theme, not plain ([themes.md](themes.md)). |
 | ES-037 | Applicable completion | compliant | See the ledger. |
 | ES-038 | Honest conformance | not assessed | The [ledger](engineering-conformance.yml) and this page. |
 | ES-039 | Shared quality bar | not assessed | `CLAUDE.md` applies to human and agent contributors alike. |
@@ -81,7 +81,7 @@ How to read the status column:
 | ARC-02 | Components versioned, documented and tested once, reused everywhere | partly | [Component pages](components/README.md) and contract tests for empty, minimal and maximal content. Components are versioned only with the repository, not individually. |
 | ARC-03 | Content model in source control | met | uSync files in `src/UmbracoSample.Web/uSync/v17`. |
 | ARC-04 | Schema flows up through Git; content authored only in production | partly | Schema flows through Git and uSync; dev has only synthetic content. Production content authoring starts with a production environment, which is deferred (dev only for now). |
-| ARC-05 | Design tokens synced from the design tool into code | partly | Tokens in `frontend/tokens` build the stylesheet and are contrast-tested (ADR 0007). No sync from a design tool. |
+| ARC-05 | Design tokens synced from the design tool into code | partly | Tokens in `frontend/tokens`, a shared base plus one set per theme, build one stylesheet per theme and are contrast-tested for each (ADR 0007, `docs/themes.md`). No sync from a design tool. |
 | ARC-06 | Forms native in the site, posting to the marketing automation platform | partly | Phase 4 under threat model 0001: domain rules (`Domain/Leads`), the MAP client (`docs/map-api.md`) and the Form block with its post-back ([form.md](components/form.md), `LeadFormTests`) are built. The form stays off on deployed environments until the edge exists, and needs the shared key ring (ADR 0021) outside development; no real platform is chosen (D4). |
 | ARC-07 | Analytics and A/B test hooks in components | gap | Not started; no tracker is on the site, and any would need the third-party allowlist (ADR 0008). |
 | ARC-08 | Clean structured data for AI search engines | met | JSON-LD on every page (`src/UmbracoSample.Web/StructuredData`), unit tests and `StructuredDataTests` (integration). |
