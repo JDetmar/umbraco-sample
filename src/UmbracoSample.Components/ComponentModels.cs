@@ -170,7 +170,7 @@ public sealed record ContactDirectoryModel(string Heading, IReadOnlyList<Contact
 public sealed record ContactGroupModel(string Heading, IReadOnlyList<ContactModel> Contacts);
 
 /// <summary>A person to contact. Email and phone are links (mailto:, tel:) only when they are usable.</summary>
-public sealed record ContactModel(string Name, string? Role, LinkModel? Email, LinkModel? Phone)
+public sealed partial record ContactModel(string Name, string? Role, LinkModel? Email, LinkModel? Phone)
 {
     /// <summary>Returns null without a name. An email or phone number that cannot be a working link is left out.</summary>
     public static ContactModel? TryCreate(string? name, string? role, string? email, string? phone) =>
@@ -178,17 +178,21 @@ public sealed record ContactModel(string Name, string? Role, LinkModel? Email, L
             ? null
             : new ContactModel(name.Trim(), string.IsNullOrWhiteSpace(role) ? null : role.Trim(), EmailLink(email), PhoneLink(phone));
 
-    /// <summary>One @ with text on both sides and no spaces; the link text is the address as written.</summary>
+    /// <summary>
+    /// A plain address only: letters, digits and <c>. _ + -</c> before the @, and a dotted domain after it. Anything
+    /// that could add to the mailto: link, such as <c>?subject=</c>, <c>&amp;</c>, <c>,</c> or <c>%40</c>, is not an
+    /// address, so the field is left out. The link text is the address as written.
+    /// </summary>
     public static LinkModel? EmailLink(string? email)
     {
         var address = email?.Trim();
-        if (string.IsNullOrEmpty(address) || address.Count(c => c == '@') != 1 || address.StartsWith('@') || address.EndsWith('@'))
-        {
-            return null;
-        }
-
-        return LinkModel.TryCreate(address, $"mailto:{address}", target: null);
+        return address is not null && EmailAddress().IsMatch(address)
+            ? LinkModel.TryCreate(address, $"mailto:{address}", target: null)
+            : null;
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^[A-Za-z0-9._+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+$")]
+    private static partial System.Text.RegularExpressions.Regex EmailAddress();
 
     /// <summary>
     /// The number as written is the link text; the link keeps only a leading + and the digits, so spaces, dots, dashes
@@ -217,7 +221,11 @@ public sealed record LogoStripModel(string Heading, bool HideHeading, IReadOnlyL
 }
 
 /// <summary>One logo; its alt text names it, and is the link's text when it links.</summary>
-public sealed record LogoModel(ImageModel Image, LinkModel? Link);
+public sealed record LogoModel(ImageModel Image, LinkModel? Link)
+{
+    /// <summary>Logos show at most 10rem wide; twice that covers high-density screens without fetching a full-size image.</summary>
+    public const int ImageWidth = 320;
+}
 
 /// <summary>The page header with the page title it holds, for its view.</summary>
 public sealed record PageHeaderView(string Title, PageHeaderModel Header);
@@ -297,6 +305,9 @@ public sealed record LinkModel(string Text, string Url, bool OpensInNewTab)
 /// <summary>An image with the alt text that makes it accessible.</summary>
 public sealed record ImageModel(string Url, string Alt)
 {
+    /// <summary>Content images are requested at this width; ImageSharp resizes and caches them.</summary>
+    public const int DefaultWidth = 1600;
+
     /// <summary>
     /// Returns null when the image has no alt text: an image without a text alternative is not rendered (CMP-01, ES-035).
     /// Decorative images belong in CSS, not in content.

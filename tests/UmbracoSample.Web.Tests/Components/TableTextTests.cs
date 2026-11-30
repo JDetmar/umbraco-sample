@@ -51,6 +51,19 @@ public sealed class TableTextTests
         TableText.Parse("A | B\n1 | 2 \\|").ShouldNotBeNull().Rows.ShouldHaveSingleItem().ShouldBe(["1", "2 |"]);
 
     [Fact]
+    public void An_escaped_backslash_before_a_closing_bar_ends_the_cell() =>
+        TableText.Parse("| A | B |\n| x | path\\\\|").ShouldNotBeNull().Rows.ShouldHaveSingleItem().ShouldBe(["x", "path\\"]);
+
+    [Fact]
+    public void Only_the_line_after_the_header_can_be_a_separator()
+    {
+        var table = TableText.Parse("A | B\n1 | 2\n--- | ---").ShouldNotBeNull();
+
+        table.Rows.Count.ShouldBe(2);
+        table.Rows[1].ShouldBe(["---", "---"]);
+    }
+
+    [Fact]
     public void A_lone_backslash_is_kept() =>
         TableText.Parse("A | B\nC:\\path | 2").ShouldNotBeNull().Rows.ShouldHaveSingleItem().ShouldBe(["C:\\path", "2"]);
 

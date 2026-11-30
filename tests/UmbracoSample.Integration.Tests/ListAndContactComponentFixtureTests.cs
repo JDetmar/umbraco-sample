@@ -41,6 +41,9 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
         main.ShouldMatch("<a href=\"/media/fixtures/annual-report.pdf\">Fixture annual report</a>\\s*<span class=\"c-download__details\">\\(PDF, 1.5 MB\\)</span>");
         main.ShouldMatch("<a href=\"/media/fixtures/figures.xlsx\">Fixture figures</a>\\s*<span class=\"c-download__details\">\\(XLSX, 20 KB\\)</span>");
         main.ShouldMatch("<a href=\"/media/fixtures/notes.txt\">Fixture notes</a>\\s*<span class=\"c-download__details\">\\(TXT, 512 bytes\\)</span>");
+
+        var minimal = await MainAsync("/fixture-minimal/");
+        CountOf(minimal, "<li class=\"c-download\">").ShouldBe(1);
     }
 
     [Fact]
@@ -56,6 +59,10 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
         main.ShouldContain("<td>A | inside a cell</td>");
         main.ShouldNotContain("A table whose rows are wider than its header is not shown");
         CountOf(main, "<div class=\"c-table\">").ShouldBe(1);
+
+        var minimal = await MainAsync("/fixture-minimal/");
+        CountOf(minimal, "<div class=\"c-table\">").ShouldBe(1);
+        CountOf(minimal, "<th scope=\"col\">").ShouldBe(2);
     }
 
     [Fact]
@@ -85,6 +92,7 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
 
         strip.ShouldContain("<h2 class=\"visually-hidden\">Maximal logo strip</h2>");
         CountOf(strip, "<li class=\"c-logo-strip__item\">").ShouldBe(3, "the logo without alt text is left out");
+        strip.ShouldContain("logo-1.png?width=320", customMessage: "logos are requested at logo size");
         strip.ShouldMatch("<a href=\"https://example.com/one\" target=\"_blank\" rel=\"noopener noreferrer\"><img class=\"c-logo-strip__image\" src=\"[^\"]*\" alt=\"Sample Partner One\"[^>]*><span class=\"visually-hidden\"> \\(opens in a new tab\\)</span></a>");
         (await MainAsync("/fixture-minimal/")).ShouldContain("<h2 class=\"c-logo-strip__heading\">Minimal logo strip</h2>");
     }

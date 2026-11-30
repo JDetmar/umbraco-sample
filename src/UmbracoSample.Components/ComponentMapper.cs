@@ -32,7 +32,8 @@ public interface IBlockSource
     /// <summary>A date and time as an absolute moment, or null when empty.</summary>
     DateTimeOffset? Moment(string propertyAlias);
 
-    ImageModel? Image(string propertyAlias);
+    /// <summary>An image with alt text, requested at <paramref name="width"/> pixels wide; null without alt text.</summary>
+    ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth);
 
     IReadOnlyList<IBlockSource> Blocks(string propertyAlias);
 }
@@ -246,7 +247,7 @@ public static partial class ComponentMapper
     /// <summary>The back office asks for 3 to 12 logos; here a logo without alt text is skipped.</summary>
     private static LogoStripModel? LogoStrip(IBlockSource block)
     {
-        var logos = Children(block, "logos", LogoAlias, logo => logo.Image("image") is { } image ? new LogoModel(image, logo.Link("link")) : null);
+        var logos = Children(block, "logos", LogoAlias, logo => logo.Image("image", LogoModel.ImageWidth) is { } image ? new LogoModel(image, logo.Link("link")) : null);
 
         return Required(block.Text("heading")) is { } heading && logos.Count > 0 ? new LogoStripModel(heading, block.Flag("hideHeading"), logos) : null;
     }

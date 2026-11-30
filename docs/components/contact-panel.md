@@ -18,7 +18,7 @@ Element type `contactPanelBlock`, view `Views/Partials/Components/ContactPanel.c
 The contact is rendered by `Views/Partials/Components/Contact.cshtml`, which the contact directory shares.
 Email and phone have visible labels ("Email:", "Phone:") and are links built through `LinkModel`:
 
-- An email address becomes a `mailto:` link when it has exactly one `@` with text on both sides and no spaces. Anything else is left out, never shown as a broken link.
+- An email address becomes a `mailto:` link only when it is a plain address: letters, digits and `. _ + -` before the `@`, and a dotted domain of letters, digits and hyphens after it. Anything that could add to the link, such as `?subject=`, `&`, a comma or `%40`, fails that rule, so the email is left out rather than shown as a link that does something else.
 - A phone number keeps its written form as the link text. The `tel:` link keeps only a leading `+` and the digits, so spaces, dots, dashes and brackets do not break it. It needs at least three digits and no other characters, so "call me" or "ext. 5" is left out.
 
 **Not rendered when** the heading is empty.

@@ -35,7 +35,14 @@ internal sealed class FakeBlockSource(string contentTypeAlias) : IBlockSource
 
     public DateTimeOffset? Moment(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) as DateTimeOffset?;
 
-    public ImageModel? Image(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) as ImageModel;
+    /// <summary>The width each image was last requested at, by property alias.</summary>
+    public Dictionary<string, int> RequestedWidths { get; } = new(StringComparer.Ordinal);
+
+    public ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth)
+    {
+        RequestedWidths[propertyAlias] = width;
+        return _values.GetValueOrDefault(propertyAlias) as ImageModel;
+    }
 
     public IReadOnlyList<IBlockSource> Blocks(string propertyAlias) =>
         _values.GetValueOrDefault(propertyAlias) as IReadOnlyList<IBlockSource> ?? [];

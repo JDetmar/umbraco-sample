@@ -12,7 +12,7 @@ Element type `logoStripBlock` (logos: `logoItem`), view `Views/Partials/Componen
 Each logo has an image (`image`, required, from the media library) and an optional link (`link`).
 The image's alt text, usually the organisation's name, comes from the media item through `ImageModel`; it is also the link's name when the logo links.
 A link that opens a new tab says so in visually hidden text.
-Logos come from this site's own media library, so no third-party host is involved.
+Logos come from this site's own media library, so no third-party host is involved, and are requested at 320 pixels wide (`LogoModel.ImageWidth`), twice their largest display width, rather than the 1600 pixels other content images use.
 
 **Not rendered when** the heading is empty or no logo has alt text. A logo without alt text is skipped.
 

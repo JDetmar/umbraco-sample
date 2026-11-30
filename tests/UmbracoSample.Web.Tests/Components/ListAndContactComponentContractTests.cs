@@ -135,6 +135,13 @@ public sealed class ListAndContactComponentContractTests
             new LinkModel("+44 (0)20 7946-0000", "tel:+4402079460000", false)));
     }
 
+    [Theory]
+    [InlineData("sam@example.com")]
+    [InlineData("first.last+tag@sub.example.co.uk")]
+    [InlineData("o-k_1@example-site.test")]
+    public void A_plain_address_becomes_a_mailto_link(string email) =>
+        ContactModel.EmailLink(email).ShouldBe(new LinkModel(email, $"mailto:{email}", false));
+
     [Fact]
     public void A_contact_needs_a_name_even_with_an_email() =>
         Map(ComponentMapper.ContactPanelAlias, ("heading", "Talk to us"), ("contactEmail", "sam@example.com")).ShouldBeOfType<ContactPanelModel>().Contact.ShouldBeNull();
@@ -146,6 +153,11 @@ public sealed class ListAndContactComponentContractTests
     [InlineData("a@b@c")]
     [InlineData("sam@exa mple.com")]
     [InlineData("sam@example.com?cc=other@example.com")]
+    [InlineData("sam@example.com?subject=Hi&body=Hello")]
+    [InlineData("a%40b@example.com")]
+    [InlineData("sam@example")]
+    [InlineData("sam,other@example.com")]
+    [InlineData("\"sam\"@example.com")]
     public void An_unusable_email_is_left_out(string email) => ContactModel.EmailLink(email).ShouldBeNull();
 
     [Theory]
@@ -191,6 +203,17 @@ public sealed class ListAndContactComponentContractTests
 
         model.HideHeading.ShouldBeTrue();
         model.Logos.ShouldBe([new LogoModel(Logo, SomeLink), new LogoModel(Logo, null)]);
+    }
+
+    [Fact]
+    public void Logos_are_requested_at_logo_size_not_full_width()
+    {
+        var logo = Logo_(Logo);
+
+        ComponentMapper.Map(new FakeBlockSource(ComponentMapper.LogoStripAlias).With("heading", "Partners").With("logos", Blocks(logo)));
+
+        logo.RequestedWidths["image"].ShouldBe(LogoModel.ImageWidth);
+        LogoModel.ImageWidth.ShouldBeLessThan(ImageModel.DefaultWidth);
     }
 
     [Fact]

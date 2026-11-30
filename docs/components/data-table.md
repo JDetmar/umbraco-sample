@@ -18,9 +18,9 @@ The text format is the one people already know from Markdown, and a table pasted
 The rules, each covered by `TableTextTests`:
 
 - One row per line; blank lines are ignored, and Windows line endings work.
-- Cells are separated by `|` and trimmed. Bars at the start and end of a line are optional, and a Markdown separator line such as `|---|:---:|` is ignored.
-- `\|` is a bar inside a cell, and `\\` a backslash; any other backslash stays as it is.
-- The first line is the header row, and every header cell must have text.
+- Cells are separated by `|` and trimmed. Bars at the start and end of a line are optional, and a Markdown separator line such as `|---|:---:|` right after the header is ignored; anywhere else, a line of dashes is data.
+- `\|` is a bar inside a cell, and `\\` a backslash; any other backslash stays as it is. Only an unescaped bar closes a row.
+- The first line is the header row, every header cell must have text, and it cannot be a separator line.
 - A data row with fewer cells than the header is padded with empty cells.
 - A data row with more cells than the header rejects the table, because there is no column to put the extra cell in.
 - Cells are plain text: markup is shown as text, never as HTML.

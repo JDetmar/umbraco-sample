@@ -11,9 +11,6 @@ namespace UmbracoSample.Components;
 /// <summary>Reads block values from published Umbraco content. Covered by the integration tests against the fixtures.</summary>
 public sealed partial class PublishedBlockSource(IPublishedElement element, ILogger logger) : IBlockSource
 {
-    /// <summary>Hero images are requested at this width; ImageSharp resizes and caches them.</summary>
-    public const int ImageWidth = 1600;
-
     public Guid Key => element.Key;
 
     public string ContentTypeAlias => element.ContentType.Alias;
@@ -90,7 +87,7 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
         _ => null,
     };
 
-    public ImageModel? Image(string propertyAlias)
+    public ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth)
     {
         var media = Value(propertyAlias) switch
         {
@@ -104,7 +101,7 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
             return null;
         }
 
-        var url = media.GetCropUrl(width: ImageWidth) ?? media.Url();
+        var url = media.GetCropUrl(width: width) ?? media.Url();
         var alt = media.Content.GetProperty("altText")?.GetValue() as string;
         var image = ImageModel.TryCreate(url, alt);
         if (image is null)
