@@ -158,6 +158,9 @@ clauses:
       - obligation: Rate limits for public or expensive operations (site search)
         status: deviation
         deviation: DEV-021
+      - obligation: Untrusted input does not shape crawler-facing output (the request host in robots.txt and the sitemap)
+        status: deviation
+        deviation: DEV-022
       - obligation: Untrusted or semi-trusted input is validated or encoded at the boundary where it is rendered
         status: deviation
         deviation: DEV-007
@@ -508,4 +511,16 @@ deviations:
     owner: repository-owner
     opened: 2026-11-30
     disposition: "Add a fixed-window limiter for search requests per client, using the lead form's client identity, with limits set per environment so the test suites, which search often from one address, keep their own higher limit. Not done in the search PR, because it needs the limiter on Umbraco's content routes rather than on a controller endpoint, which the lead form's policy relies on."
+
+  - id: DEV-022
+    kind: gap
+    clauses: [ES-026]
+    obligations:
+      - Untrusted or semi-trusted input is validated or encoded at the boundary where it is rendered
+    summary: No site root has an Umbraco domain and AllowedHosts is not set, so robots.txt's Sitemap line and the sitemap's addresses use whatever Host header the request carries. A request with a forged host gets a robots.txt and sitemap naming that host.
+    consequence: Only the requester sees the forged addresses while nothing caches the files. Once a shared cache (the planned Front Door, DEV-010) keys on path alone, one forged request could serve a wrong sitemap to every crawler; and behind Front Door the origin host would be the container app's, not the public domain.
+    compensating_controls: The site serves both files with the full security headers and escapes every value; with a domain set on the root (as every deployed multi-site root must have, ADR 0020) both use the domain, not the request; responses carry Cache-Control public, max-age=300 only, and no shared cache sits in front of dev; dev holds only synthetic content.
+    owner: repository-owner
+    opened: 2026-11-30
+    disposition: "Before the edge or any environment beyond dev: set the root's Umbraco domain to the public host name, and AllowedHosts to that name and the container app's own, per environment through the infrastructure, with a test that a request for another host is refused. Revisit threat model 0002 T11 with the edge."
 

@@ -6,7 +6,7 @@ test('home page shows the site heading and its components', async ({ page }) => 
   const response = await page.goto('/');
 
   expect(response?.status()).toBe(200);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Umbraco sample');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Example Advisory Group');
   await expect(page.locator('.c-hero')).toBeVisible();
 });
 

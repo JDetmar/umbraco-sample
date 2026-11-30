@@ -10,7 +10,7 @@ public sealed class WalkingSkeletonTests(SiteFixture site)
     {
         var html = await site.Web.GetStringAsync("/", TestContext.Current.CancellationToken);
 
-        html.ShouldContain("<h1>Umbraco sample</h1>");
+        html.ShouldContain("<h1>Example Advisory Group</h1>");
         html.ShouldContain("<html lang=\"en\">");
     }
 
@@ -20,7 +20,7 @@ public sealed class WalkingSkeletonTests(SiteFixture site)
         // ADR 0020: the header names the site from its root node, so each root in a shared instance names its own site.
         var html = await site.Web.GetStringAsync("/fixture-minimal/", TestContext.Current.CancellationToken);
 
-        html.ShouldContain("<a class=\"c-header__brand\" href=\"/\">Umbraco sample</a>");
+        html.ShouldContain("<a class=\"c-header__brand\" href=\"/\">Example Advisory Group</a>");
     }
 
     [Theory]

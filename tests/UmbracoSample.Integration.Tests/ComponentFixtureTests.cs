@@ -64,8 +64,8 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
 
         var images = HeroImage().Matches(main);
         images.Count.ShouldBe(1, "the hero whose media has no alt text renders without an image");
-        images[0].Value.ShouldContain("alt=\"A synthetic test image of a mountain range at dawn\"");
-        images[0].Value.ShouldContain("src=\"/media/fixtures/hero-with-alt.jpg?");
+        images[0].Value.ShouldContain("alt=\"Abstract circles and bars in blue, orange and grey\"");
+        images[0].Value.ShouldContain("src=\"/media/fixtures/hero-with-alt.png?");
         main.ShouldMatch("<h2 class=\"c-hero__heading\"[^>]*>Hero whose image has no alt text</h2>");
     }
 

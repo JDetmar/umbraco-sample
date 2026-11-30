@@ -38,7 +38,7 @@ public sealed partial class ContentComponentFixtureTests(SiteFixture site)
         images.Count.ShouldBe(2, "the block whose media has no alt text renders without its image");
         foreach (Match image in images)
         {
-            image.Value.ShouldContain("alt=\"A synthetic test image of a mountain range at dawn\"");
+            image.Value.ShouldContain("alt=\"Abstract circles and bars in blue, orange and grey\"");
             image.Value.ShouldContain("loading=\"lazy\"");
         }
 

@@ -189,7 +189,7 @@ test('breadcrumbs lead from the current page back to the home page', async ({ pa
   await expect(breadcrumbs.getByRole('listitem')).toHaveCount(2);
   await expect(breadcrumbs.getByRole('link', { name: 'Component fixture: maximal' })).toHaveAttribute('aria-current', 'page');
 
-  await breadcrumbs.getByRole('link', { name: 'Umbraco sample' }).click();
+  await breadcrumbs.getByRole('link', { name: 'Example Advisory Group' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
 });

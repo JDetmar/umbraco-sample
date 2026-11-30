@@ -33,6 +33,7 @@ Pages are built from blocks in a Block List property called `blocks`, on both th
 | Landing pages: page type | `landing` | [landing.md](landing.md) |
 | Services and industries: page types | `service`, `industry` | [service-and-industry.md](service-and-industry.md) |
 | Site search: page type and header form | `searchResults` | [search.md](search.md) |
+| Sitemap and robots.txt: endpoints | `hideFromSitemap` on every page | [sitemap.md](sitemap.md) |
 | Site chrome: header, navigation, breadcrumbs, footer, notice | `siteSettings` node (`navItem`, `navGroup`), not a block | [site-chrome.md](site-chrome.md) |
 
 ## Content model
