@@ -525,19 +525,15 @@ public sealed record ImageModel(string Url, string Alt, int? Width = null, int? 
 
     /// <summary>
     /// The size an image of <paramref name="width"/> by <paramref name="height"/> pixels is served at when requested at
-    /// <paramref name="requestedWidth"/>: scaled down to that width, never up, keeping its aspect ratio. Null when the
-    /// size is unknown or not positive.
+    /// <paramref name="requestedWidth"/>: the crop URL asks ImageSharp for that width, so it is that width and the
+    /// height that keeps the aspect ratio. Only the ratio matters for layout, because stylesheets size images with
+    /// <c>height: auto</c> or a set height. Null when the size is unknown or not positive.
     /// </summary>
     public static (int Width, int Height)? ServedSize(int? width, int? height, int requestedWidth)
     {
         if (width is not > 0 || height is not > 0 || requestedWidth <= 0)
         {
             return null;
-        }
-
-        if (width <= requestedWidth)
-        {
-            return (width.Value, height.Value);
         }
 
         var scaled = (int)Math.Round(height.Value * (double)requestedWidth / width.Value, MidpointRounding.AwayFromZero);

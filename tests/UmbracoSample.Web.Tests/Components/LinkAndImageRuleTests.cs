@@ -68,8 +68,8 @@ public sealed class LinkAndImageRuleTests
         ImageModel.TryCreate("/media/a.jpg", "A cat", (800, 450)).ShouldBe(new ImageModel("/media/a.jpg", "A cat", 800, 450));
 
     [Theory]
-    [InlineData(1200, 675, 1600, 1200, 675)] // smaller than requested: served as is, never scaled up
-    [InlineData(3200, 1800, 1600, 1600, 900)] // larger: scaled down to the requested width
+    [InlineData(1200, 675, 1600, 1600, 900)] // the crop URL asks for the requested width, smaller or larger
+    [InlineData(3200, 1800, 1600, 1600, 900)]
     [InlineData(1000, 333, 320, 320, 107)] // the height rounds to the nearest pixel
     [InlineData(1600, 900, 1600, 1600, 900)]
     public void Served_size_keeps_the_aspect_ratio(int width, int height, int requested, int servedWidth, int servedHeight) =>

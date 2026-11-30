@@ -66,7 +66,7 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
         images.Count.ShouldBe(1, "the hero whose media has no alt text renders without an image");
         images[0].Value.ShouldContain("alt=\"Abstract circles and bars in blue, orange and grey\"");
         images[0].Value.ShouldContain("src=\"/media/fixtures/hero-with-alt.png?");
-        images[0].Value.ShouldContain("width=\"1200\" height=\"675\"", Case.Sensitive, "the media item's pixel size reserves the image's space");
+        images[0].Value.ShouldContain("width=\"1600\" height=\"900\"", Case.Sensitive, "the media item's pixel size reserves the image's space");
         main.ShouldMatch("<h2 class=\"c-hero__heading\"[^>]*>Hero whose image has no alt text</h2>");
     }
 
@@ -133,6 +133,7 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
     [InlineData("/sustainability/")]
     [InlineData("/our-story/")]
     [InlineData("/news-and-resources/")]
+    [InlineData("/news-and-insights/")]
     [InlineData("/news-and-insights/five-questions-to-ask-before-a-transformation/")]
     [InlineData("/media-centre/")]
     [InlineData("/leadership/")]

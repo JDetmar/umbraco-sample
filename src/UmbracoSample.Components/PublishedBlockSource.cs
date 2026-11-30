@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Html;
 using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core.Models;
@@ -129,14 +128,8 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
         return image;
     }
 
-    // Umbraco records an uploaded image's pixel size in these label properties; seeded media carry them in uSync.
-    private static int? Pixels(MediaWithCrops media, string alias) => media.Content.GetProperty(alias)?.GetValue() switch
-    {
-        int value => value,
-        long value when value is > 0 and <= int.MaxValue => (int)value,
-        string text when int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) => value,
-        _ => null,
-    };
+    // Umbraco records an uploaded image's pixel size in these integer label properties; seeded media carry them in uSync.
+    private static int? Pixels(MediaWithCrops media, string alias) => media.Content.GetProperty(alias)?.GetValue() as int?;
 
     public IReadOnlyList<IBlockSource> Blocks(string propertyAlias) =>
         Value(propertyAlias) is BlockListModel blocks
