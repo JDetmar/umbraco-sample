@@ -102,6 +102,11 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
     [InlineData("/fixture-articles/")]
     [InlineData("/fixture-articles/?page=2")]
     [InlineData("/fixture-articles/designing-forms-everyone-can-finish/")]
+    [InlineData("/fixture-leadership/")]
+    [InlineData("/fixture-leadership-single/")]
+    [InlineData("/people/alex-example/")]
+    [InlineData("/fixture-offices/")]
+    [InlineData("/fixture-offices/northbridge-office/")]
     public async Task Every_page_has_one_h1_and_never_skips_a_heading_level(string path)
     {
         var html = await site.Web.GetStringAsync(path, TestContext.Current.CancellationToken);

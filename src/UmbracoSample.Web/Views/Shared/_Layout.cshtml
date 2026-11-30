@@ -4,7 +4,9 @@
 @{
     var title = Model.Value<string>("title") ?? Model.Name;
     // An article's summary is its meta description unless it has one of its own (docs/components/articles.md).
-    var description = Model.Value<string>("metaDescription") is { Length: > 0 } own ? own : Model.Value<string>("summary");
+    var description = Model.Value<string>("metaDescription") is { Length: > 0 } own ? own
+        : Model.Value<string>("summary") is { Length: > 0 } summary ? summary
+        : Model.Value<string>("shortBio");
     // Header, footer and notice come from the siteSettings node under this page's root, so each root node in a shared
     // instance has its own (ADR 0020, docs/components/site-chrome.md).
     var chrome = SiteChrome.For(Model);

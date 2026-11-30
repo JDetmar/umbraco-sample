@@ -23,7 +23,11 @@
         {
             <p class="c-article__meta">
                 @await Html.PartialAsync("Components/ArticleDate", article.Summary.PublishDate)
-                @if (article.AuthorLine is not null)
+                @if (article.Author is not null)
+                {
+                    <span class="c-article__author"><a href="@article.Author.Url">@article.Author.Name</a></span>
+                }
+                else if (article.AuthorLine is not null)
                 {
                     <span class="c-article__author">@article.AuthorLine</span>
                 }

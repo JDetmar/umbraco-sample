@@ -28,6 +28,8 @@ Pages are built from blocks in a Block List property called `blocks`, on both th
 | In-page navigation | `inPageNavBlock` | [in-page-navigation.md](in-page-navigation.md) |
 | Content list | `contentListBlock` | [content-list.md](content-list.md) |
 | Articles and taxonomy: page types, not blocks | `article`, `articleListing`, `taxonomy`, `topic` | [articles.md](articles.md), [article-listing.md](article-listing.md) |
+| People and leadership: page types | `peopleFolder`, `person`, `leadership` (`peopleGroup`) | [people.md](people.md), [leadership.md](leadership.md) |
+| Offices and the office finder: page types | `office`, `officeFinder`, `region` | [office-finder.md](office-finder.md) |
 | Site chrome: header, navigation, breadcrumbs, footer, notice | `siteSettings` node (`navItem`, `navGroup`), not a block | [site-chrome.md](site-chrome.md) |
 
 ## Content model
@@ -37,7 +39,7 @@ These choices shape every component and content type.
 1. **Pages stay on Block List.**
    Layout is owned by the components, not by editors, so there is no Block Grid: an editor picks and orders components, and each component decides its own layout.
 2. **Taxonomy is content, not tags.**
-   Topics are content nodes in a `taxonomy` folder under each site root, chosen with content pickers ([articles.md](articles.md)); regions will follow with offices, and services and industries will be real pages picked directly.
+   Topics are content nodes in a `taxonomy` folder under each site root, chosen with content pickers ([articles.md](articles.md)); regions sit beside them for offices ([office-finder.md](office-finder.md)), and services and industries will be real pages picked directly.
    A node can carry its own fields and page, is renamed in one place, and belongs to one site; tags have none of that.
 3. **The sample site is seed content.**
    The future sample site will be synthetic uSync content that ships in the image, as `home`, `contact` and `site-settings` do today, and is imported only where content import is on.

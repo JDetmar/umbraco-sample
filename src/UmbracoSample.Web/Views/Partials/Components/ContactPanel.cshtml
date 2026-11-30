@@ -12,6 +12,13 @@
             @await Html.PartialAsync("Components/Contact", Model.Contact)
         </div>
     }
+    @if (Model.Office is not null)
+    {
+        <div class="c-contact-panel__office">
+            <p class="c-contact__name"><a href="@Model.Office.Url">@Model.Office.Name</a></p>
+            @await Html.PartialAsync("Components/OfficeAddress", Model.Office)
+        </div>
+    }
     @if (Model.Link is not null)
     {
         <p class="c-contact-panel__link">@await Html.PartialAsync("Components/Link", Model.Link)</p>

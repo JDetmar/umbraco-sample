@@ -6,7 +6,7 @@ using Umbraco.Cms.Core.Services;
 namespace UmbracoSample.Components;
 
 /// <summary>
-/// Refuses to create, copy or move a second <c>siteSettings</c> or <c>taxonomy</c> node under the same parent. Umbraco
+/// Refuses to create, copy or move a second <c>siteSettings</c>, <c>taxonomy</c> or <c>peopleFolder</c> node under the same parent. Umbraco
 /// can limit which types a node allows as children, but not how many, and a second node would be silently ignored
 /// (docs/components/site-chrome.md, docs/components/articles.md).
 /// </summary>
@@ -18,7 +18,7 @@ public sealed class OnePerSiteRoot(IContentService contentService) :
     private const int PageSize = 100;
 
     /// <summary>The document types a site root holds at most one of.</summary>
-    public static IReadOnlySet<string> Aliases { get; } = new HashSet<string>(StringComparer.Ordinal) { SiteChromeMapper.SettingsAlias, Articles.ArticleFields.TaxonomyAlias };
+    public static IReadOnlySet<string> Aliases { get; } = new HashSet<string>(StringComparer.Ordinal) { SiteChromeMapper.SettingsAlias, Articles.ArticleFields.TaxonomyAlias, People.PeopleFields.FolderAlias };
 
     public void Handle(ContentSavingNotification notification)
     {

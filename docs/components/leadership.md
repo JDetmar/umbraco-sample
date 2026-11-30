@@ -1,0 +1,23 @@
+# Leadership
+
+A page of people in groups, such as an executive team and a board.
+Document type `leadership`, template `Leadership` (`Views/Leadership.cshtml`), model `LeadershipModel` built by `PeopleCatalog.Leadership`.
+
+| Property | Alias | Type | Required | Notes |
+|---|---|---|---|---|
+| Title | `title` | Textstring | Yes | The page's one `h1` |
+| Meta description | `metaDescription` | Textarea | No | |
+| Intro | `intro` | Textarea | No | |
+| Groups | `groups` | Block List of `peopleGroup`, 1 to 6 (`People groups`) | Yes | |
+
+Each group (`peopleGroup`) has a label (`label`, required) and people (`people`, People picker, in the order shown).
+A group without a label or anyone complete to show is left out, and so is a person from another site.
+
+## Layout
+
+- **Two or more groups** render as the [tabs](tabs.md) pattern, with the same markup and no-script behaviour as the Tabs block, so the site module enhances it the same way: without script, links to headed panels with the first one shown; with script, tabs with arrow keys, Home, End and the panel in the address. The tab list is named by the page title.
+- **One group** renders as a plain section with the group label as its `h2`.
+
+Each profile shows the photo, the name as an `h3` link to the bio page (the card's only link), the job title and the short bio.
+
+**Fixtures:** `/fixture-leadership/` with an executive team and a board of six each; `/fixture-leadership-single/` with one group of three.

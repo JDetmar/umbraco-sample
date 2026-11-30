@@ -26,7 +26,8 @@ Regions come with offices later; services and industries will be real pages pick
 | Publish date | `publishDate` | Date picker | Yes | Lists sort by it, newest first |
 | Summary | `summary` | Textarea | Yes | Used on cards and as the meta description |
 | Listing image | `listingImage` | Image media picker | No | On cards and at the top of the article; needs alt text (`ImageModel`) |
-| Author line | `authorLine` | Textstring | No | Plain text for now; person pickers come later |
+| Author | `author` | Person picker (one) | No | The byline links to their bio page ([people.md](people.md)) |
+| Author line | `authorLine` | Textstring | No | Plain text, used when no author is picked |
 | Topics | `topics` | Topic picker | No | Starts at this site's taxonomy; only topics from this site's taxonomy are shown, whatever the picker holds |
 | Media link | `mediaLink` | Single link | No | For videos, podcasts and webinars: a link out; nothing is embedded |
 | Blocks | `blocks` | Page blocks | No | The same components as any page; a page header block is not shown on an article, whose header is its own |
@@ -40,7 +41,7 @@ The share links are plain links, an email (`mailto:` with the title and address)
 
 ### Structured data
 
-An article adds an `Article` node to the page's JSON-LD (`PageStructuredData`), built only from what the page shows: the headline, `datePublished`, the author line as a `Person` when there is one, the site's title as the publishing `Organization`, and the image's absolute address when there is one.
+An article adds an `Article` node to the page's JSON-LD (`PageStructuredData`), built only from what the page shows: the headline, `datePublished`, the picked author as a `Person` with their bio `url`, or the author line as a `Person` name, the site's title as the publishing `Organization`, and the image's absolute address when there is one.
 
 ## Index fields
 

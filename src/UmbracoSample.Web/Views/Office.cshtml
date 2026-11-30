@@ -1,0 +1,36 @@
+﻿@* An office page (docs/components/office-finder.md). Directions are a plain link out: no map is embedded. *@
+@inherits UmbracoViewPage
+@inject UmbracoSample.Components.Offices.OfficeCatalog Offices
+@{
+    var office = Offices.Office(Model);
+    var name = Model.Value<string>("title") ?? Model.Name;
+}
+<article class="c-office">
+    @if (office?.Region is { } region)
+    {
+        <p class="c-office__region">@region.Name</p>
+    }
+    <h1 class="c-office__name">@name</h1>
+    @if (office is not null)
+    {
+        @await Html.PartialAsync("Components/OfficeAddress", office)
+        @if (office.OpeningHours.Count > 0)
+        {
+            <h2 class="c-office__subheading">Opening hours</h2>
+            <p class="c-office__hours">
+                @for (var i = 0; i < office.OpeningHours.Count; i++)
+                {
+                    @office.OpeningHours[i]
+                    @if (i < office.OpeningHours.Count - 1)
+                    {
+                        <br>
+                    }
+                }
+            </p>
+        }
+        @if (office.Directions is not null)
+        {
+            <p class="c-office__directions">@await Html.PartialAsync("Components/Link", office.Directions)</p>
+        }
+    }
+</article>

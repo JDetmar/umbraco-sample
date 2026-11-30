@@ -12,10 +12,18 @@ namespace UmbracoSample.Web.StructuredData;
 /// <param name="Trail">Every page from the site root down to this one, this one last.</param>
 /// <param name="Faq">The questions and answers the page shows in FAQ mode; empty for most pages.</param>
 /// <param name="Article">What an article page shows about itself; null for other pages.</param>
-public sealed record PageFacts(string Name, string? Description, Uri Url, DateTimeOffset Modified, IReadOnlyList<(string Name, Uri Url)> Trail, IReadOnlyList<(string Question, string Answer)>? Faq = null, ArticleFacts? Article = null);
+/// <param name="Person">What a bio page shows about its person; null for other pages.</param>
+/// <param name="Office">What an office page shows about its office; null for other pages.</param>
+public sealed record PageFacts(string Name, string? Description, Uri Url, DateTimeOffset Modified, IReadOnlyList<(string Name, Uri Url)> Trail, IReadOnlyList<(string Question, string Answer)>? Faq = null, ArticleFacts? Article = null, PersonFacts? Person = null, OfficeFacts? Office = null);
 
-/// <summary>An article as its page shows it: headline, publish date, author line, the site that publishes it, and its image.</summary>
-public sealed record ArticleFacts(string Headline, DateOnly DatePublished, string? Author, string Publisher, Uri? Image);
+/// <summary>An article as its page shows it: headline, publish date, author (linked when a person was picked), publisher and image.</summary>
+public sealed record ArticleFacts(string Headline, DateOnly DatePublished, string? Author, string Publisher, Uri? Image, Uri? AuthorUrl = null);
+
+/// <summary>A person as their bio page shows them.</summary>
+public sealed record PersonFacts(string Name, string JobTitle, string Organisation, Uri? Image, string? Email, string? Telephone);
+
+/// <summary>An office as its page shows it: name, postal address, phone and email.</summary>
+public sealed record OfficeFacts(string Name, IReadOnlyList<string> StreetLines, string City, string? Region, string? PostalCode, string Country, string? Telephone, string? Email);
 
 /// <summary>
 /// Schema.org JSON-LD for a page (ARC-08): a WebPage inside its WebSite, with a breadcrumb trail, so search engines
@@ -34,7 +42,7 @@ public static class PageStructuredData
     /// (Umbraco renders "#" for content it cannot route). Unroutable ancestors are left out of the breadcrumb. Never
     /// throws for such content, so structured data can never take a page down.
     /// </summary>
-    public static string? TryBuild(string name, string? description, string pageUrl, DateTimeOffset modified, IEnumerable<(string Name, string Url)> rootToPage, IReadOnlyList<(string Question, string Answer)>? faq = null, ArticleFacts? article = null)
+    public static string? TryBuild(string name, string? description, string pageUrl, DateTimeOffset modified, IEnumerable<(string Name, string Url)> rootToPage, IReadOnlyList<(string Question, string Answer)>? faq = null, ArticleFacts? article = null, PersonFacts? person = null, OfficeFacts? office = null)
     {
         if (!Uri.TryCreate(pageUrl, UriKind.Absolute, out var url))
         {
@@ -51,7 +59,7 @@ public static class PageStructuredData
         }
 
         trail.Add((name, url));
-        return Build(new PageFacts(name, description, url, modified, trail, faq, article));
+        return Build(new PageFacts(name, description, url, modified, trail, faq, article, person, office));
     }
 
     public static string Build(PageFacts page)
@@ -125,7 +133,13 @@ public static class PageStructuredData
             };
             if (!string.IsNullOrWhiteSpace(article.Author))
             {
-                node["author"] = new JsonObject { ["@type"] = "Person", ["name"] = article.Author };
+                var author = new JsonObject { ["@type"] = "Person", ["name"] = article.Author };
+                if (article.AuthorUrl is { } authorUrl)
+                {
+                    author["url"] = authorUrl.AbsoluteUri;
+                }
+
+                node["author"] = author;
             }
 
             if (article.Image is { } image)
@@ -133,6 +147,50 @@ public static class PageStructuredData
                 node["image"] = image.AbsoluteUri;
             }
 
+            graph.Add(node);
+        }
+
+        // A bio page describes its person (docs/components/people.md).
+        if (page.Person is { } person)
+        {
+            var node = new JsonObject
+            {
+                ["@type"] = "Person",
+                ["@id"] = $"{page.Url.AbsoluteUri}#person",
+                ["name"] = person.Name,
+                ["jobTitle"] = person.JobTitle,
+                ["url"] = page.Url.AbsoluteUri,
+                ["mainEntityOfPage"] = new JsonObject { ["@id"] = page.Url.AbsoluteUri },
+                ["worksFor"] = new JsonObject { ["@type"] = "Organization", ["name"] = person.Organisation },
+            };
+            Add(node, "image", person.Image?.AbsoluteUri);
+            Add(node, "email", person.Email);
+            Add(node, "telephone", person.Telephone);
+            graph.Add(node);
+        }
+
+        // An office page describes its office and its postal address (docs/components/office-finder.md).
+        if (page.Office is { } office)
+        {
+            var address = new JsonObject
+            {
+                ["@type"] = "PostalAddress",
+                ["streetAddress"] = string.Join(", ", office.StreetLines),
+                ["addressLocality"] = office.City,
+                ["addressCountry"] = office.Country,
+            };
+            Add(address, "addressRegion", office.Region);
+            Add(address, "postalCode", office.PostalCode);
+            var node = new JsonObject
+            {
+                ["@type"] = "LocalBusiness",
+                ["@id"] = $"{page.Url.AbsoluteUri}#office",
+                ["name"] = office.Name,
+                ["url"] = page.Url.AbsoluteUri,
+                ["address"] = address,
+            };
+            Add(node, "telephone", office.Telephone);
+            Add(node, "email", office.Email);
             graph.Add(node);
         }
 
@@ -154,6 +212,14 @@ public static class PageStructuredData
         }
 
         return new JsonObject { ["@context"] = "https://schema.org", ["@graph"] = graph }.ToJsonString(Options);
+    }
+
+    private static void Add(JsonObject node, string name, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            node[name] = value;
+        }
     }
 
     private static string SiteId(Uri root) => $"{root.AbsoluteUri}#website";

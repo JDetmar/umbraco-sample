@@ -1,0 +1,53 @@
+﻿@* A person's bio page (docs/components/people.md). *@
+@inherits UmbracoViewPage
+@inject UmbracoSample.Components.People.PeopleCatalog People
+@{
+    var person = People.Person(Model);
+    var name = Model.Value<string>("title") ?? Model.Name;
+}
+<article class="c-person">
+    <header class="c-person__header">
+        @if (person?.Photo is { } photo)
+        {
+            <img class="c-person__photo" src="@photo.Url" alt="@photo.Alt" decoding="async">
+        }
+        <div class="c-person__intro">
+            <h1 class="c-person__name">@name</h1>
+            @if (person is not null)
+            {
+                <p class="c-person__job">@person.JobTitle</p>
+                @if (person.Email is not null || person.Phone is not null)
+                {
+                    <ul class="c-contact__methods">
+                        @if (person.Email is not null)
+                        {
+                            <li>Email: <a href="@person.Email.Url">@person.Email.Text</a></li>
+                        }
+                        @if (person.Phone is not null)
+                        {
+                            <li>Phone: <a href="@person.Phone.Url">@person.Phone.Text</a></li>
+                        }
+                    </ul>
+                }
+                @if (person.Offices.Count > 0)
+                {
+                    <p class="c-person__offices">
+                        Office@(person.Offices.Count == 1 ? null : "s"):
+                        @for (var i = 0; i < person.Offices.Count; i++)
+                        {
+                            <a href="@person.Offices[i].Url">@person.Offices[i].Name</a>@(i < person.Offices.Count - 1 ? ", " : null)
+                        }
+                    </p>
+                }
+            }
+        </div>
+    </header>
+    @if (person?.FullBio is { } bio)
+    {
+        <div class="c-person__bio c-rich-text">@bio</div>
+    }
+    else if (person is not null)
+    {
+        <p class="c-person__bio">@person.ShortBio</p>
+    }
+</article>

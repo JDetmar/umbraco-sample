@@ -1,0 +1,39 @@
+# People
+
+People are bio pages kept in one folder per site, shown on [leadership pages](leadership.md) and as article authors.
+
+| Document type | Alias | Template | Allowed under |
+|---|---|---|---|
+| People | `peopleFolder` | None: it answers 404 | `home`, once per site root (`OnePerSiteRoot`) |
+| Person | `person` | `Person` (a bio page) | `peopleFolder` |
+
+## Person
+
+| Property | Alias | Type | Required | Notes |
+|---|---|---|---|---|
+| Name | `title` | Textstring | Yes | The page's one `h1` |
+| Meta description | `metaDescription` | Textarea | No | The short bio is used when empty |
+| Job title | `jobTitle` | Textstring | Yes | |
+| Photo | `photo` | Image media picker | No | Needs alt text (`ImageModel`); requested at 480 pixels |
+| Short bio | `shortBio` | Textarea | Yes | Plain text, for profile cards |
+| Full bio | `fullBio` | Rich text (components) | No | Headings `h2` and `h3`, under the page's `h1`; the short bio shows when empty |
+| Email | `email` | Textstring | No | A `mailto:` link only for a plain address, as in contact cards |
+| Phone | `phone` | Textstring | No | A `tel:` link of digits only, as in contact cards |
+| Offices | `offices` | Offices picker | No | Links to the [offices](office-finder.md) they work from, only offices in the same site |
+
+A bio page composes the content governance properties and is indexed.
+A person missing a job title or short bio is left out of every list and logged by key (`PeopleCatalog`).
+
+The page adds a `Person` node to the JSON-LD, built only from what it shows: name, job title, the site's title as `worksFor`, the page address, and the photo, email and phone when they are shown.
+
+## Breadcrumbs
+
+The people folder has no template, so it is not a page.
+The breadcrumbs and the `BreadcrumbList` leave out every ancestor without a template (`SiteChrome.Trail`), so a bio page's trail is the site, then the person.
+
+## Article authors
+
+An article has an optional **Author** person picker.
+When a person is picked, the byline links to their bio page and the article's JSON-LD author is a `Person` with their `url`; otherwise the plain author line is used, as before ([articles.md](articles.md)).
+
+**Fixtures:** a people folder with twelve synthetic people (`uSync/v17/Content/fixture-person-*`, not in the image), some with photos, full bios, email, phone and offices; one fixture article has a picked author.

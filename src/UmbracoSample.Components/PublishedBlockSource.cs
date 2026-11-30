@@ -160,7 +160,7 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
 /// Builds the component models for a page's "blocks" property. The layout's structured data and the page body both
 /// need them, so they are mapped once per request and page, and anything skipped is logged once.
 /// </summary>
-public sealed partial class PageComponents(ILogger<PageComponents> logger, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Articles.ArticleCatalog articles)
+public sealed partial class PageComponents(ILogger<PageComponents> logger, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Articles.ArticleCatalog articles, Offices.OfficeCatalog offices)
 {
     public const string BlocksAlias = "blocks";
 
@@ -210,6 +210,12 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger, Micro
             {
                 models.Add(articles.ContentList(list, page) is { Count: > 0 } items ? list with { Items = items } : null);
                 continue;
+            }
+
+            // A contact panel's office is resolved here; an office that is gone or incomplete is simply not shown.
+            if (model is ContactPanelModel { OfficeKey: { } officeKey } panel)
+            {
+                model = panel with { Office = offices.Offices([officeKey], page) is { Count: > 0 } found ? found[0] : null };
             }
 
             if (model is null)
