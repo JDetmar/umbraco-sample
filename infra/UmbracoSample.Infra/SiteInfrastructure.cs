@@ -700,6 +700,8 @@ public sealed class SiteInfrastructure
                     },
                 },
                 // One replica at most: the stub's store is in memory, so a second replica would not see the first's keys.
+                // It scales to zero; the owner accepted that the first posts after idle can miss the site's MAP budget
+                // while it starts (ADR 0022).
                 Scale = new ScaleArgs { MinReplicas = 0, MaxReplicas = 1 },
             },
             Tags = tags,
