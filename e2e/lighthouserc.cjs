@@ -7,7 +7,8 @@ const base = (process.env.E2E_BASE_URL || 'http://localhost:43835').replace(/\/$
 const allPaths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', '/fixture-articles/', '/fixture-offices/', '/fixture-expertise/manufacturing/', '/search/?q=synthetic'];
 
 // CI splits the pages across runners (LIGHTHOUSE_SHARD=1/2, 2/2) so the budgets run in parallel; every page is still
-// checked by exactly one shard with the same assertions. Unset, as in `make lighthouse` locally, every page runs.
+// checked by exactly one shard with the same assertions, provided the CI matrix (.github/workflows/ci.yml, e2e-suite)
+// lists every shard from 1/N to N/N. Unset, as in `make lighthouse` locally, every page runs.
 function shard(list, spec) {
   if (!spec) return list;
   const match = /^([1-9][0-9]*)\/([1-9][0-9]*)$/.exec(spec);

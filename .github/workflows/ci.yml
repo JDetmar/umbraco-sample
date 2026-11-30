@@ -33,8 +33,9 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          # NuGet package cache keyed on the committed lock files; CI restores in locked mode, which checks every
-          # package's content hash against them, so a cached package cannot replace a pinned one (ES-013).
+          # NuGet package cache keyed on the committed lock files (ES-013). Locked-mode restore compares each package's
+          # recorded hash with the lock file, but does not re-hash extracted files, so the control on the cache itself
+          # is GitHub's ref scoping: a pull request run reads its own and main's caches, and only main runs save to main's.
           cache: true
           cache-dependency-path: "**/packages.lock.json"
 
@@ -80,8 +81,9 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          # NuGet package cache keyed on the committed lock files; CI restores in locked mode, which checks every
-          # package's content hash against them, so a cached package cannot replace a pinned one (ES-013).
+          # NuGet package cache keyed on the committed lock files (ES-013). Locked-mode restore compares each package's
+          # recorded hash with the lock file, but does not re-hash extracted files, so the control on the cache itself
+          # is GitHub's ref scoping: a pull request run reads its own and main's caches, and only main runs save to main's.
           cache: true
           cache-dependency-path: "**/packages.lock.json"
 
@@ -213,8 +215,8 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  e2e:
-    name: e2e (${{ matrix.name }})
+  e2e-suite:
+    name: e2e suite (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # Playwright and the Lighthouse budgets each get their own runner and their own copy of the site, so they run in
@@ -227,6 +229,8 @@ jobs:
         include:
           - name: journeys, accessibility, visual regression
             suite: playwright
+          # The shards must cover 1/N to N/N with no gap: e2e/lighthouserc.cjs gives each one every Nth page, so a
+          # missing leg would silently skip pages.
           - name: Lighthouse budgets, pages 1 of 2
             suite: lighthouse
             shard: 1/2
@@ -239,8 +243,9 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          # NuGet package cache keyed on the committed lock files; CI restores in locked mode, which checks every
-          # package's content hash against them, so a cached package cannot replace a pinned one (ES-013).
+          # NuGet package cache keyed on the committed lock files (ES-013). Locked-mode restore compares each package's
+          # recorded hash with the lock file, but does not re-hash extracted files, so the control on the cache itself
+          # is GitHub's ref scoping: a pull request run reads its own and main's caches, and only main runs save to main's.
           cache: true
           cache-dependency-path: "**/packages.lock.json"
 
@@ -297,7 +302,27 @@ jobs:
 
       - name: Show the site log on failure
         if: failure()
-        run: tail -n 200 apphost.log || true
+        run: |
+          tail -n 200 apphost.log || true
+          tail -n 20 playwright-pull.log || true
+
+  # The one required check for the e2e suites (ruleset main-2 requires this name). It passes only when every
+  # Playwright and Lighthouse leg passed, so adding or renaming a leg needs no ruleset change.
+  e2e:
+    name: e2e (journeys, accessibility, visual regression)
+    needs: e2e-suite
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every e2e suite passed
+        env:
+          RESULT: ${{ needs.e2e-suite.result }}
+        run: |
+          if [[ "${RESULT}" != success ]]; then
+            echo "::error::an e2e suite did not pass (result: ${RESULT})"
+            exit 1
+          fi
 
   publish:
     name: publish (main only, image to GHCR by digest)
