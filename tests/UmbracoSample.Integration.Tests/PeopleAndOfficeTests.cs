@@ -66,7 +66,7 @@ public sealed partial class PeopleAndOfficeTests(SiteFixture site)
         person.GetProperty("jobTitle").GetString().ShouldBe("Chief Executive");
         person.GetProperty("worksFor").GetProperty("name").GetString().ShouldBe("Example Advisory Group");
         person.GetProperty("email").GetString().ShouldBe("alex@example.com");
-        person.GetProperty("image").GetString()!.ShouldContain("/media/fixtures/hero-with-alt.png");
+        person.GetProperty("image").GetString()!.ShouldContain("/media/sample/portrait-01.png");
     }
 
     [Fact]

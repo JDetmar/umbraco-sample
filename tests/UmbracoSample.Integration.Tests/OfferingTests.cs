@@ -6,8 +6,7 @@ namespace UmbracoSample.Integration.Tests;
 /// <summary>
 /// Landing, service and industry pages through the real stack and its Examine index (TST-05, ARC-01): the landing
 /// page's child grid, related pages (published, of the right type, never the page itself), key contacts, related
-/// insights by picker, the related content list, the fixed order of the automatic sections after the editor's blocks,
-///.
+/// insights by picker, the related content list, and the fixed order of the automatic sections after the editor's blocks.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed partial class OfferingTests(SiteFixture site)

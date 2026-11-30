@@ -108,7 +108,8 @@ export const images = [
   // The sample site (docs/sample-site.md): heroes, card images, abstract portraits (no faces) and award marks.
   ...['home', 'enterprise', 'workforce', 'sustainability'].map((name) => ({ path: `sample/hero-${name}.png`, width: 1200, height: 675 })),
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ path: `sample/card-${n}.png`, width: 800, height: 450 })),
-  ...Array.from({ length: 12 }, (_, i) => ({ path: `sample/portrait-${String(i + 1).padStart(2, '0')}.png`, width: 240, height: 240 })),
+  // Portraits for ten of the twelve people; two have none (scripts/sample-content.mjs, NO_PHOTO).
+  ...[1, 2, 3, 4, 6, 7, 8, 9, 10, 11].map((n) => ({ path: `sample/portrait-${String(n).padStart(2, '0')}.png`, width: 240, height: 240 })),
   ...[1, 2, 3, 4].map((n) => ({ path: `sample/award-${n}.png`, width: 320, height: 160 })),
 ];
 

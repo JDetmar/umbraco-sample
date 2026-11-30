@@ -7,7 +7,7 @@ It gives every component and page type real-looking pages, so the site can be ju
 
 Every name, sentence, number, address and image is invented for this repository, which is public.
 
-- People are "Example" and "Sample" names; towns are "Example City", "Example Harbour" and the like, in the fictional country "Exampleland".
+- People are "Example" and "Sample" names; towns are "Example City", "Example Harbour" and the like, in the fictional country "Exampleland", with postal codes starting `ZZ`, which no real postcode area uses.
 - Email addresses end in `example.com` or `example.org`; phone numbers are in the `555-01xx` range reserved for fiction.
 - Links out go to `example.com` or `example.org` hosts, apart from the footer's link to this repository.
 - Images are abstract shapes drawn from the design tokens ([seed-media.md](seed-media.md)); portraits have no faces and awards no real marks.
@@ -26,11 +26,13 @@ About 100 published pages, all ordinary content (no `fixture-` files), so they s
 | Workforce solutions | A hub with an offerings card grid, a call to action, a short "get in touch" form and a related news list, and six services | `landing`, `service` |
 | Sustainability | One page, linked from the header | `contentPage` |
 | About | Our story, Our approach, Culture, Community; Leadership (two groups as tabs, twelve people); News and resources (a featured row and a grid of eight items across the article types); News and insights (the listing of all twenty articles); Offices (a finder with twenty-five offices in four regions); Media centre (press contacts, key figures, link lists, news by type, downloads); the existing Contact page | `contentPage`, `leadership`, `articleListing`, `officeFinder`, `office`, `person` |
-| Articles | Twenty, across Insight, News release, Webinar, Podcast, Video, Case study and Newsletter, with bylines to the leadership, callouts, disclaimers, share links and related articles; dated before the fixtures, so fixture lists are unchanged | `article` |
+| Articles | Twenty, some also tagged with the four topics the fixtures use so no topic filter is empty on dev, across Insight, News release, Webinar, Podcast, Video, Case study and Newsletter, with bylines to the leadership, callouts, disclaimers, share links and related articles; dated before the fixtures, so fixture lists are unchanged | `article` |
 | Careers | A hub and three pages; job search is a plain link to `careers.example.org` | `landing`, `contentPage` |
 | Legal | Privacy notice, Terms of use, Accessibility statement, Cookies | `contentPage` |
 
-The site settings' navigation and footer link only these pages, never a fixture, so nothing in them answers 404 on dev.
+The site settings' navigation and footer link only these pages, never a fixture, so nothing in them answers 404 on dev; `scripts/test/sample-content.test.mjs` checks that every page and media item the sample content names is sample content.
+
+Locally and in CI the fixtures are imported too, and their articles are newer, so the home page's "Latest news" and the media centre's lists by type show fixture articles there; on dev they show the sample articles. The home and media centre visual baselines are taken locally, with the fixtures.
 "About" is a navigation panel with no page of its own; its pages sit directly under the home page.
 Four business topics (Strategy, Risk, Technology, Workforce) join the taxonomy.
 
@@ -51,6 +53,7 @@ node scripts/seed-images.mjs
 ```
 
 `scripts/test/sample-content.test.mjs` checks that the committed files are exactly what the generator writes, that no sample file is left over, and that keys are unique.
+The generator refuses a property its document or element type does not have, compositions included, which uSync would otherwise drop with only a warning.
 Edit the data in the script, run it, and commit both.
 
 ## Where it runs

@@ -39,24 +39,46 @@ export function key(name) {
 const udi = (k) => `umb://document/${k.replaceAll('-', '')}`;
 const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const pascal = (name) => name.replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').map((w) => w[0].toUpperCase() + w.slice(1)).join('');
-// uSync writes these characters escaped in JSON values; the files stay byte-for-byte what it would write.
+// uSync writes these characters escaped in JSON values, so the generated files read the same way as the exported ones.
 const escape = (json) => json.replace(/[<>&'+]/g, (c) => `\\u${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
 const json = (value) => escape(JSON.stringify(value, null, 2));
 const cdata = (text) => `<![CDATA[${text}]]>`;
 
-/** Reads the schema the content uses: element and document type keys by alias, template keys by alias. */
+/**
+ * Reads the schema the content uses: element and document type keys by alias, template keys by alias, and the
+ * property aliases each type has, its compositions' included, so a property the type lacks is refused.
+ */
 function schema(root) {
   const read = (folder, pattern) =>
     Object.fromEntries(readdirSync(join(root, folder)).map((file) => readFileSync(join(root, folder, file), 'utf8').match(pattern)).filter(Boolean).map((m) => [m[2], m[1]]));
+  const own = {};
+  const compositions = {};
+  for (const file of readdirSync(join(root, 'ContentTypes'))) {
+    const text = readFileSync(join(root, 'ContentTypes', file), 'utf8');
+    const alias = text.match(/<ContentType Key="[^"]+" Alias="([^"]+)"/)?.[1];
+    if (!alias) continue;
+    own[alias] = [...text.matchAll(/<GenericProperty>[\s\S]*?<Alias>([^<]+)<\/Alias>/g)].map((m) => m[1]);
+    compositions[alias] = [...text.matchAll(/<Composition Key="[^"]+">([^<]+)<\/Composition>/g)].map((m) => m[1]);
+  }
+  const properties = (alias) => new Set([...(own[alias] ?? []), ...(compositions[alias] ?? []).flatMap((c) => own[c] ?? [])]);
   return {
     types: read('ContentTypes', /<ContentType Key="([^"]+)" Alias="([^"]+)"/),
     templates: read('Templates', /<Template Key="([^"]+)" Alias="([^"]+)"/),
+    properties,
   };
+}
+
+/** Refuses a value for a property the type does not have, which uSync would only warn about and drop. */
+function check(properties, alias, values) {
+  const known = properties(alias);
+  for (const property of Object.keys(values)) {
+    if (!known.has(property)) throw new Error(`${alias} has no property ${property}`);
+  }
 }
 
 /** Builds every sample file: a map from the path under the uSync folder to its text. */
 export function build(root) {
-  const { types, templates } = schema(root);
+  const { types, templates, properties } = schema(root);
   const files = new Map();
 
   // Blocks: each block is [element alias, { property: value }]; a key follows from where it sits.
@@ -64,6 +86,7 @@ export function build(root) {
     const items = blocks.map(([alias, values], i) => {
       const k = key(`${owner}/block/${i}/${alias}`);
       if (!types[alias]) throw new Error(`Unknown element type ${alias}`);
+      check(properties, alias, values);
       return {
         contentTypeKey: types[alias],
         key: k,
@@ -93,7 +116,8 @@ export function build(root) {
 
   // Content nodes. Properties are written in alias order, as uSync does.
   const content = ({ file: name, k, title, parent, parentName, path, level, sort, type, template, props, published = true }) => {
-    const properties = Object.entries(props)
+    check(properties, type, props);
+    const xml = Object.entries(props)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([p, v]) => `    <${p}>\n      <Value>${cdata(typeof v === 'string' ? v : json(v))}</Value>\n    </${p}>\n`)
       .join('');
@@ -113,7 +137,7 @@ export function build(root) {
     ${tmpl}
   </Info>
   <Properties>
-${properties}  </Properties>
+${xml}  </Properties>
 </Content>`);
   };
   const gov = { contentOwner: '', reviewDate: '' };
@@ -125,7 +149,7 @@ ${properties}  </Properties>
     const props = isImage
       ? { altText: alt, umbracoFile: json({ src: `/media/${path}`, crops: [] }) }
       : { umbracoBytes: String(alt), umbracoExtension: ext, umbracoFile: `/media/${path}` };
-    const properties = Object.entries(props).map(([p, v]) => `    <${p}>\n      <Value>${cdata(v)}</Value>\n    </${p}>\n`).join('');
+    const xml = Object.entries(props).map(([p, v]) => `    <${p}>\n      <Value>${cdata(v)}</Value>\n    </${p}>\n`).join('');
     files.set(`Media/sample-${slug(path.split('/').pop().replace(/\.[a-z]+$/, ''))}.config`, `﻿<?xml version="1.0" encoding="utf-8"?>
 <Media Key="${key(`media/${path}`)}" Alias="${name}" Level="1">
   <Info>
@@ -138,7 +162,7 @@ ${properties}  </Properties>
     <SortOrder>${sort}</SortOrder>
   </Info>
   <Properties>
-${properties}  </Properties>
+${xml}  </Properties>
 </Media>`);
   };
 
@@ -157,6 +181,17 @@ const PEOPLE_DATA = [
 ];
 
 const TOPICS = ['Strategy', 'Risk', 'Technology', 'Workforce'];
+
+/** The people without a photo (by index): Casey Example and Avery Example. */
+export const NO_PHOTO = [4, 11];
+
+// The taxonomy's first topics, kept by hand; some sample articles use them, so their filters are not empty on dev.
+const HAND_TOPICS = {
+  Accessibility: '06e3d5c0-dae6-4b1a-83e8-368930a4f9fe',
+  'Content design': '3f271c14-a18f-4912-b775-c01454b9a57d',
+  Performance: '7f791565-0932-47ec-902d-e91f72adf91e',
+  Security: '54c6cfda-564b-44a9-99f1-aef5f854c642',
+};
 
 const INDUSTRIES = [
   ['Financial services', 'Advice for banks, insurers and asset managers on growth, regulation and operations.'],
@@ -194,10 +229,10 @@ const ARTICLES = [
   ['Video: a day in an operations review', 'Video', '2024-12-12', ['Strategy'], 1, ['service:3']],
   ['How to read a supplier risk report', 'Insight', '2024-11-28', ['Risk'], 4, ['service:1', 'service:3']],
   ['Example Advisory Group publishes its annual review', 'News release', '2024-11-14', ['Strategy'], 0, []],
-  ['Case study: one platform for three teams', 'Case study', '2024-10-30', ['Technology'], 3, ['service:4', 'industry:5']],
-  ['Newsletter: autumn edition', 'Newsletter', '2024-10-16', ['Strategy', 'Workforce'], 1, []],
+  ['Case study: one platform for three teams', 'Case study', '2024-10-30', ['Technology', 'Security'], 3, ['service:4', 'industry:5']],
+  ['Newsletter: autumn edition', 'Newsletter', '2024-10-16', ['Strategy', 'Workforce', 'Content design'], 1, []],
   ['Building a skills plan that lasts', 'Insight', '2024-10-02', ['Workforce'], 5, ['workforce:3']],
-  ['Webinar: choosing a data platform', 'Webinar', '2024-09-18', ['Technology'], 3, ['service:4']],
+  ['Webinar: choosing a data platform', 'Webinar', '2024-09-18', ['Technology', 'Performance'], 3, ['service:4']],
   ['Example Advisory Group names new board members', 'News release', '2024-09-04', ['Strategy'], 6, []],
   ['Podcast: leading through change', 'Podcast', '2024-08-21', ['Workforce'], 0, ['workforce:5']],
   ['Case study: a calmer claims season', 'Case study', '2024-08-07', ['Risk'], 2, ['industry:0', 'service:1']],
@@ -205,7 +240,7 @@ const ARTICLES = [
   ['Video: inside a planning workshop', 'Video', '2024-07-10', ['Workforce'], 5, ['workforce:2']],
   ['Energy networks and the next decade', 'Insight', '2024-06-26', ['Strategy', 'Risk'], 1, ['industry:2']],
   ['Example Advisory Group joins a sector working group', 'News release', '2024-06-12', ['Technology'], 3, []],
-  ['Public services on a fixed budget', 'Insight', '2024-05-29', ['Strategy'], 4, ['industry:3']],
+  ['Public services on a fixed budget', 'Insight', '2024-05-29', ['Strategy', 'Accessibility'], 4, ['industry:3']],
 ];
 
 // Offices in clearly invented towns ("Example City" and the like) of a fictional country. Phone numbers are from the 555-01xx range reserved for fiction.
@@ -230,7 +265,7 @@ export function sampleFiles(root) {
   const heroAlt = 'Abstract circles and bars in the site colours';
   ['home', 'enterprise', 'workforce', 'sustainability'].forEach((name, i) => mediaItem(sample(`hero-${name}.png`), `Sample hero ${name}`, heroAlt, 10 + i));
   [1, 2, 3, 4, 5, 6].forEach((n) => mediaItem(sample(`card-${n}.png`), `Sample card ${n}`, 'Abstract shapes in blue, orange and grey', 20 + n));
-  PEOPLE_DATA.forEach(([name], i) => mediaItem(sample(`portrait-${String(i + 1).padStart(2, '0')}.png`), `Portrait ${name}`, `Abstract placeholder portrait for ${name}`, 30 + i));
+  PEOPLE_DATA.forEach(([name], i) => NO_PHOTO.includes(i) || mediaItem(sample(`portrait-${String(i + 1).padStart(2, '0')}.png`), `Portrait ${name}`, `Abstract placeholder portrait for ${name}`, 30 + i));
   [1, 2, 3, 4].forEach((n) => mediaItem(sample(`award-${n}.png`), `Sample award ${n}`, `Fictional award mark ${n}`, 50 + n));
   const sizes = Object.fromEntries(seedFiles.map((seed) => [seed.path, seed.make().length]));
   mediaItem(sample('annual-review.pdf'), 'Annual review', sizes['sample/annual-review.pdf'], 60);
@@ -271,7 +306,8 @@ export function sampleFiles(root) {
         ...gov, hideFromSearch: '', hideFromSitemap: '', metaDescription: '', title: name, jobTitle: job,
         shortBio: `${first} is a synthetic person who leads part of the sample organisation.`,
         fullBio: i % 2 === 0 ? rich(`<p>${first} is a synthetic person. Every word of this biography is written for the sample site.</p><h2>Background</h2><p>${first} joined Example Advisory Group in ${2012 + i}.</p>`) : '',
-        photo: image(`person/${i}`, sample(`portrait-${String(i + 1).padStart(2, '0')}.png`)),
+        // Two people have no photo, so bio and leadership pages without one stay exercised.
+        photo: NO_PHOTO.includes(i) ? '' : image(`person/${i}`, sample(`portrait-${String(i + 1).padStart(2, '0')}.png`)),
         email: i < 6 ? `${first.toLowerCase()}@example.com` : '',
         phone: i === 0 ? '+1 202 555 0150' : '',
         offices: i < 6 ? [officeKeys[i * 4]].map(udi).join(',') : '',
@@ -286,7 +322,7 @@ export function sampleFiles(root) {
       file: `sample-office-${slug(town)}`, k: officeKeys[i], title: `${town} office`, parent: keys.offices, parentName: 'Offices', path: `/Home/Offices/${pascal(town)}Office`, level: 3, sort: i, type: 'office', template: 'Office',
       props: {
         ...gov, title: `${town} office`, metaDescription: '', region: udi(REGIONS[region]),
-        addressLines: `${10 + i} Example Street\nFloor ${1 + (i % 4)}`, city: town, stateProvince: `${region} Province`, postalCode: `EX${1 + (i % 9)} ${1 + i}AB`, country: 'Exampleland',
+        addressLines: `${10 + i} Example Street\nFloor ${1 + (i % 4)}`, city: town, stateProvince: `${region} Province`, postalCode: `ZZ${1 + (i % 9)} ${1 + (i % 9)}AB`, country: 'Exampleland',
         phone: `+1 202 555 01${String(10 + i).padStart(2, '0')}`, email: `${slug(town).replaceAll('-', '.')}@example.com`,
         openingHours: 'Monday to Friday, 9:00 to 17:30',
         directionsLink: json(external('Directions', `https://maps.example.com/office/${slug(town)}`, '_blank')),
@@ -371,7 +407,7 @@ export function sampleFiles(root) {
     ['pageHeaderBlock', { eyebrow: 'Our commitments', intro: 'How Example Advisory Group reduces its own footprint and helps clients do the same.' }],
     ['mediaTextBlock', { image: image('sustainability', sample('hero-sustainability.png')), imagePosition: ['Right'], heading: 'Our own footprint', text: rich('<p>We measure our travel, offices and suppliers each year and publish the results. The figures on this page are invented.</p>') }],
     ['keyFiguresBlock', { heading: 'Progress so far', figures: nested(['keyFigureItem', { value: '40%', label: 'less business travel than five years ago' }], ['keyFigureItem', { value: '100%', label: 'renewable electricity in our offices' }], ['keyFigureItem', { value: '3', label: 'annual reports published' }], ['keyFigureItem', { value: '12', label: 'community partners' }]) }],
-    ['accordionBlock', { heading: 'Common questions', faqMode: '1', items: nested(['accordionItem', { summary: 'Do you publish your targets?', text: rich('<p>Yes, every year in our annual review.</p>') }], ['accordionItem', { summary: 'Do you advise on sustainability?', text: rich('<p>Yes, through both of our business lines.</p>') }]) }],
+    ['accordionBlock', { heading: 'Common questions', faqMode: 1, items: nested(['accordionItem', { summary: 'Do you publish your targets?', text: rich('<p>Yes, every year in our annual review.</p>') }], ['accordionItem', { summary: 'Do you advise on sustainability?', text: rich('<p>Yes, through both of our business lines.</p>') }]) }],
   ]);
 
   const about = (keyName, title, sort, intro, body, more = []) => simple(keyName, title, sort, [
@@ -410,10 +446,10 @@ export function sampleFiles(root) {
     content({
       file: `sample-article-${String(i + 1).padStart(2, '0')}`, k: articleKeys[i], title, parent: keys.listing, parentName: 'News and insights', path: `/Home/NewsAndInsights/${pascal(title)}`, level: 3, sort: i, type: 'article', template: 'Article',
       props: {
-        ...gov, hideFromSearch: '', hideFromSitemap: '', title, metaDescription: '', articleType: json([type]), publishDate: `${date}T00:00:00`,
+        ...gov, hideFromSearch: '', hideFromSitemap: '', title, articleType: json([type]), publishDate: `${date}T00:00:00`,
         summary: `A synthetic summary of “${title}”, written for the sample site.`,
         listingImage: i % 3 === 0 ? image(`article/${i}`, sample(`card-${1 + (i % 6)}.png`)) : '',
-        author: udi(PEOPLE_KEYS[author]), authorLine: '', topics: topics.map((t) => udi(topicKeys[t])).join(','), services: servicePicks, industries: industryPicks,
+        author: udi(PEOPLE_KEYS[author]), authorLine: '', topics: topics.map((t) => udi(topicKeys[t] ?? HAND_TOPICS[t])).join(','), services: servicePicks, industries: industryPicks,
         mediaLink: type === 'Video' || type === 'Podcast' || type === 'Webinar' ? json(external(type === 'Podcast' ? 'Listen to the episode' : type === 'Webinar' ? 'Watch the recording' : 'Watch the video', `https://media.example.org/${slug(title)}`, '_blank')) : '',
         disclaimer: i % 4 === 0 ? 'This article is general information, not advice. It is synthetic.' : '',
         blocks: blockList(`article/${i}`, [
@@ -522,7 +558,6 @@ export function generate(root) {
   settings = withProperty(settings, 'footerLinks', json(docs(['Our story', keys.story], ['Careers', keys.careers], ['Offices', keys.offices], ['Contact', CONTACT], ['Privacy notice', keys.privacy], ['Terms of use', keys.terms], ['Accessibility statement', keys.accessibility], ['Cookies', keys.cookies])));
   settings = withProperty(settings, 'noticeText', 'This is a sample site. Every page holds synthetic content.');
   settings = withProperty(settings, 'noticeLink', json([doc('About this sample', keys.story)]));
-  settings = withProperty(settings, 'noticeExpires', '2027-12-31T00:00:00');
   settings = withProperty(settings, 'copyright', 'Example Advisory Group is a fictional firm. All content is synthetic.');
   files.set('Content/site-settings.config', settings);
   return files;

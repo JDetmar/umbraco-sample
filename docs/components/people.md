@@ -38,4 +38,4 @@ The breadcrumbs and the `BreadcrumbList` leave out every ancestor without a temp
 An article has an optional **Author** person picker.
 When a person is picked, the byline links to their bio page and the article's JSON-LD author is a `Person` with their `url`; otherwise the plain author line is used, as before ([articles.md](articles.md)).
 
-**Fixtures:** a people folder with twelve synthetic people (`uSync/v17/Content/fixture-person-*`, not in the image), some with photos, full bios, email, phone and offices; one fixture article has a picked author.
+**Seed content:** the people folder and its twelve synthetic people are sample content ([sample-site.md](../sample-site.md), `uSync/v17/Content/sample-person-*`), so they ship; ten have abstract portraits and two have none, some have full bios, email, phone and offices. One fixture article has a picked author.
