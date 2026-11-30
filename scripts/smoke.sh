@@ -105,7 +105,8 @@ check_not_found() {
 }
 # Where the lead form is on (dev, ADR 0022), one synthetic lead goes from the seeded Contact page through the site to
 # the MAP stub and must get the thank-you. That proves the stub's internal address, TLS and API key, which rendering
-# alone would not. It spends one of the runner's 3 posts per 10 minutes; a second attempt covers a stub cold start.
+# alone would not. The stub scales to zero and a cold start can outlast the site's 10-second MAP budget (accepted by
+# the owner, ADR 0022), so up to 3 attempts 45 s apart: the most the runner's 3 posts per 10 minutes allow.
 hidden_field() {
   python3 -c 'import html,re,sys
 m=re.search(r"<input[^>]*name=\"" + re.escape(sys.argv[1]) + r"\"[^>]*value=\"([^\"]*)\"", sys.stdin.read())
@@ -133,7 +134,7 @@ post_lead_once() {
   return $ok
 }
 check_lead_form() {
-  if post_lead_once || post_lead_once; then
+  if post_lead_once || { sleep 45; post_lead_once; } || { sleep 45; post_lead_once; }; then
     echo "ok   /contact/ sends a lead to the MAP stub"
   else
     echo "FAIL /contact/: a lead did not reach the MAP stub" >&2

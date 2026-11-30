@@ -699,10 +699,10 @@ public sealed class SiteInfrastructure
                         },
                     },
                 },
-                // Exactly one replica. At most one, because the store is in memory and a second replica would not see the
-                // first's keys. At least one, because on dev the first posts after idle ran out the site's 10-second MAP
-                // budget, most likely while the stub started (ADR 0022, amendment awaiting the owner).
-                Scale = new ScaleArgs { MinReplicas = 1, MaxReplicas = 1 },
+                // One replica at most: the stub's store is in memory, so a second replica would not see the first's keys.
+                // It scales to zero; the owner accepted that the first posts after idle can miss the site's MAP budget
+                // while it starts (ADR 0022).
+                Scale = new ScaleArgs { MinReplicas = 0, MaxReplicas = 1 },
             },
             Tags = tags,
         }, new CustomResourceOptions { DependsOn = { stubAccessPropagated } });

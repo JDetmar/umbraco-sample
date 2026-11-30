@@ -1,4 +1,4 @@
-# Dev: scales to zero (except the MAP stub, ADR 0022), smallest SKUs, no edge. Secrets are never stored here; they come from Pulumi Cloud config secrets.
+# Dev: scales to zero, smallest SKUs, no edge. Secrets are never stored here; they come from Pulumi Cloud config secrets.
 config:
   azure-native:location: westus2
   umbraco-sample:environment: dev
