@@ -16,6 +16,13 @@ Pages are built from blocks in a Block List property called `blocks`, on both th
 | Key figures | `keyFiguresBlock` (figures: `keyFigureItem`) | [key-figures.md](key-figures.md) |
 | Callout | `calloutBlock` | [callout.md](callout.md) |
 | Link list | `linkListBlock` | [link-list.md](link-list.md) |
+| Feature list | `featureListBlock` (items: `featureItem`) | [feature-list.md](feature-list.md) |
+| Steps | `stepsBlock` (steps: `stepItem`) | [steps.md](steps.md) |
+| Downloads | `downloadsBlock` | [downloads.md](downloads.md) |
+| Data table | `dataTableBlock` | [data-table.md](data-table.md) |
+| Contact panel | `contactPanelBlock` | [contact-panel.md](contact-panel.md) |
+| Contact directory | `contactDirectoryBlock` (`contactGroup`, `contactCard`) | [contact-directory.md](contact-directory.md) |
+| Logo strip | `logoStripBlock` (logos: `logoItem`) | [logo-strip.md](logo-strip.md) |
 | Site chrome: header, navigation, breadcrumbs, footer, notice | `siteSettings` node (`navItem`, `navGroup`), not a block | [site-chrome.md](site-chrome.md) |
 
 ## Content model
@@ -52,7 +59,7 @@ A block with missing required values maps to `null` and is skipped with a warnin
 
 ## Fixtures
 
-Synthetic seed content, imported only in Development and CI (`uSync/v17/Content/fixture-*` and `uSync/v17/Media/fixture-*`, ES-027). The project file keeps these fixture files out of the publish output, so they are not in the production image:
+Synthetic seed content, imported only in Development and CI (`uSync/v17/Content/fixture-*` and `uSync/v17/Media/fixture-*`, images and files, ES-027). The project file keeps these fixture files out of the publish output, so they are not in the production image:
 
 | Page | State |
 |---|---|

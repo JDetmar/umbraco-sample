@@ -26,6 +26,13 @@ public sealed class ComponentContractTests
     [InlineData(ComponentMapper.KeyFiguresAlias)]
     [InlineData(ComponentMapper.CalloutAlias)]
     [InlineData(ComponentMapper.LinkListAlias)]
+    [InlineData(ComponentMapper.FeatureListAlias)]
+    [InlineData(ComponentMapper.StepsAlias)]
+    [InlineData(ComponentMapper.DownloadsAlias)]
+    [InlineData(ComponentMapper.DataTableAlias)]
+    [InlineData(ComponentMapper.ContactPanelAlias)]
+    [InlineData(ComponentMapper.ContactDirectoryAlias)]
+    [InlineData(ComponentMapper.LogoStripAlias)]
     public void Empty_block_is_not_rendered(string alias) =>
         ComponentMapper.Map(new FakeBlockSource(alias)).ShouldBeNull();
 

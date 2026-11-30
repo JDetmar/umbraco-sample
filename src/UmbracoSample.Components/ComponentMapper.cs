@@ -23,10 +23,17 @@ public interface IBlockSource
     /// <summary>Every safe link in a link property, in the editor's order; unsafe ones are dropped.</summary>
     IReadOnlyList<LinkModel> Links(string propertyAlias);
 
+    /// <summary>A true/false value; false when empty.</summary>
+    bool Flag(string propertyAlias);
+
+    /// <summary>The file media items picked in a media property, in order, as safe links with type and size.</summary>
+    IReadOnlyList<FileModel> Files(string propertyAlias);
+
     /// <summary>A date and time as an absolute moment, or null when empty.</summary>
     DateTimeOffset? Moment(string propertyAlias);
 
-    ImageModel? Image(string propertyAlias);
+    /// <summary>An image with alt text, requested at <paramref name="width"/> pixels wide; null without alt text.</summary>
+    ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth);
 
     IReadOnlyList<IBlockSource> Blocks(string propertyAlias);
 }
@@ -51,6 +58,18 @@ public static partial class ComponentMapper
     public const string KeyFigureAlias = "keyFigureItem";
     public const string CalloutAlias = "calloutBlock";
     public const string LinkListAlias = "linkListBlock";
+    public const string FeatureListAlias = "featureListBlock";
+    public const string FeatureAlias = "featureItem";
+    public const string StepsAlias = "stepsBlock";
+    public const string StepAlias = "stepItem";
+    public const string DownloadsAlias = "downloadsBlock";
+    public const string DataTableAlias = "dataTableBlock";
+    public const string ContactPanelAlias = "contactPanelBlock";
+    public const string ContactDirectoryAlias = "contactDirectoryBlock";
+    public const string ContactGroupAlias = "contactGroup";
+    public const string ContactCardAlias = "contactCard";
+    public const string LogoStripAlias = "logoStripBlock";
+    public const string LogoAlias = "logoItem";
 
     public static IComponentModel? Map(IBlockSource block)
     {
@@ -70,6 +89,13 @@ public static partial class ComponentMapper
             KeyFiguresAlias => KeyFigures(block),
             CalloutAlias => Callout(block),
             LinkListAlias => LinkList(block),
+            FeatureListAlias => FeatureList(block),
+            StepsAlias => Steps(block),
+            DownloadsAlias => Downloads(block),
+            DataTableAlias => DataTable(block),
+            ContactPanelAlias => ContactPanel(block),
+            ContactDirectoryAlias => ContactDirectory(block),
+            LogoStripAlias => LogoStrip(block),
             _ => null,
         };
     }
@@ -165,6 +191,71 @@ public static partial class ComponentMapper
         Required(block.Text("heading")) is { } heading && block.Links("links") is { Count: > 0 } links
             ? new LinkListModel(heading, Optional(block.Text("intro")), links)
             : null;
+
+    /// <summary>The back office asks for 2 to 12 items; here an item without a heading is skipped.</summary>
+    private static FeatureListModel? FeatureList(IBlockSource block)
+    {
+        var items = Children(block, "items", FeatureAlias, item =>
+            Required(item.Text("heading")) is { } heading ? new FeatureModel(heading, Optional(item.Text("text")), item.Link("link")) : null);
+
+        return items.Count == 0
+            ? null
+            : new FeatureListModel(Optional(block.Text("heading")), Optional(block.Text("intro")), IsGrid(block.Text("layout")), items);
+    }
+
+    private static bool IsGrid(string? layout) => string.Equals(layout?.Trim(), "Grid", StringComparison.OrdinalIgnoreCase);
+
+    private static StepsModel? Steps(IBlockSource block)
+    {
+        var steps = Children(block, "steps", StepAlias, step =>
+            Required(step.Text("title")) is { } title ? new StepModel(title, Optional(step.Text("text"))) : null);
+
+        return Required(block.Text("heading")) is { } heading && steps.Count > 0 ? new StepsModel(heading, steps) : null;
+    }
+
+    private static DownloadsModel? Downloads(IBlockSource block) =>
+        Required(block.Text("heading")) is { } heading && block.Files("files") is { Count: > 0 } files
+            ? new DownloadsModel(heading, files)
+            : null;
+
+    private static DataTableModel? DataTable(IBlockSource block) =>
+        Required(block.Text("caption")) is { } caption && TableText.Parse(block.Text("rows")) is { } table
+            ? new DataTableModel(block.Key, caption, table)
+            : null;
+
+    private static ContactPanelModel? ContactPanel(IBlockSource block) =>
+        Required(block.Text("heading")) is { } heading
+            ? new ContactPanelModel(
+                heading,
+                Optional(block.Text("text")),
+                ContactModel.TryCreate(block.Text("contactName"), block.Text("contactRole"), block.Text("contactEmail"), block.Text("contactPhone")),
+                block.Link("link"))
+            : null;
+
+    private static ContactDirectoryModel? ContactDirectory(IBlockSource block)
+    {
+        var groups = Children(block, "groups", ContactGroupAlias, group =>
+        {
+            var contacts = Children(group, "contacts", ContactCardAlias, card =>
+                ContactModel.TryCreate(card.Text("name"), card.Text("role"), card.Text("email"), card.Text("phone")));
+            return Required(group.Text("heading")) is { } heading && contacts.Count > 0 ? new ContactGroupModel(heading, contacts) : null;
+        });
+
+        return Required(block.Text("heading")) is { } heading && groups.Count > 0 ? new ContactDirectoryModel(heading, groups) : null;
+    }
+
+    /// <summary>The back office asks for 3 to 12 logos; here a logo without alt text is skipped.</summary>
+    private static LogoStripModel? LogoStrip(IBlockSource block)
+    {
+        var logos = Children(block, "logos", LogoAlias, logo => logo.Image("image", LogoModel.ImageWidth) is { } image ? new LogoModel(image, logo.Link("link")) : null);
+
+        return Required(block.Text("heading")) is { } heading && logos.Count > 0 ? new LogoStripModel(heading, block.Flag("hideHeading"), logos) : null;
+    }
+
+    /// <summary>The nested blocks of one type, mapped, without the ones that map to null.</summary>
+    private static List<T> Children<T>(IBlockSource block, string alias, string childAlias, Func<IBlockSource, T?> map)
+        where T : class =>
+        [.. block.Blocks(alias).Where(child => child.ContentTypeAlias == childAlias).Select(map).OfType<T>()];
 
     private static IHtmlContent? VisibleHtml(IBlockSource block, string alias) =>
         block.Html(alias) is { } html && HasVisibleText(html.ToString() ?? string.Empty) ? html : null;

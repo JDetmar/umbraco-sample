@@ -10,7 +10,7 @@ namespace UmbracoSample.Integration.Tests;
 [Trait("Category", "Integration")]
 public sealed partial class ComponentFixtureTests(SiteFixture site)
 {
-    private static readonly string[] ComponentRoots = ["c-hero", "c-rich-text", "c-card-grid", "c-cta", "c-page-header", "c-media-text", "c-image", "c-quote", "c-key-figures", "c-callout c-callout--info", "c-link-list"];
+    private static readonly string[] ComponentRoots = ["c-hero", "c-rich-text", "c-card-grid", "c-cta", "c-page-header", "c-media-text", "c-image", "c-quote", "c-key-figures", "c-callout c-callout--info", "c-link-list", "c-feature-list", "c-steps", "c-downloads", "c-table", "c-contact-panel", "c-contact-directory", "c-logo-strip"];
 
     [Fact]
     public async Task Empty_fixture_renders_only_the_page_heading()

@@ -1,0 +1,18 @@
+@* Docs: docs/components/downloads.md. Type and size are text after the link, so the link's name stays the file's name. *@
+@model UmbracoSample.Components.DownloadsModel
+<section class="c-downloads">
+    <h2 class="c-downloads__heading">@Model.Heading</h2>
+    <ul class="c-downloads__list">
+        @foreach (var file in Model.Files)
+        {
+            var details = string.Join(", ", new[] { file.Type, file.Size }.Where(part => part is not null));
+            <li class="c-download">
+                @await Html.PartialAsync("Components/Link", file.Link)
+                @if (details.Length > 0)
+                {
+                    <span class="c-download__details">(@details)</span>
+                }
+            </li>
+        }
+    </ul>
+</section>

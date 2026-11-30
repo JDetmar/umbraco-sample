@@ -1,0 +1,17 @@
+@* Docs: docs/components/contact-directory.md. *@
+@model UmbracoSample.Components.ContactDirectoryModel
+<section class="c-contact-directory">
+    <h2 class="c-contact-directory__heading">@Model.Heading</h2>
+    @foreach (var group in Model.Groups)
+    {
+        <div class="c-contact-group">
+            <h3 class="c-contact-group__heading">@group.Heading</h3>
+            <ul class="c-contact-group__list">
+                @foreach (var contact in group.Contacts)
+                {
+                    <li class="c-contact">@await Html.PartialAsync("Components/Contact", contact)</li>
+                }
+            </ul>
+        </div>
+    }
+</section>

@@ -1,0 +1,25 @@
+/* docs/components/downloads.md */
+.c-downloads {
+  margin-block: var(--space-l);
+}
+
+.c-downloads__heading {
+  margin-block: 0 var(--space-m);
+}
+
+.c-downloads__list {
+  max-width: var(--measure-text);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.c-download {
+  padding-block: var(--space-s);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.c-download__details {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}

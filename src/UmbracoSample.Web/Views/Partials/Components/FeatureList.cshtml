@@ -1,0 +1,35 @@
+@* Docs: docs/components/feature-list.md. One markup for both layouts; only the stylesheet arranges the grid. *@
+@model UmbracoSample.Components.FeatureListModel
+<section class="c-feature-list@(Model.Grid ? " c-feature-list--grid" : string.Empty)">
+    @if (Model.Heading is not null)
+    {
+        <h2 class="c-feature-list__heading">@Model.Heading</h2>
+    }
+    @if (Model.Intro is not null)
+    {
+        <p class="c-feature-list__intro">@Model.Intro</p>
+    }
+    <ul class="c-feature-list__items">
+        @foreach (var item in Model.Items)
+        {
+            <li class="c-feature">
+                @if (Model.ItemHeadingLevel == 2)
+                {
+                    <h2 class="c-feature__heading">@item.Heading</h2>
+                }
+                else
+                {
+                    <h3 class="c-feature__heading">@item.Heading</h3>
+                }
+                @if (item.Text is not null)
+                {
+                    <p class="c-feature__text">@item.Text</p>
+                }
+                @if (item.Link is not null)
+                {
+                    <p class="c-feature__link">@await Html.PartialAsync("Components/Link", item.Link)</p>
+                }
+            </li>
+        }
+    </ul>
+</section>

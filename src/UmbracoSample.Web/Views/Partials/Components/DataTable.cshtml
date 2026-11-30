@@ -1,0 +1,32 @@
+@* Docs: docs/components/data-table.md. The scroll wrapper is a named, focusable region, so keyboard users can scroll a
+   wide table and screen readers announce what it holds. *@
+@model UmbracoSample.Components.DataTableModel
+@{
+    var captionId = $"t-{Model.BlockKey:N}-caption";
+}
+<div class="c-table">
+    <div class="c-table__scroll" tabindex="0" role="region" aria-labelledby="@captionId">
+        <table class="c-table__table">
+            <caption class="c-table__caption" id="@captionId">@Model.Caption</caption>
+            <thead>
+                <tr>
+                    @foreach (var cell in Model.Table.Header)
+                    {
+                        <th scope="col">@cell</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Table.Rows)
+                {
+                    <tr>
+                        @foreach (var cell in row)
+                        {
+                            <td>@cell</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

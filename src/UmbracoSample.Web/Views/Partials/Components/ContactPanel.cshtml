@@ -1,0 +1,19 @@
+@* Docs: docs/components/contact-panel.md. *@
+@model UmbracoSample.Components.ContactPanelModel
+<section class="c-contact-panel">
+    <h2 class="c-contact-panel__heading">@Model.Heading</h2>
+    @if (Model.Text is not null)
+    {
+        <p class="c-contact-panel__text">@Model.Text</p>
+    }
+    @if (Model.Contact is not null)
+    {
+        <div class="c-contact">
+            @await Html.PartialAsync("Components/Contact", Model.Contact)
+        </div>
+    }
+    @if (Model.Link is not null)
+    {
+        <p class="c-contact-panel__link">@await Html.PartialAsync("Components/Link", Model.Link)</p>
+    }
+</section>

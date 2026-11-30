@@ -1,0 +1,33 @@
+/* docs/components/steps.md. The list keeps its own markers, so the numbers stay part of the list. */
+.c-steps {
+  margin-block: var(--space-l);
+}
+
+.c-steps__heading {
+  margin-block: 0 var(--space-m);
+}
+
+.c-steps__list {
+  max-width: var(--measure-text);
+  margin: 0;
+  padding-inline-start: var(--space-l);
+}
+
+.c-step {
+  margin-block-end: var(--space-m);
+  padding-inline-start: var(--space-s);
+}
+
+.c-step::marker {
+  font-size: var(--font-size-l);
+  font-weight: 700;
+}
+
+.c-step__title {
+  margin-block: 0 var(--space-xs);
+  font-size: var(--font-size-l);
+}
+
+.c-step__text {
+  margin: 0;
+}
