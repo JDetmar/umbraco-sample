@@ -34,13 +34,23 @@ const blocks = dataTypes.flatMap(({ file, text }) =>
   [...text.matchAll(/"contentElementTypeKey":\s*"([^"]+)"[^{}]*?"label":\s*"([^"]*)"/g)]
     .map(([, key, label]) => ({ file, key, label })));
 
-test('the block configurations were found', () => {
-  assert.ok(blocks.length >= 20, `found only ${blocks.length} block labels`);
+test('every block in every data type was read', () => {
+  const unread = dataTypes.flatMap(({ file, text }) => {
+    const expected = (text.match(/"contentElementTypeKey"/g) ?? []).length;
+    const found = blocks.filter((b) => b.file === file).length;
+    return expected === found ? [] : [`${file}: ${found} of ${expected} blocks read`];
+  });
+  assert.deepEqual(unread, []);
+  assert.ok(blocks.length > 0);
 });
 
-test('no block label uses the old {{alias}} syntax', () => {
-  const old = blocks.filter((b) => /\{\{|\}\}/.test(b.label));
-  assert.deepEqual(old.map((b) => `${b.file}: ${b.label}`), []);
+test('no label in any data type uses the old {{alias}} syntax', () => {
+  // Every "label" value, read on its own, so a block the pattern above misses is still checked.
+  const old = dataTypes.flatMap(({ file, text }) => [...text.matchAll(/"label":\s*"([^"]*)"/g)]
+    .map(([, label]) => label)
+    .filter((label) => /\{\{|\}\}/.test(label))
+    .map((label) => `${file}: ${label}`));
+  assert.deepEqual(old, []);
 });
 
 test('every {=alias} in a label names a property of its element type', () => {
