@@ -5,7 +5,7 @@ using Shouldly;
 
 namespace UmbracoSample.Leads.Tests;
 
-/// <summary>Threat model 0001, D1: the CAPTCHA is off by default, and on without a verifier the site does not start.</summary>
+/// <summary>Threat model 0001, D1: the CAPTCHA is off by default, and on without a verifier the site does not start. Edge settings that contradict each other also stop it (ADR 0022).</summary>
 public sealed class LeadFormStartupTests
 {
     private static IHost Build(bool? captcha)
@@ -62,6 +62,24 @@ public sealed class LeadFormStartupTests
 
         var failure = await Should.ThrowAsync<Microsoft.Extensions.Options.OptionsValidationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
         failure.Message.ShouldContain("no CAPTCHA verifier");
+    }
+
+    [Fact]
+    public async Task Trusting_the_ingress_address_behind_front_door_refuses_to_start()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Leads:Map:BaseAddress"] = "http://127.0.0.1:9/",
+            ["Leads:Map:ApiKey"] = "test-key-not-a-secret",
+            ["Leads:Edge:FrontDoorId"] = "00000000-0000-0000-0000-000000000001",
+            ["Leads:Edge:TrustIngressForwardedFor"] = "true",
+        });
+        builder.Services.AddLeadForm(builder.Configuration);
+        using var host = builder.Build();
+
+        var failure = await Should.ThrowAsync<Microsoft.Extensions.Options.OptionsValidationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
+        failure.Message.ShouldContain("TrustIngressForwardedFor");
     }
 
     private sealed class NoForms : ILeadFormCatalog

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -6,12 +7,20 @@ using System.Text.Json;
 var builder = WebApplication.CreateSlimBuilder(args);
 var app = builder.Build();
 
-var apiKey = app.Configuration["MapStub:ApiKey"] ?? throw new InvalidOperationException("MapStub:ApiKey is required.");
+var apiKey = Encoding.UTF8.GetBytes(app.Configuration["MapStub:ApiKey"] ?? throw new InvalidOperationException("MapStub:ApiKey is required."));
+
+// The unauthenticated test controls and the OTLP sink are for the AppHost only (make run, integration tests). The copy
+// deployed to dev (ADR 0022) serves only the authenticated MAP API and its health check.
+var testControls = app.Configuration.GetValue("MapStub:TestControls", false);
+
+// Bounded, so a deployed stub cannot be made to grow without limit; past it, new keys get 503 like an outage.
+const int MaxLeads = 10_000;
 var leads = new ConcurrentDictionary<string, StoredLead>(StringComparer.Ordinal);
 var telemetry = new ConcurrentQueue<byte[]>();
 var outage = false;
 
-bool Authorised(HttpRequest request) => request.Headers["X-Api-Key"] == apiKey;
+bool Authorised(HttpRequest request) =>
+    CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(request.Headers["X-Api-Key"].ToString()), apiKey);
 
 app.MapGet("/stub/health", () => Results.Ok());
 
@@ -38,6 +47,16 @@ app.MapPost("/leads", async (HttpRequest request) =>
         body.GetProperty("listId").GetString(),
         body.GetProperty("consentVersion").GetString(),
         body.GetProperty("marketingConsent").GetBoolean());
+    if (leads.ContainsKey(key))
+    {
+        return Results.Ok();
+    }
+
+    if (leads.Count >= MaxLeads)
+    {
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+
     return leads.TryAdd(key, lead) ? Results.StatusCode(StatusCodes.Status201Created) : Results.Ok();
 });
 
@@ -57,33 +76,36 @@ app.MapPost("/leads/lookup", async (HttpRequest request) =>
     return leads.ContainsKey(body.GetProperty("idempotencyKey").GetString() ?? string.Empty) ? Results.Ok() : Results.NotFound();
 });
 
-// Test controls.
-app.MapGet("/stub/leads", () => Results.Ok(leads.Values));
-app.MapDelete("/stub/leads", () =>
+if (testControls)
 {
-    leads.Clear();
-    return Results.NoContent();
-});
-app.MapPut("/stub/outage/{on:bool}", (bool on) =>
-{
-    Volatile.Write(ref outage, on);
-    return Results.NoContent();
-});
+    // Test controls.
+    app.MapGet("/stub/leads", () => Results.Ok(leads.Values));
+    app.MapDelete("/stub/leads", () =>
+    {
+        leads.Clear();
+        return Results.NoContent();
+    });
+    app.MapPut("/stub/outage/{on:bool}", (bool on) =>
+    {
+        Volatile.Write(ref outage, on);
+        return Results.NoContent();
+    });
 
-// OTLP/HTTP sink: keeps the raw protobuf bodies, which hold attribute strings verbatim.
-app.MapPost("/v1/{signal}", async (string signal, HttpRequest request) =>
-{
-    using var buffer = new MemoryStream();
-    await request.Body.CopyToAsync(buffer);
-    telemetry.Enqueue(buffer.ToArray());
-    return Results.Ok();
-});
-app.MapPost("/stub/telemetry/search", async (HttpRequest request) =>
-{
-    using var reader = new StreamReader(request.Body);
-    var needle = Encoding.UTF8.GetBytes(await reader.ReadToEndAsync());
-    return Results.Ok(new TelemetrySearch(telemetry.Count, telemetry.Any(body => body.AsSpan().IndexOf(needle) >= 0)));
-});
+    // OTLP/HTTP sink: keeps the raw protobuf bodies, which hold attribute strings verbatim.
+    app.MapPost("/v1/{signal}", async (string signal, HttpRequest request) =>
+    {
+        using var buffer = new MemoryStream();
+        await request.Body.CopyToAsync(buffer);
+        telemetry.Enqueue(buffer.ToArray());
+        return Results.Ok();
+    });
+    app.MapPost("/stub/telemetry/search", async (HttpRequest request) =>
+    {
+        using var reader = new StreamReader(request.Body);
+        var needle = Encoding.UTF8.GetBytes(await reader.ReadToEndAsync());
+        return Results.Ok(new TelemetrySearch(telemetry.Count, telemetry.Any(body => body.AsSpan().IndexOf(needle) >= 0)));
+    });
+}
 
 app.Run();
 

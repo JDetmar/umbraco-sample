@@ -87,6 +87,22 @@ public sealed partial class LeadFormTests(SiteFixture site)
     }
 
     [Fact]
+    public async Task The_seeded_contact_page_sends_a_lead_to_the_map()
+    {
+        // The page dev serves the form on (ADR 0022); the dev smoke test checks only that it renders.
+        await ClearLeadsAsync();
+        using var visitor = Visitor();
+        var form = await visitor.OpenAsync("/contact/");
+        await Task.Delay(HumanPause, Cancel);
+
+        using var response = await visitor.PostAsync(form, Lead(), path: "/contact/");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync(Cancel)).ShouldContain("Thanks, we will be in touch.");
+        (await LeadsAsync()).ShouldHaveSingleItem();
+    }
+
+    [Fact]
     public async Task A_message_at_its_length_limit_in_a_non_latin_script_is_accepted()
     {
         await ClearLeadsAsync();
@@ -404,9 +420,9 @@ internal sealed class Visitor : IDisposable
 
     public string ClientIp { get; }
 
-    public async Task<LeadFormTests.RenderedForm> OpenAsync()
+    public async Task<LeadFormTests.RenderedForm> OpenAsync(string path = "/fixture-form/")
     {
-        using var request = Request(HttpMethod.Get);
+        using var request = Request(HttpMethod.Get, path);
         using var response = await _client.SendAsync(request, TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
         return LeadFormTests.RenderedForm.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), response);

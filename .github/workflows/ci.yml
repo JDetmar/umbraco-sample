@@ -415,4 +415,6 @@ jobs:
         env:
           SITE_URL: ${{ steps.up.outputs.siteUrl }}
           SMOKE_RETRIES: "30"
+          # Dev runs the lead form against the MAP stub (Pulumi.dev.yaml mapStub, ADR 0022).
+          SMOKE_LEAD_FORM: "true"
         run: scripts/smoke.sh "${SITE_URL}"

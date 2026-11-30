@@ -2,7 +2,7 @@
 
   <!--
     A local stand-in for the marketing platform (docs/map-api.md), run by the AppHost for `make run` and the integration
-    tests. Never deployed. Unlike the WireMock contract-test stub, it keeps leads in memory and de-duplicates by
+    tests, and deployed to dev only as an internal app with its test controls off (ADR 0022). Unlike the WireMock contract-test stub, it keeps leads in memory and de-duplicates by
     idempotency key, so the real site's double-submit and outage behaviour can be tested end to end. It also accepts
     OTLP exports so integration tests can search the site's spans for values that must not be there.
   -->

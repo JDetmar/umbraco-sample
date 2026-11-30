@@ -369,6 +369,52 @@ public sealed class SiteInfrastructure
             Triggers = Output.Tuple(database.Id, identity.ClientId, databaseUserJob.Id).Apply(t => ImmutableArray.Create<object>(t.Item1, t.Item2, t.Item3)),
         }, new CustomResourceOptions { DependsOn = { database, sqlNetworkRule, databaseUserJob } });
 
+        var siteSecrets = new InputList<Pulumi.AzureNative.App.Inputs.SecretArgs>
+        {
+            new Pulumi.AzureNative.App.Inputs.SecretArgs { Name = "umbraco-admin-password", KeyVaultUrl = adminPassword.Properties.Apply(p => p.SecretUri), Identity = identity.Id },
+            new Pulumi.AzureNative.App.Inputs.SecretArgs { Name = "umbraco-imaging-hmac-key", KeyVaultUrl = imagingKey.Properties.Apply(p => p.SecretUri), Identity = identity.Id },
+        };
+        var siteEnv = new InputList<EnvironmentVarArgs>
+        {
+            new EnvironmentVarArgs { Name = "ASPNETCORE_ENVIRONMENT", Value = "Production" },
+            new EnvironmentVarArgs { Name = "AZURE_CLIENT_ID", Value = identity.ClientId },
+            new EnvironmentVarArgs
+            {
+                Name = "ConnectionStrings__umbracoDbDSN",
+                Value = Output.Tuple(sqlServer.FullyQualifiedDomainName, database.Name, identity.ClientId).Apply(t =>
+                    $"Server=tcp:{t.Item1},1433;Database={t.Item2};Authentication=Active Directory Managed Identity;User Id={t.Item3};Encrypt=True;Connect Timeout=60;Command Timeout=60;Connect Retry Count=3;Connect Retry Interval=10"),
+            },
+            new EnvironmentVarArgs { Name = "ConnectionStrings__umbracoDbDSN_ProviderName", Value = "Microsoft.Data.SqlClient" },
+            new EnvironmentVarArgs { Name = "APPLICATIONINSIGHTS_CONNECTION_STRING", Value = insights.ConnectionString },
+            // Media in Blob storage via the managed identity: the endpoint only, never a key (MediaStorage in the site).
+            new EnvironmentVarArgs { Name = "Umbraco__Storage__AzureBlob__Media__ConnectionString", Value = storage.PrimaryEndpoints.Apply(e => e.Blob) },
+            new EnvironmentVarArgs { Name = "Umbraco__Storage__AzureBlob__Media__ContainerName", Value = media.Name },
+            // One Data Protection key ring for every replica and revision (ADR 0021): URIs only, never a key.
+            new EnvironmentVarArgs
+            {
+                Name = "DataProtection__KeyRingBlobUri",
+                Value = Output.Tuple(storage.PrimaryEndpoints.Apply(e => e.Blob), keyRingContainer.Name).Apply(t => $"{t.Item1.TrimEnd('/')}/{t.Item2}/{KeyRingBlob}"),
+            },
+            new EnvironmentVarArgs { Name = "DataProtection__KeyVaultKeyUri", Value = keyRingKey.KeyUri },
+            // Umbraco's Production runtime mode refuses to boot without its public URL. With no edge, that is the
+            // app's own ingress host, built from the environment's domain (the app cannot reference its own output).
+            new EnvironmentVarArgs { Name = "Umbraco__CMS__WebRouting__UmbracoApplicationUrl", Value = environment.DefaultDomain.Apply(d => $"https://{name}-web.{d}/") },
+            new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__InstallUnattended", Value = "true" },
+            new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__UpgradeUnattended", Value = "true" },
+            new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__UnattendedUserName", Value = "Site Admin" },
+            new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__UnattendedUserEmail", Value = secrets.AdminEmail },
+            new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__UnattendedUserPassword", SecretRef = "umbraco-admin-password" },
+            new EnvironmentVarArgs { Name = "Umbraco__CMS__Imaging__HMACSecretKey", SecretRef = "umbraco-imaging-hmac-key" },
+            // Dev imports the synthetic seed content shipped in the image (the home page; fixtures are
+            // left out of the publish), at every start so a database created before this setting still
+            // gets it. Every other environment imports settings only (CLAUDE.md, ES-027).
+            new EnvironmentVarArgs { Name = "uSync__Settings__ImportAtStartup", Value = UsyncImportGroup(settings.Environment) },
+        };
+        if (settings.MapStub)
+        {
+            DeclareMapStub(name, settings, group, environment, vault, identity, client, secrets, tags, siteSecrets, siteEnv);
+        }
+
         var site = new ContainerApp($"{name}-web", new ContainerAppArgs
         {
             ResourceGroupName = group.Name,
@@ -392,11 +438,7 @@ public sealed class SiteInfrastructure
                     AllowInsecure = false,
                     Transport = IngressTransportMethod.Auto,
                 },
-                Secrets =
-                {
-                    new Pulumi.AzureNative.App.Inputs.SecretArgs { Name = "umbraco-admin-password", KeyVaultUrl = adminPassword.Properties.Apply(p => p.SecretUri), Identity = identity.Id },
-                    new Pulumi.AzureNative.App.Inputs.SecretArgs { Name = "umbraco-imaging-hmac-key", KeyVaultUrl = imagingKey.Properties.Apply(p => p.SecretUri), Identity = identity.Id },
-                },
+                Secrets = siteSecrets,
             },
             Template = new TemplateArgs
             {
@@ -407,42 +449,7 @@ public sealed class SiteInfrastructure
                         Name = "web",
                         Image = settings.Image,
                         Resources = new ContainerResourcesArgs { Cpu = 1.0, Memory = "2Gi" },
-                        Env =
-                        {
-                            new EnvironmentVarArgs { Name = "ASPNETCORE_ENVIRONMENT", Value = "Production" },
-                            new EnvironmentVarArgs { Name = "AZURE_CLIENT_ID", Value = identity.ClientId },
-                            new EnvironmentVarArgs
-                            {
-                                Name = "ConnectionStrings__umbracoDbDSN",
-                                Value = Output.Tuple(sqlServer.FullyQualifiedDomainName, database.Name, identity.ClientId).Apply(t =>
-                                    $"Server=tcp:{t.Item1},1433;Database={t.Item2};Authentication=Active Directory Managed Identity;User Id={t.Item3};Encrypt=True;Connect Timeout=60;Command Timeout=60;Connect Retry Count=3;Connect Retry Interval=10"),
-                            },
-                            new EnvironmentVarArgs { Name = "ConnectionStrings__umbracoDbDSN_ProviderName", Value = "Microsoft.Data.SqlClient" },
-                            new EnvironmentVarArgs { Name = "APPLICATIONINSIGHTS_CONNECTION_STRING", Value = insights.ConnectionString },
-                            // Media in Blob storage via the managed identity: the endpoint only, never a key (MediaStorage in the site).
-                            new EnvironmentVarArgs { Name = "Umbraco__Storage__AzureBlob__Media__ConnectionString", Value = storage.PrimaryEndpoints.Apply(e => e.Blob) },
-                            new EnvironmentVarArgs { Name = "Umbraco__Storage__AzureBlob__Media__ContainerName", Value = media.Name },
-                            // One Data Protection key ring for every replica and revision (ADR 0021): URIs only, never a key.
-                            new EnvironmentVarArgs
-                            {
-                                Name = "DataProtection__KeyRingBlobUri",
-                                Value = Output.Tuple(storage.PrimaryEndpoints.Apply(e => e.Blob), keyRingContainer.Name).Apply(t => $"{t.Item1.TrimEnd('/')}/{t.Item2}/{KeyRingBlob}"),
-                            },
-                            new EnvironmentVarArgs { Name = "DataProtection__KeyVaultKeyUri", Value = keyRingKey.KeyUri },
-                            // Umbraco's Production runtime mode refuses to boot without its public URL. With no edge, that is the
-                            // app's own ingress host, built from the environment's domain (the app cannot reference its own output).
-                            new EnvironmentVarArgs { Name = "Umbraco__CMS__WebRouting__UmbracoApplicationUrl", Value = environment.DefaultDomain.Apply(d => $"https://{name}-web.{d}/") },
-                            new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__InstallUnattended", Value = "true" },
-                            new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__UpgradeUnattended", Value = "true" },
-                            new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__UnattendedUserName", Value = "Site Admin" },
-                            new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__UnattendedUserEmail", Value = secrets.AdminEmail },
-                            new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__UnattendedUserPassword", SecretRef = "umbraco-admin-password" },
-                            new EnvironmentVarArgs { Name = "Umbraco__CMS__Imaging__HMACSecretKey", SecretRef = "umbraco-imaging-hmac-key" },
-                            // Dev imports the synthetic seed content shipped in the image (the home page; fixtures are
-                            // left out of the publish), at every start so a database created before this setting still
-                            // gets it. Every other environment imports settings only (CLAUDE.md, ES-027).
-                            new EnvironmentVarArgs { Name = "uSync__Settings__ImportAtStartup", Value = UsyncImportGroup(settings.Environment) },
-                        },
+                        Env = siteEnv,
                         Probes =
                         {
                             // A cold start may wait for a paused serverless database to resume: allow five minutes to boot.
@@ -612,6 +619,108 @@ public sealed class SiteInfrastructure
     /// account, the prefix is the same for every site and the suffix tells sites apart (ADR 0020).
     /// </summary>
     public static string VaultName(string environment, string suffix) => $"umbs-{environment}-{suffix}";
+
+    /// <summary>
+    /// Dev only (ADR 0022): the MAP stub from the site image as an internal-only container app, and the lead form
+    /// switched on against it. The stub keeps only idempotency keys and consent fields in memory and forwards nothing.
+    /// Rate limiting keys on the address the ingress appends to X-Forwarded-For, as there is no Front Door in dev.
+    /// </summary>
+    private static void DeclareMapStub(
+        string name,
+        SiteSettings settings,
+        ResourceGroup group,
+        ManagedEnvironment environment,
+        Vault vault,
+        UserAssignedIdentity identity,
+        Output<GetClientConfigResult> client,
+        SiteSecrets secrets,
+        InputMap<string> tags,
+        InputList<Pulumi.AzureNative.App.Inputs.SecretArgs> siteSecrets,
+        InputList<EnvironmentVarArgs> siteEnv)
+    {
+
+        var apiKey = StoreSecret(MapStubKeySecret, vault, group, secrets.ImagingHmacKey.Apply(MapStubApiKey));
+        Pulumi.AzureNative.App.Inputs.SecretArgs KeyRef(UserAssignedIdentity reader) =>
+            new() { Name = MapStubKeySecret, KeyVaultUrl = apiKey.Properties.Apply(p => p.SecretUri), Identity = reader.Id };
+        var appName = $"{name}-map";
+
+        // The stub has its own identity, which can read this one secret and nothing else: not the site's database,
+        // media, key ring or other secrets (least privilege, ES-023).
+        var stubIdentity = new UserAssignedIdentity($"{appName}-id", new UserAssignedIdentityArgs
+        {
+            ResourceGroupName = group.Name,
+            ResourceName = $"{appName}-id",
+            Tags = tags,
+        });
+        var stubKeyReader = Grant("map-stub-key-reader", apiKey.Id, KeyVaultSecretsUser, stubIdentity, client);
+        var stubAccessPropagated = new LocalCommand("wait-for-map-stub-key-access", new LocalCommandArgs
+        {
+            Create = "sleep 120",
+            Triggers = stubKeyReader.Id.Apply(id => ImmutableArray.Create<object>(id)),
+        }, new CustomResourceOptions { DependsOn = { stubKeyReader } });
+
+        _ = new ContainerApp(appName, new ContainerAppArgs
+        {
+            ResourceGroupName = group.Name,
+            ContainerAppName = appName,
+            ManagedEnvironmentId = environment.Id,
+            WorkloadProfileName = "Consumption",
+            Identity = new Pulumi.AzureNative.App.Inputs.ManagedServiceIdentityArgs
+            {
+                Type = Pulumi.AzureNative.App.ManagedServiceIdentityType.UserAssigned,
+                UserAssignedIdentities = { stubIdentity.Id },
+            },
+            Configuration = new ConfigurationArgs
+            {
+                ActiveRevisionsMode = ActiveRevisionsMode.Single,
+                // Reachable only from inside the environment; the deployed stub serves only its authenticated API.
+                Ingress = new IngressArgs { External = false, TargetPort = 8080, AllowInsecure = false, Transport = IngressTransportMethod.Auto },
+                Secrets = { KeyRef(stubIdentity) },
+            },
+            Template = new TemplateArgs
+            {
+                Containers =
+                {
+                    new ContainerArgs
+                    {
+                        Name = "map-stub",
+                        Image = settings.Image,
+                        Command = { "dotnet", "tools/map-stub/UmbracoSample.MapStub.dll" },
+                        Resources = new ContainerResourcesArgs { Cpu = 0.25, Memory = "0.5Gi" },
+                        Env =
+                        {
+                            new EnvironmentVarArgs { Name = "ASPNETCORE_HTTP_PORTS", Value = "8080" },
+                            new EnvironmentVarArgs { Name = "MapStub__ApiKey", SecretRef = MapStubKeySecret },
+                        },
+                        Probes =
+                        {
+                            new ContainerAppProbeArgs { Type = ProbeType.Liveness, HttpGet = new ContainerAppProbeHttpGetArgs { Path = "/stub/health", Port = 8080 } },
+                            new ContainerAppProbeArgs { Type = ProbeType.Readiness, HttpGet = new ContainerAppProbeHttpGetArgs { Path = "/stub/health", Port = 8080 } },
+                        },
+                    },
+                },
+                // One replica at most: the stub's store is in memory, so a second replica would not see the first's keys.
+                Scale = new ScaleArgs { MinReplicas = 0, MaxReplicas = 1 },
+            },
+            Tags = tags,
+        }, new CustomResourceOptions { DependsOn = { stubAccessPropagated } });
+
+        siteSecrets.Add(KeyRef(identity));
+        siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Enabled", Value = "true" });
+        siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Map__BaseAddress", Value = environment.DefaultDomain.Apply(d => $"https://{appName}.internal.{d}/") });
+        siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Map__ApiKey", SecretRef = MapStubKeySecret });
+        siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Edge__TrustIngressForwardedFor", Value = "true" });
+    }
+
+    /// <summary>The Key Vault and container app secret that holds the MAP stub's API key.</summary>
+    public const string MapStubKeySecret = "map-stub-api-key";
+
+    /// <summary>
+    /// The stub's API key, derived from the imaging key so there is no extra secret to set by hand. It only guards a
+    /// stand-in that keeps nothing worth taking; see ADR 0022 for why that is enough and what replaces it for a real MAP.
+    /// </summary>
+    public static string MapStubApiKey(string imagingHmacKey) =>
+        Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(imagingHmacKey), Encoding.UTF8.GetBytes(MapStubKeySecret)));
 
     private static KeyVaultSecret StoreSecret(string secretName, Vault vault, ResourceGroup group, Output<string> value) =>
         new(secretName, new KeyVaultSecretArgs

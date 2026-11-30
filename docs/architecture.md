@@ -20,6 +20,7 @@ flowchart LR
             subgraph cae["Apps subnet: Container Apps environment<br/>peer-to-peer TLS"]
                 app["Container App: site<br/>Umbraco 17 on .NET 10<br/>image pinned by digest"]
                 job["Container Apps job: database user<br/>same image, run by up (ADR 0017)"]
+                stub["Container App: MAP stub (dev only)<br/>same image, internal ingress,<br/>keeps nothing (ADR 0022)"]
             end
         end
         id["User-assigned<br/>managed identity"]
@@ -45,12 +46,13 @@ flowchart LR
     kv -- "admin password, imaging key<br/>(Key Vault references)" --> app
     id -- "Metrics Publisher" --> ai
     app -. "HTTPS, lead form" .-> map
+    app -- "dev: HTTPS, lead form" --> stub
 
     classDef planned stroke-dasharray: 5 5
     class fd,map planned
 ```
 
-Until the edge exists, the Container App's own HTTPS ingress is the entry point, and forms stay off on any public environment (threat model 0001, R2).
+Until the edge exists, the Container App's own HTTPS ingress is the entry point. The lead form is on in dev only, posting to the MAP stub inside the environment; the owner accepted the missing edge for dev only (ADR 0022; threat model 0001, R2).
 
 ## Delivery view
 

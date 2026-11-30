@@ -7,6 +7,10 @@ src/UmbracoSample.Web/wwwroot/media/
 .git/
 artifacts/
 tests/
+# The MAP stand-in ships as a dev-only entry point (ADR 0022).
+!tests/UmbracoSample.MapStub/
+tests/UmbracoSample.MapStub/bin/
+tests/UmbracoSample.MapStub/obj/
 **/appsettings.Local.json
 **/*.pfx
 **/*.pem

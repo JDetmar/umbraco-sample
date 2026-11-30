@@ -13,6 +13,16 @@ public sealed class SiteSettingsTests
     [Fact]
     public void Valid_dev_settings_pass() => Should.NotThrow(() => Valid().Validate());
 
+    [Fact]
+    public void The_map_stub_is_allowed_in_dev_without_an_edge() => Should.NotThrow(() => (Valid() with { MapStub = true }).Validate());
+
+    [Theory]
+    [InlineData("staging", false)]
+    [InlineData("staging", true)]
+    [InlineData("dev", true)]
+    public void The_map_stub_is_refused_outside_dev_or_behind_an_edge(string environment, bool edge) =>
+        Should.Throw<ArgumentException>(() => (Valid(environment) with { MapStub = true, EnableEdge = edge }).Validate()).Message.ShouldContain("mapStub");
+
     [Theory]
     [InlineData("ghcr.io/example/umbraco-sample:latest")]
     [InlineData("ghcr.io/example/umbraco-sample:1.0.0")]

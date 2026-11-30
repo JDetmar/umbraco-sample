@@ -13,7 +13,8 @@ public sealed partial record SiteSettings(
     string Image,
     bool EnableEdge,
     bool UptimeTest = false,
-    string SiteSlug = SiteSettings.DefaultSiteSlug)
+    string SiteSlug = SiteSettings.DefaultSiteSlug,
+    bool MapStub = false)
 {
     /// <summary>The slug of this repository's site; with it, every resource keeps the name it had before slugs (ADR 0020).</summary>
     public const string DefaultSiteSlug = "umbraco-sample";
@@ -30,7 +31,8 @@ public sealed partial record SiteSettings(
             Image: ResolveImage(config.Get("image"), System.Environment.GetEnvironmentVariable("SITE_IMAGE")),
             EnableEdge: bool.Parse(config.Get("enableEdge") ?? "false"),
             UptimeTest: bool.Parse(config.Get("uptimeTest") ?? "false"),
-            SiteSlug: config.Get("siteSlug") ?? DefaultSiteSlug);
+            SiteSlug: config.Get("siteSlug") ?? DefaultSiteSlug,
+            MapStub: bool.Parse(config.Get("mapStub") ?? "false"));
 
         settings.Validate();
         return settings;
@@ -87,6 +89,13 @@ public sealed partial record SiteSettings(
         if (UptimeTest && MinReplicas < 1)
         {
             throw new ArgumentException("uptimeTest needs minReplicas >= 1: probing a scale-to-zero app keeps it awake and wakes it cold.");
+        }
+
+        // The MAP stand-in has unauthenticated test controls and is no real marketing platform: dev only, with no edge
+        // (ADR 0022; threat model 0001, R2 accepted for dev only by the owner on 2026-11-30).
+        if (MapStub && (Environment != "dev" || EnableEdge))
+        {
+            throw new ArgumentException("mapStub is for dev without an edge only (ADR 0022).");
         }
 
         if (MonthlyBudget <= 0)
