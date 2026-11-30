@@ -71,7 +71,7 @@ Prefix matches are constant-score in Lucene, so the index's own order carries no
 ## Limits
 
 The query is bounded: 100 characters, eight words, 5,000 matches ranked, ten results built per page.
-There is no per-client rate limit in the site yet; the ledger records it as DEV-021.
+There is no per-client rate limit in the site yet, and no edge rate limit in front of it either (DEV-010); the ledger records it as DEV-021, to be closed, or the edge added, before any environment beyond dev.
 
 ## The startup rebuild
 

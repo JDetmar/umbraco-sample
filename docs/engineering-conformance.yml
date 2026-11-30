@@ -504,7 +504,7 @@ deviations:
       - Rate, payload and execution limits for public or expensive operations
     summary: Site search (/search/?q=) has payload and execution limits (100 characters, eight words, at most 5,000 matches ranked, ten results built per page) but no per-client rate limit in the site, unlike the lead form.
     consequence: One client can send many searches in a short time; each runs up to eight prefix clauses over three fields and reads up to 5,000 stored documents, so a flood costs CPU on every replica.
-    compensating_controls: The query is bounded in size and work as above; results pages are noindex, so crawlers do not walk them; the edge WAF in front of deployed environments is the global request limit; dev holds only synthetic content.
+    compensating_controls: The query is bounded in size and work as above; results pages are noindex, so crawlers do not walk them; dev holds only synthetic content. No edge rate limit exists yet either (DEV-010), so this gap must be closed, or the edge added, before any environment beyond dev.
     owner: repository-owner
     opened: 2026-11-30
     disposition: "Add a fixed-window limiter for search requests per client, using the lead form's client identity, with limits set per environment so the test suites, which search often from one address, keep their own higher limit. Not done in the search PR, because it needs the limiter on Umbraco's content routes rather than on a controller endpoint, which the lead form's policy relies on."
