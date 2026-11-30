@@ -1910,7 +1910,8 @@
       "umbracosample.components": {
         "type": "Project",
         "dependencies": {
-          "Umbraco.Cms.Web.Common": "[17.8.2, )"
+          "Umbraco.Cms.Web.Common": "[17.8.2, )",
+          "UmbracoSample.Domain": "[1.0.0, )"
         }
       },
       "umbracosample.domain": {

@@ -13,7 +13,7 @@ namespace UmbracoSample.Web.Tests.Components;
 /// One <c>siteSettings</c> node per site: saving, copying or moving a second one beside it is refused, whichever way the
 /// back office tries (docs/components/site-chrome.md).
 /// </summary>
-public sealed class SiteSettingsOncePerSiteTests
+public sealed class OnePerSiteRootTests
 {
     private const int HomeId = 1000;
     private const int OtherHomeId = 2000;
@@ -23,6 +23,7 @@ public sealed class SiteSettingsOncePerSiteTests
     private static readonly IShortStringHelper Strings = new DefaultShortStringHelper(new DefaultShortStringHelperConfig());
     private static readonly ContentType SettingsType = new(Strings, -1) { Alias = SiteChromeMapper.SettingsAlias };
     private static readonly ContentType PageType = new(Strings, -1) { Alias = "contentPage" };
+    private static readonly ContentType TaxonomyType = new(Strings, -1) { Alias = UmbracoSample.Components.Articles.ArticleFields.TaxonomyAlias };
 
     [Fact]
     public void Creating_the_first_settings_node_is_allowed()
@@ -33,6 +34,20 @@ public sealed class SiteSettingsOncePerSiteTests
         Handler(Children(HomeId, Existing(PageType, HomeId, 10))).Handle(notification);
 
         notification.Cancel.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_second_taxonomy_is_refused_but_one_beside_the_settings_node_is_allowed()
+    {
+        using var first = new EventMessages();
+        var allowed = Saving(first, New(TaxonomyType, HomeId));
+        Handler(Children(HomeId, Existing(SettingsType, HomeId, 11))).Handle(allowed);
+        allowed.Cancel.ShouldBeFalse("a settings node and a taxonomy are different types");
+
+        using var second = new EventMessages();
+        var refused = Saving(second, New(TaxonomyType, HomeId));
+        Handler(Children(HomeId, Existing(TaxonomyType, HomeId, 12))).Handle(refused);
+        refused.Cancel.ShouldBeTrue();
     }
 
     [Fact]
@@ -138,7 +153,7 @@ public sealed class SiteSettingsOncePerSiteTests
     private static (int ParentId, Guid ParentKey, IContent[] Children) Children(int parentId, params IContent[] children) =>
         (parentId, parentId == HomeId ? HomeKey : OtherHomeKey, children);
 
-    private static SiteSettingsOncePerSite Handler(params (int ParentId, Guid ParentKey, IContent[] Children)[] tree) =>
+    private static OnePerSiteRoot Handler(params (int ParentId, Guid ParentKey, IContent[] Children)[] tree) =>
         new(FakeContentService.Create(tree));
 
     /// <summary>

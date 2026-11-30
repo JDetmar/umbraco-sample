@@ -8,6 +8,11 @@ export const pages = [
   { name: 'not-found', path: '/this-page-does-not-exist/' },
 ];
 
+// Articles (docs/components/articles.md): the listing, a filtered listing and one article.
+export const listingPage = { name: 'article-listing', path: '/fixture-articles/' };
+export const articlePage = { name: 'article', path: '/fixture-articles/designing-forms-everyone-can-finish/' };
+pages.push(listingPage, { name: 'article-listing-filtered', path: '/fixture-articles/?type=insight&topic=content-design' }, articlePage);
+
 // The lead form's fixture. Locally and in CI the form is on and posts to the in-memory MAP stub.
 export const formPage = { name: 'fixture-form', path: '/fixture-form/' };
 pages.push(formPage);

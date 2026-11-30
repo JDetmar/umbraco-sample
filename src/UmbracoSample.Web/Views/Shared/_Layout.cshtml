@@ -3,7 +3,8 @@
 @inject UmbracoSample.Components.SiteChrome SiteChrome
 @{
     var title = Model.Value<string>("title") ?? Model.Name;
-    var description = Model.Value<string>("metaDescription");
+    // An article's summary is its meta description unless it has one of its own (docs/components/articles.md).
+    var description = Model.Value<string>("metaDescription") is { Length: > 0 } own ? own : Model.Value<string>("summary");
     // Header, footer and notice come from the siteSettings node under this page's root, so each root node in a shared
     // instance has its own (ADR 0020, docs/components/site-chrome.md).
     var chrome = SiteChrome.For(Model);
@@ -29,7 +30,13 @@
     }
     else
     {
-        <link rel="canonical" href="@Model.Url(mode: UrlMode.Absolute)">
+        @if (ViewData["Robots"] is string robots)
+        {
+            @* Set by a view, such as a filtered listing, whose canonical address is the unfiltered page. *@
+            <meta name="robots" content="@robots">
+        }
+        @* A view may name its own canonical address, such as a listing's page 2; otherwise it is the page's address. *@
+        <link rel="canonical" href="@(ViewData["Canonical"] as string ?? Model.Url(mode: UrlMode.Absolute))">
     }
     <link rel="stylesheet" href="~/dist/site.css" asp-append-version="true">
     @* A first-party module from 'self': it only enhances the navigation, which works as plain links without it. *@

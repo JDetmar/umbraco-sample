@@ -1,0 +1,3 @@
+@* A publish date as people read it, with the machine-readable date for assistive technology and search engines. *@
+@model DateOnly
+<time datetime="@Model.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@Model.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</time>

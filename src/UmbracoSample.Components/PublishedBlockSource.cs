@@ -46,6 +46,21 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
 
     public bool Flag(string propertyAlias) => Value(propertyAlias) is true;
 
+    public IReadOnlyList<Guid> Contents(string propertyAlias) => Value(propertyAlias) switch
+    {
+        IPublishedContent single => [single.Key],
+        IEnumerable<IPublishedContent> many => [.. many.Select(content => content.Key)],
+        _ => [],
+    };
+
+    public int? Number(string propertyAlias) => Value(propertyAlias) switch
+    {
+        int number => number,
+        long number when number is >= int.MinValue and <= int.MaxValue => (int)number,
+        decimal number when number == decimal.Truncate(number) && number is >= int.MinValue and <= int.MaxValue => (int)number,
+        _ => null,
+    };
+
     public IReadOnlyList<FileModel> Files(string propertyAlias)
     {
         IEnumerable<MediaWithCrops> media = Value(propertyAlias) switch
@@ -145,7 +160,7 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
 /// Builds the component models for a page's "blocks" property. The layout's structured data and the page body both
 /// need them, so they are mapped once per request and page, and anything skipped is logged once.
 /// </summary>
-public sealed partial class PageComponents(ILogger<PageComponents> logger, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
+public sealed partial class PageComponents(ILogger<PageComponents> logger, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Articles.ArticleCatalog articles)
 {
     public const string BlocksAlias = "blocks";
 
@@ -188,6 +203,15 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger, Micro
         foreach (var block in blocks)
         {
             var model = ComponentMapper.Map(new PublishedBlockSource(block.Content, logger));
+
+            // A content list's items come from the article index; one with nothing to show is left out quietly,
+            // because "nothing related yet" is not an editor mistake.
+            if (model is ContentListModel list)
+            {
+                models.Add(articles.ContentList(list, page) is { Count: > 0 } items ? list with { Items = items } : null);
+                continue;
+            }
+
             if (model is null)
             {
                 // A skipped block is an editor problem, not a failure: log enough to find it, never content values (ES-025).

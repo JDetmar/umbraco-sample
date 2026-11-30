@@ -12,10 +12,14 @@ public sealed class ComponentsComposer : IComposer
     public void Compose(IUmbracoBuilder builder)
     {
         builder.Services.AddSingleton<PageComponents>();
+        builder.Services.AddSingleton<Articles.IArticleSearch, Articles.ExamineArticleSearch>();
+        builder.Services.AddSingleton<Articles.ArticleCatalog>();
+        builder.Services.ConfigureOptions<Articles.ArticleIndexOptions>();
+        builder.AddNotificationHandler<UmbracoApplicationStartingNotification, Articles.ArticleIndexFields>();
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<SiteChrome>();
-        builder.AddNotificationHandler<ContentSavingNotification, SiteSettingsOncePerSite>();
-        builder.AddNotificationHandler<ContentCopyingNotification, SiteSettingsOncePerSite>();
-        builder.AddNotificationHandler<ContentMovingNotification, SiteSettingsOncePerSite>();
+        builder.AddNotificationHandler<ContentSavingNotification, OnePerSiteRoot>();
+        builder.AddNotificationHandler<ContentCopyingNotification, OnePerSiteRoot>();
+        builder.AddNotificationHandler<ContentMovingNotification, OnePerSiteRoot>();
     }
 }
