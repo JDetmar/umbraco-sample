@@ -8,8 +8,8 @@ namespace UmbracoSample.Components.Sitemaps;
 public sealed record SitemapEntry(Uri Location, DateOnly LastModified);
 
 /// <summary>
-/// Writes a sitemap in the sitemaps.org 0.9 format (docs/components/sitemap.md). Pure, so the shape and the encoding
-/// are unit-tested; the XML writer escapes every value.
+/// Writes a sitemap in the sitemaps.org 0.9 format (docs/components/sitemap.md). Pure, so the shape, the encoding and
+/// the cap are unit-tested (<c>SitemapContractTests</c>); the XML writer escapes every value.
 /// </summary>
 public static class SitemapXml
 {

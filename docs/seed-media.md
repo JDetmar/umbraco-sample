@@ -1,7 +1,8 @@
 # Seed media
 
 uSync carries media items, their alt text and the path of their file, but not the files themselves.
-Seed media puts real files at those paths, so imported content shows real images locally, in CI and in dev.
+Seed media puts real files at those paths, so imported content shows real images.
+Today every seed image belongs to a fixture, so they seed locally and in CI only; dev runs the seeder too, and gets images once non-fixture seed images exist (the sample site).
 
 ## The images
 
@@ -23,6 +24,7 @@ They are PNG, not SVG: uploads of SVG to `/media` are refused (ADR 0008), and th
 
 `MediaSeeder` runs once Umbraco has started.
 It writes each seed file into Umbraco's media file system, local disk or Blob storage alike, when the file is missing there.
+Hidden files, dotfiles and links are skipped.
 
 - It runs only where uSync imports content: `uSync:Settings:FirstBootGroup` or `ImportAtStartup` is `All` (Development, CI and the dev stack). Production imports settings only, so it never runs there.
 - It never overwrites a file, so an image an editor replaced stays.

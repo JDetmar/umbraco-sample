@@ -14,7 +14,8 @@ public interface IMediaSeedTarget
 
 /// <summary>
 /// Writes the committed seed images (the <c>SeedMedia</c> folder) into the media store at the paths their uSync media
-/// items expect, so imported content has real images, locally, in CI and in dev (docs/seed-media.md). uSync carries
+/// items expect, so imported content has real images (docs/seed-media.md). Fixture images seed locally and in CI only:
+/// they are not in the published image, so in dev there are none until non-fixture seed images exist. uSync carries
 /// media metadata, not files. It runs only where content import is on, never where only settings are imported
 /// (production), writes only files that are missing, and refuses any path that would leave the media root.
 /// </summary>
@@ -51,7 +52,9 @@ public sealed partial class MediaSeeder(IMediaSeedTarget target, ILogger<MediaSe
         }
 
         var written = 0;
-        foreach (var file in Directory.EnumerateFiles(seedRoot, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        // Hidden and system files (.DS_Store, .gitkeep) and links are never seed media.
+        var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint };
+        foreach (var file in Directory.EnumerateFiles(seedRoot, "*", options).Where(file => !Path.GetFileName(file).StartsWith('.')).Order(StringComparer.Ordinal))
         {
             var path = Path.GetRelativePath(seedRoot, file).Replace(Path.DirectorySeparatorChar, '/');
             if (!IsSafe(path))

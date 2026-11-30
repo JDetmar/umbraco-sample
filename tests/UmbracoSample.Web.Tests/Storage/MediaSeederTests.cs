@@ -80,6 +80,18 @@ public sealed class MediaSeederTests : IDisposable
     }
 
     [Fact]
+    public void Dotfiles_are_never_seed_media()
+    {
+        File.WriteAllBytes(Path.Combine(_seedRoot, "fixtures", ".gitkeep"), []);
+        File.WriteAllBytes(Path.Combine(_seedRoot, ".DS_Store"), [1]);
+        var target = new FakeTarget();
+
+        new MediaSeeder(target, NullLogger<MediaSeeder>.Instance).Seed(_seedRoot).ShouldBe(0);
+
+        target.Files.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void A_missing_seed_folder_seeds_nothing() =>
         new MediaSeeder(new FakeTarget(), NullLogger<MediaSeeder>.Instance).Seed(Path.Combine(_seedRoot, "missing")).ShouldBe(0);
 
