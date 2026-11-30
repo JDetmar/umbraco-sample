@@ -1,6 +1,6 @@
 # 0024. A multi-site host, and hostnames in dev without an edge (amends 0020)
 
-- Status: Proposed
+- Status: Accepted by the owner on 2026-11-30 (project thread, "ADR 24 is accepted as well as Risk 5")
 - Date: 2026-11-30
 - Decider: owner
 - Clauses: ES-006, ES-013, ES-015, ES-018, ES-019, ES-023, ES-024, ES-026, ES-035, ES-038, ES-047, ES-049, ES-052, ES-054; framework ARC-01, ARC-05, ENV-01, TST-08, TST-10

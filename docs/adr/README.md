@@ -27,6 +27,6 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0021](ADR-0021-shared-data-protection-key-ring.md) | One Data Protection key ring in Blob storage, wrapped by a Key Vault key (amends 0010) | Accepted |
 | [0022](ADR-0022-map-stub-in-dev.md) | Run the MAP stub in dev and turn the lead form on there (amends 0010 and threat model 0001) | Accepted |
 | [0023](ADR-0023-observable-startup-index-rebuild.md) | Make the start-up index rebuild observable (`/health/index`) | Accepted |
-| [0024](ADR-0024-multi-site-host-and-hostnames-without-an-edge.md) | A multi-site host, and hostnames in dev without an edge (amends 0020) | Proposed |
+| [0024](ADR-0024-multi-site-host-and-hostnames-without-an-edge.md) | A multi-site host, and hostnames in dev without an edge (amends 0020) | Accepted |
 
 New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`, with the next free number; a policy test checks the name and that this index lists the file.
