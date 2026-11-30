@@ -44,6 +44,6 @@ public sealed class StaticAssetCompressionTests
     [Fact]
     public void Brotli_is_chosen_when_the_browser_accepts_it()
     {
-        Provider.GetCompressionProvider(Response("text/css"))?.EncodingName.ShouldBe("br");
+        Provider.GetCompressionProvider(Response("text/css")).ShouldNotBeNull().EncodingName.ShouldBe("br");
     }
 }
