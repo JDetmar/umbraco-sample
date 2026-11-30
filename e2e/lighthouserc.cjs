@@ -4,7 +4,19 @@
 const { chromium } = require('@playwright/test');
 
 const base = (process.env.E2E_BASE_URL || 'http://localhost:43835').replace(/\/$/, '');
-const paths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', '/fixture-articles/', '/fixture-offices/', '/fixture-expertise/manufacturing/', '/search/?q=synthetic'];
+const allPaths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', '/fixture-articles/', '/fixture-offices/', '/fixture-expertise/manufacturing/', '/search/?q=synthetic'];
+
+// CI splits the pages across runners (LIGHTHOUSE_SHARD=1/2, 2/2) so the budgets run in parallel; every page is still
+// checked by exactly one shard with the same assertions, provided the CI matrix (.github/workflows/ci.yml, e2e-suite)
+// lists every shard from 1/N to N/N. Unset, as in `make lighthouse` locally, every page runs.
+function shard(list, spec) {
+  if (!spec) return list;
+  const match = /^([1-9][0-9]*)\/([1-9][0-9]*)$/.exec(spec);
+  if (!match || Number(match[1]) > Number(match[2])) throw new Error(`LIGHTHOUSE_SHARD must look like 1/2, not '${spec}'.`);
+  const [index, count] = [Number(match[1]), Number(match[2])];
+  return list.filter((_, i) => i % count === index - 1);
+}
+const paths = shard(allPaths, process.env.LIGHTHOUSE_SHARD);
 
 // The assertions every page is gated on.
 const shared = {
