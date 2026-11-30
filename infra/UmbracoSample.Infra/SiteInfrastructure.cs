@@ -700,8 +700,8 @@ public sealed class SiteInfrastructure
                     },
                 },
                 // Exactly one replica. At most one, because the store is in memory and a second replica would not see the
-                // first's keys. At least one, because a cold start takes longer than the site's 10-second MAP budget, so
-                // the first post after idle would fail (measured on dev, ADR 0022).
+                // first's keys. At least one, because on dev the first posts after idle ran out the site's 10-second MAP
+                // budget, most likely while the stub started (ADR 0022, amendment awaiting the owner).
                 Scale = new ScaleArgs { MinReplicas = 1, MaxReplicas = 1 },
             },
             Tags = tags,

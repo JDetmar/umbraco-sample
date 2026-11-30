@@ -1,6 +1,6 @@
 # 0022. Run the MAP stub in dev and turn the lead form on there
 
-- Status: Accepted by the owner on 2026-11-30 (project thread decision card: deploy the stub to dev with the form on, accepting threat model 0001 R2 for dev only; recorded in pull request 70). The API-key source below is Proposed and awaits the owner.
+- Status: Accepted by the owner on 2026-11-30 (project thread decision card: deploy the stub to dev with the form on, accepting threat model 0001 R2 for dev only; recorded in pull request 70). The API-key source and the minimum-replica amendment below are Proposed and await the owner.
 - Date: 2026-11-30
 - Decider: owner
 - Clauses: ES-019, ES-024, ES-025, ES-027, ES-030
@@ -27,7 +27,7 @@ Two things change without an edge:
 ## Decision
 
 - The site image includes the stub at `tools/map-stub`.
-- A `mapStub` stack setting, true only in `Pulumi.dev.yaml`, declares `<site>-map`. It is a container app from the same image digest, with **internal** ingress only (`External = false`, HTTPS, no plain HTTP). It runs exactly one replica: one at most, as its store is in memory; one at least, as a cold start misses the site's MAP budget (checked on dev, below).
+- A `mapStub` stack setting, true only in `Pulumi.dev.yaml`, declares `<site>-map`. It is a container app from the same image digest, with **internal** ingress only (`External = false`, HTTPS, no plain HTTP). It runs at most one replica, as its store is in memory (and, if the owner accepts the amendment under Consequences, at least one).
 - The deployed stub serves only `/leads`, `/leads/lookup` (both need the API key) and `/stub/health`. The test controls and the OTLP sink are mapped only when `MapStub:TestControls` is true, which only the AppHost sets. Its store holds at most 10,000 keys.
 - The stub has **its own managed identity**, granted *Key Vault Secrets User* on its API-key secret only. It cannot reach the site's database, media, key ring or other secrets.
 - With `mapStub`, the site gets `Leads:Enabled=true`, `Leads:Map:BaseAddress=https://<site>-map.internal.<environment domain>/`, the API key and `Leads:Edge:TrustIngressForwardedFor=true`.
@@ -43,8 +43,8 @@ Two things change without an edge:
 - Rate limiting in dev is per visitor address again, per replica. A visitor behind a shared address (a NAT) shares a bucket, as with Front Door.
 - The stub's API is reachable from anything inside the Container Apps environment: the site, the stub and the database user job during `up`. It needs the API key.
 - **Checked on dev on 2026-11-30, after the first deploy:**
-  - *Forged `X-Forwarded-For`:* four posts from one browser, each with a different forged header (one with two addresses in it): the first three got the thank-you and the fourth got 429. So the ingress appends the real address last, and a forged header does not move a visitor to a new bucket. A browser cannot send two separate header lines, so that case is untested; the unit tests take the last line's last entry.
-  - *Cold start:* after about 30 minutes idle, the first page load took 30 s (the site's own cold start) and the next two posts each ran out the site's 10-second MAP budget and showed "We may already have your details. Please wait a few minutes before you send them again." Nothing was sent. A post about 30 s later worked in 0.1 s. The stub's cold start (a fresh replica pulling the full site image) is longer than the budget.
-  - *Decision:* the stub keeps one replica running (`MinReplicas = 1`), so the first post after idle works. Cost: one 0.25 vCPU, 0.5 GiB replica at the idle rate, a few dollars a month, partly inside the Container Apps free allowance.
-- Costs: one 0.25 vCPU, 0.5 GiB replica, always running (see the cold-start check above).
+  - *Forged `X-Forwarded-For`:* four posts from one browser within about a minute, each with a different forged header of valid documentation addresses (`203.0.113.x`, one with a second address `198.51.100.x` after it): the first three got the thank-you and the fourth got 429. So the last entry is set by the ingress, not the visitor, and a forged header does not move a visitor to a new bucket. **Still open:** two separate header lines, which a browser cannot send (the unit tests take the last line's last entry); this container's network cannot reach dev, so it needs a run from elsewhere.
+  - *Cold start:* after about 30 minutes idle, the first page load took 30 s (the site's own cold start), and the next two posts each ran out the site's 10-second MAP budget and showed "We may already have your details. Please wait a few minutes before you send them again." That is the "outcome unknown" result: the site could not tell whether the stub got the lead. A post about 30 s later took 0.1 s. Most likely the stub was still starting; no platform logs were read to separate that from a slow first outbound call from the cold site.
+  - *Amended 2026-11-30, Proposed (awaits the owner):* keep one stub replica running (`MinReplicas = 1`) so the first post after idle works. Estimated cost about $4-5 a month at the idle rate before any free allowance (shared with the site and jobs), about a fifth to a quarter of the $20 dev budget. The alternative is to accept cold starts: the stub scales to zero again and the first posts after idle show the wait notice.
+- Costs: see the minimum-replica amendment above.
 - Revisit when a real MAP is chosen (threat model 0001, D4), when Front Door is added, or before staging or prod: `mapStub` cannot be set there.
