@@ -1,0 +1,23 @@
+/* docs/components/image.md */
+.c-image {
+  margin-inline: 0;
+  margin-block: var(--space-l);
+}
+
+.c-image__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-m);
+}
+
+.c-image__caption {
+  max-width: var(--measure-text);
+  margin-block-start: var(--space-s);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}
+
+.c-image__credit {
+  display: block;
+}

@@ -1,0 +1,17 @@
+@* Docs: docs/components/quote.md. The figure ties the quotation to its attribution; the attribution is not quoted. *@
+@model UmbracoSample.Components.QuoteModel
+<figure class="c-quote">
+    <blockquote class="c-quote__text">
+        @foreach (var paragraph in Model.Paragraphs)
+        {
+            <p>@paragraph</p>
+        }
+    </blockquote>
+    <figcaption class="c-quote__attribution">
+        <span class="c-quote__name">@Model.Name</span>
+        @if (Model.Role is not null)
+        {
+            <span class="c-quote__role">@Model.Role</span>
+        }
+    </figcaption>
+</figure>

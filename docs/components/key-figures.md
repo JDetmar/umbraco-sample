@@ -1,0 +1,23 @@
+# Key figures
+
+Two to six figures, each with a label.
+Element type `keyFiguresBlock` (figures: `keyFigureItem`), view `Views/Partials/Components/KeyFigures.cshtml`, model `KeyFiguresModel`.
+
+| Property | Alias | Type | Required | Notes |
+|---|---|---|---|---|
+| Heading | `heading` | Textstring | No | Rendered as `h2` |
+| Figures | `figures` | Block List of `keyFigureItem`, 2 to 6 (`Key figure list`) | Yes | The back office enforces the range |
+
+Each figure:
+
+| Property | Alias | Type | Required |
+|---|---|---|---|
+| Value | `value` | Textstring | Yes |
+| Label | `label` | Textstring | Yes |
+
+The figures are a list; each item reads as one phrase, value then label ("98% of pages pass the checks"), and the visual order matches the reading order.
+The value is text, so editors write it as it should read, with its unit.
+
+**Not rendered when** no figure has both a value and a label. A figure missing either is skipped.
+
+**Fixtures:** the minimal fixture has two figures and no heading. The maximal fixture has a heading and five figures.

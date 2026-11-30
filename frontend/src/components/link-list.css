@@ -1,0 +1,22 @@
+/* docs/components/link-list.md */
+.c-link-list {
+  margin-block: var(--space-l);
+}
+
+.c-link-list__heading {
+  margin-block: 0 var(--space-s);
+}
+
+.c-link-list__intro {
+  max-width: var(--measure-text);
+  margin-block: 0 var(--space-m);
+}
+
+.c-link-list__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-s) var(--space-l);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

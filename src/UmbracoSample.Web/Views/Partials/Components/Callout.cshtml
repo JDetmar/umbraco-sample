@@ -1,0 +1,19 @@
+@* Docs: docs/components/callout.md. The tone is written out, so it never rests on colour alone. Not an alert: a
+   callout is part of the page, not news that interrupts. *@
+@model UmbracoSample.Components.CalloutModel
+@{
+    var label = Model.Tone switch
+    {
+        UmbracoSample.Components.CalloutTone.Warning => "Warning",
+        UmbracoSample.Components.CalloutTone.Note => "Note",
+        _ => "Information",
+    };
+}
+<div class="c-callout c-callout--@Model.Tone.ToString().ToLowerInvariant()">
+    <p class="c-callout__tone">@label</p>
+    @if (Model.Heading is not null)
+    {
+        <h2 class="c-callout__heading">@Model.Heading</h2>
+    }
+    <div class="c-callout__text">@Model.Html</div>
+</div>

@@ -9,6 +9,13 @@ Pages are built from blocks in a Block List property called `blocks`, on both th
 | Card grid | `cardGridBlock` (cards: `cardBlock`) | [card-grid.md](card-grid.md) |
 | Call to action | `ctaBlock` | [call-to-action.md](call-to-action.md) |
 | Form | `formBlock` | [form.md](form.md) |
+| Page header | `pageHeaderBlock` | [page-header.md](page-header.md) |
+| Media and text | `mediaTextBlock` | [media-and-text.md](media-and-text.md) |
+| Image | `imageBlock` | [image.md](image.md) |
+| Quote | `quoteBlock` | [quote.md](quote.md) |
+| Key figures | `keyFiguresBlock` (figures: `keyFigureItem`) | [key-figures.md](key-figures.md) |
+| Callout | `calloutBlock` | [callout.md](callout.md) |
+| Link list | `linkListBlock` | [link-list.md](link-list.md) |
 | Site chrome: header, navigation, breadcrumbs, footer, notice | `siteSettings` node (`navItem`, `navGroup`), not a block | [site-chrome.md](site-chrome.md) |
 
 ## Content model
@@ -30,13 +37,13 @@ These choices shape every component and content type.
 
 1. `PageComponents.For(page)` reads the `blocks` property.
 2. `ComponentMapper.Map` turns each block into a view model (`src/UmbracoSample.Components/ComponentModels.cs`). It reads values through `IBlockSource`, which `PublishedBlockSource` implements over Umbraco content.
-3. `Views/Partials/Components/Page.cshtml` renders the page `h1`, then each model's partial view.
+3. `Views/Partials/Components/Page.cshtml` renders the page `h1`, inside a page header when the first block is one ([page-header.md](page-header.md)), then each model's partial view.
 
 A block with missing required values maps to `null` and is skipped with a warning log naming the block key and type, never content. Required values are also mandatory in the back office, so this only catches content that predates a rule change, or a type without a renderer.
 
 ## Rules every component follows
 
-- **One `h1` per page, and no skipped heading levels in component markup.** The page title is the only `h1`. Component headings are `h2`. Card titles are `h3` under a grid heading, or `h2` when the grid has none. The rich-text toolbar offers only `h2` and `h3`. The integration test `Every_page_has_one_h1_and_never_skips_a_heading_level` checks every fixture. Headings inside rich text are not yet enforced server-side (ledger DEV-007).
+- **One `h1` per page, and no skipped heading levels in component markup.** The page title is the only `h1`. Component headings are `h2`. Card titles are `h3` under a grid heading, or `h2` when the grid has none. The rich-text toolbar offers only `h2` and `h3`; rich text inside a block with its own `h2` (media and text, callout) uses `Rich text (nested)`, which offers only `h3`. The integration test `Every_page_has_one_h1_and_never_skips_a_heading_level` checks every fixture. Headings inside rich text are not yet enforced server-side (ledger DEV-007).
 - **No image without alt text.** The `Image` media type has an `altText` property. `ImageModel.TryCreate` returns null when alt text is empty, so the image is not rendered. Alt text is not mandatory in the schema, because Umbraco's upload flow creates media before an editor can type. Decorative images belong in CSS.
 - **Only safe links in link fields.** `LinkModel.TryCreate` keeps http, https, mailto and tel URLs and paths that stay on this site, and drops everything else (`javascript:`, `data:`, protocol-relative, and URLs containing backslashes, whitespace or control characters). Links inside rich text are not checked yet (ledger DEV-007). Links that open a new tab get `rel="noopener noreferrer"` and a visually hidden "(opens in a new tab)".
 - **No layout or media in rich text, by editor configuration.** The `Rich text (components)` data type has no image, source-editing, style or class tools. That limits what the editor offers, not what can be stored: server-side sanitizing is ledger DEV-007, proposed for owner approval.

@@ -1,0 +1,38 @@
+/* docs/components/callout.md. The tone label is written out; the edge colour only repeats it. */
+.c-callout {
+  max-width: var(--measure-text);
+  margin-block: var(--space-l);
+  padding: var(--space-m) var(--space-l);
+  border-inline-start: var(--space-xs) solid var(--color-callout-info);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.c-callout--note {
+  border-inline-start-color: var(--color-callout-note);
+}
+
+.c-callout--warning {
+  border-inline-start-color: var(--color-callout-warning);
+}
+
+.c-callout__tone {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--font-size-s);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.c-callout__heading {
+  margin-block: 0 var(--space-s);
+  font-size: var(--font-size-l);
+}
+
+.c-callout__text > :first-child {
+  margin-block-start: 0;
+}
+
+.c-callout__text > :last-child {
+  margin-block-end: 0;
+}

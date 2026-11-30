@@ -1,0 +1,19 @@
+@* Docs: docs/components/page-header.md. Holds the page's only h1; the label above it is grouped with it in hgroup. *@
+@model UmbracoSample.Components.PageHeaderView
+@{
+    var header = Model.Header;
+}
+<div class="c-page-header">
+    <hgroup class="c-page-header__titles">
+        @if (header.Eyebrow is not null)
+        {
+            <p class="c-page-header__eyebrow">@header.Eyebrow</p>
+        }
+        <h1 class="c-page-header__title">@Model.Title</h1>
+    </hgroup>
+    <p class="c-page-header__intro">@header.Intro</p>
+    @if (header.Link is not null)
+    {
+        <p class="c-page-header__link">@await Html.PartialAsync("Components/Link", header.Link)</p>
+    }
+</div>

@@ -1,0 +1,14 @@
+@* Docs: docs/components/key-figures.md. Each figure reads as one phrase, value then label. *@
+@model UmbracoSample.Components.KeyFiguresModel
+<section class="c-key-figures">
+    @if (Model.Heading is not null)
+    {
+        <h2 class="c-key-figures__heading">@Model.Heading</h2>
+    }
+    <ul class="c-key-figures__list">
+        @foreach (var figure in Model.Figures)
+        {
+            <li class="c-key-figure"><span class="c-key-figure__value">@figure.Value</span> <span class="c-key-figure__label">@figure.Label</span></li>
+        }
+    </ul>
+</section>

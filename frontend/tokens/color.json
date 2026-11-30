@@ -8,6 +8,11 @@
     "border": { "$value": "#8a8f99", "$description": "Card borders: at least 3:1 against background (non-text contrast)." },
     "link": { "$value": "#0b5cad" },
     "accent": { "$value": "#0b5cad", "$description": "Call-to-action button background; text on it is background." },
-    "focus": { "$value": "#c2410c", "$description": "Focus outline: at least 3:1 against background and surface." }
+    "focus": { "$value": "#c2410c", "$description": "Focus outline: at least 3:1 against background and surface." },
+    "callout": {
+      "info": { "$value": "{color.link}", "$description": "Callout edge for information: at least 3:1 against background and surface." },
+      "note": { "$value": "#6b7280", "$description": "Callout edge for a note: at least 3:1 against background and surface." },
+      "warning": { "$value": "#b45309", "$description": "Callout edge for a warning: at least 3:1 against background and surface." }
+    }
   }
 }

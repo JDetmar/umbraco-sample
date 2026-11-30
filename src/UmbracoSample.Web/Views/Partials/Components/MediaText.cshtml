@@ -1,0 +1,16 @@
+@* Docs: docs/components/media-and-text.md. The image comes first in the source on both sides; only the layout moves it. *@
+@model UmbracoSample.Components.MediaTextModel
+<section class="c-media-text@(Model.ImageOnRight ? " c-media-text--image-right" : string.Empty)">
+    @if (Model.Image is not null)
+    {
+        <img class="c-media-text__image" src="@Model.Image.Url" alt="@Model.Image.Alt" loading="lazy" decoding="async">
+    }
+    <div class="c-media-text__body">
+        <h2 class="c-media-text__heading">@Model.Heading</h2>
+        <div class="c-media-text__text">@Model.Html</div>
+        @if (Model.Link is not null)
+        {
+            <p class="c-media-text__link">@await Html.PartialAsync("Components/Link", Model.Link)</p>
+        }
+    </div>
+</section>
