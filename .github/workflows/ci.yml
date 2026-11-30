@@ -279,11 +279,7 @@ jobs:
           # Ready means the runtime is up; the seeded fixture page answering means the uSync import has finished too.
           for _ in $(seq 1 60); do
             if curl -sf --max-time 5 http://localhost:43835/health/ready > /dev/null \
-              && curl -sf --max-time 10 http://localhost:43835/fixture-maximal/ > /dev/null; then
-              # e2e/global-setup.mjs counts its wait for Umbraco's start-up index rebuild from this moment.
-              echo "E2E_SITE_READY_AT=$(date +%s%3N)" >> "${GITHUB_ENV}"
-              exit 0
-            fi
+              && curl -sf --max-time 10 http://localhost:43835/fixture-maximal/ > /dev/null; then exit 0; fi
             sleep 5
           done
           echo "The site and its seed content were not ready within 5 minutes." >&2

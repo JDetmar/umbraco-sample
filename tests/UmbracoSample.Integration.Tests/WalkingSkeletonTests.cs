@@ -26,6 +26,7 @@ public sealed class WalkingSkeletonTests(SiteFixture site)
     [Theory]
     [InlineData("/health/ready")]
     [InlineData("/health/live")]
+    [InlineData("/health/index")] // ADR 0023: the fixture waited for it, so it reports the finished start-up rebuild.
     public async Task Health_probes_report_healthy_without_details(string path)
     {
         using var response = await site.Web.GetAsync(path, TestContext.Current.CancellationToken);

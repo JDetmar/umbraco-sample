@@ -14,11 +14,11 @@ public sealed class SiteFixture : IAsyncLifetime
     private static readonly TimeSpan StartupDeadline = TimeSpan.FromMinutes(8);
 
     /// <summary>
-    /// On a cold boot Umbraco rebuilds every Examine index about a minute after it starts, emptying it for a few
-    /// seconds (its <c>RebuildOnStartupHandler</c>). Tests start once this long after the site is healthy, which is
-    /// always past that rebuild, so no listing, finder or search is read while its index is empty.
+    /// About a minute after a cold boot Umbraco rebuilds every Examine index, emptying it for a few seconds. Tests start
+    /// once the site reports that rebuild finished (<c>/health/index</c>), so no listing, finder or search is read while
+    /// its index is empty. ES-043: polled within the start-up deadline.
     /// </summary>
-    private static readonly TimeSpan IndexRebuildSettled = TimeSpan.FromSeconds(75);
+    private static readonly TimeSpan IndexPollInterval = TimeSpan.FromSeconds(1);
 
     /// <summary>
     /// The Front Door ID the site trusts in this run only, so each lead form test can name its own client IP through
@@ -50,6 +50,8 @@ public sealed class SiteFixture : IAsyncLifetime
         var stub = builder.CreateResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource>("map-stub");
         builder.CreateResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource>("web")
             .WithEnvironment("Leads__Edge__FrontDoorId", FrontDoorId)
+            // The decided limit (LeadFormOptions), which the AppHost raises for local runs; the rate-limit test needs it.
+            .WithEnvironment("Leads__Form__PermitLimit", "3")
             .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", stub.GetEndpoint("http"))
             .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
             .WithEnvironment("OTEL_BSP_SCHEDULE_DELAY", "200");
@@ -58,11 +60,26 @@ public sealed class SiteFixture : IAsyncLifetime
         await _app.StartAsync(deadline.Token);
         await _app.ResourceNotifications.WaitForResourceHealthyAsync("web", deadline.Token);
 
-        await Task.Delay(IndexRebuildSettled, deadline.Token);
-
         Web = _app.CreateHttpClient("web", "http");
         Web.Timeout = TimeSpan.FromSeconds(60);
+        await WaitForStartupIndexRebuildAsync(Web, deadline.Token);
         MapStub = _app.CreateHttpClient("map-stub", "http");
+    }
+
+    private static async Task WaitForStartupIndexRebuildAsync(HttpClient web, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            using (var response = await web.GetAsync(new Uri("/health/index", UriKind.Relative), cancellationToken))
+            {
+                if (response.IsSuccessStatusCode)
+                {
+                    return;
+                }
+            }
+
+            await Task.Delay(IndexPollInterval, cancellationToken);
+        }
     }
 
     public async ValueTask DisposeAsync()

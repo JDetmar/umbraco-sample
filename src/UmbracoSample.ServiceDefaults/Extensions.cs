@@ -108,11 +108,12 @@ public static class Extensions
     /// </summary>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        // Readiness: every check except those tagged "schema" must pass before the instance receives traffic.
-        // Schema drift is reported on its own endpoint (see the web project) so it alerts without taking the site down.
+        // Readiness: every check except those tagged "schema" or NotForReadiness must pass before the instance receives
+        // traffic. Schema drift is reported on its own endpoint (see the web project) so it alerts without taking the
+        // site down; a host maps its other own-endpoint checks the same way.
         app.MapHealthChecks(ReadinessEndpointPath, new HealthCheckOptions
         {
-            Predicate = r => !r.Tags.Contains("schema")
+            Predicate = r => !r.Tags.Contains("schema") && !r.Tags.Contains(HealthCheckTags.NotForReadiness)
         });
 
         // Liveness: only checks tagged "live"; a failing dependency must not get a healthy process restarted.
@@ -123,4 +124,11 @@ public static class Extensions
 
         return app;
     }
+}
+
+/// <summary>Health check tags that the shared endpoints understand.</summary>
+public static class HealthCheckTags
+{
+    /// <summary>A check the host reports on its own endpoint; readiness ignores it.</summary>
+    public const string NotForReadiness = "not-for-readiness";
 }

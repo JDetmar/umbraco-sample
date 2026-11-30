@@ -27,4 +27,20 @@ public static class HealthEndpoints
 
         return app;
     }
+
+    public const string StartupIndexPath = "/health/index";
+
+    /// <summary>
+    /// Maps the start-up index rebuild endpoint: 200 once the rebuild has finished (or this instance has none), 503
+    /// before. Like readiness it returns only the overall status.
+    /// </summary>
+    public static WebApplication MapStartupIndexEndpoint(this WebApplication app)
+    {
+        app.MapHealthChecks(StartupIndexPath, new HealthCheckOptions
+        {
+            Predicate = registration => registration.Tags.Contains(StartupIndexHealthCheck.Tag),
+        });
+
+        return app;
+    }
 }
