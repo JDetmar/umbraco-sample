@@ -1,8 +1,11 @@
 @* Docs: docs/components/in-page-navigation.md. The links go to headings that carry tabindex="-1", so following one
-   moves keyboard focus to the heading, not only the scroll position. *@
+   moves keyboard focus to the heading, not only the scroll position. The visible title names the landmark. *@
 @model UmbracoSample.Components.InPageNavModel
-<nav class="c-in-page-nav" aria-label="On this page">
-    <p class="c-in-page-nav__title">@Model.Title</p>
+@{
+    var titleId = $"in-page-nav-{Model.BlockKey:N}";
+}
+<nav class="c-in-page-nav" aria-labelledby="@titleId">
+    <p class="c-in-page-nav__title" id="@titleId">@(Model.Title ?? "On this page")</p>
     <ul class="c-in-page-nav__list">
         @foreach (var link in Model.Links)
         {

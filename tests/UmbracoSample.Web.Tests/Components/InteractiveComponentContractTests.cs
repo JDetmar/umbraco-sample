@@ -63,9 +63,20 @@ public sealed class InteractiveComponentContractTests
 
         model.Heading.ShouldBeNull();
         model.PanelHeadingLevel.ShouldBe(2);
+        model.HasTabList.ShouldBeTrue();
         model.Tabs.Select(tab => tab.Label).ShouldBe(["One", "Two"]);
         model.PanelId(0).ShouldBe("tab-01234567-1");
         model.PanelId(1).ShouldBe("tab-01234567-2");
+    }
+
+    [Fact]
+    public void A_single_tab_has_no_tab_list()
+    {
+        var model = ComponentMapper.Map(new FakeBlockSource(ComponentMapper.TabsAlias).With("tabs", Blocks(Tab("Only", Markup), Tab("Empty", "<p></p>"))))
+            .ShouldBeOfType<TabsModel>();
+
+        model.Tabs.ShouldHaveSingleItem();
+        model.HasTabList.ShouldBeFalse();
     }
 
     [Fact]
@@ -80,16 +91,16 @@ public sealed class InteractiveComponentContractTests
     }
 
     [Fact]
-    public void In_page_navigation_maps_with_its_title_or_the_default()
+    public void In_page_navigation_maps_with_its_title_or_none()
     {
-        ComponentMapper.Map(new FakeBlockSource(ComponentMapper.InPageNavAlias)).ShouldBeOfType<InPageNavModel>().Title.ShouldBe("On this page");
+        ComponentMapper.Map(new FakeBlockSource(ComponentMapper.InPageNavAlias)).ShouldBeOfType<InPageNavModel>().Title.ShouldBeNull("the view supplies the default label");
         ComponentMapper.Map(new FakeBlockSource(ComponentMapper.InPageNavAlias).With("title", " Contents ")).ShouldBeOfType<InPageNavModel>().Title.ShouldBe("Contents");
     }
 
     [Fact]
     public void In_page_navigation_links_to_every_other_visible_heading_in_order()
     {
-        var nav = new InPageNavModel("On this page", []);
+        var nav = new InPageNavModel(Guid.NewGuid(), null, []);
         var cta = new CtaModel("Get started", null, new LinkModel("Go", "/", false));
         var quote = new QuoteModel("Words", "Person", null);
         var grid = new CardGridModel(null, [new CardModel("Card", null, null)]);
@@ -114,7 +125,7 @@ public sealed class InteractiveComponentContractTests
     {
         var cta = new CtaModel("Only heading", null, new LinkModel("Go", "/", false));
 
-        var body = PageBody.Arrange([new InPageNavModel("On this page", []), cta], out _);
+        var body = PageBody.Arrange([new InPageNavModel(Guid.NewGuid(), null, []), cta], out _);
 
         body.Components.ShouldBe([cta]);
         body.AnchorFor(cta).ShouldBeNull();

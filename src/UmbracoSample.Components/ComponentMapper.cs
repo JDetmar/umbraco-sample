@@ -103,7 +103,7 @@ public static partial class ComponentMapper
             LogoStripAlias => LogoStrip(block),
             AccordionAlias => Accordion(block),
             TabsAlias => Tabs(block),
-            InPageNavAlias => new InPageNavModel(Optional(block.Text("title")) ?? InPageNavModel.DefaultTitle, []),
+            InPageNavAlias => new InPageNavModel(block.Key, Optional(block.Text("title")), []),
             _ => null,
         };
     }

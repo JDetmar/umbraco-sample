@@ -100,6 +100,19 @@ test.describe('tabs', () => {
     await expect(tabs(page).getByRole('tabpanel', { name: 'Overview' })).toBeHidden();
   });
 
+  test('a malformed address fragment does not stop the tabs working', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await page.goto(`${page_}#%E0%A4%A`);
+
+    await expect(tabs(page)).toHaveAttribute('data-enhanced', '');
+    await expect(tabs(page).getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+    await tabs(page).getByRole('tab', { name: 'Details' }).click();
+    await expect(tabs(page).getByRole('tabpanel', { name: 'Details' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('enhancing the tabs moves nothing on the page', async ({ page }) => {
     await page.goto(page_);
     await expect(tabs(page)).toHaveAttribute('data-enhanced', '');

@@ -24,7 +24,7 @@ Put the mouse aside. In Safari, first turn on Safari > Settings > Advanced > "Pr
 3. Nothing traps focus, and nothing receives focus while it is invisible.
 4. Enter follows links and Space or Enter presses buttons.
 5. In the main navigation, Enter or Space on "Components" opens its panel, and Tab moves into it; Escape closes it and returns focus to the button. Opening "Project" closes "Components". In a window narrower than 768 pixels, the Menu button opens and closes the same navigation, and Escape closes an open panel first, then the menu.
-6. On the maximal fixture: Enter or Space opens and closes an accordion item. In the tabs, arrow keys, Home and End move between tabs and show their panels, and Tab then moves into the panel. Following an "On this page" link moves focus to its heading.
+6. On the maximal fixture: Enter or Space opens and closes an accordion item, and in "Frequently asked questions" opening one item closes the other (also in a browser without native exclusive details, such as an older Firefox, where the site module does it). In the tabs, arrow keys, Home and End move between tabs and show their panels, and Tab then moves into the panel. Following an "On this page" link moves focus to its heading.
 7. On the form: submit it empty. Focus moves to the error summary, and each error links to its field (or to its message, for consent). Fill it in and submit. Focus moves to the thank-you message.
 8. Zoom to 200% (Cmd or Ctrl and +). Nothing overlaps and no text is cut off (text resize).
 9. Zoom to 400% in a 1280-pixel-wide window, or make the window 320 pixels wide. Content reflows into one column with no sideways scrolling (reflow).
@@ -37,7 +37,7 @@ On macOS use VoiceOver with Safari: turn it on with Cmd+F5 (Fn+Cmd+F5, or press 
 2. Open the headings list. There is one h1 that names the page, and the levels make sense without skipping.
 3. Open the links list. Every link makes sense out of context: no "click here", and no two links with the same text going to different places.
 4. Go to the top (VoiceOver: Ctrl+Option+Home, or Fn+Ctrl+Option+Left arrow on a laptop; NVDA: Ctrl+Home), then read the whole page (VoiceOver: Ctrl+Option+A; NVDA: NVDA+Down arrow). Images are described, or skipped when they are decorative.
-5. The "Components" and "Project" navigation buttons announce as collapsed or expanded, and the last breadcrumb announces as the current page.
+5. The "Components" and "Project" navigation buttons announce as collapsed or expanded, and the last breadcrumb announces as the current page. On the maximal fixture, each accordion summary announces as collapsed or expanded; record whether the screen reader also lists the heading inside it in the headings list. The tabs announce as tabs, "1 of 3", selected.
 6. On the form: each field announces its label and whether it is required. After sending, the page reloads and the error summary or the thank-you message is read out.
 
 ## Recording a run

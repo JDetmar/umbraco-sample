@@ -28,8 +28,12 @@ The site module (`frontend/src/tabs.js`) applies the WAI-ARIA tabs pattern to th
 - Left and Right arrows move between tabs and wrap around; Home and End go to the first and last. Activation is automatic: moving to a tab selects it. Space and Enter also select.
 - The selected panel's id goes into the address with `history.replaceState`, which neither scrolls nor adds history, so the address can be shared; opening it selects that tab.
 
+- Clicks and keys with Ctrl, Cmd, Alt or Shift keep their browser meaning (open in a new tab, back, forward).
+- The selected tab is marked by its border and colour, not by a heavier weight, so the tab list never changes width or wraps when the module runs.
+- The address fragment is compared as it is, never decoded, so a malformed one cannot stop the module.
+
 Panel ids are `tab-` followed by the first eight characters of the block's key and the tab's position, so they stay the same while the block exists.
 
-**Not rendered when** no tab has both a label and visible text. A tab missing either is skipped.
+**Not rendered when** no tab has both a label and visible text. A tab missing either is skipped; when only one is left, it renders as a plain headed section with no tab list, because one tab is not a choice.
 
 **Fixtures:** the minimal fixture has two tabs and no heading. The maximal fixture has a heading and three tabs, one with a link and a heading in its text.

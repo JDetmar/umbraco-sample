@@ -10,12 +10,15 @@
     {
         <h2 class="c-tabs__heading" id="@(ViewData["AnchorId"] ?? headingId)" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
     }
+    @if (Model.HasTabList)
+    {
     <ul class="c-tabs__list" data-tabs-list aria-labelledby="@(Model.Heading is null ? null : (ViewData["AnchorId"] as string ?? headingId))">
         @for (var i = 0; i < Model.Tabs.Count; i++)
         {
             <li class="c-tabs__list-item"><a class="c-tabs__tab" href="#@Model.PanelId(i)" id="@Model.PanelId(i)-tab">@Model.Tabs[i].Label</a></li>
         }
     </ul>
+    }
     <div class="c-tabs__panels">
         @for (var i = 0; i < Model.Tabs.Count; i++)
         {

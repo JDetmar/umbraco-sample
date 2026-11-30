@@ -296,6 +296,9 @@ public sealed record TabsModel(Guid BlockKey, string? Heading, IReadOnlyList<Tab
     /// <summary>Panel headings sit one level below the tabs heading, or at level 2 when it has none.</summary>
     public int PanelHeadingLevel => Heading is null ? 2 : 3;
 
+    /// <summary>One tab is not a choice: it renders as a plain headed section, with no tab list for the module to enhance.</summary>
+    public bool HasTabList => Tabs.Count > 1;
+
     /// <summary>A panel's id, stable while the block exists, so a link to <c>#id</c> opens that tab.</summary>
     public string PanelId(int index) => $"tab-{BlockKey.ToString("N")[..8]}-{index + 1}";
 }
@@ -307,10 +310,8 @@ public sealed record TabModel(string Label, IHtmlContent Html);
 /// Links to the headings of the other blocks on the page. The mapping only reads its title; the links are filled in by
 /// <see cref="PageBody.Arrange"/>, which sees the whole page. Docs: docs/components/in-page-navigation.md.
 /// </summary>
-public sealed record InPageNavModel(string Title, IReadOnlyList<InPageLink> Links) : IComponentModel
+public sealed record InPageNavModel(Guid BlockKey, string? Title, IReadOnlyList<InPageLink> Links) : IComponentModel
 {
-    public const string DefaultTitle = "On this page";
-
     public string ViewName => "InPageNav";
 }
 

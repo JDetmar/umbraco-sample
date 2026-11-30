@@ -13,7 +13,7 @@ const keys = {
 export function enhanceTabs(block) {
   const list = block.querySelector('[data-tabs-list]');
   const tabs = list ? [...list.querySelectorAll('a.c-tabs__tab')] : [];
-  const panels = tabs.map((tab) => document.getElementById(decodeURIComponent(tab.hash.slice(1))));
+  const panels = tabs.map((tab) => document.getElementById(tab.hash.slice(1)));
   if (tabs.length === 0 || panels.some((panel) => !panel)) return;
 
   list.setAttribute('role', 'tablist');
@@ -38,9 +38,14 @@ export function enhanceTabs(block) {
     if (updateHash) history.replaceState(history.state, '', `#${panels[index].id}`);
   };
 
-  const fromHash = () => panels.findIndex((panel) => `#${panel.id}` === decodeURIComponent(location.hash));
+  // Panel ids are ASCII, so the fragment is compared as it is: decoding a malformed one would throw.
+  const fromHash = () => panels.findIndex((panel) => location.hash === `#${panel.id}`);
+
+  // Modified clicks and keys keep their browser meaning: open in a new tab, back and forward.
+  const modified = (event) => event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
 
   list.addEventListener('click', (event) => {
+    if (modified(event) || event.button !== 0) return;
     const index = tabs.indexOf(event.target.closest('a'));
     if (index < 0) return;
     event.preventDefault();
@@ -49,7 +54,7 @@ export function enhanceTabs(block) {
 
   list.addEventListener('keydown', (event) => {
     const index = tabs.indexOf(document.activeElement);
-    if (index < 0) return;
+    if (index < 0 || modified(event)) return;
     if (event.key === ' ') {
       event.preventDefault();
       select(index, { updateHash: true });

@@ -15,8 +15,10 @@ Each item has a summary (`summary`, Textstring, required) and text (`text`, Rich
 ## Behaviour
 
 Every item is a native `details` element with a `summary`, so it opens and closes without script, by mouse, Enter or Space, and assistive technology announces it as expanded or collapsed.
-The summary holds a heading, `h3` under the accordion heading or `h2` when there is none, so the items appear in the page's headings list.
+The summary holds a heading, `h3` under the accordion heading or `h2` when there is none, so the outline stays correct.
+Not every browser and screen reader exposes a heading inside a `summary` (some read the summary as a button and flatten what is inside it); the manual check (`docs/accessibility-manual-check.md`) records what each screen reader does.
 "One open at a time" gives the items a shared `details name`, which current browsers honour natively; for browsers that do not, the site module (`frontend/src/accordion.js`) closes the other items when one opens.
+The end-to-end tests run in a browser with native support, so they prove the native behaviour; the fallback is checked by hand in a browser without it.
 
 ## FAQ mode
 

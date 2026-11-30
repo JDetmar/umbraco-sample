@@ -54,8 +54,8 @@ public sealed partial class InteractiveComponentFixtureTests(SiteFixture site)
     {
         var main = await MainAsync("/fixture-maximal/");
 
-        var nav = Section(main, "<nav class=\"c-in-page-nav\" aria-label=\"On this page\">", "</nav>");
-        nav.ShouldContain("<p class=\"c-in-page-nav__title\">On this page</p>");
+        var nav = Section(main, "<nav class=\"c-in-page-nav\"", "</nav>");
+        nav.ShouldMatch("^<nav class=\"c-in-page-nav\" aria-labelledby=\"(?<id>in-page-nav-[0-9a-f]{32})\">\\s*<p class=\"c-in-page-nav__title\" id=\"\\k<id>\">On this page</p>");
         var targets = NavLink().Matches(nav).Select(match => match.Groups["id"].Value).ToList();
         targets.Count.ShouldBeGreaterThanOrEqualTo(10);
         targets.Distinct().Count().ShouldBe(targets.Count, "every target id is unique");

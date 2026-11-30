@@ -17,6 +17,7 @@ The id is `section-` followed by the heading text in lower-case ASCII letters an
 The prefix keeps them apart from the layout's own ids, such as `main`.
 Because the heading is focusable, following a link moves keyboard focus to it, with or without script, so the next Tab continues from there.
 
-The navigation is a `nav` with `aria-label="On this page"`, holding a list of links.
+The navigation is a `nav` labelled by its visible title (`aria-labelledby`), so its name is the label editors see: "On this page" unless they set another.
+The default wording lives in the view, not in the shared library, which holds no site text (ADR 0020).
 
 **Fixtures:** the maximal fixture has an in-page navigation after its page header, linking to every block heading on the page.

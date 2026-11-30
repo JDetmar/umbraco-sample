@@ -33,7 +33,7 @@
   border-block-end-color: var(--color-background);
   background: var(--color-background);
   color: var(--color-text);
-  font-weight: 700;
+  /* No change of weight: a wider tab could wrap the list and move the page when the module runs. */
   text-decoration: none;
 }
 
