@@ -138,6 +138,21 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger)
         return models;
     }
 
+    /// <summary>The page's components, with a leading page header taken out to render the title (docs/components/page-header.md).</summary>
+    public PageBody BodyFor(IPublishedContent page)
+    {
+        var body = PageBody.Arrange(For(page), out var misplaced);
+        if (misplaced > 0)
+        {
+            LogMisplacedPageHeader(logger, misplaced, page.Key);
+        }
+
+        return body;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Skipped {Count} page header block(s) on page {PageKey}: a page header renders only as the first block.")]
+    private static partial void LogMisplacedPageHeader(ILogger logger, int count, Guid pageKey);
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "Skipped block {BlockKey} of type {BlockType} on page {PageKey}: required values are missing or the type has no renderer.")]
     private static partial void LogSkippedBlock(ILogger logger, Guid blockKey, string blockType, Guid pageKey);
 }

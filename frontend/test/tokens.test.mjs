@@ -25,13 +25,20 @@ const pairs = [
   ['ColorText', 'ColorBackground', 4.5, 'body text'],
   ['ColorText', 'ColorSurface', 4.5, 'text on cards and calls to action'],
   ['ColorTextMuted', 'ColorBackground', 4.5, 'footer and quotes'],
-  ['ColorTextMuted', 'ColorSurface', 4.5, 'muted text on cards'],
+  ['ColorTextMuted', 'ColorSurface', 4.5, 'muted text on cards and the page header label'],
   ['ColorLink', 'ColorBackground', 4.5, 'links'],
   ['ColorLink', 'ColorSurface', 4.5, 'links on cards'],
   ['ColorBackground', 'ColorAccent', 4.5, 'call-to-action button text'],
   ['ColorBorder', 'ColorBackground', 3, 'card borders (non-text contrast)'],
   ['ColorFocus', 'ColorBackground', 3, 'focus outline'],
   ['ColorFocus', 'ColorSurface', 3, 'focus outline on cards'],
+  ['ColorAccent', 'ColorBackground', 3, 'key figure edge (non-text contrast)'],
+  ['ColorCalloutInfo', 'ColorSurface', 3, 'information callout edge'],
+  ['ColorCalloutInfo', 'ColorBackground', 3, 'information callout edge against the page'],
+  ['ColorCalloutNote', 'ColorSurface', 3, 'note callout edge'],
+  ['ColorCalloutNote', 'ColorBackground', 3, 'note callout edge against the page'],
+  ['ColorCalloutWarning', 'ColorSurface', 3, 'warning callout edge'],
+  ['ColorCalloutWarning', 'ColorBackground', 3, 'warning callout edge against the page'],
 ];
 
 for (const [fg, bg, minimum, why] of pairs) {

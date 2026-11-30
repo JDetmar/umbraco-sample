@@ -1,0 +1,37 @@
+/* docs/components/media-and-text.md */
+.c-media-text {
+  display: grid;
+  gap: var(--space-l);
+  align-items: center;
+  margin-block: var(--space-l);
+}
+
+@media (min-width: 48rem) {
+  .c-media-text:has(.c-media-text__image) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Only the layout moves the image; the reading order stays image, then text. */
+  .c-media-text--image-right .c-media-text__image {
+    order: 1;
+  }
+}
+
+.c-media-text__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-m);
+}
+
+.c-media-text__heading {
+  margin-block: 0 var(--space-m);
+}
+
+.c-media-text__text {
+  max-width: var(--measure-text);
+}
+
+.c-media-text__link {
+  margin-block: var(--space-m) 0;
+}

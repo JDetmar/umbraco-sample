@@ -1,0 +1,15 @@
+@* Docs: docs/components/link-list.md. *@
+@model UmbracoSample.Components.LinkListModel
+<section class="c-link-list">
+    <h2 class="c-link-list__heading">@Model.Heading</h2>
+    @if (Model.Intro is not null)
+    {
+        <p class="c-link-list__intro">@Model.Intro</p>
+    }
+    <ul class="c-link-list__list">
+        @foreach (var link in Model.Links)
+        {
+            <li>@await Html.PartialAsync("Components/Link", link)</li>
+        }
+    </ul>
+</section>

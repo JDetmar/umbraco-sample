@@ -1,0 +1,18 @@
+@* Docs: docs/components/image.md. *@
+@model UmbracoSample.Components.FigureModel
+<figure class="c-image">
+    <img class="c-image__image" src="@Model.Image.Url" alt="@Model.Image.Alt" loading="lazy" decoding="async">
+    @if (Model.Caption is not null || Model.Credit is not null)
+    {
+        <figcaption class="c-image__caption">
+            @if (Model.Caption is not null)
+            {
+                <span class="c-image__caption-text">@Model.Caption</span>
+            }
+            @if (Model.Credit is not null)
+            {
+                <span class="c-image__credit">Credit: @Model.Credit</span>
+            }
+        </figcaption>
+    }
+</figure>

@@ -51,6 +51,82 @@ public sealed record FormModel(Guid BlockKey, string Heading, string? Intro, str
     public string ViewName => "Form";
 }
 
+/// <summary>
+/// A banner around the page title: an optional label above it, an introduction and a link. It renders the page's one
+/// <c>h1</c>, and only as the page's first block (<see cref="PageBody"/>). Docs: docs/components/page-header.md.
+/// </summary>
+public sealed record PageHeaderModel(string? Eyebrow, string Intro, LinkModel? Link) : IComponentModel
+{
+    public string ViewName => "PageHeader";
+}
+
+/// <summary>An image beside a heading and formatted text. Docs: docs/components/media-and-text.md.</summary>
+public sealed record MediaTextModel(ImageModel? Image, bool ImageOnRight, string Heading, IHtmlContent Html, LinkModel? Link) : IComponentModel
+{
+    public string ViewName => "MediaText";
+}
+
+/// <summary>One image as a figure, with an optional caption and credit. Docs: docs/components/image.md.</summary>
+public sealed record FigureModel(ImageModel Image, string? Caption, string? Credit) : IComponentModel
+{
+    public string ViewName => "Image";
+}
+
+/// <summary>A quotation and who said it. Docs: docs/components/quote.md.</summary>
+public sealed record QuoteModel(string Quote, string Name, string? Role) : IComponentModel
+{
+    public string ViewName => "Quote";
+}
+
+/// <summary>A few figures, each with a label. Docs: docs/components/key-figures.md.</summary>
+public sealed record KeyFiguresModel(string? Heading, IReadOnlyList<KeyFigureModel> Figures) : IComponentModel
+{
+    public string ViewName => "KeyFigures";
+}
+
+/// <summary>One figure in a <see cref="KeyFiguresModel"/>.</summary>
+public sealed record KeyFigureModel(string Value, string Label);
+
+/// <summary>How a callout is labelled and styled. The label is written out, so the tone never rests on colour alone.</summary>
+public enum CalloutTone
+{
+    Info,
+    Note,
+    Warning,
+}
+
+/// <summary>A short, highlighted note. Docs: docs/components/callout.md.</summary>
+public sealed record CalloutModel(CalloutTone Tone, string? Heading, IHtmlContent Html) : IComponentModel
+{
+    public string ViewName => "Callout";
+}
+
+/// <summary>A heading over a list of links. Docs: docs/components/link-list.md.</summary>
+public sealed record LinkListModel(string Heading, string? Intro, IReadOnlyList<LinkModel> Links) : IComponentModel
+{
+    public string ViewName => "LinkList";
+}
+
+/// <summary>
+/// A page's components arranged for rendering: the page header, when the first block is one, and the rest of the body.
+/// </summary>
+public sealed record PageBody(PageHeaderModel? Header, IReadOnlyList<IComponentModel> Components)
+{
+    /// <summary>
+    /// Takes the page header from the front. A page header anywhere else is left out, because the page title it carries
+    /// must come first and only once; <paramref name="misplaced"/> counts them so the caller can log it.
+    /// </summary>
+    public static PageBody Arrange(IReadOnlyList<IComponentModel> components, out int misplaced)
+    {
+        ArgumentNullException.ThrowIfNull(components);
+
+        var header = components.Count > 0 ? components[0] as PageHeaderModel : null;
+        var rest = components.Skip(header is null ? 0 : 1).ToList();
+        misplaced = rest.Count(component => component is PageHeaderModel);
+        return new PageBody(header, [.. rest.Where(component => component is not PageHeaderModel)]);
+    }
+}
+
 /// <summary>A link that is safe to render.</summary>
 public sealed record LinkModel(string Text, string Url, bool OpensInNewTab)
 {

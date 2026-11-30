@@ -1,8 +1,20 @@
-@* Shared body for every page type: one h1, then the page's components. *@
+@* Shared body for every page type: one h1, then the page's components. A page header as the first block renders the
+   h1 inside its banner (docs/components/page-header.md); otherwise the h1 stands alone. *@
 @inherits UmbracoViewPage
 @inject UmbracoSample.Components.PageComponents Components
-<h1>@(Model.Value<string>("title") ?? Model.Name)</h1>
-@foreach (var component in Components.For(Model))
+@{
+    var title = Model.Value<string>("title") ?? Model.Name;
+    var body = Components.BodyFor(Model);
+}
+@if (body.Header is { } header)
+{
+    @await Html.PartialAsync("Components/PageHeader", header, new ViewDataDictionary(ViewData) { ["PageTitle"] = title })
+}
+else
+{
+    <h1>@title</h1>
+}
+@foreach (var component in body.Components)
 {
     @await Html.PartialAsync($"Components/{component.ViewName}", component)
 }

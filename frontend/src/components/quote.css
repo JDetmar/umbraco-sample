@@ -1,0 +1,32 @@
+/* docs/components/quote.md */
+.c-quote {
+  max-width: var(--measure-text);
+  margin-inline: 0;
+  margin-block: var(--space-l);
+  padding-inline-start: var(--space-l);
+  border-inline-start: var(--space-xs) solid var(--color-border);
+}
+
+.c-quote__text {
+  margin: 0;
+  font-size: var(--font-size-l);
+}
+
+.c-quote__text p {
+  margin: 0;
+}
+
+.c-quote__attribution {
+  margin-block-start: var(--space-m);
+}
+
+.c-quote__name {
+  display: block;
+  font-weight: 600;
+}
+
+.c-quote__role {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}

@@ -1,0 +1,31 @@
+/* docs/components/key-figures.md */
+.c-key-figures {
+  margin-block: var(--space-l);
+}
+
+.c-key-figures__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-m);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.c-key-figure {
+  padding: var(--space-m);
+  border-block-start: var(--space-xs) solid var(--color-accent);
+  background: var(--color-surface);
+}
+
+.c-key-figure__value {
+  display: block;
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  line-height: var(--font-line-height-heading);
+}
+
+.c-key-figure__label {
+  display: block;
+  margin-block-start: var(--space-xs);
+}
