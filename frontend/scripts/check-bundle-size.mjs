@@ -1,13 +1,21 @@
-// Bundle-size budget (TST-03): fails the build when the compressed stylesheet grows past the budget.
+// Bundle-size budgets (TST-03, ES-047): fail the build when a compressed bundle grows past its budget.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const budgetBytes = 10 * 1024;
-const file = new URL('../../src/UmbracoSample.Web/wwwroot/dist/site.css', import.meta.url);
-const size = gzipSync(readFileSync(file)).length;
+const budgets = [
+  { file: 'site.css', bytes: 10 * 1024 },
+  // The module only enhances the navigation; the site works without it, so it stays small.
+  { file: 'site.js', bytes: 3 * 1024 },
+];
 
-console.log(`site.css: ${size} bytes gzipped (budget ${budgetBytes})`);
-if (size > budgetBytes) {
-  console.error(`site.css is over its budget by ${size - budgetBytes} bytes.`);
-  process.exit(1);
+let over = false;
+for (const { file, bytes } of budgets) {
+  const size = gzipSync(readFileSync(new URL(`../../src/UmbracoSample.Web/wwwroot/dist/${file}`, import.meta.url))).length;
+  console.log(`${file}: ${size} bytes gzipped (budget ${bytes})`);
+  if (size > bytes) {
+    console.error(`${file} is over its budget by ${size - bytes} bytes.`);
+    over = true;
+  }
 }
+
+if (over) process.exit(1);

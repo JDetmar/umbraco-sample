@@ -1,0 +1,144 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Shouldly;
+
+namespace UmbracoSample.Integration.Tests;
+
+/// <summary>
+/// The site chrome rendered from the seeded <c>siteSettings</c> node through the real stack (TST-05, TST-12):
+/// header, navigation, footer, notice and breadcrumbs (docs/components/site-chrome.md).
+/// </summary>
+[Trait("Category", "Integration")]
+public sealed partial class SiteChromeTests(SiteFixture site)
+{
+    public static TheoryData<string> Pages => ["/", "/fixture-empty/", "/fixture-minimal/", "/fixture-maximal/", "/contact/"];
+
+    public static TheoryData<string> PagesBelowTheRoot => ["/fixture-empty/", "/fixture-minimal/", "/fixture-maximal/", "/contact/"];
+
+    [Theory]
+    [MemberData(nameof(Pages))]
+    public async Task Every_page_has_the_header_navigation_and_footer(string path)
+    {
+        var html = await GetAsync(path);
+
+        var header = Between(html, "<header class=\"c-header\"", "</header>");
+        header.ShouldContain("<a class=\"c-header__brand\" href=\"/\">Umbraco sample</a>");
+        header.ShouldContain("<nav class=\"c-header__utility\" aria-label=\"Utility\">");
+        header.ShouldContain("<a class=\"c-header__menu\" href=\"#site-nav\" data-nav-menu>Menu</a>");
+        header.ShouldContain("<nav class=\"c-nav\" id=\"site-nav\" aria-label=\"Main\">");
+
+        var footer = Between(html, "<footer class=\"c-footer\">", "</footer>");
+        footer.ShouldContain("<nav aria-label=\"Footer\">");
+        footer.ShouldContain("<nav aria-label=\"Social media\">");
+        footer.ShouldContain("<a href=\"https://github.com/JDetmar/umbraco-sample\" target=\"_blank\" rel=\"noopener noreferrer\">Source on GitHub", customMessage: "the seeded social link opens a new tab and says so");
+        footer.ShouldContain("<p class=\"c-footer__copyright\">A reference implementation. Content is synthetic.</p>");
+    }
+
+    [Fact]
+    public async Task Panels_are_plain_fragment_links_until_the_module_runs_and_every_destination_is_a_link()
+    {
+        var nav = Between(await GetAsync("/"), "<nav class=\"c-nav\"", "</nav>");
+
+        nav.ShouldContain("<a class=\"c-nav__toggle\" href=\"#nav-panel-1\" data-nav-toggle>Components</a>");
+        nav.ShouldContain("<div class=\"c-nav__panel\" id=\"nav-panel-1\">");
+        nav.ShouldContain("<p class=\"c-nav__intro\">Every component is documented and tested with empty, minimal and maximal content.</p>");
+        nav.ShouldMatch("<p class=\"c-nav__overview\">\\s*<a href=\"/fixture-maximal/\">Every component on one page</a>", "the item's own link is the panel's overview link");
+        nav.ShouldContain("<p class=\"c-nav__group-heading\" id=\"nav-panel-1-group-1\">Fixtures</p>");
+        nav.ShouldContain("<ul class=\"c-nav__group-list\" aria-labelledby=\"nav-panel-1-group-1\">");
+
+        // Document links in the seed resolve to the pages' current addresses.
+        foreach (var path in new[] { "/fixture-empty/", "/fixture-minimal/", "/fixture-maximal/", "/fixture-form/", "/contact/" })
+        {
+            nav.ShouldContain($"href=\"{path}\"");
+        }
+
+        nav.ShouldContain("<a class=\"c-nav__toggle\" href=\"#nav-panel-2\" data-nav-toggle>Project</a>");
+        nav.ShouldMatch("<span class=\"c-nav__link\">\\s*<a href=\"/contact/\">Contact</a>\\s*</span>");
+        nav.ShouldNotContain("<button", customMessage: "buttons that do nothing without script are never served");
+        nav.ShouldNotContain("aria-expanded", customMessage: "the module adds disclosure state only once it can honour it");
+    }
+
+    [Theory]
+    [MemberData(nameof(Pages))]
+    public async Task The_notice_is_in_the_header_landmark(string path)
+    {
+        var header = Between(await GetAsync(path), "<header class=\"c-header\"", "</header>");
+
+        header.ShouldContain("<div class=\"c-notice\">");
+        header.ShouldContain("This is a sample site. Every page holds synthetic content.");
+        header.ShouldContain("<a href=\"/fixture-maximal/\">Read more</a>");
+    }
+
+    [Fact]
+    public async Task The_home_page_has_no_breadcrumbs()
+    {
+        var html = await GetAsync("/");
+
+        html.ShouldNotContain("aria-label=\"Breadcrumb\"");
+    }
+
+    [Theory]
+    [MemberData(nameof(PagesBelowTheRoot))]
+    public async Task Pages_below_the_root_have_breadcrumbs_that_match_their_structured_data(string path)
+    {
+        var html = await GetAsync(path);
+
+        var nav = Between(html, "<nav class=\"c-breadcrumbs\" aria-label=\"Breadcrumb\">", "</nav>");
+        nav.ShouldContain("<ol class=\"c-breadcrumbs__list\">");
+        var items = BreadcrumbItem().Matches(nav).ToList();
+        items.Count.ShouldBe(2);
+        items[0].Groups["href"].Value.ShouldBe("/");
+        items[0].Groups["current"].Success.ShouldBeFalse();
+        items[^1].Groups["href"].Value.ShouldBe(path);
+        items[^1].Groups["current"].Success.ShouldBeTrue("the last item is the current page");
+        CountOf(nav, "aria-current").ShouldBe(1);
+
+        // The visible trail and the BreadcrumbList name the same pages in the same order.
+        using var json = JsonDocument.Parse(JsonLd().Match(html).Groups["json"].Value);
+        var trail = json.RootElement.GetProperty("@graph").EnumerateArray()
+            .Single(node => node.GetProperty("@type").GetString() == "WebPage")
+            .GetProperty("breadcrumb").GetProperty("itemListElement").EnumerateArray()
+            .Select(item => (Name: item.GetProperty("name").GetString(), Path: new Uri(item.GetProperty("item").GetString()!).AbsolutePath))
+            .ToList();
+        trail.ShouldBe(items.Select(item => ((string?)WebUtility.HtmlDecode(item.Groups["text"].Value), item.Groups["href"].Value)).ToList());
+    }
+
+    [Fact]
+    public async Task The_not_found_page_has_chrome_but_no_breadcrumbs()
+    {
+        using var response = await site.Web.GetAsync("/this-page-does-not-exist/", TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        html.ShouldContain("<nav class=\"c-nav\" id=\"site-nav\" aria-label=\"Main\">");
+        html.ShouldNotContain("aria-label=\"Breadcrumb\"");
+    }
+
+    [Fact]
+    public async Task The_settings_node_is_not_a_page()
+    {
+        using var response = await site.Web.GetAsync("/site-settings/", TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound, "a node without a template is never served as a page");
+    }
+
+    private async Task<string> GetAsync(string path) => await site.Web.GetStringAsync(path, TestContext.Current.CancellationToken);
+
+    private static string Between(string html, string start, string end)
+    {
+        var from = html.IndexOf(start, StringComparison.Ordinal);
+        from.ShouldBeGreaterThanOrEqualTo(0, $"missing {start}");
+        var to = html.IndexOf(end, from, StringComparison.Ordinal);
+        to.ShouldBeGreaterThan(from, $"missing {end} after {start}");
+        return html[from..(to + end.Length)];
+    }
+
+    private static int CountOf(string text, string value) => Regex.Count(text, Regex.Escape(value));
+
+    [GeneratedRegex("<li class=\"c-breadcrumbs__item\"><a href=\"(?<href>[^\"]*)\"(?<current> aria-current=\"page\")?>(?<text>[^<]*)</a></li>")]
+    private static partial Regex BreadcrumbItem();
+
+    [GeneratedRegex("<script type=\"application/ld\\+json\">(?<json>.*?)</script>", RegexOptions.Singleline)]
+    private static partial Regex JsonLd();
+}

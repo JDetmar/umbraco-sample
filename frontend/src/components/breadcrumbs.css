@@ -1,0 +1,31 @@
+/* docs/components/site-chrome.md: breadcrumbs. The separators are drawn, not written, so screen readers do not read them. */
+.c-breadcrumbs__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-s);
+}
+
+.c-breadcrumbs__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.c-breadcrumbs__item + .c-breadcrumbs__item::before {
+  content: '';
+  width: 0.4em;
+  height: 0.4em;
+  border-top: 1px solid currentcolor;
+  border-right: 1px solid currentcolor;
+  transform: rotate(45deg);
+}
+
+.c-breadcrumbs [aria-current='page'] {
+  color: var(--color-text);
+  text-decoration: none;
+}

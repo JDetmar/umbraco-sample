@@ -32,19 +32,29 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
             _ => null,
         };
 
-        if (link is null)
-        {
-            return null;
-        }
-
-        var model = LinkModel.TryCreate(link.Name, link.Url, link.Target);
-        if (model is null)
-        {
-            LogRejectedLink(logger, element.Key, propertyAlias);
-        }
-
-        return model;
+        return link is null ? null : Safe(link, propertyAlias);
     }
+
+    public IReadOnlyList<LinkModel> Links(string propertyAlias)
+    {
+        IEnumerable<Link> links = Value(propertyAlias) switch
+        {
+            Link single => [single],
+            IEnumerable<Link> many => many,
+            _ => [],
+        };
+
+        return [.. links.Select(link => Safe(link, propertyAlias)).OfType<LinkModel>()];
+    }
+
+    public DateTimeOffset? Moment(string propertyAlias) => Value(propertyAlias) switch
+    {
+        DateTimeOffset moment => moment,
+        // Umbraco stores plain dates in UTC and may hand them back unmarked.
+        DateTime { Kind: DateTimeKind.Unspecified } date => new DateTimeOffset(DateTime.SpecifyKind(date, DateTimeKind.Utc)),
+        DateTime date => new DateTimeOffset(date.ToUniversalTime()),
+        _ => null,
+    };
 
     public ImageModel? Image(string propertyAlias)
     {
@@ -77,6 +87,17 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
             : [];
 
     private object? Value(string propertyAlias) => element.GetProperty(propertyAlias)?.GetValue();
+
+    private LinkModel? Safe(Link link, string propertyAlias)
+    {
+        var model = LinkModel.TryCreate(link.Name, link.Url, link.Target);
+        if (model is null)
+        {
+            LogRejectedLink(logger, element.Key, propertyAlias);
+        }
+
+        return model;
+    }
 
     // Keys and aliases only, never URLs or content (ES-025).
     [LoggerMessage(Level = LogLevel.Warning, Message = "Dropped the link in {PropertyAlias} on block {BlockKey}: its URL is not an allowed scheme or site-relative path.")]

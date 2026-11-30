@@ -35,11 +35,17 @@ public sealed class ContentGovernanceHealthCheck(IContentService contentService,
     public override HealthCheckStatus ExecuteAction(HealthCheckAction action) =>
         throw new InvalidOperationException("Content governance has no automatic fix: an editor sets the owner and review date.");
 
+    /// <summary>
+    /// A page is content a visitor can open, which needs a template. Settings nodes, such as a site's
+    /// <c>siteSettings</c>, have none and need no owner or review date of their own.
+    /// </summary>
+    private static bool IsPublishedPage(IContent content) => content.Published && content.TemplateId is not null;
+
     private IEnumerable<IContent> PublishedPages()
     {
         foreach (var root in contentService.GetRootContent())
         {
-            if (root.Published)
+            if (IsPublishedPage(root))
             {
                 yield return root;
             }
@@ -49,7 +55,7 @@ public sealed class ContentGovernanceHealthCheck(IContentService contentService,
             do
             {
                 var batch = contentService.GetPagedDescendants(root.Id, page++, PageSize, out total);
-                foreach (var content in batch.Where(content => content.Published))
+                foreach (var content in batch.Where(IsPublishedPage))
                 {
                     yield return content;
                 }

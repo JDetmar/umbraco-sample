@@ -64,17 +64,21 @@ a {
   background: var(--color-background);
 }
 
-.site-header,
+/* Every full-width band keeps its content in the same centred column. */
+.c-notice__text,
+.c-header__bar,
+.c-nav,
+.c-breadcrumbs,
 main,
-.site-footer {
+.c-footer {
   max-width: var(--measure-page);
   margin-inline: auto;
   padding: var(--space-m);
 }
 
-.site-footer {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-s);
+.c-footer {
+  max-width: none;
+  padding-inline: max(var(--space-m), calc((100% - var(--measure-page)) / 2 + var(--space-m)));
 }
 
 @media (prefers-reduced-motion: reduce) {

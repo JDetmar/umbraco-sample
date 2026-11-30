@@ -1,0 +1,143 @@
+// Navigation journeys (TST-12, CMP-01, ES-035): the mega-menu as a disclosure pattern for keyboard and pointer users,
+// the small-screen menu, breadcrumbs, and every destination reachable without script (docs/components/site-chrome.md).
+import { expect, test } from '@playwright/test';
+
+const mainNav = (page) => page.getByRole('navigation', { name: 'Main' });
+
+/** Tabs forward until the locator has focus; a bounded loop, so a missing target fails instead of hanging. */
+async function tabTo(page, locator) {
+  for (let i = 0; i < 40 && !(await locator.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(locator).toBeFocused();
+}
+
+test.describe('wide screens', () => {
+  test.skip(({ isMobile }) => isMobile, 'the panels sit in the visible navigation bar on wide screens');
+
+  test('a keyboard user opens a panel with Enter or Space, and Escape closes it and returns focus', async ({ page }) => {
+    await page.goto('/');
+    const button = mainNav(page).getByRole('button', { name: 'Components' });
+    const panel = page.locator('#nav-panel-1');
+
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button).toHaveAttribute('aria-controls', 'nav-panel-1');
+    await expect(panel).toBeHidden();
+
+    await tabTo(page, button);
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel).toBeVisible();
+
+    // Focus moves into the open panel in reading order.
+    await page.keyboard.press('Tab');
+    await expect(panel.getByRole('link', { name: 'Every component on one page' })).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button).toBeFocused();
+
+    await page.keyboard.press('Space');
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(panel).toBeHidden();
+  });
+
+  test('only one panel is open at a time, and a click outside closes it', async ({ page }) => {
+    await page.goto('/');
+    const components = mainNav(page).getByRole('button', { name: 'Components' });
+    const project = mainNav(page).getByRole('button', { name: 'Project' });
+
+    await components.click();
+    await expect(page.locator('#nav-panel-1')).toBeVisible();
+
+    await project.click();
+    await expect(page.locator('#nav-panel-2')).toBeVisible();
+    await expect(page.locator('#nav-panel-1')).toBeHidden();
+    await expect(components).toHaveAttribute('aria-expanded', 'false');
+
+    await page.locator('main').click();
+    await expect(page.locator('#nav-panel-2')).toBeHidden();
+    await expect(project).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('a visitor reaches a page through a panel', async ({ page }) => {
+    await page.goto('/');
+
+    await mainNav(page).getByRole('button', { name: 'Components' }).click();
+    await page.locator('#nav-panel-1').getByRole('link', { name: 'Minimal page' }).click();
+
+    await expect(page).toHaveURL(/\/fixture-minimal\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Component fixture: minimal');
+  });
+});
+
+test.describe('small screens', () => {
+  test.skip(({ isMobile }) => !isMobile, 'the menu button shows only on small screens');
+
+  test('the menu button toggles the navigation, and Escape closes the panel, then the menu', async ({ page }) => {
+    await page.goto('/');
+    const menu = page.getByRole('button', { name: 'Menu' });
+    const nav = mainNav(page);
+
+    await expect(nav).toBeHidden();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu).toHaveAttribute('aria-controls', 'site-nav');
+
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(nav).toBeVisible();
+
+    const components = nav.getByRole('button', { name: 'Components' });
+    await components.click();
+    await expect(page.locator('#nav-panel-1')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#nav-panel-1')).toBeHidden();
+    await expect(components).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(nav).toBeHidden();
+    await expect(menu).toBeFocused();
+
+    await menu.click();
+    await expect(nav).toBeVisible();
+    await menu.click();
+    await expect(nav).toBeHidden();
+  });
+});
+
+test.describe('without script', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('every destination is a plain link, and panels open as link targets', async ({ page, isMobile }) => {
+    await page.goto('/');
+
+    await expect(page.getByRole('button')).toHaveCount(0);
+    if (isMobile) {
+      await page.getByRole('link', { name: 'Menu' }).click();
+    }
+    const nav = mainNav(page);
+    await expect(nav).toBeVisible();
+
+    await nav.getByRole('link', { name: 'Components' }).click();
+    const panel = page.locator('#nav-panel-1');
+    await expect(panel).toBeVisible();
+
+    await panel.getByRole('link', { name: 'Maximal page' }).click();
+    await expect(page).toHaveURL(/\/fixture-maximal\/$/);
+  });
+});
+
+test('breadcrumbs lead from the current page back to the home page', async ({ page }) => {
+  await page.goto('/fixture-maximal/');
+
+  const breadcrumbs = page.getByRole('navigation', { name: 'Breadcrumb' });
+  await expect(breadcrumbs.getByRole('listitem')).toHaveCount(2);
+  await expect(breadcrumbs.getByRole('link', { name: 'Component fixture: maximal' })).toHaveAttribute('aria-current', 'page');
+
+  await breadcrumbs.getByRole('link', { name: 'Umbraco sample' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+});

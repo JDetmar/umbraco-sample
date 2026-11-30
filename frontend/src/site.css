@@ -1,6 +1,10 @@
-/* Entry point: tokens first, then base styles, then one file per component. */
+/* Entry point: tokens first, then base styles, then the site chrome, then one file per component. */
 @import '../build/tokens.css';
 @import './base.css';
+@import './components/notice.css';
+@import './components/header.css';
+@import './components/breadcrumbs.css';
+@import './components/footer.css';
 @import './components/hero.css';
 @import './components/rich-text.css';
 @import './components/card-grid.css';
