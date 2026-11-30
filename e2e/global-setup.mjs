@@ -6,8 +6,11 @@ const base = (process.env.E2E_BASE_URL ?? 'http://localhost:43835').replace(/\/$
 
 // On a cold boot Umbraco rebuilds every Examine index about a minute after it starts, emptying it for a few seconds
 // (its RebuildOnStartupHandler). A test that runs then sees empty listings, finders and searches. The site has started
-// by the time this setup runs, so waiting until this long after the setup started is always past that rebuild.
-const rebuildSettled = Date.now() + 75_000;
+// by the time this setup runs, so waiting until this long after the setup started is always past that rebuild. CI
+// records when the site first answered (E2E_SITE_READY_AT, epoch milliseconds), which is no earlier than its start,
+// so counting from then is just as safe and skips the time already spent pulling the image and installing packages.
+const readyAt = Number(process.env.E2E_SITE_READY_AT);
+const rebuildSettled = (Number.isFinite(readyAt) && readyAt > 0 && readyAt <= Date.now() ? readyAt : Date.now()) + 75_000;
 const deadline = Date.now() + 180_000;
 
 const conditions = [
