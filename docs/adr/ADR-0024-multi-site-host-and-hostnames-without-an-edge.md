@@ -39,7 +39,9 @@ Much of the runtime is already scoped to a site root: site chrome, search, and t
 
 ## Decision
 
-**A multi-site host.** A new project, `src/UmbracoSample.Sites`, runs two small fictional sites as two root nodes, of about five pages each. The two sites use different themes, once a second theme exists. It references the same shared libraries as `UmbracoSample.Web`, and neither host references the other; an architecture test enforces both rules (ES-018). `UmbracoSample.Web` stays a standalone single-site host.
+**A multi-site host.** A new project, `src/UmbracoSample.MultiSite`, runs two small fictional sites as two root nodes, of about five pages each. The two sites use different themes, once a second theme exists. It references the same shared libraries as `UmbracoSample.Web`, and neither host references the other; an architecture test enforces both rules (ES-018). `UmbracoSample.Web` stays a standalone single-site host.
+
+**Names that say which shape each host is (owner, 2026-11-30).** `UmbracoSample.Web` is renamed `UmbracoSample.Flagship` in its own pull request, before the views move, so that each host's folder says which shape it demonstrates. The rename is mechanical (projects, solution, AppHost, Dockerfile, CI, tests and docs). It changes no Azure resource name, because those come from `siteSlug` (ADR 0020).
 
 **Shared views.** The component and chrome views, and the theme bundles they link, move into a Razor class library. A host overrides a view by placing one at the same path, and a policy test lists every override, as ADR 0020 set out. The move must leave the flagship's visual baselines unchanged; any change in those images shows that the move altered the rendered page.
 
