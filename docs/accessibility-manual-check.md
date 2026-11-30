@@ -17,7 +17,7 @@ Time: about 30 minutes. Run it under `make run`: the fixture pages exist only in
 
 ## 1. Keyboard only (any browser)
 
-Put the mouse aside. On each page:
+Put the mouse aside. In Safari, first turn on Safari > Settings > Advanced > "Press Tab to highlight each item on a webpage" (or hold Option while pressing Tab); by default Safari's Tab stops only on text fields and pop-up menus, skipping links and buttons. In Firefox on macOS, also turn on System Settings > Keyboard > Keyboard navigation, which Firefox follows for links. On each page:
 
 1. Press Tab once. The first stop is "Skip to main content", and it is visible. Press Enter: focus moves to the main content.
 2. Tab through the whole page. Every link, button and field is reached, in reading order, and each shows a clear focus outline.
