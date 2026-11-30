@@ -44,6 +44,7 @@ app.UseFrontEndBodyLimit();
 
 app.MapDefaultEndpoints();
 app.MapSchemaDriftEndpoint();
+app.MapSiteFiles();
 
 app.UseUmbraco()
     .WithMiddleware(u =>

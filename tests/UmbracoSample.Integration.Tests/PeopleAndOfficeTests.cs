@@ -64,9 +64,9 @@ public sealed partial class PeopleAndOfficeTests(SiteFixture site)
         var person = Node(html, "Person");
         person.GetProperty("name").GetString().ShouldBe("Alex Example");
         person.GetProperty("jobTitle").GetString().ShouldBe("Chief Executive");
-        person.GetProperty("worksFor").GetProperty("name").GetString().ShouldBe("Umbraco sample");
+        person.GetProperty("worksFor").GetProperty("name").GetString().ShouldBe("Example Advisory Group");
         person.GetProperty("email").GetString().ShouldBe("alex@example.com");
-        person.GetProperty("image").GetString()!.ShouldContain("/media/fixtures/hero-with-alt.jpg");
+        person.GetProperty("image").GetString()!.ShouldContain("/media/fixtures/hero-with-alt.png");
     }
 
     [Fact]

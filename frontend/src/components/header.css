@@ -12,11 +12,28 @@
   gap: var(--space-s) var(--space-m);
 }
 
+/* The wordmark is the site's name as styled text, never an image, so it is always its own accessible name. The mark
+   before it is decoration drawn in the accent colour. */
 .c-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
   color: var(--color-text);
   font-size: var(--font-size-l);
   font-weight: 700;
+  letter-spacing: 0.02em;
   text-decoration: none;
+}
+
+.c-header__brand::before {
+  content: '';
+  inline-size: 0.6em;
+  block-size: 0.6em;
+  /* A square turned 45 degrees overhangs its box by about a fifth of its side; the margin keeps the mark's left
+     corner on the content edge. */
+  margin-inline-start: 0.125em;
+  background: var(--color-accent);
+  transform: rotate(45deg);
 }
 
 .c-header__utility {
