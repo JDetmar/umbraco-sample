@@ -16,6 +16,9 @@ builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
 // TLS ends at the Container Apps ingress; trust its X-Forwarded-Proto so the site sees HTTPS (back-office sign-in needs it).
 builder.Services.AddForwardedHttps();
 
+// Compress the stylesheet and script, never pages (BREACH).
+builder.Services.AddStaticAssetCompression();
+
 builder.CreateUmbracoBuilder()
     .AddBackOffice()
     .AddWebsite()
@@ -37,6 +40,9 @@ await app.BootUmbracoAsync();
 
 // Before any Umbraco or security middleware, so they see the visitor's scheme.
 app.UseForwardedHeaders();
+
+// Before Umbraco, which serves the static files, so their responses pass through it.
+app.UseResponseCompression();
 
 app.UseSecurityHeaders(ThirdPartyAllowlist.Origins);
 app.UseRedirectMap(redirects);

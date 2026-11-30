@@ -54,6 +54,31 @@ check_header() {
   echo "ok   $path $header"
 }
 
+# Response compression (StaticAssetCompression): the stylesheet arrives compressed, a page never does (BREACH). Checked
+# through the deployed ingress, and later the edge, because either could compress on its own.
+content_encoding() {
+  curl "${curl_opts[@]}" --header "Accept-Encoding: br, gzip" --dump-header - --output /dev/null "$base_url$1" \
+    | tr -d '\r' | grep -i '^content-encoding:' || true
+}
+
+check_compressed() {
+  if [[ "$(content_encoding "$1")" != *[Cc]ontent-[Ee]ncoding:\ * ]]; then
+    echo "FAIL $1: expected a compressed response" >&2
+    exit 1
+  fi
+  echo "ok   $1 is compressed"
+}
+
+check_not_compressed() {
+  local encoding
+  encoding="$(content_encoding "$1")"
+  if [[ -n "$encoding" ]]; then
+    echo "FAIL $1: a page must never be compressed (BREACH), got '$encoding'" >&2
+    exit 1
+  fi
+  echo "ok   $1 is not compressed"
+}
+
 check_equals /health/live "Healthy"
 check_equals /health/ready "Healthy"
 check_equals /health/schema "Healthy"
@@ -68,6 +93,8 @@ check_header / "Content-Security-Policy" "default-src 'self'"
 check_header / "Content-Security-Policy" "frame-ancestors 'self'"
 check_header_absent_text / "Content-Security-Policy" "unsafe-"
 check_header / "X-Content-Type-Options" "nosniff"
+check_compressed /dist/site.css
+check_not_compressed /
 # The back-office sign-in starts: Umbraco's authorization endpoint must answer the back-office client's own request
 # with a redirect to the login page, not an OpenIddict error (such as ID2083 when the site does not see HTTPS).
 check_backoffice_signin() {
