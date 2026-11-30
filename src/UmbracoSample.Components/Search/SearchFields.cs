@@ -35,8 +35,11 @@ public static class SearchFields
     /// <summary>Longest title or summary read for the index, in characters.</summary>
     public const int MaxShortLength = 1_000;
 
-    /// <summary>Most matches ranked for one search: far more than a visitor pages through.</summary>
-    public const int MaxCandidates = 1_000;
+    /// <summary>
+    /// Most matches ranked for one search: above the size of a large site (about 1,500 pages), so every match is ranked
+    /// and counted. A search that matches more logs a warning, because past this the ranking and the total are partial.
+    /// </summary>
+    public const int MaxCandidates = 5_000;
 
     /// <summary>Longest excerpt shown under a result without a summary, in characters.</summary>
     public const int ExcerptLength = 200;

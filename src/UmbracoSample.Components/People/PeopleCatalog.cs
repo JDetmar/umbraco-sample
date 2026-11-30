@@ -32,6 +32,15 @@ public sealed partial class PeopleCatalog(OfficeCatalog offices, IUmbracoContext
         return Build(person, withOffices: false);
     }
 
+    /// <summary>True when the person has what every list needs: a job title and a short bio. Logs nothing.</summary>
+    public static bool IsComplete(IPublishedContent person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return person.ContentType.Alias == PeopleFields.PersonAlias
+            && Text(person.Value<string>("jobTitle")) is not null
+            && Text(person.Value<string>("shortBio")) is not null;
+    }
+
     private PersonModel? Build(IPublishedContent person, bool withOffices)
     {
 

@@ -17,7 +17,7 @@ public sealed record SearchDocument(string Title, string? Summary, string Body);
 /// by its editor, and, for a bio or office page, is complete: an incomplete one is <c>noindex</c>, so search leaves it
 /// out too.
 /// </summary>
-public sealed class SearchDocuments(PeopleCatalog people, OfficeCatalog offices, IOptionsMonitor<ContentSettings> contentSettings, ILogger<SearchDocuments> logger)
+public sealed class SearchDocuments(IOptionsMonitor<ContentSettings> contentSettings, ILogger<SearchDocuments> logger)
 {
     public SearchDocument? For(IPublishedContent page)
     {
@@ -43,8 +43,10 @@ public sealed class SearchDocuments(PeopleCatalog people, OfficeCatalog offices,
             && !contentSettings.CurrentValue.Error404Collection.Any(notFound => notFound.ContentKey == page.Key)
             && page.ContentType.Alias switch
             {
-                PeopleFields.PersonAlias => people.Card(page) is not null,
-                OfficeFields.OfficeAlias => offices.Office(page, []) is not null,
+                // The same rules the catalogs apply, without their warnings: indexing runs often, and the catalogs
+                // already log an incomplete page when it is shown.
+                PeopleFields.PersonAlias => PeopleCatalog.IsComplete(page),
+                OfficeFields.OfficeAlias => OfficeCatalog.IsComplete(page),
                 _ => true,
             };
     }

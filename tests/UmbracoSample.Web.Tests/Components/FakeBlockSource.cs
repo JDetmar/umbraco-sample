@@ -20,8 +20,12 @@ internal sealed class FakeBlockSource(string contentTypeAlias) : IBlockSource
 
     public string? Text(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) as string;
 
-    public IHtmlContent? Html(string propertyAlias) =>
-        _values.GetValueOrDefault(propertyAlias) is string html ? new HtmlString(html) : null;
+    public IHtmlContent? Html(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) switch
+    {
+        string html => new HtmlString(html),
+        IHtmlContent html => html,
+        _ => null,
+    };
 
     public LinkModel? Link(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) as LinkModel;
 

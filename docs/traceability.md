@@ -36,7 +36,7 @@ How to read the status column:
 | ES-023 | Threats and authorization | deviation | DEV-017. Threat models 0001 (lead form) and 0002 (Azure environment). |
 | ES-024 | Credentials | deviation | DEV-001 (admin bypass), DEV-004 (no image-URL signing key), DEV-016 (preview token, closing), DEV-017 (standing deploy identity). Managed identities, Key Vault, OIDC to Azure and Pulumi, no stored cloud secrets. |
 | ES-025 | Sensitive data | deviation | DEV-010 (no HSTS yet), DEV-013 (plain HTTP inside the Container Apps environment). |
-| ES-026 | Boundaries and audit | deviation | DEV-004 (unsigned image URLs), DEV-007 (rich text not sanitized server-side), DEV-012 (back office outside the strict policy; Umbraco's built-in 404 only where the site's not-found page is missing), DEV-020 (back-office audit kept only in the site database). |
+| ES-026 | Boundaries and audit | deviation | DEV-004 (unsigned image URLs), DEV-021 (no per-client rate limit on site search), DEV-007 (rich text not sanitized server-side), DEV-012 (back office outside the strict policy; Umbraco's built-in 404 only where the site's not-found page is missing), DEV-020 (back-office audit kept only in the site database). |
 | ES-027 | Environment isolation | compliant | Synthetic seed content only in dev and CI. DEV-002 (copying public production content to staging) is a parked proposal while dev is the only environment. |
 | ES-028 | Final review and authorization | not assessed | Delegation envelope in `CLAUDE.md`: an independent reviewer context for every agent pull request. |
 | ES-029 | Review focus | not assessed | |
@@ -55,7 +55,7 @@ How to read the status column:
 | ES-042 | Untrusted context and development access | not assessed | |
 | ES-043 | Deadlines and cancellation | not assessed | Built with the lead form: per-call timeout and a whole-submission budget in the MAP client (`docs/map-api.md`), contract-tested; awaiting assessment in the ledger. |
 | ES-044 | Safe retries | not assessed | Built with the lead form: one retry with the same idempotency key, the key kept across re-renders, and a double submit stores one lead (`LeadFormTests`); awaiting assessment in the ledger. |
-| ES-045 | Overload | not assessed | |
+| ES-045 | Overload | not assessed | DEV-021 (no per-client rate limit on site search; each search is bounded in size and work) |
 | ES-046 | Lifecycle and failure testing | not assessed | Built with the lead form: outage, timeout and disconnect paths are tested (`MapClientContractTests`, `LeadFormTests`); awaiting assessment in the ledger. |
 | ES-047 | Bounded execution | not assessed | DEV-015 (single replica, accepted for dev) applies. Azure budget with alerts in the stack (`infra/UmbracoSample.Infra/SiteInfrastructure.cs`); Lighthouse byte and request budgets. |
 | ES-048 | AI and telemetry budgets | not assessed | Log Analytics with a 30-day retention cap. |

@@ -20,7 +20,8 @@ namespace UmbracoSample.Components;
 public sealed partial class ContentIndexFields(
     IExamineManager examine,
     Umbraco.Cms.Core.Web.IUmbracoContextFactory contexts,
-    Search.SearchDocuments documents) : INotificationHandler<UmbracoApplicationStartingNotification>
+    Search.SearchDocuments documents,
+    Microsoft.Extensions.Logging.ILogger<ContentIndexFields> logger) : INotificationHandler<UmbracoApplicationStartingNotification>
 {
     public void Handle(UmbracoApplicationStartingNotification notification)
     {
@@ -48,7 +49,7 @@ public sealed partial class ContentIndexFields(
 
     /// <summary>
     /// Adds the site search fields to a page's indexed values when it is searchable (docs/components/search.md): the
-    /// searchable flag, its ancestors, and the words of its title, summary and body. Pure, so every rule is unit-tested.
+    /// searchable flag, its ancestors, and the words of its title, summary and body. Pure, so its rules are unit-tested.
     /// </summary>
     public static void AddSearch(IDictionary<string, IEnumerable<object>> result, IReadOnlyDictionary<string, IReadOnlyList<object>> values, Search.SearchDocument? document)
     {
@@ -79,9 +80,23 @@ public sealed partial class ContentIndexFields(
             return null;
         }
 
-        using var reference = contexts.EnsureUmbracoContext();
-        return reference.UmbracoContext.Content?.GetById(nodeId) is { } page ? documents.For(page) : null;
+        // A page whose text cannot be read is still indexed for the listings and the finder, just not for search: one
+        // broken block must never take the page, or a rebuild's batch, out of the index.
+        try
+        {
+            using var reference = contexts.EnsureUmbracoContext();
+            return reference.UmbracoContext.Content?.GetById(nodeId) is { } page ? documents.For(page) : null;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            LogUnreadableText(logger, exception, nodeId);
+            return null;
+        }
     }
+
+    // The node id only, never content (ES-025).
+    [Microsoft.Extensions.Logging.LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Error, Message = "Left node {NodeId} out of site search: its text could not be read for the index.")]
+    private static partial void LogUnreadableText(Microsoft.Extensions.Logging.ILogger logger, Exception exception, int nodeId);
 
     private static void Add(IDictionary<string, IEnumerable<object>> result, string field, IReadOnlyList<string> words)
     {

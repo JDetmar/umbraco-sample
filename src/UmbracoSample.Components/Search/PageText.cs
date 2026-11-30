@@ -6,7 +6,7 @@ namespace UmbracoSample.Components.Search;
 /// The plain text of a page for site search: its title, its summary, and its body built from its own text fields and
 /// its blocks (docs/components/search.md, "Indexed text"). Only fields that hold words a reader sees are read: link
 /// addresses, contact details, file names, data tables and settings never are. Pure over <see cref="IBlockSource"/>,
-/// so every rule is unit-tested.
+/// so its rules are unit-tested (<c>SearchContractTests</c>).
 /// </summary>
 public static class PageText
 {

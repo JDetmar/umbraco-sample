@@ -51,6 +51,13 @@ public sealed partial class SearchTests(SiteFixture site)
     public async Task Accented_and_plain_spellings_find_the_same_page(string query) =>
         Titles(await SearchAsync($"?q={query}", BodyPage)).ShouldBe(["Search fixture with body text"]);
 
+    [Theory]
+    [InlineData("zeph")]
+    [InlineData("ZEPHY")]
+    [InlineData("zephyr%20plan")]
+    public async Task A_word_matches_the_start_of_a_page_word(string query) =>
+        Titles(await SearchAsync($"?q={query}", TitlePage)).ShouldBe(["Zephyr planning guide", "Search fixture with body text"]);
+
     [Fact]
     public async Task A_title_match_ranks_above_a_body_match()
     {
@@ -82,7 +89,7 @@ public sealed partial class SearchTests(SiteFixture site)
     [InlineData("&page=0", "1", "Showing 1–10 of")]
     [InlineData("&page=abc", "1", "Showing 1–10 of")]
     [InlineData("&page=-1", "1", "Showing 1–10 of")]
-    [InlineData("&page=99999", "last", "of")]
+    [InlineData("&page=99999", "last", "Showing ")]
     public async Task Pages_are_ten_results_and_a_bad_page_is_a_real_page(string page, string current, string showing)
     {
         var html = await SearchAsync($"?q=synthetic{page}", null);
@@ -93,6 +100,8 @@ public sealed partial class SearchTests(SiteFixture site)
         if (current == "last")
         {
             html.ShouldNotContain("rel=\"next\"", customMessage: "a page past the end shows the last page");
+            var pages = PageNumber().Matches(html).Select(match => int.Parse(match.Groups["page"].Value, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+            marked.ShouldBe(pages.Max().ToString(System.Globalization.CultureInfo.InvariantCulture), "a page past the end shows the last page");
             ResultTitle().Count(html).ShouldBeInRange(1, 10);
         }
         else
@@ -239,6 +248,9 @@ public sealed partial class SearchTests(SiteFixture site)
 
     [GeneratedRegex("aria-current=\"page\"><span class=\"visually-hidden\">Page </span>(?<page>[0-9]+)</a>")]
     private static partial Regex CurrentPage();
+
+    [GeneratedRegex("<span class=\"visually-hidden\">Page </span>(?<page>[0-9]+)</a>")]
+    private static partial Regex PageNumber();
 
     [GeneratedRegex("id=\"search-query\" type=\"search\" name=\"q\" value=\"(?<value>[^\"]*)\"")]
     private static partial Regex SearchValue();

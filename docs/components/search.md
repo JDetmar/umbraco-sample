@@ -25,7 +25,7 @@ The search page is found per site root, as the site settings are (`SiteSearch.Se
 
 ## Search page
 
-The page has the same search form, labelled "Search for", with the visitor's text shown back, encoded.
+The page has its own search form (`role="search"`, named "New search"), with the field labelled "Search for" and the visitor's text shown back, encoded.
 
 `SearchQuery` (in `UmbracoSample.Domain`) reads the query:
 
@@ -58,7 +58,8 @@ Every search page, with or without a query, is `noindex,follow` and names the ba
 
 ## Ranking
 
-A search reads at most 1,000 matching pages (`SearchFields.MaxCandidates`) and logs a warning when more match.
+A search reads at most 5,000 matching pages (`SearchFields.MaxCandidates`), more than a large site holds, so every match is ranked and counted; it logs a warning when more match, because the ranking and total are then partial.
+The result count is the number of matches read; a match the published cache no longer holds is left out of its page, so a page can show fewer than ten.
 `SearchRanking` (in `UmbracoSample.Domain`) orders them:
 
 1. More search words that begin a word of the title.
@@ -66,6 +67,16 @@ A search reads at most 1,000 matching pages (`SearchFields.MaxCandidates`) and l
 3. The rest are equals, since every match holds every word somewhere: they keep a stable order, by title, then by node id.
 
 Prefix matches are constant-score in Lucene, so the index's own order carries no relevance and is not used.
+
+## Limits
+
+The query is bounded: 100 characters, eight words, 5,000 matches ranked, ten results built per page.
+There is no per-client rate limit in the site yet; the ledger records it as DEV-021.
+
+## The startup rebuild
+
+On a cold boot Umbraco rebuilds every Examine index about a minute after it starts, which empties it for a few seconds; during that time search, listings and the office finder show nothing.
+The test suites wait past it (`e2e/global-setup.mjs`, `SiteFixture`).
 
 ## What is searched
 
@@ -82,6 +93,8 @@ A page is searchable when all of these hold:
 
 `ContentIndexFields` adds these fields to every searchable page as Umbraco indexes it, through Examine's `TransformingIndexValues`, so publishing a page re-indexes it as usual.
 The text is read from the published cache, which is current by the time Umbraco indexes a page.
+A page whose text cannot be read (a broken block, say) is logged by node id and indexed without the search fields, so it still appears in listings and the office finder.
+The tests cover indexing on the first-boot import; re-indexing on publish is Umbraco's own and is not tested here.
 
 | Field | Type | Value |
 |---|---|---|

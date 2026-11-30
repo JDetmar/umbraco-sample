@@ -32,7 +32,7 @@ test('a visitor searches from the header and reaches page 2', async ({ page, isM
 test('a search with no results suggests what to try', async ({ page }) => {
   await page.goto('/search/');
   await page.getByLabel('Search for').fill('zzyzx');
-  await page.getByRole('search', { name: 'Search results' }).getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('search', { name: 'New search' }).getByRole('button', { name: 'Search' }).click();
 
   await expect(page.getByText('No results for “zzyzx”.')).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Suggestions' })).toBeVisible();
