@@ -26,6 +26,7 @@ public sealed class WalkingSkeletonTests(SiteFixture site)
     [Theory]
     [InlineData("/health/ready")]
     [InlineData("/health/live")]
+    [InlineData("/health/index")] // ADR 0023: the fixture waited for it, so it reports the finished start-up rebuild.
     public async Task Health_probes_report_healthy_without_details(string path)
     {
         using var response = await site.Web.GetAsync(path, TestContext.Current.CancellationToken);
@@ -34,6 +35,11 @@ public sealed class WalkingSkeletonTests(SiteFixture site)
         response.IsSuccessStatusCode.ShouldBeTrue();
         body.ShouldBe("Healthy");
     }
+
+    [Fact]
+    public void Readiness_does_not_wait_for_the_startup_index_rebuild() =>
+        // ADR 0023: the fixture saw /health/index pending while /health/ready was already healthy.
+        site.IndexWasPendingWhileReady.ShouldBeTrue();
 
     [Fact]
     public async Task Schema_matches_the_uSync_files_after_first_boot()

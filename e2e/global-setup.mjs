@@ -4,13 +4,10 @@
 // bounded wait on an observable condition, which fails with what it last saw.
 const base = (process.env.E2E_BASE_URL ?? 'http://localhost:43835').replace(/\/$/, '');
 
-// On a cold boot Umbraco rebuilds every Examine index about a minute after it starts, emptying it for a few seconds
-// (its RebuildOnStartupHandler). A test that runs then sees empty listings, finders and searches. The site has started
-// by the time this setup runs, so waiting until this long after the setup started is always past that rebuild. CI
-// records when the site first answered (E2E_SITE_READY_AT, epoch milliseconds), which is no earlier than its start,
-// so counting from then is just as safe and skips the time already spent pulling the image and installing packages.
-const readyAt = Number(process.env.E2E_SITE_READY_AT);
-const rebuildSettled = (Number.isFinite(readyAt) && readyAt > 0 && readyAt <= Date.now() ? readyAt : Date.now()) + 75_000;
+// About a minute after a cold boot Umbraco rebuilds every Examine index, emptying it for a few seconds; a test that
+// runs then sees empty listings, finders and searches. The site reports when that start-up rebuild has finished on
+// /health/index (200 then, 503 before), so this waits for it rather than for a fixed time: on a site that has been up a
+// while it answers at once.
 const deadline = Date.now() + 180_000;
 
 const conditions = [
@@ -27,8 +24,7 @@ const conditions = [
 ];
 
 export default async function globalSetup() {
-  await new Promise((resolve) => setTimeout(resolve, Math.max(0, rebuildSettled - Date.now())));
-  for (const [path, ready] of conditions) {
+  for (const [path, ready] of [['/health/index', () => true], ...conditions]) {
     let last = '';
     while (true) {
       try {

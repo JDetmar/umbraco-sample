@@ -1,7 +1,7 @@
 // The lead form's critical journeys (TST-12, threat model 0001): a keyboard user can send a lead, and a mistake is
-// explained next to the field and in a summary that passes the accessibility rules. The site allows 3 posts per
-// client per 10 minutes, and every browser here is the same client, so only the desktop project posts (2 posts per run).
-// A second local run within 10 minutes against the same `make run` is refused with 429; the submit helper says so.
+// explained next to the field and in a summary that passes the accessibility rules. Deployed sites allow 3 posts per
+// client per 10 minutes; the AppHost raises that for local runs and CI so reruns against one `make run` are not refused,
+// and the integration tests prove the real limit. Only the desktop project posts (2 posts per run).
 // Phone width gets the static axe scan and the visual baseline (pages.mjs), not these posting journeys.
 // That a lead reaches the MAP is asserted by the integration tests (LeadFormTests), not here.
 import AxeBuilder from '@axe-core/playwright';
@@ -24,7 +24,7 @@ async function submit(page, action) {
     page.waitForResponse((r) => r.request().method() === 'POST'),
     action(),
   ]);
-  expect(response.status(), 'rate-limited: 3 posts per client per 10 minutes; restart make run or wait').not.toBe(429);
+  expect(response.status(), 'rate-limited: check Leads__Form__PermitLimit in the AppHost').not.toBe(429);
 }
 
 test('a keyboard user can send a lead and sees the thank-you message', async ({ page }) => {

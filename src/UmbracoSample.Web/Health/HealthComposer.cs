@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Umbraco.Cms.Core.Composing;
 
 namespace UmbracoSample.Web.Health;
@@ -23,6 +24,28 @@ public static class HealthEndpoints
         app.MapHealthChecks(SchemaDriftPath, new HealthCheckOptions
         {
             Predicate = registration => registration.Tags.Contains(SchemaDriftHealthCheck.Tag),
+        });
+
+        return app;
+    }
+
+    public const string StartupIndexPath = "/health/index";
+
+    /// <summary>
+    /// Maps the start-up index rebuild endpoint: 200 once the rebuild has finished (or this instance has none), 503
+    /// before. Like readiness it returns only the overall status.
+    /// </summary>
+    public static WebApplication MapStartupIndexEndpoint(this WebApplication app)
+    {
+        app.MapHealthChecks(StartupIndexPath, new HealthCheckOptions
+        {
+            Predicate = registration => registration.Tags.Contains(StartupIndexHealthCheck.Tag),
+            ResultStatusCodes =
+            {
+                [HealthStatus.Healthy] = StatusCodes.Status200OK,
+                [HealthStatus.Degraded] = StatusCodes.Status503ServiceUnavailable,
+                [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable,
+            },
         });
 
         return app;

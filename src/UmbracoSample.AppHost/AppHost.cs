@@ -42,6 +42,10 @@ builder.AddDotnetProject("web", "../UmbracoSample.Web/UmbracoSample.Web.csproj")
     .WithEnvironment("Umbraco__CMS__Imaging__HMACSecretKey", imagingKey)
     .WaitFor(mapStub)
     .WithEnvironment("Leads__Enabled", "true")
+    // Local runs only: e2e posts the form twice per run, and the decided 3 posts per client per 10 minutes would refuse a
+    // second run against the same `make run`. Deployed environments keep the default (LeadFormOptions); the integration
+    // tests set it back to 3 to prove the limit.
+    .WithEnvironment("Leads__Form__PermitLimit", "100")
     .WithEnvironment("Leads__Map__BaseAddress", mapStub.GetEndpoint("http"))
     .WithEnvironment("Leads__Map__ApiKey", mapApiKey)
     .WithHttpHealthCheck("/health/ready");
