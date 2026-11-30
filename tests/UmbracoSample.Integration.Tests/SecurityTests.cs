@@ -44,6 +44,13 @@ public sealed partial class SecurityTests(SiteFixture site)
         ((int)response.StatusCode).ShouldBe(404);
         Header(response, "Content-Security-Policy").ShouldStartWith("default-src 'self'");
         Header(response, "X-Content-Type-Options").ShouldBe("nosniff");
+
+        // The site's own not-found page (Error404Collection), built from the site layout and stylesheet, not Umbraco's
+        // built-in page, whose inline style block the policy blocks (DEV-012).
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        html.ShouldContain("class=\"skip-link\"");
+        html.ShouldContain("<h1>Page not found</h1>");
+        html.ShouldNotContain("<style", Case.Insensitive);
     }
 
     [Fact]
