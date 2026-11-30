@@ -33,3 +33,7 @@ Components need shared visual decisions (colour, spacing, type) that designers a
 - Style Dictionary 5.8.0 depends on glob and minimatch versions with moderate advisories (GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249). `package.json` `overrides` pins the patched glob 14.0.6 and minimatch 11.0.9; the token build and its tests pass with them. Dependabot does not bump overrides, so remove them once a Style Dictionary release depends on patched versions itself.
 - ARC-05 is only partly met: tokens are code, but nothing syncs them from a design tool (Figma). That sync is a separate decision if a design team needs it.
 - Revisit if the site needs JavaScript bundles, or if a Node stage can use a mirrored base image.
+
+## Revisited 2026-11-30
+
+The site chrome added the first JavaScript, `frontend/src/site.js`: a first-party module of about 86 lines that enhances the navigation, built by the same Vite step, served from `'self'` and budgeted at 3 KB in `check-bundle-size.mjs`. It adds no framework and no third-party script, and no Node stage was needed, so this decision stands. Revisit if a second bundle, a framework or a runtime dependency is proposed.
