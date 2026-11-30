@@ -36,7 +36,7 @@ How to read the status column:
 | ES-023 | Threats and authorization | deviation | DEV-017. Threat models 0001 (lead form) and 0002 (Azure environment). |
 | ES-024 | Credentials | deviation | DEV-001 (admin bypass), DEV-004 (no image-URL signing key), DEV-016 (preview token, closing), DEV-017 (standing deploy identity). Managed identities, Key Vault, OIDC to Azure and Pulumi, no stored cloud secrets. |
 | ES-025 | Sensitive data | deviation | DEV-010 (no HSTS yet), DEV-013 (plain HTTP inside the Container Apps environment). |
-| ES-026 | Boundaries and audit | deviation | DEV-004 (unsigned image URLs), DEV-007 (rich text not sanitized server-side), DEV-012 (back office and 404 outside the strict policy). |
+| ES-026 | Boundaries and audit | deviation | DEV-004 (unsigned image URLs), DEV-007 (rich text not sanitized server-side), DEV-012 (back office and 404 outside the strict policy), DEV-020 (back-office audit kept only in the site database). |
 | ES-027 | Environment isolation | compliant | Synthetic seed content only in dev and CI. DEV-002 (copying public production content to staging) is a parked proposal while dev is the only environment. |
 | ES-028 | Final review and authorization | not assessed | Delegation envelope in `CLAUDE.md`: an independent reviewer context for every agent pull request. |
 | ES-029 | Review focus | not assessed | |

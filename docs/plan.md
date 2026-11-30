@@ -97,8 +97,38 @@ Expected total: about $60-90/month with Front Door Standard in prod, or about $3
 
 - Every page has an owner and a review date, with a backoffice dashboard flagging expired or ownerless pages (GOV-02, GOV-03). Partly done (ADR 0018 v1; the accepted revision is not yet implemented): owner and review date on every page type, flagged by a back-office health check on demand. Not yet enforced at publish or flagged on a schedule.
 - Structured data (JSON-LD) on pages (ARC-08). Done: `StructuredData/PageStructuredData.cs`, its unit tests and `StructuredDataTests` (integration).
-- Backoffice audit events forwarded to an append-only log store (ES-026).
+- Backoffice audit events forwarded to an append-only log store (ES-026). Not started; tracked as DEV-020.
 - `docs/traceability.md` maps every framework ID and ES clause to its evidence, or to a ledger entry. Done; `TraceabilityPolicyTests` keeps it complete and in step with the ledger.
+
+## Remaining work
+
+Every open ledger entry, ADR follow-up, threat-model item and unproved plan item, with where it is tracked. Status as of 2026-11-30; the ledger (`docs/engineering-conformance.yml`) is authoritative for gaps. Framework requirements that are still `gap`, `planned` or `partly` are listed per ID in `docs/traceability.md`.
+
+| Phase | Item | Tracked in |
+|---|---|---|
+| 3 | Custom 404 page under the site's content security policy | DEV-012 |
+| 3 | Test extractor covers SVG `image`/`use href`, `a ping` and `preconnect`; integration test that the Management API refuses a `.js` upload; a fuller back-office policy once Umbraco supports one (`ICspNonceService`) | DEV-012, ADR 0008 |
+| 3 | Periodic manual keyboard and screen-reader pass (needs a person) | DEV-008 |
+| 3 | Parse the database user tool's SQL against SQL Server in CI | DEV-018 |
+| 4 | Enable the lead form on a deployed environment. Today it is off everywhere: the edge does not exist (R2), dev has no MAP to post to, and the shared key ring (R3) is built but not yet checked on dev. Enabling it without the edge reopens R2 and needs the owner to accept that, with DEV-010 and DEV-013 updated | Threat model 0001 R2, R3; DEV-010, DEV-013 |
+| 4 | CAPTCHA (deferred by the owner; the `Forms:Captcha` switch fails closed) | Threat model 0001 D1 |
+| 5 | Front Door Standard with WAF, HSTS and http-to-https redirect, asserted by the smoke test; Premium managed rule sets (OPS-01) stay a toggle | DEV-010; traceability OPS-01 |
+| 5 | Content security policy violation reporting | DEV-011 |
+| 5 | Verify peer-to-peer encryption on a deployed environment and close the gap | DEV-013 |
+| 5 | Signed image with build provenance and an SBOM attestation (new actions need owner approval) | DEV-014 |
+| 5 | Second replica: scheduling publisher and subscriber roles, the uSync import on one server only, and liveness failing when Umbraco is in BootFailed | DEV-015 |
+| 5 | Run one infra preview with the OIDC Pulumi token, then close the gap | DEV-016 |
+| 5 | Narrow the deploy identity (separate prod subscription, dev-only SQL group, resource-group Contributor, team token) | DEV-017 |
+| 5 | Signed image URLs (per-environment HMAC key) | DEV-004 |
+| 5 | Schema changes as expand and contract: an ADR and a test for uSync property removal, or deletes disabled on import, before staging or prod | DEV-005 |
+| 5 | `pulumi preview` on every pull request with its diff posted for review | Phase 5 above; traceability ES-055 |
+| 5 | First proving runs of `dev-check.yml` and `restore-test.yml`, and a media restore that is exercised | Traceability ENV-01, OPS-05 |
+| 5 | A readiness check that loads the shared key ring | ADR 0021 |
+| 5 | Staging and prod stacks, promotion path and PR preview environments (deferred by the owner, 2026-11-25) | Phase 5 above |
+| 6 | Implement the accepted ADR 0018 revision: inherited owner and review cycle, default cycle per document type, CSV export (threat model 0002 extended first, ES-023), scheduled flagging, enforcement at publish | ADR 0018; traceability GOV-02, GOV-03 |
+| 6 | Back-office audit events to an append-only store | DEV-020 |
+| Any | Migrate the AppHost off the obsolete Aspire SDK (ASPIRE012); optionally require pull requests for everyone | ADR 0012, ADR 0016 |
+| Any | Owner decisions: Umbraco upgrade migrations (DEV-003), server-side rich-text sanitizer package (DEV-007), copying public content to staging (DEV-002, parked) | Ledger |
 
 ## Where the framework and standard differ
 
