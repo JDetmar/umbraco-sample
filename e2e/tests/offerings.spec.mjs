@@ -1,15 +1,11 @@
-// Landing, service and industry journey (TST-12): from the top-level navigation item to the landing page, into an
-// industry, on to a related service, and to one of its related insights. axe and visual baselines for the landing,
+// Landing, service and industry journey (TST-12): from the fixture landing page into an industry, on to a related
+// service, and to one of its related insights. axe and visual baselines for the landing,
 // service and industry pages run through pages.mjs.
 import { expect, test } from '@playwright/test';
 import { industryPage, landingPage } from './pages.mjs';
 
-test('a visitor goes from the landing page to an industry, a related service and a related article', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'the journey starts from the desktop navigation; the small-screen menu is covered in navigation.spec.mjs');
-
-  await page.goto('/');
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Expertise', exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`${landingPage.path}$`));
+test('a visitor goes from the landing page to an industry, a related service and a related article', async ({ page }) => {
+  await page.goto(landingPage.path);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Expertise');
 
   const grid = page.locator('.c-page-grid');

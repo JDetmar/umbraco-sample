@@ -38,9 +38,16 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
     {
         var main = await MainAsync("/fixture-maximal/");
 
-        main.ShouldMatch("<a href=\"/media/fixtures/annual-report.pdf\">Fixture annual report</a>\\s*<span class=\"c-download__details\">\\(PDF, 1.5 MB\\)</span>");
-        main.ShouldMatch("<a href=\"/media/fixtures/figures.xlsx\">Fixture figures</a>\\s*<span class=\"c-download__details\">\\(XLSX, 20 KB\\)</span>");
+        main.ShouldMatch("<a href=\"/media/fixtures/annual-report.pdf\">Fixture annual report</a>\\s*<span class=\"c-download__details\">\\(PDF, 664 bytes\\)</span>");
+        main.ShouldMatch("<a href=\"/media/fixtures/figures.xlsx\">Fixture figures</a>\\s*<span class=\"c-download__details\">\\(XLSX, 2.4 KB\\)</span>");
         main.ShouldMatch("<a href=\"/media/fixtures/notes.txt\">Fixture notes</a>\\s*<span class=\"c-download__details\">\\(TXT, 512 bytes\\)</span>");
+
+        // The files are seed media (docs/seed-media.md), so every link leads to a real file.
+        foreach (var path in new[] { "/media/fixtures/annual-report.pdf", "/media/fixtures/figures.xlsx", "/media/fixtures/notes.txt" })
+        {
+            using var file = await site.Web.GetAsync(path, TestContext.Current.CancellationToken);
+            file.StatusCode.ShouldBe(System.Net.HttpStatusCode.OK, path);
+        }
 
         var minimal = await MainAsync("/fixture-minimal/");
         CountOf(minimal, "<li class=\"c-download\">").ShouldBe(1);

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { draw, encodePng, images, palette } from '../seed-images.mjs';
+import { draw, encodePng, files, images, palette } from '../seed-images.mjs';
 
 const root = join(dirname(new URL(import.meta.url).pathname), '..', '..');
 const colours = palette(JSON.parse(readFileSync(join(root, 'frontend/tokens/color.json'), 'utf8')));
@@ -21,8 +21,8 @@ test('drawing is deterministic and each name gives its own image', () => {
   assert.ok(!draw('a.png', 40, 20, colours).equals(draw('b.png', 40, 20, colours)));
 });
 
-test('the images stay small', () => {
-  const total = images.reduce((sum, image) => sum + readFileSync(join(seedRoot, image.path)).length, 0);
+test('the seed media stays small', () => {
+  const total = [...images, ...files].reduce((sum, image) => sum + readFileSync(join(seedRoot, image.path)).length, 0);
   assert.ok(total < 300_000, `${total} bytes`);
 });
 
@@ -35,12 +35,30 @@ test('a PNG has the signature, a header for its size and an end', () => {
   assert.equal(png.toString('ascii', png.length - 8, png.length - 4), 'IEND');
 });
 
-test('every image a uSync media item names is seeded, and every seeded image is named by one', () => {
+test('every file a uSync media item names is seeded, none is extra, and each declared size is the real one', () => {
   const mediaDir = join(root, 'src/UmbracoSample.Web/uSync/v17/Media');
-  const named = readdirSync(mediaDir)
-    .flatMap((file) => [...readFileSync(join(mediaDir, file), 'utf8').matchAll(/"src": "\/media\/([^"]+\.(?:png|jpg|jpeg|webp|gif))"/g)].map((m) => m[1]))
+  const items = readdirSync(mediaDir).map((file) => readFileSync(join(mediaDir, file), 'utf8'));
+  const named = items
+    .flatMap((text) => [...text.matchAll(/"src": "\/media\/([^"]+)"|<umbracoFile>\s*<Value><!\[CDATA\[\/media\/([^\]]+)\]\]>/g)].map((m) => m[1] ?? m[2]))
     .sort();
-  assert.deepEqual(images.map((image) => image.path).sort(), named);
+  assert.deepEqual([...images, ...files].map((seed) => seed.path).sort(), named);
+
+  for (const text of items) {
+    const path = text.match(/<umbracoFile>\s*<Value><!\[CDATA\[\/media\/([^\]]+)\]\]>/)?.[1];
+    const bytes = text.match(/<umbracoBytes>\s*<Value><!\[CDATA\[(\d+)\]\]>/)?.[1];
+    if (path && bytes) assert.equal(Number(bytes), readFileSync(join(seedRoot, path)).length, path);
+  }
+});
+
+test('the committed downloads are exactly what the script makes, and real files of their type', () => {
+  for (const file of files) {
+    const committed = readFileSync(join(seedRoot, file.path));
+    assert.ok(committed.equals(file.make()), `${file.path} differs: run node scripts/seed-images.mjs`);
+  }
+  const pdf = readFileSync(join(seedRoot, 'fixtures/annual-report.pdf')).toString('latin1');
+  assert.ok(pdf.startsWith('%PDF-1.4') && pdf.trimEnd().endsWith('%%EOF'));
+  assert.equal(readFileSync(join(seedRoot, 'fixtures/figures.xlsx')).readUInt32LE(0), 0x04034b50, 'a zip, as every xlsx is');
+  assert.equal(readFileSync(join(seedRoot, 'fixtures/notes.txt')).length, 512);
 });
 
 test('the palette comes only from the design tokens', () => {

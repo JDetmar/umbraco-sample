@@ -57,7 +57,7 @@ public sealed partial class PeopleAndOfficeTests(SiteFixture site)
         html.ShouldContain("<h1 class=\"c-person__name\">Alex Example</h1>");
         html.ShouldContain("<p class=\"c-person__job\">Chief Executive</p>");
         html.ShouldContain("<li>Email: <a href=\"mailto:alex@example.com\">alex@example.com</a></li>");
-        html.ShouldContain("<a href=\"/fixture-offices/northbridge-office/\">Northbridge office</a>");
+        html.ShouldContain("<a href=\"/offices/example-city-office/\">Example City office</a>");
         html.ShouldContain("<h2>Background</h2>");
         html.ShouldNotContain("<meta name=\"robots\"", customMessage: "bio pages are indexed");
 
@@ -66,7 +66,7 @@ public sealed partial class PeopleAndOfficeTests(SiteFixture site)
         person.GetProperty("jobTitle").GetString().ShouldBe("Chief Executive");
         person.GetProperty("worksFor").GetProperty("name").GetString().ShouldBe("Example Advisory Group");
         person.GetProperty("email").GetString().ShouldBe("alex@example.com");
-        person.GetProperty("image").GetString()!.ShouldContain("/media/fixtures/hero-with-alt.png");
+        person.GetProperty("image").GetString()!.ShouldContain("/media/sample/portrait-01.png");
     }
 
     [Fact]

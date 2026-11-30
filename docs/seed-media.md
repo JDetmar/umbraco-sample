@@ -2,7 +2,7 @@
 
 uSync carries media items, their alt text and the path of their file, but not the files themselves.
 Seed media puts real files at those paths, so imported content shows real images.
-Today every seed image belongs to a fixture, so they seed locally and in CI only; dev runs the seeder too, and gets images once non-fixture seed images exist (the sample site).
+Fixture images (`SeedMedia/fixtures/`) seed locally and in CI only; the sample site's images and downloads (`SeedMedia/sample/`) ship in the image and seed on dev as well ([sample-site.md](sample-site.md)).
 
 ## The images
 
