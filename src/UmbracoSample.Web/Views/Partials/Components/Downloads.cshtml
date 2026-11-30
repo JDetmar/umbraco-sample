@@ -1,7 +1,7 @@
 @* Docs: docs/components/downloads.md. Type and size are text after the link, so the link's name stays the file's name. *@
 @model UmbracoSample.Components.DownloadsModel
 <section class="c-downloads">
-    <h2 class="c-downloads__heading">@Model.Heading</h2>
+    <h2 class="c-downloads__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
     <ul class="c-downloads__list">
         @foreach (var file in Model.Files)
         {

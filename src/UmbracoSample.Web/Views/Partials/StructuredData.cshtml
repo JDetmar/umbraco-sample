@@ -2,6 +2,7 @@
    Content Umbraco cannot route gets no block rather than an error (PageStructuredData.TryBuild). *@
 @inherits UmbracoViewPage
 @using UmbracoSample.Web.StructuredData
+@inject UmbracoSample.Components.PageComponents Components
 @{
     // The same title rule as the layout's <title> and the page's <h1>.
     static string TitleOf(IPublishedContent page) => page.Value<string>("title") ?? page.Name;
@@ -13,7 +14,8 @@
         Model.Value<string>("metaDescription"),
         Model.Url(mode: UrlMode.Absolute),
         new DateTimeOffset(updated),
-        Model.AncestorsOrSelf().Reverse().Select(page => (TitleOf(page), page.Url(mode: UrlMode.Absolute))));
+        Model.AncestorsOrSelf().Reverse().Select(page => (TitleOf(page), page.Url(mode: UrlMode.Absolute))),
+        Components.FaqFor(Model));
 }
 @if (json is not null)
 {

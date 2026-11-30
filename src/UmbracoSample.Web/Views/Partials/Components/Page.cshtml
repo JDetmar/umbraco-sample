@@ -16,5 +16,6 @@ else
 }
 @foreach (var component in body.Components)
 {
-    @await Html.PartialAsync($"Components/{component.ViewName}", component)
+    @* An in-page navigation links to this component's heading by this id (docs/components/in-page-navigation.md). *@
+    @await Html.PartialAsync($"Components/{component.ViewName}", component, new ViewDataDictionary(ViewData) { ["AnchorId"] = body.AnchorFor(component) })
 }

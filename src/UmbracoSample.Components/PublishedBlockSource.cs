@@ -141,18 +141,44 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
     private static partial void LogImageWithoutAltText(ILogger logger, Guid blockKey, Guid mediaKey);
 }
 
-/// <summary>Builds the component models for a page's "blocks" property.</summary>
-public sealed partial class PageComponents(ILogger<PageComponents> logger)
+/// <summary>
+/// Builds the component models for a page's "blocks" property. The layout's structured data and the page body both
+/// need them, so they are mapped once per request and page, and anything skipped is logged once.
+/// </summary>
+public sealed partial class PageComponents(ILogger<PageComponents> logger, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
 {
     public const string BlocksAlias = "blocks";
 
     public IReadOnlyList<IComponentModel> For(IPublishedContent page) => [.. Blocks(page).OfType<IComponentModel>()];
 
-    /// <summary>Every block in the editor's order, mapped: null for one that does not render, which is logged.</summary>
-    private List<IComponentModel?> Blocks(IPublishedContent page)
+    /// <summary>The questions and answers of every accordion in FAQ mode, from the fields as they render, for structured data.</summary>
+    public IReadOnlyList<(string Question, string Answer)> FaqFor(IPublishedContent page) =>
+        [.. Blocks(page).OfType<AccordionModel>().Where(accordion => accordion.Faq)
+            .SelectMany(accordion => accordion.Items.Select(item => (item.Summary, item.PlainText)))];
+
+    /// <summary>Every block in the editor's order, mapped: null for one that does not render. Mapped once per request.</summary>
+    private IReadOnlyList<IComponentModel?> Blocks(IPublishedContent page)
     {
         ArgumentNullException.ThrowIfNull(page);
 
+        var items = httpContextAccessor.HttpContext?.Items;
+        var cacheKey = $"{nameof(PageComponents)}:{page.Key:N}";
+        if (items?.TryGetValue(cacheKey, out var cached) == true && cached is IReadOnlyList<IComponentModel?> mapped)
+        {
+            return mapped;
+        }
+
+        var models = Map(page);
+        if (items is not null)
+        {
+            items[cacheKey] = models;
+        }
+
+        return models;
+    }
+
+    private List<IComponentModel?> Map(IPublishedContent page)
+    {
         if (page.GetProperty(BlocksAlias)?.GetValue() is not BlockListModel blocks)
         {
             return [];

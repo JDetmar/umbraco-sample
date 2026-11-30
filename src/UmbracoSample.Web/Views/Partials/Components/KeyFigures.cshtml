@@ -3,7 +3,7 @@
 <section class="c-key-figures">
     @if (Model.Heading is not null)
     {
-        <h2 class="c-key-figures__heading">@Model.Heading</h2>
+        <h2 class="c-key-figures__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
     }
     <ul class="c-key-figures__list">
         @foreach (var figure in Model.Figures)

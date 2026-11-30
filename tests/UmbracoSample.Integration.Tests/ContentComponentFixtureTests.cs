@@ -42,7 +42,7 @@ public sealed partial class ContentComponentFixtureTests(SiteFixture site)
             image.Value.ShouldContain("loading=\"lazy\"");
         }
 
-        main.ShouldContain("<h2 class=\"c-media-text__heading\">Media and text whose image has no alt text</h2>");
+        main.ShouldMatch("<h2 class=\"c-media-text__heading\"[^>]*>Media and text whose image has no alt text</h2>");
         main.ShouldContain("<h3>A third-level heading</h3>");
     }
 
@@ -75,7 +75,7 @@ public sealed partial class ContentComponentFixtureTests(SiteFixture site)
     {
         var main = await MainAsync("/fixture-maximal/");
 
-        main.ShouldContain("<h2 class=\"c-key-figures__heading\">Maximal key figures</h2>");
+        main.ShouldMatch("<h2 class=\"c-key-figures__heading\"[^>]*>Maximal key figures</h2>");
         CountOf(main, "<li class=\"c-key-figure\">").ShouldBe(5);
         main.ShouldContain("<li class=\"c-key-figure\"><span class=\"c-key-figure__value\">98%</span> <span class=\"c-key-figure__label\">of pages pass the checks</span></li>");
         (await MainAsync("/fixture-minimal/")).ShouldNotContain("c-key-figures__heading");
@@ -86,7 +86,7 @@ public sealed partial class ContentComponentFixtureTests(SiteFixture site)
     {
         var main = await MainAsync("/fixture-maximal/");
 
-        main.ShouldMatch("<div class=\"c-callout c-callout--info\">\\s*<p class=\"c-callout__tone\">Information</p>\\s*<h2 class=\"c-callout__heading\">Information callout</h2>");
+        main.ShouldMatch("<div class=\"c-callout c-callout--info\">\\s*<p class=\"c-callout__tone\">Information</p>\\s*<h2 class=\"c-callout__heading\"[^>]*>Information callout</h2>");
         main.ShouldMatch("<div class=\"c-callout c-callout--note\">\\s*<p class=\"c-callout__tone\">Note</p>");
         main.ShouldMatch("<div class=\"c-callout c-callout--warning\">\\s*<p class=\"c-callout__tone\">Warning</p>");
         main.ShouldNotContain("role=\"alert\"");
@@ -97,7 +97,7 @@ public sealed partial class ContentComponentFixtureTests(SiteFixture site)
     {
         var main = await MainAsync("/fixture-maximal/");
 
-        main.ShouldContain("<h2 class=\"c-link-list__heading\">Maximal link list</h2>");
+        main.ShouldMatch("<h2 class=\"c-link-list__heading\"[^>]*>Maximal link list</h2>");
         main.ShouldContain("<p class=\"c-link-list__intro\">Links to areas of the site, in the editor&#x27;s order.</p>");
         var list = Regex.Match(main, "<ul class=\"c-link-list__list\">(.*?)</ul>", RegexOptions.Singleline).Groups[1].Value;
         CountOf(list, "<li>").ShouldBe(3);

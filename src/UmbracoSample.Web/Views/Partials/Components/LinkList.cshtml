@@ -1,7 +1,7 @@
 @* Docs: docs/components/link-list.md. *@
 @model UmbracoSample.Components.LinkListModel
 <section class="c-link-list">
-    <h2 class="c-link-list__heading">@Model.Heading</h2>
+    <h2 class="c-link-list__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
     @if (Model.Intro is not null)
     {
         <p class="c-link-list__intro">@Model.Intro</p>

@@ -51,7 +51,7 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
         main.ShouldContain("c-hero__intro");
         main.ShouldContain("<h3>Third-level heading</h3>");
         main.ShouldContain("<blockquote>");
-        main.ShouldContain("<h2 class=\"c-card-grid__heading\">Maximal card grid</h2>");
+        main.ShouldMatch("<h2 class=\"c-card-grid__heading\"[^>]*>Maximal card grid</h2>");
         CountOf(main, "class=\"c-card\"").ShouldBe(3);
         main.ShouldContain("<h3 class=\"c-card__title\">");
         main.ShouldContain("<p class=\"c-cta__text\">Supporting text for the call to action.</p>");
@@ -66,7 +66,7 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
         images.Count.ShouldBe(1, "the hero whose media has no alt text renders without an image");
         images[0].Value.ShouldContain("alt=\"A synthetic test image of a mountain range at dawn\"");
         images[0].Value.ShouldContain("src=\"/media/fixtures/hero-with-alt.jpg?");
-        main.ShouldContain("<h2 class=\"c-hero__heading\">Hero whose image has no alt text</h2>");
+        main.ShouldMatch("<h2 class=\"c-hero__heading\"[^>]*>Hero whose image has no alt text</h2>");
     }
 
     [Fact]

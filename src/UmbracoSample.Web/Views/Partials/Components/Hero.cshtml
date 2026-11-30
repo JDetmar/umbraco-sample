@@ -1,7 +1,7 @@
 @model UmbracoSample.Components.HeroModel
 <section class="c-hero">
     <div class="c-hero__body">
-        <h2 class="c-hero__heading">@Model.Heading</h2>
+        <h2 class="c-hero__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
         @if (Model.Intro is not null)
         {
             <p class="c-hero__intro">@Model.Intro</p>

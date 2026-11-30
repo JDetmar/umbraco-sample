@@ -10,7 +10,8 @@ namespace UmbracoSample.Web.StructuredData;
 /// <param name="Url">The page's absolute canonical URL.</param>
 /// <param name="Modified">When the published version was last updated.</param>
 /// <param name="Trail">Every page from the site root down to this one, this one last.</param>
-public sealed record PageFacts(string Name, string? Description, Uri Url, DateTimeOffset Modified, IReadOnlyList<(string Name, Uri Url)> Trail);
+/// <param name="Faq">The questions and answers the page shows in FAQ mode; empty for most pages.</param>
+public sealed record PageFacts(string Name, string? Description, Uri Url, DateTimeOffset Modified, IReadOnlyList<(string Name, Uri Url)> Trail, IReadOnlyList<(string Question, string Answer)>? Faq = null);
 
 /// <summary>
 /// Schema.org JSON-LD for a page (ARC-08): a WebPage inside its WebSite, with a breadcrumb trail, so search engines
@@ -29,7 +30,7 @@ public static class PageStructuredData
     /// (Umbraco renders "#" for content it cannot route). Unroutable ancestors are left out of the breadcrumb. Never
     /// throws for such content, so structured data can never take a page down.
     /// </summary>
-    public static string? TryBuild(string name, string? description, string pageUrl, DateTimeOffset modified, IEnumerable<(string Name, string Url)> rootToPage)
+    public static string? TryBuild(string name, string? description, string pageUrl, DateTimeOffset modified, IEnumerable<(string Name, string Url)> rootToPage, IReadOnlyList<(string Question, string Answer)>? faq = null)
     {
         if (!Uri.TryCreate(pageUrl, UriKind.Absolute, out var url))
         {
@@ -46,7 +47,7 @@ public static class PageStructuredData
         }
 
         trail.Add((name, url));
-        return Build(new PageFacts(name, description, url, modified, trail));
+        return Build(new PageFacts(name, description, url, modified, trail, faq));
     }
 
     public static string Build(PageFacts page)
@@ -71,6 +72,26 @@ public static class PageStructuredData
         if (!string.IsNullOrWhiteSpace(page.Description))
         {
             webPage["description"] = page.Description;
+        }
+
+        // An accordion in FAQ mode makes the page an FAQPage too, built only from the questions and answers it shows
+        // (docs/components/accordion.md).
+        var faq = (page.Faq ?? []).Where(item => !string.IsNullOrWhiteSpace(item.Question) && !string.IsNullOrWhiteSpace(item.Answer)).ToList();
+        if (faq.Count > 0)
+        {
+            webPage["@type"] = new JsonArray("WebPage", "FAQPage");
+            var questions = new JsonArray();
+            foreach (var (question, answer) in faq)
+            {
+                questions.Add(new JsonObject
+                {
+                    ["@type"] = "Question",
+                    ["name"] = question,
+                    ["acceptedAnswer"] = new JsonObject { ["@type"] = "Answer", ["text"] = answer },
+                });
+            }
+
+            webPage["mainEntity"] = questions;
         }
 
         var graph = new JsonArray

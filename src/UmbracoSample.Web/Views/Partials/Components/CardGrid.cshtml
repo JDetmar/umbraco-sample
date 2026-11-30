@@ -2,7 +2,7 @@
 <section class="c-card-grid">
     @if (Model.Heading is not null)
     {
-        <h2 class="c-card-grid__heading">@Model.Heading</h2>
+        <h2 class="c-card-grid__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
     }
     <ul class="c-card-grid__list">
         @foreach (var card in Model.Cards)

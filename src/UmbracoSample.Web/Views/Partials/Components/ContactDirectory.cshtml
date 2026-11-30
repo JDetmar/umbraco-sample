@@ -1,7 +1,7 @@
 @* Docs: docs/components/contact-directory.md. *@
 @model UmbracoSample.Components.ContactDirectoryModel
 <section class="c-contact-directory">
-    <h2 class="c-contact-directory__heading">@Model.Heading</h2>
+    <h2 class="c-contact-directory__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
     @foreach (var group in Model.Groups)
     {
         <div class="c-contact-group">

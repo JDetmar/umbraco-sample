@@ -13,7 +13,7 @@
     <p class="c-callout__tone">@label</p>
     @if (Model.Heading is not null)
     {
-        <h2 class="c-callout__heading">@Model.Heading</h2>
+        <h2 class="c-callout__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
     }
     <div class="c-callout__text">@Model.Html</div>
 </div>

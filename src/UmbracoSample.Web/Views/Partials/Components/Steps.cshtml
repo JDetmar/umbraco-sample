@@ -1,7 +1,7 @@
 @* Docs: docs/components/steps.md. An ordered list, so the numbers are the list's own and assistive technology reads them. *@
 @model UmbracoSample.Components.StepsModel
 <section class="c-steps">
-    <h2 class="c-steps__heading">@Model.Heading</h2>
+    <h2 class="c-steps__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
     <ol class="c-steps__list">
         @foreach (var step in Model.Steps)
         {

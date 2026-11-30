@@ -70,6 +70,11 @@ public static partial class ComponentMapper
     public const string ContactCardAlias = "contactCard";
     public const string LogoStripAlias = "logoStripBlock";
     public const string LogoAlias = "logoItem";
+    public const string AccordionAlias = "accordionBlock";
+    public const string AccordionItemAlias = "accordionItem";
+    public const string TabsAlias = "tabsBlock";
+    public const string TabAlias = "tabItem";
+    public const string InPageNavAlias = "inPageNavBlock";
 
     public static IComponentModel? Map(IBlockSource block)
     {
@@ -96,6 +101,9 @@ public static partial class ComponentMapper
             ContactPanelAlias => ContactPanel(block),
             ContactDirectoryAlias => ContactDirectory(block),
             LogoStripAlias => LogoStrip(block),
+            AccordionAlias => Accordion(block),
+            TabsAlias => Tabs(block),
+            InPageNavAlias => new InPageNavModel(block.Key, Optional(block.Text("title")), []),
             _ => null,
         };
     }
@@ -252,6 +260,37 @@ public static partial class ComponentMapper
         return Required(block.Text("heading")) is { } heading && logos.Count > 0 ? new LogoStripModel(heading, block.Flag("hideHeading"), logos) : null;
     }
 
+    /// <summary>The back office asks for 1 to 20 items; here an item without a summary or visible text is skipped.</summary>
+    private static AccordionModel? Accordion(IBlockSource block)
+    {
+        var items = Children(block, "items", AccordionItemAlias, item =>
+            Required(item.Text("summary")) is { } summary && VisibleHtml(item, "text") is { } html ? new AccordionItemModel(summary, html) : null);
+
+        return items.Count == 0
+            ? null
+            : new AccordionModel(block.Key, Optional(block.Text("heading")), block.Flag("faqMode"), block.Flag("singleOpen"), items);
+    }
+
+    /// <summary>The back office asks for 2 to 6 tabs; here a tab without a label or visible text is skipped.</summary>
+    private static TabsModel? Tabs(IBlockSource block)
+    {
+        var tabs = Children(block, "tabs", TabAlias, tab =>
+            Required(tab.Text("label")) is { } label && VisibleHtml(tab, "text") is { } html ? new TabModel(label, html) : null);
+
+        return tabs.Count == 0 ? null : new TabsModel(block.Key, Optional(block.Text("heading")), tabs);
+    }
+
+    /// <summary>Formatted text as a reader sees it: tags removed, entities decoded and white space collapsed.</summary>
+    public static string PlainText(IHtmlContent html)
+    {
+        ArgumentNullException.ThrowIfNull(html);
+
+        // Block boundaries become spaces, so paragraphs and list items do not run together; inline tags such as
+        // <strong> leave no space, so punctuation after them stays attached.
+        var text = System.Net.WebUtility.HtmlDecode(Tags().Replace(BlockBoundaries().Replace(html.ToString() ?? string.Empty, " "), string.Empty));
+        return string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
+
     /// <summary>The nested blocks of one type, mapped, without the ones that map to null.</summary>
     private static List<T> Children<T>(IBlockSource block, string alias, string childAlias, Func<IBlockSource, T?> map)
         where T : class =>
@@ -266,4 +305,7 @@ public static partial class ComponentMapper
 
     [GeneratedRegex("<[^>]*>")]
     private static partial Regex Tags();
+
+    [GeneratedRegex(@"<\s*(/\s*)?(p|div|li|ul|ol|h[1-6]|blockquote|br|tr|td|th|table)\b[^>]*>", RegexOptions.IgnoreCase)]
+    private static partial Regex BlockBoundaries();
 }
