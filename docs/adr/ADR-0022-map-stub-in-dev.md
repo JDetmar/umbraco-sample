@@ -1,6 +1,6 @@
 # 0022. Run the MAP stub in dev and turn the lead form on there
 
-- Status: Accepted by the owner on 2026-11-30 (project thread decision card: deploy the stub to dev with the form on, accepting threat model 0001 R2 for dev only; recorded in pull request 70). The owner also accepted, on 2026-11-30, the cold-start amendment and the derived API key (project thread).
+- Status: Accepted by the owner on 2026-11-30 (project thread decision card: deploy the stub to dev with the form on, accepting threat model 0001 R2 for dev only; recorded in pull request 70). The owner also accepted, on 2026-11-30, the cold-start amendment and the derived API key (project thread; recorded in pull requests 71 and 83).
 - Date: 2026-11-30
 - Decider: owner
 - Clauses: ES-019, ES-024, ES-025, ES-027, ES-030
@@ -33,7 +33,7 @@ Two things change without an edge:
 - With `mapStub`, the site gets `Leads:Enabled=true`, `Leads:Map:BaseAddress=https://<site>-map.internal.<environment domain>/`, the API key and `Leads:Edge:TrustIngressForwardedFor=true`.
 - `SiteSettings.Validate` refuses `mapStub` outside dev or with the edge on. The site refuses to start with both a Front Door ID and `TrustIngressForwardedFor`, because behind an edge the ingress's last entry is the edge.
 - With `TrustIngressForwardedFor`, `ClientIdentity` uses the **last** `X-Forwarded-For` entry. The Container Apps ingress appends the address it received the connection from, so a visitor can add entries in front but cannot replace the last one.
-- **The API key** (chosen by the owner on 2026-11-30 over a generated value from a new package or a secret set by hand, because the stub is for dev and testing only) is derived from the imaging HMAC key (HMAC-SHA256 with a fixed label), stored in Key Vault as `map-stub-api-key`, and reaches both apps only as a Key Vault reference. This needs no new package and no secret set by hand. The key guards a stand-in that keeps nothing worth taking; a real MAP gets its own key, set by the owner, and the derived key is removed with the stub.
+- **The API key** (chosen by the owner on 2026-11-30 over a generated value from a new package or a secret set by hand, on the basis that the stub is used only for dev and testing) is derived from the imaging HMAC key (HMAC-SHA256 with a fixed label), stored in Key Vault as `map-stub-api-key`, and reaches both apps only as a Key Vault reference. This needs no new package and no secret set by hand. The key guards a stand-in that keeps nothing worth taking; a real MAP gets its own key, set by the owner, and the derived key is removed with the stub.
 - A seeded **Contact** page carries the form, so the dev site has a form to use. Its intro says messages go to a stand-in and are not kept.
 - The dev smoke test (after each deploy and in the daily check) posts one synthetic lead from the Contact page and requires the thank-you, which proves the stub's internal address, TLS and API key. It tries up to three times, 45 s apart, so a cold stub does not fail it.
 
