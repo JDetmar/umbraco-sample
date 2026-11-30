@@ -12,7 +12,7 @@ namespace UmbracoSample.Integration.Tests;
 [Trait("Category", "Integration")]
 public sealed partial class SecurityTests(SiteFixture site)
 {
-    public static TheoryData<string> Pages => ["/", "/fixture-empty/", "/fixture-minimal/", "/fixture-maximal/"];
+    public static TheoryData<string> Pages => ["/", "/fixture-empty/", "/fixture-minimal/", "/fixture-maximal/", "/fixture-articles/", "/fixture-articles/designing-forms-everyone-can-finish/"];
 
     [Theory]
     [MemberData(nameof(Pages))]

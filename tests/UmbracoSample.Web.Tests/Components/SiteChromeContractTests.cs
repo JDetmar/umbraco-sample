@@ -202,19 +202,19 @@ public sealed class SiteChromeContractTests
 
     [Fact]
     public void A_new_settings_node_is_refused_beside_an_existing_one() =>
-        SiteSettingsOncePerSite.IsSecond(0, [(10, "contentPage"), (11, SiteChromeMapper.SettingsAlias)]).ShouldBeTrue();
+        OnePerSiteRoot.IsSecond(0, [(10, "contentPage"), (11, SiteChromeMapper.SettingsAlias)]).ShouldBeTrue();
 
     [Fact]
     public void The_existing_settings_node_can_be_saved_again() =>
-        SiteSettingsOncePerSite.IsSecond(11, [(10, "contentPage"), (11, SiteChromeMapper.SettingsAlias)]).ShouldBeFalse();
+        OnePerSiteRoot.IsSecond(11, [(10, "contentPage"), (11, SiteChromeMapper.SettingsAlias)]).ShouldBeFalse();
 
     [Fact]
     public void The_first_settings_node_is_allowed() =>
-        SiteSettingsOncePerSite.IsSecond(0, [(10, "contentPage")]).ShouldBeFalse();
+        OnePerSiteRoot.IsSecond(0, [(10, "contentPage")]).ShouldBeFalse();
 
     [Fact]
     public void Another_new_settings_node_in_the_same_save_counts() =>
-        SiteSettingsOncePerSite.IsSecond(0, [], othersInBatch: 1).ShouldBeTrue();
+        OnePerSiteRoot.IsSecond(0, [], othersInBatch: 1).ShouldBeTrue();
 
     private static void ShouldBeEmpty(SiteChromeModel chrome)
     {

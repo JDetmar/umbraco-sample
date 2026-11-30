@@ -1,0 +1,87 @@
+﻿@* An article page (docs/components/articles.md). The page title is the one h1; the body is the same components as
+   any page. Share links are plain links: nothing loads from another site until the visitor follows one. *@
+@inherits UmbracoViewPage
+@inject UmbracoSample.Components.Articles.ArticleCatalog Catalog
+@inject UmbracoSample.Components.PageComponents Components
+@{
+    var article = Catalog.Article(Model);
+    var title = Model.Value<string>("title") ?? Model.Name;
+    // A page header block has no place on an article, whose header is its own.
+    var body = Components.BodyFor(Model);
+    var pageUrl = Model.Url(mode: UrlMode.Absolute);
+    var email = UmbracoSample.Components.LinkModel.TryCreate("Email", $"mailto:?subject={Uri.EscapeDataString(title)}&body={Uri.EscapeDataString(pageUrl)}", null);
+    var social = UmbracoSample.Components.LinkModel.TryCreate("LinkedIn", $"https://www.linkedin.com/sharing/share-offsite/?url={Uri.EscapeDataString(pageUrl)}", "_blank");
+}
+<article class="c-article">
+    <header class="c-article__header">
+        @if (article is not null)
+        {
+            <p class="c-article__type">@article.Summary.TypeLabel</p>
+        }
+        <h1 class="c-article__title">@title</h1>
+        @if (article is not null)
+        {
+            <p class="c-article__meta">
+                @await Html.PartialAsync("Components/ArticleDate", article.Summary.PublishDate)
+                @if (article.AuthorLine is not null)
+                {
+                    <span class="c-article__author">@article.AuthorLine</span>
+                }
+            </p>
+            <p class="c-article__summary">@article.Summary.Summary</p>
+            @if (article.Summary.Topics.Count > 0)
+            {
+                <ul class="c-article__topics" aria-label="Topics">
+                    @foreach (var topic in article.Summary.Topics)
+                    {
+                        <li>
+                            @if (article.ListingUrl is not null)
+                            {
+                                <a href="@article.ListingUrl?topic=@Uri.EscapeDataString(topic.Slug)">@topic.Name</a>
+                            }
+                            else
+                            {
+                                @topic.Name
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        }
+    </header>
+    @if (article?.Summary.Image is { } image)
+    {
+        <img class="c-article__image" src="@image.Url" alt="@image.Alt" decoding="async">
+    }
+    @if (article?.MediaLink is { } media)
+    {
+        <p class="c-article__media">@await Html.PartialAsync("Components/Link", media)</p>
+    }
+    @foreach (var component in body.Components)
+    {
+        @await Html.PartialAsync($"Components/{component.ViewName}", component, new ViewDataDictionary(ViewData) { ["AnchorId"] = body.AnchorFor(component) })
+    }
+    @if (article?.Disclaimer is { } disclaimer)
+    {
+        <div class="c-article__disclaimer">
+            <h2 class="c-article__aside-heading">Disclaimer</h2>
+            <p>@disclaimer</p>
+        </div>
+    }
+    @if (email is not null || social is not null)
+    {
+        <div class="c-share">
+            <h2 class="c-article__aside-heading">Share this article</h2>
+            <ul class="c-share__list">
+                @if (email is not null)
+                {
+                    <li>@await Html.PartialAsync("Components/Link", email)</li>
+                }
+                @if (social is not null)
+                {
+                    <li>@await Html.PartialAsync("Components/Link", social)</li>
+                }
+            </ul>
+        </div>
+    }
+</article>

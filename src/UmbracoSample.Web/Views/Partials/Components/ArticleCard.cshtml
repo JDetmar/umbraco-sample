@@ -1,0 +1,23 @@
+@* An article card (docs/components/articles.md): used by the listing (h2 titles) and the content list (h3 titles).
+   The title is the card's only link, so a screen reader's links list has one entry per article. *@
+@model UmbracoSample.Components.Articles.ArticleSummary
+@{
+    var level = ViewData["HeadingLevel"] as int? ?? 3;
+}
+<article class="c-article-card">
+    @if (Model.Image is not null)
+    {
+        <img class="c-article-card__image" src="@Model.Image.Url" alt="@Model.Image.Alt" loading="lazy" decoding="async">
+    }
+    <p class="c-article-card__type">@Model.TypeLabel</p>
+    @if (level == 2)
+    {
+        <h2 class="c-article-card__title"><a href="@Model.Url">@Model.Title</a></h2>
+    }
+    else
+    {
+        <h3 class="c-article-card__title"><a href="@Model.Url">@Model.Title</a></h3>
+    }
+    <p class="c-article-card__date">@await Html.PartialAsync("Components/ArticleDate", Model.PublishDate)</p>
+    <p class="c-article-card__summary">@Model.Summary</p>
+</article>

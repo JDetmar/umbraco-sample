@@ -3,19 +3,30 @@
 @inherits UmbracoViewPage
 @using UmbracoSample.Web.StructuredData
 @inject UmbracoSample.Components.PageComponents Components
+@inject UmbracoSample.Components.Articles.ArticleCatalog Articles
 @{
     // The same title rule as the layout's <title> and the page's <h1>.
     static string TitleOf(IPublishedContent page) => page.Value<string>("title") ?? page.Name;
 
     // Umbraco 17 stores system dates in UTC; the published cache may hand them back unmarked.
     var updated = Model.UpdateDate.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(Model.UpdateDate, DateTimeKind.Utc) : Model.UpdateDate;
+    var pageUrl = Model.Url(mode: UrlMode.Absolute);
+    ArticleFacts? articleFacts = null;
+    if (Model.ContentType.Alias == UmbracoSample.Components.Articles.ArticleFields.ArticleAlias && Articles.Article(Model) is { } article
+        && Uri.TryCreate(pageUrl, UriKind.Absolute, out var pageUri))
+    {
+        var image = article.Summary.Image is { } picture && Uri.TryCreate(pageUri, picture.Url, out var imageUri) ? imageUri : null;
+        articleFacts = new ArticleFacts(article.Summary.Title, article.Summary.PublishDate, article.AuthorLine, TitleOf(Model.Root()), image);
+    }
+
     var json = PageStructuredData.TryBuild(
         TitleOf(Model),
         Model.Value<string>("metaDescription"),
         Model.Url(mode: UrlMode.Absolute),
         new DateTimeOffset(updated),
         Model.AncestorsOrSelf().Reverse().Select(page => (TitleOf(page), page.Url(mode: UrlMode.Absolute))),
-        Components.FaqFor(Model));
+        Components.FaqFor(Model),
+        articleFacts);
 }
 @if (json is not null)
 {

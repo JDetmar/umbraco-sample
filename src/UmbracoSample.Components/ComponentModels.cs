@@ -318,6 +318,37 @@ public sealed record InPageNavModel(Guid BlockKey, string? Title, IReadOnlyList<
 /// <summary>One jump link: the heading's text and the id of the heading it goes to.</summary>
 public sealed record InPageLink(string Text, string TargetId);
 
+/// <summary>Where a content list's items come from.</summary>
+public enum ContentListSource
+{
+    Latest,
+    Picked,
+    Related,
+}
+
+/// <summary>
+/// Article cards or a list: picked items, the latest articles, or articles related to the page by topic. The mapping
+/// reads the editor's choices; the items are filled in by <c>PageComponents</c> from the article index, and an empty
+/// list is not rendered. Docs: docs/components/content-list.md.
+/// </summary>
+public sealed record ContentListModel(
+    string Heading,
+    ContentListSource Source,
+    IReadOnlyList<Guid> PickedKeys,
+    string? TypeSlug,
+    Guid? Topic,
+    bool Cards,
+    int Count,
+    IReadOnlyList<Articles.ArticleSummary> Items) : IComponentModel, IHeadedComponent
+{
+    public const int DefaultCount = 3;
+    public const int MaxCount = 12;
+
+    public string ViewName => "ContentList";
+
+    string? IHeadedComponent.NavHeading => Heading;
+}
+
 /// <summary>The page header with the page title it holds, for its view.</summary>
 public sealed record PageHeaderView(string Title, PageHeaderModel Header);
 
@@ -391,7 +422,10 @@ public static class Anchor
     public const string Prefix = "section-";
 
     /// <summary>Lower-case ASCII letters and digits joined by single hyphens, after the prefix.</summary>
-    public static string Slug(string heading)
+    public static string Slug(string heading) => Prefix + Words(heading);
+
+    /// <summary>Lower-case ASCII letters and digits joined by single hyphens; "heading" when nothing is left.</summary>
+    public static string Words(string heading)
     {
         ArgumentNullException.ThrowIfNull(heading);
 
@@ -409,7 +443,7 @@ public static class Anchor
         }
 
         var text = slug.ToString().Trim('-');
-        return Prefix + (text.Length == 0 ? "heading" : text);
+        return text.Length == 0 ? "heading" : text;
     }
 
     /// <summary>The id, or the id with -2, -3 and so on when an earlier heading on the page already has it.</summary>

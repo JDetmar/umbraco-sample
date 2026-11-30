@@ -611,6 +611,9 @@
           "ncrontab": "3.4.0"
         }
       },
+      "umbracosample.domain": {
+        "type": "Project"
+      },
       "Umbraco.Cms.Core": {
         "type": "CentralTransitive",
         "requested": "[17.8.2, )",

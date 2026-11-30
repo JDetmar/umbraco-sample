@@ -23,6 +23,12 @@ public interface IBlockSource
     /// <summary>Every safe link in a link property, in the editor's order; unsafe ones are dropped.</summary>
     IReadOnlyList<LinkModel> Links(string propertyAlias);
 
+    /// <summary>The keys of the content items picked in a content picker, in order.</summary>
+    IReadOnlyList<Guid> Contents(string propertyAlias);
+
+    /// <summary>A whole number, or null when empty.</summary>
+    int? Number(string propertyAlias);
+
     /// <summary>A true/false value; false when empty.</summary>
     bool Flag(string propertyAlias);
 
@@ -75,6 +81,7 @@ public static partial class ComponentMapper
     public const string TabsAlias = "tabsBlock";
     public const string TabAlias = "tabItem";
     public const string InPageNavAlias = "inPageNavBlock";
+    public const string ContentListAlias = "contentListBlock";
 
     public static IComponentModel? Map(IBlockSource block)
     {
@@ -104,6 +111,7 @@ public static partial class ComponentMapper
             AccordionAlias => Accordion(block),
             TabsAlias => Tabs(block),
             InPageNavAlias => new InPageNavModel(block.Key, Optional(block.Text("title")), []),
+            ContentListAlias => ContentList(block),
             _ => null,
         };
     }
@@ -278,6 +286,35 @@ public static partial class ComponentMapper
             Required(tab.Text("label")) is { } label && VisibleHtml(tab, "text") is { } html ? new TabModel(label, html) : null);
 
         return tabs.Count == 0 ? null : new TabsModel(block.Key, Optional(block.Text("heading")), tabs);
+    }
+
+    /// <summary>The editor's choices; the items come from the article index when the page renders.</summary>
+    private static ContentListModel? ContentList(IBlockSource block)
+    {
+        if (Required(block.Text("heading")) is not { } heading)
+        {
+            return null;
+        }
+
+        var source = block.Text("source")?.Trim() switch
+        {
+            "Picked items" => ContentListSource.Picked,
+            "Related to this page" => ContentListSource.Related,
+            _ => ContentListSource.Latest,
+        };
+        // An empty number field reads as 0, so anything below 1 means "not set".
+        var count = block.Number("count") is > 0 and var number ? Math.Min(number, ContentListModel.MaxCount) : ContentListModel.DefaultCount;
+        var topic = block.Contents("topic") is { Count: > 0 } topics ? topics[0] : (Guid?)null;
+
+        return new ContentListModel(
+            heading,
+            source,
+            block.Contents("items"),
+            Articles.ArticleTypes.SlugOf(block.Text("articleType")),
+            topic,
+            !string.Equals(block.Text("layout")?.Trim(), "List", StringComparison.OrdinalIgnoreCase),
+            count,
+            []);
     }
 
     /// <summary>Formatted text as a reader sees it: tags removed, entities decoded and white space collapsed.</summary>

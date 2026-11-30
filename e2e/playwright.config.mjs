@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 // Runs inside the pinned Playwright image (scripts/e2e.sh), so browsers and fonts match the committed screenshots.
 export default defineConfig({
   testDir: './tests',
+  // The article index fills in the background after the first-boot import; every test starts once it is complete.
+  globalSetup: './global-setup.mjs',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   // ES-007: no automatic retries; a flaky test is a defect to fix, not to retry away.

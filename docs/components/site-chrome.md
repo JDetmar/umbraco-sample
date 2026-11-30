@@ -19,7 +19,7 @@ They are not blocks: editors fill them in once per site, on a `siteSettings` nod
 ### Site settings (`siteSettings`)
 
 A document type with no template, allowed only under `home`, so it is never served as a page.
-`SiteSettingsOncePerSite` refuses to save, copy or move a second one beside it, because Umbraco can restrict which child types a node allows but not how many.
+`OnePerSiteRoot` refuses to save, copy or move a second one beside it, because Umbraco can restrict which child types a node allows but not how many.
 The content governance health check counts only nodes with a template, so the settings node needs no owner or review date.
 
 | Property | Alias | Type | Notes |
@@ -32,6 +32,7 @@ The content governance health check counts only nodes with a template, so the se
 | Notice text | `noticeText` | Textarea | No notice when empty |
 | Notice link | `noticeLink` | Single link | |
 | Notice expires | `noticeExpires` | Date and time with time zone | Hidden from this moment on; shown until removed when empty |
+| Default disclaimer | `defaultDisclaimer` | Textarea | Shown at the end of articles without a disclaimer of their own ([articles.md](articles.md)) |
 
 Every property is optional.
 With no settings node, or an empty one, a page shows the site's name and no navigation, footer or notice.
@@ -95,5 +96,5 @@ Its navigation points at the seeded pages through document links, so a page miss
 | Notice expiry, dropped items, breadcrumbs without usable URLs, one settings node per site | `SiteChromeContractTests` |
 | Reading Umbraco's values: dates with a time zone, plain dates, link lists with unsafe entries | `PublishedBlockSourceTests` |
 | Keyboard, pointer, small-screen and no-script journeys, focus leaving an open panel, and axe with a panel and the small-screen menu open | `e2e/tests/navigation.spec.mjs` |
-| One settings node per site on save, copy and move | `SiteSettingsOncePerSiteTests` |
+| One settings node per site on save, copy and move | `OnePerSiteRootTests` |
 | Accessibility and visual baselines on every seeded page | `e2e/tests/accessibility.spec.mjs`, `e2e/tests/visual.spec.mjs` |

@@ -28,6 +28,10 @@ internal sealed class FakeBlockSource(string contentTypeAlias) : IBlockSource
     public IReadOnlyList<LinkModel> Links(string propertyAlias) =>
         _values.GetValueOrDefault(propertyAlias) as IReadOnlyList<LinkModel> ?? [];
 
+    public IReadOnlyList<Guid> Contents(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) as IReadOnlyList<Guid> ?? [];
+
+    public int? Number(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) as int?;
+
     public bool Flag(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) is true;
 
     public IReadOnlyList<FileModel> Files(string propertyAlias) =>

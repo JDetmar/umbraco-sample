@@ -1,0 +1,26 @@
+@* Docs: docs/components/content-list.md. Items come from the article index; an empty list is never rendered. *@
+@model UmbracoSample.Components.ContentListModel
+<section class="c-content-list">
+    <h2 class="c-content-list__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
+    @if (Model.Cards)
+    {
+        <ul class="c-content-list__cards">
+            @foreach (var item in Model.Items)
+            {
+                <li>@await Html.PartialAsync("Components/ArticleCard", item, new ViewDataDictionary(ViewData) { ["HeadingLevel"] = 3 })</li>
+            }
+        </ul>
+    }
+    else
+    {
+        <ul class="c-content-list__list">
+            @foreach (var item in Model.Items)
+            {
+                <li class="c-content-list__item">
+                    <a href="@item.Url">@item.Title</a>
+                    <span class="c-content-list__meta">@item.TypeLabel, @await Html.PartialAsync("Components/ArticleDate", item.PublishDate)</span>
+                </li>
+            }
+        </ul>
+    }
+</section>
