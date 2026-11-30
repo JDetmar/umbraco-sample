@@ -99,7 +99,7 @@ check_header / "Content-Security-Policy" "default-src 'self'"
 check_header / "Content-Security-Policy" "frame-ancestors 'self'"
 check_header_absent_text / "Content-Security-Policy" "unsafe-"
 check_header / "X-Content-Type-Options" "nosniff"
-check_compressed /dist/site.css
+check_compressed "$stylesheet"
 check_not_compressed /
 # The back-office sign-in starts: Umbraco's authorization endpoint must answer the back-office client's own request
 # with a redirect to the login page, not an OpenIddict error (such as ID2083 when the site does not see HTTPS).
