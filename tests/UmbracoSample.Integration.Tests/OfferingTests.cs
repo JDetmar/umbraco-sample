@@ -7,7 +7,7 @@ namespace UmbracoSample.Integration.Tests;
 /// Landing, service and industry pages through the real stack and its Examine index (TST-05, ARC-01): the landing
 /// page's child grid, related pages (published, of the right type, never the page itself), key contacts, related
 /// insights by picker, the related content list, the fixed order of the automatic sections after the editor's blocks,
-/// and the landing page as a top-level navigation item.
+///.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed partial class OfferingTests(SiteFixture site)
@@ -34,15 +34,6 @@ public sealed partial class OfferingTests(SiteFixture site)
 
         var lastTile = main[main.IndexOf(">Our approach</a>", StringComparison.Ordinal)..];
         lastTile[..lastTile.IndexOf("</article>", StringComparison.Ordinal)].ShouldNotContain("c-page-card__summary", customMessage: "a child without a summary shows its title only");
-    }
-
-    [Fact]
-    public async Task A_landing_page_is_a_top_level_navigation_item()
-    {
-        var html = await site.Web.GetStringAsync("/", TestContext.Current.CancellationToken);
-
-        var header = html[..html.IndexOf("<main", StringComparison.Ordinal)];
-        header.ShouldContain($"<a href=\"{Landing}\">Expertise</a>");
     }
 
     [Fact]

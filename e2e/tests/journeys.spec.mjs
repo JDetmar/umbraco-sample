@@ -1,5 +1,6 @@
 // Critical journeys (TST-12): what a visitor and a keyboard user must always be able to do.
-// TST-12 also names search and forms: the lead form's journeys are in form.spec.mjs; the site has no search yet.
+// TST-12 also names search and forms: the lead form's journeys are in form.spec.mjs, search in search.spec.mjs, and the
+// sample site's journeys in sample-site.spec.mjs.
 import { expect, test } from '@playwright/test';
 
 test('home page shows the site heading and its components', async ({ page }) => {
@@ -25,10 +26,10 @@ test('keyboard users can skip straight to the main content', async ({ page }) =>
 test('a visitor can follow a content link to another page', async ({ page }) => {
   await page.goto('/');
 
-  await page.getByRole('link', { name: 'maximal fixture' }).click();
+  await page.getByRole('link', { name: 'About the firm' }).click();
 
-  await expect(page).toHaveURL(/\/fixture-maximal\/$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Component fixture: maximal');
+  await expect(page).toHaveURL(/\/our-story\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Our story');
 });
 
 test('card titles link to their targets', async ({ page }) => {

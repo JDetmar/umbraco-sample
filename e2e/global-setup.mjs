@@ -16,6 +16,9 @@ const conditions = [
   ['/fixture-offices/', (html) => html.includes('<p class="c-listing__count">12 offices</p>')],
   // Four articles pick this industry; it shows the newest three as related insights.
   ['/fixture-expertise/manufacturing/', (html) => (html.match(/<h3 class="c-article-card__title">/g) ?? []).length === 3],
+  // The sample site's listing and finder.
+  ['/news-and-insights/', (html) => html.includes('<p class="c-listing__count">20 articles')],
+  ['/offices/', (html) => html.includes('<p class="c-listing__count">25 offices</p>')],
   // Site search reads the same index; this fixture holds its word in a rich text block.
   ['/search/?q=magnetar', (html) => html.includes('href="/fixture-search-body/"')],
 ];

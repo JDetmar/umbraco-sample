@@ -26,7 +26,7 @@ test.describe('wide screens', () => {
 
   test('a keyboard user opens a panel with Enter or Space, and Escape closes it and returns focus', async ({ page }) => {
     await page.goto('/');
-    const button = mainNav(page).getByRole('button', { name: 'Components' });
+    const button = mainNav(page).getByRole('button', { name: 'Enterprise advisory' });
     const panel = page.locator('#nav-panel-1');
 
     await expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -40,7 +40,7 @@ test.describe('wide screens', () => {
 
     // Focus moves into the open panel in reading order.
     await page.keyboard.press('Tab');
-    await expect(panel.getByRole('link', { name: 'Every component on one page' })).toBeFocused();
+    await expect(panel.getByRole('link', { name: 'Enterprise advisory overview' })).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
@@ -55,7 +55,7 @@ test.describe('wide screens', () => {
 
   test('a panel closes when keyboard focus leaves the navigation, so it never hides what has focus', async ({ page }) => {
     await page.goto('/fixture-minimal/');
-    const button = mainNav(page).getByRole('button', { name: 'Components' });
+    const button = mainNav(page).getByRole('button', { name: 'Enterprise advisory' });
     const panel = page.locator('#nav-panel-1');
 
     await tabTo(page, button);
@@ -72,7 +72,7 @@ test.describe('wide screens', () => {
 
   test('an open panel passes the accessibility rules', async ({ page }) => {
     await page.goto('/');
-    await mainNav(page).getByRole('button', { name: 'Components' }).click();
+    await mainNav(page).getByRole('button', { name: 'Enterprise advisory' }).click();
     await expect(page.locator('#nav-panel-1')).toBeVisible();
 
     await expectNoAxeViolations(page);
@@ -80,32 +80,32 @@ test.describe('wide screens', () => {
 
   test('only one panel is open at a time, and a click outside closes it', async ({ page }) => {
     await page.goto('/');
-    const components = mainNav(page).getByRole('button', { name: 'Components' });
-    const project = mainNav(page).getByRole('button', { name: 'Project' });
+    const advisory = mainNav(page).getByRole('button', { name: 'Enterprise advisory' });
+    const about = mainNav(page).getByRole('button', { name: 'About' });
 
-    await components.click();
+    await advisory.click();
     await expect(page.locator('#nav-panel-1')).toBeVisible();
 
-    await project.click();
+    await about.click();
     // The panel's id follows the item's position, so it is read from the button rather than assumed.
-    const projectPanel = page.locator(`#${await project.getAttribute('aria-controls')}`);
-    await expect(projectPanel).toBeVisible();
+    const aboutPanel = page.locator(`#${await about.getAttribute('aria-controls')}`);
+    await expect(aboutPanel).toBeVisible();
     await expect(page.locator('#nav-panel-1')).toBeHidden();
-    await expect(components).toHaveAttribute('aria-expanded', 'false');
+    await expect(advisory).toHaveAttribute('aria-expanded', 'false');
 
     await page.locator('main').click();
-    await expect(projectPanel).toBeHidden();
-    await expect(project).toHaveAttribute('aria-expanded', 'false');
+    await expect(aboutPanel).toBeHidden();
+    await expect(about).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('a visitor reaches a page through a panel', async ({ page }) => {
     await page.goto('/');
 
-    await mainNav(page).getByRole('button', { name: 'Components' }).click();
-    await page.locator('#nav-panel-1').getByRole('link', { name: 'Minimal page' }).click();
+    await mainNav(page).getByRole('button', { name: 'Enterprise advisory' }).click();
+    await page.locator('#nav-panel-1').getByRole('link', { name: 'Financial services' }).click();
 
-    await expect(page).toHaveURL(/\/fixture-minimal\/$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Component fixture: minimal');
+    await expect(page).toHaveURL(/\/enterprise-advisory\/financial-services\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Financial services');
   });
 });
 
@@ -125,13 +125,13 @@ test.describe('small screens', () => {
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
     await expect(nav).toBeVisible();
 
-    const components = nav.getByRole('button', { name: 'Components' });
-    await components.click();
+    const advisory = nav.getByRole('button', { name: 'Enterprise advisory' });
+    await advisory.click();
     await expect(page.locator('#nav-panel-1')).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(page.locator('#nav-panel-1')).toBeHidden();
-    await expect(components).toBeFocused();
+    await expect(advisory).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(nav).toBeHidden();
@@ -146,7 +146,7 @@ test.describe('small screens', () => {
   test('the open menu and an open panel pass the accessibility rules', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Menu' }).click();
-    await mainNav(page).getByRole('button', { name: 'Components' }).click();
+    await mainNav(page).getByRole('button', { name: 'Enterprise advisory' }).click();
     await expect(page.locator('#nav-panel-1')).toBeVisible();
 
     await expectNoAxeViolations(page);
@@ -167,18 +167,18 @@ test.describe('without script', () => {
     const nav = mainNav(page);
     await expect(nav).toBeVisible();
 
-    await nav.getByRole('link', { name: 'Components' }).click();
+    await nav.getByRole('link', { name: 'Enterprise advisory' }).click();
     const panel = page.locator('#nav-panel-1');
     await expect(panel).toBeVisible();
 
     // The panel can be put away again without script.
-    await panel.getByRole('link', { name: 'Close Components' }).click();
+    await panel.getByRole('link', { name: 'Close Enterprise advisory' }).click();
     await expect(panel).toBeHidden();
     await expect(nav).toBeVisible();
 
-    await nav.getByRole('link', { name: 'Components' }).click();
-    await panel.getByRole('link', { name: 'Maximal page' }).click();
-    await expect(page).toHaveURL(/\/fixture-maximal\/$/);
+    await nav.getByRole('link', { name: 'Enterprise advisory' }).click();
+    await panel.getByRole('link', { name: 'Healthcare' }).click();
+    await expect(page).toHaveURL(/\/enterprise-advisory\/healthcare\/$/);
   });
 });
 
