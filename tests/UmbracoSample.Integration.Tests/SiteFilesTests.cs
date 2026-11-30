@@ -44,7 +44,10 @@ public sealed class SiteFilesTests(SiteFixture site)
         paths.ShouldNotContain("/search/", customMessage: "search results are noindex");
         paths.ShouldNotContain("/page-not-found/", customMessage: "the not-found page");
         paths.ShouldAllBe(path => !path.StartsWith("/fixture-", StringComparison.Ordinal), "every fixture page is left out of the sitemap");
-        paths.ShouldAllBe(path => !path.StartsWith("/people/", StringComparison.Ordinal), "the fixture people are left out too");
+        paths.ShouldContain("/enterprise-advisory/financial-services/", customMessage: "the sample site's pages are listed");
+        paths.ShouldContain("/people/alex-example/", customMessage: "the sample site's people are listed");
+        paths.ShouldContain("/offices/example-city-office/", customMessage: "the sample site's offices are listed");
+        paths.Count.ShouldBeGreaterThan(90, "every sample page, person and office");
         paths.ShouldAllBe(path => !path.Contains("taxonomy", StringComparison.Ordinal) && !path.Contains("site-settings", StringComparison.Ordinal), "nodes without a template are not pages");
         paths.Distinct().Count().ShouldBe(paths.Count);
     }

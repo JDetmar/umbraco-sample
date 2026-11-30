@@ -31,6 +31,21 @@ export const searchResultsPage = { name: 'search-results', path: '/search/?q=syn
 export const searchNoResultsPage = { name: 'search-no-results', path: '/search/?q=zzyzx' };
 pages.push(searchPage, searchResultsPage, searchNoResultsPage);
 
+// The sample site (docs/sample-site.md): one page of each type, for axe and a visual baseline each.
+export const sample = {
+  landing: { name: 'sample-landing', path: '/enterprise-advisory/' },
+  industry: { name: 'sample-industry', path: '/enterprise-advisory/financial-services/' },
+  service: { name: 'sample-service', path: '/enterprise-advisory/risk-and-compliance/' },
+  content: { name: 'sample-content-page', path: '/our-story/' },
+  mediaCentre: { name: 'sample-media-centre', path: '/media-centre/' },
+  listing: { name: 'sample-listing', path: '/news-and-insights/' },
+  article: { name: 'sample-article', path: '/news-and-insights/five-questions-to-ask-before-a-transformation/' },
+  leadership: { name: 'sample-leadership', path: '/leadership/' },
+  offices: { name: 'sample-offices', path: '/offices/' },
+  careers: { name: 'sample-careers', path: '/careers/' },
+};
+pages.push(...Object.values(sample));
+
 // The lead form's fixture. Locally and in CI the form is on and posts to the in-memory MAP stub.
 export const formPage = { name: 'fixture-form', path: '/fixture-form/' };
 pages.push(formPage);

@@ -39,4 +39,4 @@ A landing page can be a top-level navigation item: pick it as the item's link in
 Nothing else in the chrome changes.
 
 **Fixtures:** `/fixture-expertise/` (`uSync/v17/Content/fixture-expertise.config`) with a page header, a rich text block and a grid headed "Services and industries": three services, three industries and a content page without a summary ("Our approach"). An unpublished service under it is never listed.
-The site settings link it as the top-level "Expertise" item, beside the other fixture links; on a site without the fixtures, a link to a missing page is left out.
+In the sample site, the business lines Enterprise advisory and Workforce solutions are landing pages that are the overview links of their navigation panels, and Careers is a landing page linked directly as a top-level item ([sample-site.md](../sample-site.md)).

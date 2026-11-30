@@ -32,7 +32,7 @@ public sealed partial class SiteChromeTests(SiteFixture site)
         footer.ShouldContain("<nav aria-label=\"Footer\">");
         footer.ShouldContain("<nav aria-label=\"Social media\">");
         footer.ShouldContain("<a href=\"https://github.com/JDetmar/umbraco-sample\" target=\"_blank\" rel=\"noopener noreferrer\">Source on GitHub", customMessage: "the seeded social link opens a new tab and says so");
-        footer.ShouldContain("<p class=\"c-footer__copyright\">A reference implementation. Content is synthetic.</p>");
+        footer.ShouldContain("<p class=\"c-footer__copyright\">Example Advisory Group is a fictional firm. All content is synthetic.</p>");
     }
 
     [Fact]
@@ -40,23 +40,23 @@ public sealed partial class SiteChromeTests(SiteFixture site)
     {
         var nav = Between(await GetAsync("/"), "<nav class=\"c-nav\"", "</nav>");
 
-        nav.ShouldContain("<a class=\"c-nav__toggle\" href=\"#nav-panel-1\" data-nav-toggle>Components</a>");
+        nav.ShouldContain("<a class=\"c-nav__toggle\" href=\"#nav-panel-1\" data-nav-toggle>Enterprise advisory</a>");
         nav.ShouldContain("<div class=\"c-nav__panel\" id=\"nav-panel-1\">");
-        nav.ShouldContain("<p class=\"c-nav__intro\">Every component is documented and tested with empty, minimal and maximal content.</p>");
-        nav.ShouldMatch("<p class=\"c-nav__overview\">\\s*<a href=\"/fixture-maximal/\">Every component on one page</a>", "the item's own link is the panel's overview link");
-        nav.ShouldContain("<p class=\"c-nav__group-heading\" id=\"nav-panel-1-group-1\">Fixtures</p>");
+        nav.ShouldContain("<p class=\"c-nav__intro\">Advice for leadership teams on strategy, risk, finance, operations and technology.</p>");
+        nav.ShouldMatch("<p class=\"c-nav__overview\">\\s*<a href=\"/enterprise-advisory/\">Enterprise advisory overview</a>", "the item's own link, a landing page, is the panel's overview link");
+        nav.ShouldContain("<p class=\"c-nav__group-heading\" id=\"nav-panel-1-group-1\">Industries</p>");
         nav.ShouldContain("<ul class=\"c-nav__group-list\" aria-labelledby=\"nav-panel-1-group-1\">");
-        nav.ShouldContain("<p class=\"c-nav__close\"><a href=\"#site-nav\">Close Components</a></p>", customMessage: "without script, a panel opened as a fragment target can be put away");
+        nav.ShouldContain("<p class=\"c-nav__close\"><a href=\"#site-nav\">Close Enterprise advisory</a></p>", customMessage: "without script, a panel opened as a fragment target can be put away");
 
-        // Document links in the seed resolve to the pages' current addresses.
-        foreach (var path in new[] { "/fixture-empty/", "/fixture-minimal/", "/fixture-maximal/", "/fixture-form/", "/contact/" })
+        // Document links in the seed resolve to the sample site's pages, never to fixtures.
+        foreach (var path in new[] { "/enterprise-advisory/financial-services/", "/workforce-solutions/talent-acquisition/", "/our-story/", "/leadership/", "/offices/", "/contact/" })
         {
             nav.ShouldContain($"href=\"{path}\"");
         }
 
-        nav.ShouldMatch("<span class=\"c-nav__link\">\\s*<a href=\"/fixture-expertise/\">Expertise</a>\\s*</span>", "a landing page is a top-level item");
-        nav.ShouldContain("<a class=\"c-nav__toggle\" href=\"#nav-panel-3\" data-nav-toggle>Project</a>", customMessage: "panel ids follow the item's position");
-        nav.ShouldMatch("<span class=\"c-nav__link\">\\s*<a href=\"/contact/\">Contact</a>\\s*</span>");
+        nav.ShouldNotContain("href=\"/fixture-", customMessage: "the navigation names no fixture, so nothing in it 404s where fixtures are not imported");
+        nav.ShouldMatch("<span class=\"c-nav__link\">\\s*<a href=\"/sustainability/\">Sustainability</a>\\s*</span>", "a single page is a top-level item");
+        nav.ShouldContain("<a class=\"c-nav__toggle\" href=\"#nav-panel-4\" data-nav-toggle>About</a>", customMessage: "a panel with no page of its own; panel ids follow the item's position");
         // The search form's submit button works without script; every other control starts as a link.
         nav[..nav.IndexOf("<form class=\"c-search-form\"", StringComparison.Ordinal)].ShouldNotContain("<button", customMessage: "buttons that do nothing without script are never served");
         nav.ShouldNotContain("aria-expanded", customMessage: "the module adds disclosure state only once it can honour it");
@@ -70,7 +70,7 @@ public sealed partial class SiteChromeTests(SiteFixture site)
 
         header.ShouldContain("<div class=\"c-notice\">");
         header.ShouldContain("This is a sample site. Every page holds synthetic content.");
-        header.ShouldContain("<a href=\"/fixture-maximal/\">See every component</a>", customMessage: "link text that says where it goes, not \"Read more\"");
+        header.ShouldContain("<a href=\"/our-story/\">About this sample</a>", customMessage: "link text that says where it goes, not \"Read more\"");
     }
 
     [Fact]

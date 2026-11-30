@@ -1,5 +1,5 @@
-// Seed images for the media store (docs/seed-media.md): abstract shapes in the design tokens' colours, written as
-// PNG with Node's own zlib, so no dependency is added. Pure and deterministic: the same name always gives the same
+// Seed media for the media store (docs/seed-media.md): abstract images in the design tokens' colours, written as PNG
+// with Node's own zlib, and the small PDF, text and spreadsheet downloads, so no dependency is added. Pure and deterministic: the same name always gives the same
 // bytes, and scripts/test/seed-images.test.mjs checks the committed files against a fresh run.
 import { deflateSync } from 'node:zlib';
 
@@ -105,6 +105,97 @@ export const images = [
   { path: 'fixtures/logo-1.png', width: 320, height: 160 },
   { path: 'fixtures/logo-2.png', width: 320, height: 160 },
   { path: 'fixtures/logo-3.png', width: 320, height: 160 },
+  // The sample site (docs/sample-site.md): heroes, card images, abstract portraits (no faces) and award marks.
+  ...['home', 'enterprise', 'workforce', 'sustainability'].map((name) => ({ path: `sample/hero-${name}.png`, width: 1200, height: 675 })),
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ path: `sample/card-${n}.png`, width: 800, height: 450 })),
+  // Portraits for ten of the twelve people; two have none (scripts/sample-content.mjs, NO_PHOTO).
+  ...[1, 2, 3, 4, 6, 7, 8, 9, 10, 11].map((n) => ({ path: `sample/portrait-${String(n).padStart(2, '0')}.png`, width: 240, height: 240 })),
+  ...[1, 2, 3, 4].map((n) => ({ path: `sample/award-${n}.png`, width: 320, height: 160 })),
+];
+
+/** A one-page PDF with a title and a line of text, in the PDF 1.4 syntax every reader opens; offsets are computed. */
+export function pdf(title, line) {
+  const escape = (text) => text.replace(/[\\()]/g, (c) => `\\${c}`);
+  const stream = `BT /F1 20 Tf 72 720 Td (${escape(title)}) Tj /F1 12 Tf 0 -32 Td (${escape(line)}) Tj ET`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let body = '%PDF-1.4\n';
+  const offsets = objects.map((object, i) => {
+    const offset = body.length;
+    body += `${i + 1} 0 obj\n${object}\nendobj\n`;
+    return offset;
+  });
+  const xref = body.length;
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(body, 'latin1');
+}
+
+/** A plain-text file, padded with spaces to exactly <code>size</code> bytes when one is given. */
+export function text(content, size) {
+  const bytes = Buffer.from(content, 'utf8');
+  return size && bytes.length < size ? Buffer.concat([bytes, Buffer.alloc(size - bytes.length, 0x20)]) : bytes;
+}
+
+/** A spreadsheet in the smallest valid Office Open XML form: a stored (uncompressed) zip of five parts, one sheet. */
+export function xlsx(rows) {
+  const cell = (value, r, c) => `<c r="${String.fromCharCode(65 + c)}${r + 1}" t="inlineStr"><is><t>${value}</t></is></c>`;
+  const parts = [
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Figures" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+    ['xl/worksheets/sheet1.xml', `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows.map((row, r) => `<row r="${r + 1}">${row.map((v, c) => cell(v, r, c)).join('')}</row>`).join('')}</sheetData></worksheet>`],
+  ];
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const [name, content] of parts) {
+    const data = Buffer.from(content, 'utf8');
+    const file = Buffer.from(name, 'utf8');
+    const crc = crc32(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(file.length, 26);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(file.length, 28);
+    central.writeUInt32LE(offset, 42);
+    locals.push(local, file, data);
+    centrals.push(central, file);
+    offset += 30 + file.length + data.length;
+  }
+  const directory = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(parts.length, 8);
+  end.writeUInt16LE(parts.length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, directory, end]);
+}
+
+/** The seed files that are not images: the downloads the fixtures and the sample site's media centre link to. */
+export const files = [
+  { path: 'fixtures/annual-report.pdf', make: () => pdf('Fixture annual report', 'Synthetic content for the downloads tests.') },
+  { path: 'fixtures/notes.txt', make: () => text('Fixture notes.\nSynthetic content for the downloads tests.\n', 512) },
+  { path: 'fixtures/figures.xlsx', make: () => xlsx([['Region', 'Figure'], ['North', '12'], ['South', '9']]) },
+  { path: 'sample/annual-review.pdf', make: () => pdf('Example Advisory Group annual review', 'A synthetic document for the sample site.') },
+  { path: 'sample/fact-sheet.txt', make: () => text('Example Advisory Group fact sheet\n\nA synthetic fact sheet for the sample site. Every figure is invented.\n') },
 ];
 
 // Run directly: node scripts/seed-images.mjs, to write the images under the Web project's SeedMedia folder.
@@ -121,6 +212,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     writeFileSync(file, png);
     total += png.length;
     console.log(`${image.path}: ${png.length} bytes`);
+  }
+  for (const file of files) {
+    const path = join(root, 'src/UmbracoSample.Web/SeedMedia', file.path);
+    mkdirSync(dirname(path), { recursive: true });
+    const bytes = file.make();
+    writeFileSync(path, bytes);
+    total += bytes.length;
+    console.log(`${file.path}: ${bytes.length} bytes`);
   }
   console.log(`total: ${total} bytes`);
 }

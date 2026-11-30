@@ -83,4 +83,4 @@ A filtered address (any region or text) adds `noindex,follow` and names the unfi
 | `samplePlace` | Raw, one value per token | The city's and postal code's tokens, and the postal code without spaces |
 | `sampleAncestor` | Raw | Every ancestor's id, so a finder finds its descendants |
 
-**Fixtures:** `/fixture-offices/` with twelve synthetic offices in four regions of fictional places in "Exampleland" (`uSync/v17/Content/fixture-office-*`, `fixture-region-*`), with `example.com` email addresses and phone numbers reserved for fiction: the UK drama range (`+44 20 7946 0xxx`) and the North American `555 01xx` range (`+1 202 555 01xx`).
+**Fixtures:** `/fixture-offices/` with twelve synthetic offices in four regions of fictional places in "Exampleland" (`uSync/v17/Content/fixture-office-*`; the regions are sample content, `sample-region-*`), with `example.com` email addresses and phone numbers reserved for fiction: the UK drama range (`+44 20 7946 0xxx`) and the North American `555 01xx` range (`+1 202 555 01xx`).
