@@ -7,7 +7,7 @@ namespace UmbracoSample.Components.Articles;
 
 /// <summary>
 /// Finds articles in Umbraco's external index, which holds published content only, using the fields that
-/// <see cref="ArticleIndexFields"/> adds. Every value in a query is one the site chose (an id, a known slug, a topic
+/// <see cref="ContentIndexFields"/> adds. Every value in a query is one the site chose (an id, a known slug, a topic
 /// key or a year), never raw request text, so a query cannot be shaped by a visitor (ES-026).
 /// </summary>
 public sealed class ExamineArticleSearch(IExamineManager examine) : IArticleSearch

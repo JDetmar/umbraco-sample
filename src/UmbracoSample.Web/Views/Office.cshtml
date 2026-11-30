@@ -4,6 +4,11 @@
 @{
     var office = Offices.Office(Model);
     var name = Model.Value<string>("title") ?? Model.Name;
+    if (office is null)
+    {
+        // An incomplete office renders what it has, for the editor to see, but is never indexed (docs/components/office-finder.md).
+        ViewData["Robots"] = "noindex";
+    }
 }
 <article class="c-office">
     @if (office?.Region is { } region)

@@ -26,8 +26,14 @@ public sealed record OfficeFinderQuery(string? Region, string Text, IReadOnlyLis
 
     public static OfficeFinderQuery Unfiltered { get; } = new(null, string.Empty, []);
 
-    /// <summary>True when a region or any search token is set: such an address is not the canonical one.</summary>
-    public bool IsFiltered => Region is not null || Tokens.Count > 0;
+    /// <summary>True when a region or any text is set: such an address is not the canonical one.</summary>
+    public bool IsFiltered => Region is not null || Text.Length > 0;
+
+    /// <summary>
+    /// True when the visitor typed text that holds no letters or digits the search can use, such as <c>*</c> or a
+    /// script the tokens do not cover: nothing can match it, so the finder says so rather than listing every office.
+    /// </summary>
+    public bool HasUnusableText => Text.Length > 0 && Tokens.Count == 0;
 
     /// <summary>
     /// Reads the query. <paramref name="query"/> holds the first value of each parameter; <paramref name="regions"/> are
@@ -113,7 +119,7 @@ public sealed record OfficeFinderQuery(string? Region, string Text, IReadOnlyLis
 
         var tokens = new List<string>();
         var token = new StringBuilder();
-        foreach (var c in Clean(text).Normalize(NormalizationForm.FormD))
+        foreach (var c in Fold(Clean(text)).Normalize(NormalizationForm.FormD))
         {
             if (char.IsAsciiLetterOrDigit(c))
             {
@@ -127,6 +133,38 @@ public sealed record OfficeFinderQuery(string? Region, string Text, IReadOnlyLis
 
         Add(tokens, token);
         return tokens;
+    }
+
+    /// <summary>
+    /// Letters that do not decompose into an ASCII letter and a mark, written as people type them without accents, so
+    /// "Łódź" and "Lodz" are the same token.
+    /// </summary>
+    private static string Fold(string text)
+    {
+        var builder = new StringBuilder(text.Length);
+        foreach (var c in text)
+        {
+            builder.Append(c switch
+            {
+                'ł' => "l",
+                'Ł' => "L",
+                'ø' => "o",
+                'Ø' => "O",
+                'ß' => "ss",
+                'æ' => "ae",
+                'Æ' => "AE",
+                'œ' => "oe",
+                'Œ' => "OE",
+                'đ' or 'ð' => "d",
+                'Đ' or 'Ð' => "D",
+                'þ' => "th",
+                'Þ' => "TH",
+                'ı' => "i",
+                _ => c.ToString(),
+            });
+        }
+
+        return builder.ToString();
     }
 
     /// <summary>The query string for this query: only the parameters that are set.</summary>

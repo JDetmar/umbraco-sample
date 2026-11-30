@@ -11,7 +11,7 @@ namespace UmbracoSample.Components.Offices;
 /// Builds office pages, the office finder and the offices that contact panels and people show, from published content
 /// and the office index (docs/components/office-finder.md). An office missing a required field is left out of every list.
 /// </summary>
-public sealed partial class OfficeCatalog(IOfficeSearch search, IUmbracoContextAccessor contexts, ILogger<OfficeCatalog> logger)
+public sealed partial class OfficeCatalog(IOfficeSearch search, IUmbracoContextAccessor contexts, ILogger<OfficeCatalog> logger, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
 {
     /// <summary>The regions in the site's taxonomy, in the editor's order, each with a unique slug.</summary>
     public static IReadOnlyList<RegionModel> RegionsFor(IPublishedContent page)
@@ -71,8 +71,12 @@ public sealed partial class OfficeCatalog(IOfficeSearch search, IUmbracoContextA
             source.Link("directionsLink"));
     }
 
-    /// <summary>The office page's model.</summary>
-    public OfficeModel? Office(IPublishedContent page) => Office(page, RegionsFor(page));
+    /// <summary>The office page's model. The page and its structured data both need it, so it is built once per request.</summary>
+    public OfficeModel? Office(IPublishedContent page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        return RequestCache.GetOrAdd(httpContextAccessor, $"{nameof(OfficeCatalog)}:{page.Key:N}", () => Office(page, RegionsFor(page)));
+    }
 
     /// <summary>Offices by key, in the given order, skipping any that are not complete offices in this page's site.</summary>
     public IReadOnlyList<OfficeModel> Offices(IEnumerable<Guid> keys, IPublishedContent page)
@@ -103,7 +107,9 @@ public sealed partial class OfficeCatalog(IOfficeSearch search, IUmbracoContextA
         var query = OfficeFinderQuery.Parse(parameters, regions.Select(region => region.Slug).ToHashSet(StringComparer.Ordinal));
         var regionKey = regions.FirstOrDefault(region => region.Slug == query.Region)?.Key;
 
-        var offices = search.Search(finder.Id, regionKey, query.Tokens)
+        // Text with nothing to search for matches nothing; it never falls back to every office.
+        var ids = query.HasUnusableText ? [] : search.Search(finder.Id, regionKey, query.Tokens);
+        var offices = ids
             .Select(id => Cache()?.GetById(id))
             .OfType<IPublishedContent>()
             .Select(content => Office(content, regions))

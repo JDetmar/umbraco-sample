@@ -50,7 +50,11 @@
 <p class="c-listing__count">@(finder.Total == 1 ? "1 office" : $"{finder.Total} offices")</p>
 @if (finder.Groups.Count == 0)
 {
-    @if (query.IsFiltered)
+    @if (query.HasUnusableText)
+    {
+        <p class="c-listing__empty">No offices match. Enter a city or postal code using letters or digits, or <a href="@url">show every office</a>.</p>
+    }
+    else if (query.IsFiltered)
     {
         <p class="c-listing__empty">No offices match. Try another city or postal code, or <a href="@url">show every office</a>.</p>
     }

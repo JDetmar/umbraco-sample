@@ -4,6 +4,11 @@
 @{
     var person = People.Person(Model);
     var name = Model.Value<string>("title") ?? Model.Name;
+    if (person is null)
+    {
+        // An incomplete person renders what it has, for the editor to see, but is never indexed (docs/components/people.md).
+        ViewData["Robots"] = "noindex";
+    }
 }
 <article class="c-person">
     <header class="c-person__header">

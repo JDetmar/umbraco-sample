@@ -149,16 +149,16 @@ public sealed partial class PeopleAndOfficeTests(SiteFixture site)
     }
 
     [Theory]
-    [InlineData("?q=%22*%3A*%22", FixtureOffices)]
-    [InlineData("?q=*", FixtureOffices)]
+    [InlineData("?q=%22*%3A*%22", 0)]
+    [InlineData("?q=*", 0)]
     [InlineData("?q=north*+OR+south*", 0)]
     [InlineData("?q=nb~2", 1)]
     [InlineData("?q=title%3A(a+%7C%7C+b)", 0)]
-    [InlineData("?q=%5C%5C", FixtureOffices)]
-    [InlineData("?q=)%5B%7B", FixtureOffices)]
+    [InlineData("?q=%5C%5C", 0)]
+    [InlineData("?q=)%5B%7B", 0)]
     [InlineData("?q=%E0%A4%A", 0)]
     [InlineData("?region=north%22+OR+%22", FixtureOffices)]
-    // Syntax only separates plain tokens, matched as word prefixes: "*:*" leaves no token, so every office shows; "nb~2"
+    // Syntax only separates plain tokens, matched as word prefixes: "*:*" leaves no token, so nothing matches; "nb~2"
     // is the tokens "nb" and "2", which only NB1 2AA has, not a fuzzy match; "north* OR south*" needs the word "or" too;
     // a malformed escape decodes to a stray "%A", the token "a", which no office has.
     public async Task Query_syntax_in_the_text_is_never_a_query(string query, int count)
@@ -169,6 +169,20 @@ public sealed partial class PeopleAndOfficeTests(SiteFixture site)
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         OfficeName().Count(html).ShouldBe(count);
+        if (query.Contains("q=", StringComparison.Ordinal))
+        {
+            html.ShouldContain("<meta name=\"robots\" content=\"noindex,follow\">", customMessage: "any text is a filter");
+        }
+    }
+
+    [Fact]
+    public async Task Text_with_nothing_to_search_for_says_so_instead_of_listing_every_office()
+    {
+        var html = await FinderAsync("?q=%E6%9D%B1%E4%BA%AC");
+
+        html.ShouldContain("<p class=\"c-listing__count\">0 offices</p>");
+        html.ShouldContain("Enter a city or postal code using letters or digits");
+        html.ShouldContain("<a class=\"c-filters__clear\"");
     }
 
     [Fact]

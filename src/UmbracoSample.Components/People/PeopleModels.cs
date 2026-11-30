@@ -15,7 +15,10 @@ public static class PeopleFields
     public const int PhotoWidth = 480;
 }
 
-/// <summary>A person as a bio page and profile cards show them, built only from their published fields.</summary>
+/// <summary>
+/// A person as a bio page and profile cards show them, built only from their published fields. Offices are resolved
+/// for the bio page only; on cards and bylines the list is empty.
+/// </summary>
 public sealed record PersonModel(
     int Id,
     Guid Key,

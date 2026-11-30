@@ -6,15 +6,17 @@ using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
+using UmbracoSample.Components.Articles;
 
-namespace UmbracoSample.Components.Articles;
+namespace UmbracoSample.Components;
 
 /// <summary>
-/// Adds the article fields to Umbraco's external index: the type slug, each topic key, the publish date as sortable
-/// ticks, the year, and every ancestor id (docs/components/articles.md, "Index fields"). They are written while each
-/// article is indexed, from the values Umbraco indexes, so a re-index always rebuilds them.
+/// Adds the site's own fields to Umbraco's external index. For articles: the type slug, each topic key, the publish date
+/// as sortable ticks, the year, and every ancestor id (docs/components/articles.md, "Index fields"). For offices: the
+/// region key, the place tokens and the ancestors (docs/components/office-finder.md). They are written while each item
+/// is indexed, from the values Umbraco indexes, so a re-index always rebuilds them.
 /// </summary>
-public sealed partial class ArticleIndexFields(IExamineManager examine) : INotificationHandler<UmbracoApplicationStartingNotification>
+public sealed partial class ContentIndexFields(IExamineManager examine) : INotificationHandler<UmbracoApplicationStartingNotification>
 {
     public void Handle(UmbracoApplicationStartingNotification notification)
     {
@@ -139,8 +141,8 @@ public sealed partial class ArticleIndexFields(IExamineManager examine) : INotif
     private static partial Regex KeyText();
 }
 
-/// <summary>Declares the article fields' types on the external index: exact values, and the date as a sortable number.</summary>
-public sealed class ArticleIndexOptions : IConfigureNamedOptions<LuceneDirectoryIndexOptions>
+/// <summary>Declares the site's index fields' types on the external index: exact values, and the date as a sortable number.</summary>
+public sealed class ContentIndexOptions : IConfigureNamedOptions<LuceneDirectoryIndexOptions>
 {
     public void Configure(string? name, LuceneDirectoryIndexOptions options)
     {

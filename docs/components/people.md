@@ -23,6 +23,8 @@ People are bio pages kept in one folder per site, shown on [leadership pages](le
 
 A bio page composes the content governance properties and is indexed.
 A person missing a job title or short bio is left out of every list and logged by key (`PeopleCatalog`).
+Their own page still renders what it has, for the editor to see, with `noindex` and no `Person` node.
+Only the bio page resolves a person's offices, once per request for the page and its structured data; leadership cards and article bylines never show offices, so they skip them.
 
 The page adds a `Person` node to the JSON-LD, built only from what it shows: name, job title, the site's title as `worksFor`, the page address, and the photo, email and phone when they are shown.
 

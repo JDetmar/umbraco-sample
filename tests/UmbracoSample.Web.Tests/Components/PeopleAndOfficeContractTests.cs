@@ -34,7 +34,7 @@ public sealed class PeopleAndOfficeContractTests
     public void Indexing_an_office_adds_its_region_place_tokens_and_ancestors()
     {
         var region = Guid.NewGuid();
-        var fields = ArticleIndexFields.TransformOffice(new Dictionary<string, IReadOnlyList<object>>
+        var fields = ContentIndexFields.TransformOffice(new Dictionary<string, IReadOnlyList<object>>
         {
             ["region"] = [$"umb://document/{region:N}"],
             ["city"] = ["Port Calloway"],
@@ -50,7 +50,7 @@ public sealed class PeopleAndOfficeContractTests
     [Fact]
     public void Indexing_an_office_without_a_region_or_place_adds_neither()
     {
-        var fields = ArticleIndexFields.TransformOffice(new Dictionary<string, IReadOnlyList<object>> { ["path"] = ["-1,1050"] });
+        var fields = ContentIndexFields.TransformOffice(new Dictionary<string, IReadOnlyList<object>> { ["path"] = ["-1,1050"] });
 
         fields.ShouldNotContainKey(OfficeFields.RegionField);
         fields.ShouldNotContainKey(OfficeFields.PlaceField);

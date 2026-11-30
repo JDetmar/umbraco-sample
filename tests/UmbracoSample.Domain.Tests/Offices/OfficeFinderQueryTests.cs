@@ -49,12 +49,30 @@ public sealed class OfficeFinderQueryTests
     [InlineData("\\*:\\*", new string[0])]
     [InlineData("EX1 2AB", new[] { "ex1", "2ab" })]
     [InlineData("Zürich", new[] { "zurich" })]
-    [InlineData("Straße", new[] { "stra", "e" })]
+    [InlineData("Straße", new[] { "strasse" })]
+    [InlineData("Łódź", new[] { "lodz" })]
+    [InlineData("Ørsted Æble Þing", new[] { "orsted", "aeble", "thing" })]
     [InlineData("١٢٣", new string[0])]
     [InlineData("city city CITY", new[] { "city" })]
     [InlineData("a b c d e f g", new[] { "a", "b", "c", "d", "e" })]
     public void Text_becomes_plain_tokens_and_query_syntax_only_separates_them(string text, string[] tokens) =>
         Parse(("q", text)).Tokens.ShouldBe(tokens);
+
+    [Theory]
+    [InlineData("*")]
+    [InlineData("東京")]
+    [InlineData("!!!")]
+    public void Text_without_usable_letters_or_digits_is_still_a_filter_that_matches_nothing(string text)
+    {
+        var query = Parse(("q", text));
+
+        query.IsFiltered.ShouldBeTrue();
+        query.HasUnusableText.ShouldBeTrue();
+        query.Tokens.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Text_with_a_token_is_usable() => Parse(("q", "nb1")).HasUnusableText.ShouldBeFalse();
 
     [Fact]
     public void A_long_token_is_cut()

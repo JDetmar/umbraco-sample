@@ -10,12 +10,30 @@ namespace UmbracoSample.Components.People;
 /// Builds bio pages, leadership pages and article authors from published content (docs/components/people.md). A person
 /// missing a required field, or outside this page's site, is left out of every list.
 /// </summary>
-public sealed partial class PeopleCatalog(OfficeCatalog offices, IUmbracoContextAccessor contexts, ILogger<PeopleCatalog> logger)
+public sealed partial class PeopleCatalog(OfficeCatalog offices, IUmbracoContextAccessor contexts, ILogger<PeopleCatalog> logger, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
 {
-    /// <summary>A person as pages show them, or null when they are not a complete person.</summary>
+    /// <summary>
+    /// The bio page's model, with the person's offices, or null when they are not a complete person. The page and its
+    /// structured data both need it, so it is built once per request.
+    /// </summary>
     public PersonModel? Person(IPublishedContent person)
     {
         ArgumentNullException.ThrowIfNull(person);
+        return RequestCache.GetOrAdd(httpContextAccessor, $"{nameof(PeopleCatalog)}:{person.Key:N}", () => Build(person, withOffices: true));
+    }
+
+    /// <summary>
+    /// A person as cards and bylines show them, or null when they are not a complete person. Cards never show offices,
+    /// so these are left empty rather than resolved for every card.
+    /// </summary>
+    public PersonModel? Card(IPublishedContent person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return Build(person, withOffices: false);
+    }
+
+    private PersonModel? Build(IPublishedContent person, bool withOffices)
+    {
 
         if (person.ContentType.Alias != PeopleFields.PersonAlias)
         {
@@ -44,10 +62,12 @@ public sealed partial class PeopleCatalog(OfficeCatalog offices, IUmbracoContext
             fullBio,
             ContactModel.EmailLink(source.Text("email")),
             ContactModel.PhoneLink(source.Text("phone")),
-            offices.Offices(source.Contents("offices"), person));
+            withOffices ? offices.Offices(source.Contents("offices"), person) : []);
     }
 
-    /// <summary>People by key, in the given order, skipping any that are not complete people in this page's site.</summary>
+    /// <summary>
+    /// People by key, as cards show them, in the given order, skipping any that are not complete people in this page's site.
+    /// </summary>
     public IReadOnlyList<PersonModel> People(IEnumerable<Guid> keys, IPublishedContent page)
     {
         ArgumentNullException.ThrowIfNull(keys);
@@ -58,7 +78,7 @@ public sealed partial class PeopleCatalog(OfficeCatalog offices, IUmbracoContext
             .Select(key => contexts.TryGetUmbracoContext(out var context) ? context.Content?.GetById(key) : null)
             .OfType<IPublishedContent>()
             .Where(content => content.Root().Key == root)
-            .Select(Person)
+            .Select(Card)
             .OfType<PersonModel>()];
     }
 

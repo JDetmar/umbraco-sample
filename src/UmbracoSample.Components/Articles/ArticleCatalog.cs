@@ -78,20 +78,7 @@ public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContex
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        var items = httpContextAccessor.HttpContext?.Items;
-        var cacheKey = $"{nameof(ArticleCatalog)}:{page.Key:N}";
-        if (items?.TryGetValue(cacheKey, out var cached) == true)
-        {
-            return cached as ArticleModel;
-        }
-
-        var model = BuildArticle(page);
-        if (items is not null)
-        {
-            items[cacheKey] = model;
-        }
-
-        return model;
+        return RequestCache.GetOrAdd(httpContextAccessor, $"{nameof(ArticleCatalog)}:{page.Key:N}", () => BuildArticle(page));
     }
 
     private ArticleModel? BuildArticle(IPublishedContent page)

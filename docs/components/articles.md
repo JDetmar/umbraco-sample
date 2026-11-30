@@ -46,7 +46,7 @@ An article adds an `Article` node to the page's JSON-LD (`PageStructuredData`), 
 ## Index fields
 
 Listings and content lists query Umbraco's external Examine index, which holds published content only, through `IArticleSearch` (`ExamineArticleSearch`).
-`ArticleIndexFields` adds these fields to every article as it is indexed, from the values Umbraco indexes, so a re-index always rebuilds them; `ArticleIndexOptions` declares their types:
+`ContentIndexFields` adds these fields to every article as it is indexed, from the values Umbraco indexes, so a re-index always rebuilds them; `ContentIndexOptions` declares their types:
 
 | Field | Type | Value |
 |---|---|---|
