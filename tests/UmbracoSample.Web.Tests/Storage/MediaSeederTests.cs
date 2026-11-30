@@ -8,9 +8,9 @@ namespace UmbracoSample.Web.Tests.Storage;
 /// <summary>The seed media writer: only where content import is on, only missing files, never outside the media root (docs/seed-media.md).</summary>
 public sealed class MediaSeederTests : IDisposable
 {
-    private readonly string _seedRoot = Path.Combine(Path.GetTempPath(), "seed-media-tests-" + Guid.NewGuid().ToString("N"));
+    private readonly string _seedRoot = Path.Join(Path.GetTempPath(), "seed-media-tests-" + Guid.NewGuid().ToString("N"));
 
-    public MediaSeederTests() => Directory.CreateDirectory(Path.Combine(_seedRoot, "fixtures"));
+    public MediaSeederTests() => Directory.CreateDirectory(Path.Join(_seedRoot, "fixtures"));
 
     public void Dispose() => Directory.Delete(_seedRoot, recursive: true);
 
@@ -18,7 +18,7 @@ public sealed class MediaSeederTests : IDisposable
     public void The_production_configuration_never_seeds()
     {
         // appsettings.json is what production runs with: only settings are imported.
-        var production = new ConfigurationBuilder().AddJsonFile(Path.Combine(WebProject(), "appsettings.json")).Build();
+        var production = new ConfigurationBuilder().AddJsonFile(Path.Join(WebProject(), "appsettings.json")).Build();
 
         MediaSeeder.IsEnabled(production).ShouldBeFalse();
     }
@@ -27,8 +27,8 @@ public sealed class MediaSeederTests : IDisposable
     public void Development_and_dev_seed_because_they_import_content()
     {
         var development = new ConfigurationBuilder()
-            .AddJsonFile(Path.Combine(WebProject(), "appsettings.json"))
-            .AddJsonFile(Path.Combine(WebProject(), "appsettings.Development.json"))
+            .AddJsonFile(Path.Join(WebProject(), "appsettings.json"))
+            .AddJsonFile(Path.Join(WebProject(), "appsettings.Development.json"))
             .Build();
         var dev = Config(("uSync:Settings:FirstBootGroup", "Settings"), ("uSync:Settings:ImportAtStartup", "All"));
 
@@ -56,8 +56,8 @@ public sealed class MediaSeederTests : IDisposable
     [Fact]
     public void Seeding_writes_missing_files_once_and_never_overwrites()
     {
-        File.WriteAllBytes(Path.Combine(_seedRoot, "fixtures", "a.png"), [1, 2, 3]);
-        File.WriteAllBytes(Path.Combine(_seedRoot, "fixtures", "b.png"), [4, 5]);
+        File.WriteAllBytes(Path.Join(_seedRoot, "fixtures", "a.png"), [1, 2, 3]);
+        File.WriteAllBytes(Path.Join(_seedRoot, "fixtures", "b.png"), [4, 5]);
         var target = new FakeTarget { Files = { ["fixtures/b.png"] = [9] } };
         var seeder = new MediaSeeder(target, NullLogger<MediaSeeder>.Instance);
 
@@ -71,7 +71,7 @@ public sealed class MediaSeederTests : IDisposable
     [Fact]
     public void A_file_whose_path_is_not_plain_is_refused()
     {
-        File.WriteAllBytes(Path.Combine(_seedRoot, "fixtures", "Upper Case.png"), [1]);
+        File.WriteAllBytes(Path.Join(_seedRoot, "fixtures", "Upper Case.png"), [1]);
         var target = new FakeTarget();
 
         new MediaSeeder(target, NullLogger<MediaSeeder>.Instance).Seed(_seedRoot).ShouldBe(0);
@@ -82,8 +82,8 @@ public sealed class MediaSeederTests : IDisposable
     [Fact]
     public void Dotfiles_are_never_seed_media()
     {
-        File.WriteAllBytes(Path.Combine(_seedRoot, "fixtures", ".gitkeep"), []);
-        File.WriteAllBytes(Path.Combine(_seedRoot, ".DS_Store"), [1]);
+        File.WriteAllBytes(Path.Join(_seedRoot, "fixtures", ".gitkeep"), []);
+        File.WriteAllBytes(Path.Join(_seedRoot, ".DS_Store"), [1]);
         var target = new FakeTarget();
 
         new MediaSeeder(target, NullLogger<MediaSeeder>.Instance).Seed(_seedRoot).ShouldBe(0);
@@ -93,12 +93,12 @@ public sealed class MediaSeederTests : IDisposable
 
     [Fact]
     public void A_missing_seed_folder_seeds_nothing() =>
-        new MediaSeeder(new FakeTarget(), NullLogger<MediaSeeder>.Instance).Seed(Path.Combine(_seedRoot, "missing")).ShouldBe(0);
+        new MediaSeeder(new FakeTarget(), NullLogger<MediaSeeder>.Instance).Seed(Path.Join(_seedRoot, "missing")).ShouldBe(0);
 
     [Fact]
     public void The_committed_seed_images_are_all_plain_paths()
     {
-        var root = Path.Combine(WebProject(), MediaSeeder.FolderName);
+        var root = Path.Join(WebProject(), MediaSeeder.FolderName);
         var paths = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
             .Select(file => Path.GetRelativePath(root, file).Replace(Path.DirectorySeparatorChar, '/'))
             .ToList();
@@ -108,17 +108,17 @@ public sealed class MediaSeederTests : IDisposable
     }
 
     private static IConfiguration Config(params (string Key, string Value)[] values) =>
-        new ConfigurationBuilder().AddInMemoryCollection(values.ToDictionary(pair => pair.Key, pair => (string?)pair.Value)).Build();
+        new ConfigurationBuilder().AddInMemoryCollection(values.Select(pair => new KeyValuePair<string, string?>(pair.Key, pair.Value))).Build();
 
     private static string WebProject()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "UmbracoSample.slnx")))
+        while (directory is not null && !File.Exists(Path.Join(directory.FullName, "UmbracoSample.slnx")))
         {
             directory = directory.Parent;
         }
 
-        return Path.Combine(directory!.FullName, "src", "UmbracoSample.Web");
+        return Path.Join(directory!.FullName, "src", "UmbracoSample.Web");
     }
 
     private sealed class FakeTarget : IMediaSeedTarget

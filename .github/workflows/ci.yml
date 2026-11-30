@@ -164,7 +164,7 @@ jobs:
       - name: Smoke test (ES-030)
         env:
           SMOKE_RETRIES: "30"
-          SMOKE_HOME_MARKER: "<h1>Umbraco sample</h1>"
+          SMOKE_HOME_MARKER: "<h1>Example Advisory Group</h1>"
         run: scripts/smoke.sh http://localhost:8080
 
       - name: The database user tool starts from the image (ADR 0017)

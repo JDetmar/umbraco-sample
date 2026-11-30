@@ -100,7 +100,7 @@ public sealed class MediaSeedHandler(MediaSeeder seeder, IConfiguration configur
     {
         if (MediaSeeder.IsEnabled(configuration))
         {
-            seeder.Seed(Path.Combine(environment.ContentRootPath, MediaSeeder.FolderName));
+            seeder.Seed(Path.Join(environment.ContentRootPath, MediaSeeder.FolderName));
         }
     }
 }
