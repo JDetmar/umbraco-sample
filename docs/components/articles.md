@@ -49,12 +49,13 @@ Listings and content lists query Umbraco's external Examine index, which holds p
 
 | Field | Type | Value |
 |---|---|---|
-| `sampleArticleType` | Raw (exact) | The type's slug, such as `news-release` |
+| `sampleArticleType` | Raw (exact) | The type's slug, such as `news-release`; every query asks for one of the known slugs, so an article with a type the list does not know is never counted |
 | `sampleArticleTopic` | Raw, one value per topic | Each topic's key, 32 hex digits |
 | `sampleArticleDate` | Long, sortable | The publish date as ticks; lists sort on it, newest first |
 | `sampleArticleYear` | Raw | The publish year, four digits |
 | `sampleAncestor` | Raw, one value per ancestor | Every ancestor's id, from the content path: a listing finds its descendants, a content list the articles in its site |
 
+The year filter's options read only the year field back from the index (`SelectField`), never whole documents.
 Every value in a query is one the site chose (an id, a known slug, a topic key or a year), never request text.
 The index is filled in the background after content is published or imported, so lists are eventually complete; tests wait for that state rather than for a fixed time (`ArticleTests`, `e2e/global-setup.mjs`).
 Cards are then built from each article's published content, not from the index, so a card never shows more than the article does.

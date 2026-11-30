@@ -53,7 +53,7 @@ public sealed partial class ArticleTests(SiteFixture site)
     {
         var html = await ListingAsync(query);
 
-        html.ShouldContain(count == 1 ? "1 article" : $"{count} articles");
+        html.ShouldContain($"<p class=\"c-listing__count\">{(count == 1 ? "1 article" : $"{count} articles")}</p>");
         CardTitle().Count(html).ShouldBe(Math.Min(count, 12));
         foreach (var pair in query.TrimStart('?').Split('&'))
         {
@@ -88,9 +88,10 @@ public sealed partial class ArticleTests(SiteFixture site)
     }
 
     [Fact]
-    public async Task A_repeated_or_differently_cased_parameter_uses_the_first_value_that_is_offered()
+    public async Task A_repeated_parameter_uses_its_first_value_only()
     {
-        (await ListingAsync("?type=news-release&type=insight")).ShouldContain("3 articles");
+        (await ListingAsync("?type=news-release&type=insight")).ShouldContain("<p class=\"c-listing__count\">3 articles</p>");
+        (await ListingAsync("?type=blog&type=insight")).ShouldContain($"<p class=\"c-listing__count\">{FixtureArticles} articles, page 1 of 2</p>", customMessage: "an unknown first value is ignored, not replaced by the second");
     }
 
     [Fact]

@@ -302,8 +302,11 @@ public static partial class ComponentMapper
             "Related to this page" => ContentListSource.Related,
             _ => ContentListSource.Latest,
         };
-        // An empty number field reads as 0, so anything below 1 means "not set".
-        var count = block.Number("count") is > 0 and var number ? Math.Min(number, ContentListModel.MaxCount) : ContentListModel.DefaultCount;
+        // An empty number field reads as 0, so anything below 1 means "not set": picked items then show every pick (the
+        // picker allows at most twelve), and the other sources show the default.
+        var count = block.Number("count") is > 0 and var number
+            ? Math.Min(number, ContentListModel.MaxCount)
+            : source == ContentListSource.Picked ? ContentListModel.MaxCount : ContentListModel.DefaultCount;
         var topic = block.Contents("topic") is { Count: > 0 } topics ? topics[0] : (Guid?)null;
 
         return new ContentListModel(

@@ -11,7 +11,7 @@ namespace UmbracoSample.Components.Articles;
 /// (docs/components/articles.md). Cards are built only from an article's published fields, so a card never shows more
 /// than the article does; an article missing a required field is left out of every list.
 /// </summary>
-public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContextAccessor contexts, ILogger<ArticleCatalog> logger)
+public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContextAccessor contexts, ILogger<ArticleCatalog> logger, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
 {
     /// <summary>Card images are requested at this width: twice the widest card.</summary>
     public const int CardImageWidth = 800;
@@ -70,11 +70,32 @@ public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContex
             topics);
     }
 
-    /// <summary>The article page's model, with the site's default disclaimer when the article has none.</summary>
+    /// <summary>
+    /// The article page's model, with the site's default disclaimer when the article has none. The page and its
+    /// structured data both need it, so it is built once per request.
+    /// </summary>
     public ArticleModel? Article(IPublishedContent page)
     {
         ArgumentNullException.ThrowIfNull(page);
 
+        var items = httpContextAccessor.HttpContext?.Items;
+        var cacheKey = $"{nameof(ArticleCatalog)}:{page.Key:N}";
+        if (items?.TryGetValue(cacheKey, out var cached) == true)
+        {
+            return cached as ArticleModel;
+        }
+
+        var model = BuildArticle(page);
+        if (items is not null)
+        {
+            items[cacheKey] = model;
+        }
+
+        return model;
+    }
+
+    private ArticleModel? BuildArticle(IPublishedContent page)
+    {
         if (Summary(page, TopicsFor(page)) is not { } summary)
         {
             return null;

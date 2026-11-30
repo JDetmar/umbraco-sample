@@ -65,7 +65,8 @@ public sealed class ExamineArticleSearch(IExamineManager examine) : IArticleSear
             return [];
         }
 
-        return [.. query.Execute(QueryOptions.SkipTake(0, MaxYearScan))
+        // Only the year is read back, not every stored field of every article.
+        return [.. query.SelectField(ArticleFields.YearField).Execute(QueryOptions.SkipTake(0, MaxYearScan))
             .Select(result => result.Values.TryGetValue(ArticleFields.YearField, out var year) && int.TryParse(year, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : 0)
             .Where(year => year > 0)
             .Distinct()
@@ -79,8 +80,12 @@ public sealed class ExamineArticleSearch(IExamineManager examine) : IArticleSear
             return null;
         }
 
+        // Only articles with a type from the fixed list can render as cards, so only they are counted: a type added to the
+        // dropdown in the back office but not to ArticleTypes never makes the total disagree with the cards shown.
+        // The publish date is mandatory in the schema, so an article that renders always has one.
         return index.Searcher.CreateQuery(Umbraco.Cms.Infrastructure.Examine.IndexTypes.Content)
             .Field(ExamineFieldNames.ItemTypeFieldName, ArticleFields.ArticleAlias)
-            .And().Field(ArticleFields.AncestorField, ancestorId.ToString(CultureInfo.InvariantCulture));
+            .And().Field(ArticleFields.AncestorField, ancestorId.ToString(CultureInfo.InvariantCulture))
+            .And().GroupedOr([ArticleFields.TypeField], [.. ArticleTypes.All.Select(type => type.Slug)]);
     }
 }

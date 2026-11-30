@@ -11,7 +11,7 @@ Element type `contentListBlock`, view `Views/Partials/Components/ContentList.csh
 | Article type | `articleType` | Article type | No | Filter for Latest articles |
 | Topic | `topic` | Topic filter (one topic) | No | Filter for Latest articles |
 | Layout | `layout` | Dropdown: Cards, List | No | Cards when empty |
-| Count | `count` | Whole number, 1 to 12 | No | 3 when empty |
+| Count | `count` | Whole number, 1 to 12 | No | When empty: every pick for Picked items, otherwise 3 |
 
 The mapping reads the editor's choices; `PageComponents` fills in the items from the article index when the page renders (`ArticleCatalog.ContentList`):
 

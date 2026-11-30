@@ -72,7 +72,14 @@
 <p class="c-listing__count">@(listing.Total == 1 ? "1 article" : $"{listing.Total} articles")@(listing.LastPage > 1 ? $", page {query.Page} of {listing.LastPage}" : string.Empty)</p>
 @if (listing.Items.Count == 0)
 {
-    <p class="c-listing__empty">No articles match these filters. <a href="@url">Show all articles</a></p>
+    @if (filtered)
+    {
+        <p class="c-listing__empty">No articles match these filters. <a href="@url">Show all articles</a></p>
+    }
+    else
+    {
+        <p class="c-listing__empty">There are no articles here yet.</p>
+    }
 }
 else
 {

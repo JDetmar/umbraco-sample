@@ -39,6 +39,11 @@ public sealed class ArticleContractTests
         model.Count.ShouldBe(12);
     }
 
+    [Fact]
+    public void Picked_items_without_a_count_show_every_pick() =>
+        ComponentMapper.Map(new FakeBlockSource(ComponentMapper.ContentListAlias).With("heading", "H").With("source", "Picked items").With("count", 0))
+            .ShouldBeOfType<ContentListModel>().Count.ShouldBe(ContentListModel.MaxCount);
+
     [Theory]
     [InlineData("Related to this page", ContentListSource.Related)]
     [InlineData("Latest articles", ContentListSource.Latest)]
