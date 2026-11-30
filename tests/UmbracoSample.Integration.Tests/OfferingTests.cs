@@ -100,6 +100,8 @@ public sealed partial class OfferingTests(SiteFixture site)
     [Fact]
     public async Task A_page_with_only_a_summary_adds_no_section()
     {
+        // Once the index holds the articles that pick other pages, a page that no article picks has no insights.
+        await WithInsightsAsync(Manufacturing, 3);
         var html = await site.Web.GetStringAsync("/fixture-expertise/project-delivery/", TestContext.Current.CancellationToken);
 
         var main = MainOf(html);
@@ -112,13 +114,25 @@ public sealed partial class OfferingTests(SiteFixture site)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         deadline.CancelAfter(IndexDeadline);
-        string main;
-        while ((main = MainOf(await site.Web.GetStringAsync(path, deadline.Token))) is var page && Section(page, "Related insights").Count != insights)
+        var seen = new List<string>();
+        try
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(500), deadline.Token);
-        }
+            while (true)
+            {
+                var main = MainOf(await site.Web.GetStringAsync(path, deadline.Token));
+                seen = Section(main, "Related insights");
+                if (seen.Count == insights)
+                {
+                    return main;
+                }
 
-        return main;
+                await Task.Delay(TimeSpan.FromMilliseconds(500), deadline.Token);
+            }
+        }
+        catch (OperationCanceledException) when (!TestContext.Current.CancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"{path} did not list {insights} related insights within {IndexDeadline}; it last listed [{string.Join(", ", seen)}].");
+        }
     }
 
     /// <summary>The linked titles in the section under this h2.</summary>

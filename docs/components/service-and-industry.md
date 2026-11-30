@@ -46,6 +46,7 @@ They are not listed by an in-page navigation, which lists the editor's blocks on
 An article has optional **Services** and **Industries** pickers ([articles.md](articles.md)).
 A service or industry page lists the newest three articles that pick it as related insights.
 A content list block whose source is "Related to this page", placed on a service or industry page, lists the articles that pick that page; on an article, it lists the articles that share a topic, as before ([content-list.md](content-list.md)).
+On a service or industry page such a list repeats the automatic related insights, so it is only worth adding to show more of them or as a list; the Retail and consumer fixture shows the overlap on purpose.
 
 The article listing has no service or industry filter.
 

@@ -156,17 +156,20 @@ public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContex
                     .Take(list.Count)];
 
             case ContentListSource.Related:
-                // An article is related to another article by a shared topic, and to a service or industry page by
-                // picking it (docs/components/content-list.md).
+                // A service or industry page is related to the articles that pick it; an article to those that share a
+                // topic with it (docs/components/content-list.md). Other pages have no related articles.
+                if (Offerings.OfferingFields.IsOffering(page))
+                {
+                    return PickedBy(page, list.Count);
+                }
+
                 var own = page.ContentType.Alias == ArticleFields.ArticleAlias ? Summary(page, topics)?.Topics : null;
-                Guid? picked = Offerings.OfferingFields.IsOffering(page) ? page.Key : null;
-                if (own is not { Count: > 0 } && picked is null)
+                if (own is not { Count: > 0 })
                 {
                     return [];
                 }
 
-                IReadOnlyCollection<Guid>? ownKeys = own is { Count: > 0 } ? [.. own.Select(topic => topic.Key)] : null;
-                return Summaries(search.Search(new ArticleSearchRequest(root.Id, null, ownKeys, null, page.Id, 0, list.Count, picked)).Ids, topics);
+                return Summaries(search.Search(new ArticleSearchRequest(root.Id, null, [.. own.Select(topic => topic.Key)], null, page.Id, 0, list.Count)).Ids, topics);
 
             default:
                 IReadOnlyCollection<Guid>? topic = list.Topic is { } key ? [key] : null;

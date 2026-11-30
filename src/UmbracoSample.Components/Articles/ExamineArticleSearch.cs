@@ -29,25 +29,19 @@ public sealed class ExamineArticleSearch(IExamineManager examine) : IArticleSear
             query = query.And().Field(ArticleFields.TypeField, type);
         }
 
-        var topicValues = request.AnyTopics?.Select(topic => topic.ToString("N")).ToArray();
-        var pageValue = request.PickedBy?.ToString("N");
-        if (topicValues is { Length: > 0 } && pageValue is not null)
+        if (request.PickedBy is { } picked)
         {
-            // Related to the page: either it shares a topic, or it picks the page.
-            query = query.And(inner => inner.GroupedOr([ArticleFields.TopicField], topicValues).Or().Field(ArticleFields.PageField, pageValue));
+            query = query.And().Field(ArticleFields.PageField, picked.ToString("N"));
         }
-        else if (pageValue is not null)
+
+        if (request.AnyTopics is { } topics)
         {
-            query = query.And().Field(ArticleFields.PageField, pageValue);
-        }
-        else if (topicValues is not null)
-        {
-            if (topicValues.Length == 0)
+            if (topics.Count == 0)
             {
                 return ArticleSearchResult.None;
             }
 
-            query = query.And().GroupedOr([ArticleFields.TopicField], topicValues);
+            query = query.And().GroupedOr([ArticleFields.TopicField], [.. topics.Select(topic => topic.ToString("N"))]);
         }
 
         if (request.Year is { } year)
