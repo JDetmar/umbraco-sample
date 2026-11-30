@@ -23,6 +23,12 @@ public static class ArticleFields
     /// <summary>The publish year, four digits: an exact field for the year filter.</summary>
     public const string YearField = "sampleArticleYear";
 
+    /// <summary>
+    /// The key of each service and industry page the article picks, as 32 hex digits: one exact value per page, so a
+    /// service or industry page finds the articles about it.
+    /// </summary>
+    public const string PageField = "sampleArticlePage";
+
     /// <summary>The id of every ancestor, from the content path: one exact value per ancestor, so a listing finds its descendants.</summary>
     public const string AncestorField = "sampleAncestor";
 }

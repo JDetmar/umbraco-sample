@@ -156,18 +156,30 @@ public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContex
                     .Take(list.Count)];
 
             case ContentListSource.Related:
+                // An article is related to another article by a shared topic, and to a service or industry page by
+                // picking it (docs/components/content-list.md).
                 var own = page.ContentType.Alias == ArticleFields.ArticleAlias ? Summary(page, topics)?.Topics : null;
-                if (own is not { Count: > 0 })
+                Guid? picked = Offerings.OfferingFields.IsOffering(page) ? page.Key : null;
+                if (own is not { Count: > 0 } && picked is null)
                 {
                     return [];
                 }
 
-                return Summaries(search.Search(new ArticleSearchRequest(root.Id, null, [.. own.Select(topic => topic.Key)], null, page.Id, 0, list.Count)).Ids, topics);
+                IReadOnlyCollection<Guid>? ownKeys = own is { Count: > 0 } ? [.. own.Select(topic => topic.Key)] : null;
+                return Summaries(search.Search(new ArticleSearchRequest(root.Id, null, ownKeys, null, page.Id, 0, list.Count, picked)).Ids, topics);
 
             default:
                 IReadOnlyCollection<Guid>? topic = list.Topic is { } key ? [key] : null;
                 return Summaries(search.Search(new ArticleSearchRequest(root.Id, list.TypeSlug, topic, null, null, 0, list.Count)).Ids, topics);
         }
+    }
+
+    /// <summary>The newest articles in this page's site that pick it, for a service or industry page.</summary>
+    public IReadOnlyList<ArticleSummary> PickedBy(IPublishedContent page, int count)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return Summaries(search.Search(new ArticleSearchRequest(page.Root().Id, null, null, null, page.Id, 0, count, page.Key)).Ids, TopicsFor(page));
     }
 
     private List<ArticleSummary> Summaries(IEnumerable<int> ids, IReadOnlyList<TopicModel> topics) =>

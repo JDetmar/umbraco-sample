@@ -1,0 +1,23 @@
+@* A page tile: the title is the tile's only link, so a screen reader's links list has one entry per page. *@
+@model UmbracoSample.Components.Offerings.PageCard
+@{
+    var level = ViewData["HeadingLevel"] as int? ?? 3;
+}
+<article class="c-page-card">
+    @if (Model.Image is not null)
+    {
+        <img class="c-page-card__image" src="@Model.Image.Url" alt="@Model.Image.Alt" loading="lazy" decoding="async">
+    }
+    @if (level == 2)
+    {
+        <h2 class="c-page-card__title"><a href="@Model.Url">@Model.Title</a></h2>
+    }
+    else
+    {
+        <h3 class="c-page-card__title"><a href="@Model.Url">@Model.Title</a></h3>
+    }
+    @if (Model.Summary is not null)
+    {
+        <p class="c-page-card__summary">@Model.Summary</p>
+    }
+</article>

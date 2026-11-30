@@ -49,7 +49,11 @@ public sealed record ListingModel(
 /// <param name="AnyTopics">Only articles with at least one of these topics; null for no topic filter.</param>
 /// <param name="Year">Only articles published in this year.</param>
 /// <param name="ExcludeId">Leave this article out, such as the page the results are shown on.</param>
-public sealed record ArticleSearchRequest(int AncestorId, string? TypeSlug, IReadOnlyCollection<Guid>? AnyTopics, int? Year, int? ExcludeId, int Skip, int Take);
+/// <remarks>
+/// <see cref="PickedBy"/> is a service or industry page's key: an article matches when it picks that page. With
+/// <see cref="AnyTopics"/> as well, an article matches when it shares a topic <em>or</em> picks the page.
+/// </remarks>
+public sealed record ArticleSearchRequest(int AncestorId, string? TypeSlug, IReadOnlyCollection<Guid>? AnyTopics, int? Year, int? ExcludeId, int Skip, int Take, Guid? PickedBy = null);
 
 /// <summary>One page of matching article ids, newest first, and how many match in all.</summary>
 public sealed record ArticleSearchResult(IReadOnlyList<int> Ids, long Total)

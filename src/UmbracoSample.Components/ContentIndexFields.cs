@@ -11,8 +11,8 @@ using UmbracoSample.Components.Articles;
 namespace UmbracoSample.Components;
 
 /// <summary>
-/// Adds the site's own fields to Umbraco's external index. For articles: the type slug, each topic key, the publish date
-/// as sortable ticks, the year, and every ancestor id (docs/components/articles.md, "Index fields"). For offices: the
+/// Adds the site's own fields to Umbraco's external index. For articles: the type slug, each topic key, each picked service
+/// and industry key, the publish date as sortable ticks, the year, and every ancestor id (docs/components/articles.md, "Index fields"). For offices: the
 /// region key, the place tokens and the ancestors (docs/components/office-finder.md). They are written while each item
 /// is indexed, from the values Umbraco indexes, so a re-index always rebuilds them.
 /// </summary>
@@ -52,6 +52,12 @@ public sealed partial class ContentIndexFields(IExamineManager examine) : INotif
         if (topics.Count > 0)
         {
             result[ArticleFields.TopicField] = topics;
+        }
+
+        var pages = Keys(First(values, "services")).Concat(Keys(First(values, "industries"))).Distinct().Select(key => (object)key.ToString("N")).ToList();
+        if (pages.Count > 0)
+        {
+            result[ArticleFields.PageField] = pages;
         }
 
         if (Date(values.TryGetValue("publishDate", out var dates) && dates.Count > 0 ? dates[0] : null) is { } date)
@@ -154,6 +160,7 @@ public sealed class ContentIndexOptions : IConfigureNamedOptions<LuceneDirectory
 
         options.FieldDefinitions.AddOrUpdate(new FieldDefinition(ArticleFields.TypeField, FieldDefinitionTypes.Raw));
         options.FieldDefinitions.AddOrUpdate(new FieldDefinition(ArticleFields.TopicField, FieldDefinitionTypes.Raw));
+        options.FieldDefinitions.AddOrUpdate(new FieldDefinition(ArticleFields.PageField, FieldDefinitionTypes.Raw));
         options.FieldDefinitions.AddOrUpdate(new FieldDefinition(ArticleFields.YearField, FieldDefinitionTypes.Raw));
         options.FieldDefinitions.AddOrUpdate(new FieldDefinition(ArticleFields.AncestorField, FieldDefinitionTypes.Raw));
         options.FieldDefinitions.AddOrUpdate(new FieldDefinition(ArticleFields.DateField, FieldDefinitionTypes.Long));

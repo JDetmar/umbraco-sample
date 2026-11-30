@@ -1,0 +1,9 @@
+﻿@* A landing page, a section hub (docs/components/landing.md): the editor's blocks, then an optional grid of its child
+   pages. *@
+@inherits UmbracoViewPage
+@inject UmbracoSample.Components.Offerings.OfferingCatalog Offerings
+@await Html.PartialAsync("Components/Page", Model)
+@if (Offerings.ChildGrid(Model) is { } grid)
+{
+    @await Html.PartialAsync("Components/PageGrid", grid)
+}

@@ -30,6 +30,8 @@ Pages are built from blocks in a Block List property called `blocks`, on both th
 | Articles and taxonomy: page types, not blocks | `article`, `articleListing`, `taxonomy`, `topic` | [articles.md](articles.md), [article-listing.md](article-listing.md) |
 | People and leadership: page types | `peopleFolder`, `person`, `leadership` (`peopleGroup`) | [people.md](people.md), [leadership.md](leadership.md) |
 | Offices and the office finder: page types | `office`, `officeFinder`, `region` | [office-finder.md](office-finder.md) |
+| Landing pages: page type | `landing` | [landing.md](landing.md) |
+| Services and industries: page types | `service`, `industry` | [service-and-industry.md](service-and-industry.md) |
 | Site chrome: header, navigation, breadcrumbs, footer, notice | `siteSettings` node (`navItem`, `navGroup`), not a block | [site-chrome.md](site-chrome.md) |
 
 ## Content model

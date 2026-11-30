@@ -19,6 +19,12 @@ export const bioPage = { name: 'bio', path: '/people/alex-example/' };
 export const finderPage = { name: 'office-finder', path: '/fixture-offices/' };
 pages.push(leadershipPage, bioPage, finderPage);
 
+// Landing, service and industry pages (docs/components/landing.md, service-and-industry.md).
+export const landingPage = { name: 'landing', path: '/fixture-expertise/' };
+export const servicePage = { name: 'service', path: '/fixture-expertise/risk-advisory/' };
+export const industryPage = { name: 'industry', path: '/fixture-expertise/manufacturing/' };
+pages.push(landingPage, servicePage, industryPage);
+
 // The lead form's fixture. Locally and in CI the form is on and posts to the in-memory MAP stub.
 export const formPage = { name: 'fixture-form', path: '/fixture-form/' };
 pages.push(formPage);

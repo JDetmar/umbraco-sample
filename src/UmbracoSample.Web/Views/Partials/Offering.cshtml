@@ -1,0 +1,9 @@
+@* A service or industry page (docs/components/service-and-industry.md): the editor's blocks, then, in a fixed order and
+   each only when it has something to show, related services, related industries, key contacts and related insights. *@
+@inherits UmbracoViewPage
+@inject UmbracoSample.Components.Offerings.OfferingCatalog Offerings
+@await Html.PartialAsync("Components/Page", Model)
+@foreach (var section in Offerings.Sections(Model))
+{
+    @await Html.PartialAsync($"Components/{section.ViewName}", section)
+}

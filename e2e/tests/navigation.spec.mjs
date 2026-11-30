@@ -87,12 +87,14 @@ test.describe('wide screens', () => {
     await expect(page.locator('#nav-panel-1')).toBeVisible();
 
     await project.click();
-    await expect(page.locator('#nav-panel-2')).toBeVisible();
+    // The panel's id follows the item's position, so it is read from the button rather than assumed.
+    const projectPanel = page.locator(`#${await project.getAttribute('aria-controls')}`);
+    await expect(projectPanel).toBeVisible();
     await expect(page.locator('#nav-panel-1')).toBeHidden();
     await expect(components).toHaveAttribute('aria-expanded', 'false');
 
     await page.locator('main').click();
-    await expect(page.locator('#nav-panel-2')).toBeHidden();
+    await expect(projectPanel).toBeHidden();
     await expect(project).toHaveAttribute('aria-expanded', 'false');
   });
 

@@ -1,0 +1,11 @@
+@* A service or industry page's key contacts, in the contact directory's markup (docs/components/service-and-industry.md). *@
+@model UmbracoSample.Components.Offerings.KeyContactsModel
+<section class="c-contact-directory">
+    <h2 class="c-contact-directory__heading">@Model.Heading</h2>
+    <ul class="c-contact-group__list">
+        @foreach (var contact in Model.Contacts)
+        {
+            <li class="c-contact">@await Html.PartialAsync("Components/Contact", contact)</li>
+        }
+    </ul>
+</section>
