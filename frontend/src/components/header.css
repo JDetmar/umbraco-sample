@@ -143,6 +143,15 @@
   margin-block-end: 0;
 }
 
+.c-nav__close {
+  margin-block: var(--space-m) 0;
+  font-size: var(--font-size-s);
+}
+
+.c-header[data-enhanced] .c-nav__close {
+  display: none;
+}
+
 @media (max-width: 47.99rem) {
   .c-nav {
     display: none;

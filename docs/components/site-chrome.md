@@ -19,7 +19,7 @@ They are not blocks: editors fill them in once per site, on a `siteSettings` nod
 ### Site settings (`siteSettings`)
 
 A document type with no template, allowed only under `home`, so it is never served as a page.
-`SiteSettingsOncePerSite` refuses to save a second one beside it, because Umbraco can restrict which child types a node allows but not how many.
+`SiteSettingsOncePerSite` refuses to save, copy or move a second one beside it, because Umbraco can restrict which child types a node allows but not how many.
 The content governance health check counts only nodes with a template, so the settings node needs no owner or review date.
 
 | Property | Alias | Type | Notes |
@@ -61,10 +61,12 @@ With no settings node, or an empty one, a page shows the site's name and no navi
 
 - **The mega-menu is the disclosure pattern.** An item with a panel is a `button` with `aria-expanded` and `aria-controls`, opened by click, Enter or Space, never by hover alone.
   One panel is open at a time.
-  Escape closes the open panel and returns focus to its button; a click outside the navigation closes it too.
+  Escape closes the open panel wherever focus is, and returns focus to its button when focus was in the header.
+  A panel covers the page below it on wide screens, so it also closes when keyboard focus or a click leaves the navigation (WCAG 2.4.11, focus not obscured).
 - **One navigation for every viewport.** Below 48rem the navigation is hidden behind a Menu button that controls the same `nav`; there is no second copy of the links.
   Escape closes an open panel first, then the menu.
 - **Without script, every destination is a plain link.** The server renders each panel toggle and the Menu control as a link to the element it opens (`#nav-panel-1`, `#site-nav`), which the stylesheet shows as the fragment target.
+  Each panel ends with a "Close" link back to `#site-nav`, so a panel opened this way can be put away; the stylesheet hides it once the module runs.
   The first-party module `frontend/src/site.js`, served from `/dist/site.js`, swaps those links for buttons and only then marks the header `data-enhanced`.
   The links and buttons share their styles, so the swap moves nothing (cumulative layout shift is budgeted in Lighthouse).
 - **The page outline is unchanged.** The chrome has no heading elements, so the page title stays the only `h1` and the heading levels never skip.
@@ -92,5 +94,6 @@ Its navigation points at the seeded pages through document links, so a page miss
 | Maximal: two panels with intro, overview, groups and closing link, a plain link, utility, footer and social links, copyright, notice with link and expiry | `SiteChromeContractTests`; the seed has all of it except the expiry, rendered through the real stack by `SiteChromeTests` (integration) |
 | Notice expiry, dropped items, breadcrumbs without usable URLs, one settings node per site | `SiteChromeContractTests` |
 | Reading Umbraco's values: dates with a time zone, plain dates, link lists with unsafe entries | `PublishedBlockSourceTests` |
-| Keyboard, pointer, small-screen and no-script journeys | `e2e/tests/navigation.spec.mjs` |
+| Keyboard, pointer, small-screen and no-script journeys, focus leaving an open panel, and axe with a panel and the small-screen menu open | `e2e/tests/navigation.spec.mjs` |
+| One settings node per site on save, copy and move | `SiteSettingsOncePerSiteTests` |
 | Accessibility and visual baselines on every seeded page | `e2e/tests/accessibility.spec.mjs`, `e2e/tests/visual.spec.mjs` |

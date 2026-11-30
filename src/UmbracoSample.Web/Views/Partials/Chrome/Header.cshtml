@@ -70,6 +70,8 @@
                                 {
                                     <p class="c-nav__closing">@await Html.PartialAsync("Components/Link", panel.Closing)</p>
                                 }
+                                @* Without script, the only way to put a fragment-target panel away; the module hides it. *@
+                                <p class="c-nav__close"><a href="#site-nav">Close @item.Label</a></p>
                             </div>
                         }
                         else if (item.Link is not null)

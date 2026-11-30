@@ -15,5 +15,7 @@ public sealed class ComponentsComposer : IComposer
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<SiteChrome>();
         builder.AddNotificationHandler<ContentSavingNotification, SiteSettingsOncePerSite>();
+        builder.AddNotificationHandler<ContentCopyingNotification, SiteSettingsOncePerSite>();
+        builder.AddNotificationHandler<ContentMovingNotification, SiteSettingsOncePerSite>();
     }
 }

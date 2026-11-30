@@ -1,8 +1,17 @@
 // Navigation journeys (TST-12, CMP-01, ES-035): the mega-menu as a disclosure pattern for keyboard and pointer users,
 // the small-screen menu, breadcrumbs, and every destination reachable without script (docs/components/site-chrome.md).
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const mainNav = (page) => page.getByRole('navigation', { name: 'Main' });
+
+/** WCAG 2.2 A and AA, plus the best-practice rules, on the page as it is now: an open panel is scanned too. */
+async function expectNoAxeViolations(page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    .analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`)).toEqual([]);
+}
 
 /** Tabs forward until the locator has focus; a bounded loop, so a missing target fails instead of hanging. */
 async function tabTo(page, locator) {
@@ -42,6 +51,31 @@ test.describe('wide screens', () => {
     await expect(panel).toBeVisible();
     await page.keyboard.press('Space');
     await expect(panel).toBeHidden();
+  });
+
+  test('a panel closes when keyboard focus leaves the navigation, so it never hides what has focus', async ({ page }) => {
+    await page.goto('/fixture-minimal/');
+    const button = mainNav(page).getByRole('button', { name: 'Components' });
+    const panel = page.locator('#nav-panel-1');
+
+    await tabTo(page, button);
+    await page.keyboard.press('Enter');
+    await expect(panel).toBeVisible();
+
+    for (let i = 0; i < 40 && (await mainNav(page).evaluate((nav) => nav.contains(document.activeElement))); i++) {
+      await page.keyboard.press('Tab');
+    }
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').first()).toBeFocused();
+    await expect(panel).toBeHidden();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('an open panel passes the accessibility rules', async ({ page }) => {
+    await page.goto('/');
+    await mainNav(page).getByRole('button', { name: 'Components' }).click();
+    await expect(page.locator('#nav-panel-1')).toBeVisible();
+
+    await expectNoAxeViolations(page);
   });
 
   test('only one panel is open at a time, and a click outside closes it', async ({ page }) => {
@@ -106,6 +140,15 @@ test.describe('small screens', () => {
     await menu.click();
     await expect(nav).toBeHidden();
   });
+
+  test('the open menu and an open panel pass the accessibility rules', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await mainNav(page).getByRole('button', { name: 'Components' }).click();
+    await expect(page.locator('#nav-panel-1')).toBeVisible();
+
+    await expectNoAxeViolations(page);
+  });
 });
 
 test.describe('without script', () => {
@@ -125,6 +168,12 @@ test.describe('without script', () => {
     const panel = page.locator('#nav-panel-1');
     await expect(panel).toBeVisible();
 
+    // The panel can be put away again without script.
+    await panel.getByRole('link', { name: 'Close Components' }).click();
+    await expect(panel).toBeHidden();
+    await expect(nav).toBeVisible();
+
+    await nav.getByRole('link', { name: 'Components' }).click();
     await panel.getByRole('link', { name: 'Maximal page' }).click();
     await expect(page).toHaveURL(/\/fixture-maximal\/$/);
   });

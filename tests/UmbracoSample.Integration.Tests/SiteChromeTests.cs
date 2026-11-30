@@ -46,6 +46,7 @@ public sealed partial class SiteChromeTests(SiteFixture site)
         nav.ShouldMatch("<p class=\"c-nav__overview\">\\s*<a href=\"/fixture-maximal/\">Every component on one page</a>", "the item's own link is the panel's overview link");
         nav.ShouldContain("<p class=\"c-nav__group-heading\" id=\"nav-panel-1-group-1\">Fixtures</p>");
         nav.ShouldContain("<ul class=\"c-nav__group-list\" aria-labelledby=\"nav-panel-1-group-1\">");
+        nav.ShouldContain("<p class=\"c-nav__close\"><a href=\"#site-nav\">Close Components</a></p>", customMessage: "without script, a panel opened as a fragment target can be put away");
 
         // Document links in the seed resolve to the pages' current addresses.
         foreach (var path in new[] { "/fixture-empty/", "/fixture-minimal/", "/fixture-maximal/", "/fixture-form/", "/contact/" })

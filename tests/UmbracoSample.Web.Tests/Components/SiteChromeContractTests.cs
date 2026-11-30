@@ -212,6 +212,10 @@ public sealed class SiteChromeContractTests
     public void The_first_settings_node_is_allowed() =>
         SiteSettingsOncePerSite.IsSecond(0, [(10, "contentPage")]).ShouldBeFalse();
 
+    [Fact]
+    public void Another_new_settings_node_in_the_same_save_counts() =>
+        SiteSettingsOncePerSite.IsSecond(0, [], othersInBatch: 1).ShouldBeTrue();
+
     private static void ShouldBeEmpty(SiteChromeModel chrome)
     {
         chrome.Header.PrimaryNavigation.ShouldBeEmpty();
