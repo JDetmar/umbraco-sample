@@ -4,6 +4,8 @@ export const pages = [
   { name: 'fixture-empty', path: '/fixture-empty/' },
   { name: 'fixture-minimal', path: '/fixture-minimal/' },
   { name: 'fixture-maximal', path: '/fixture-maximal/' },
+  // The site's own not-found page (DEV-012), answered with 404 for any unknown address.
+  { name: 'not-found', path: '/this-page-does-not-exist/' },
 ];
 
 // The lead form's fixture. Locally and in CI the form is on and posts to the in-memory MAP stub.

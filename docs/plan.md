@@ -106,7 +106,7 @@ Every open ledger entry, ADR follow-up, threat-model item and unproved plan item
 
 | Phase | Item | Tracked in |
 |---|---|---|
-| 3 | Custom 404 page under the site's content security policy | DEV-012 |
+| 3 | Give staging and prod the site's not-found page (dev and CI have it; the smoke test fails without it) | DEV-012 |
 | 3 | Test extractor covers SVG `image`/`use href`, `a ping` and `preconnect`; integration test that the Management API refuses a `.js` upload; a fuller back-office policy once Umbraco supports one (`ICspNonceService`) | DEV-012, ADR 0008 |
 | 3 | Periodic manual keyboard and screen-reader pass (needs a person) | DEV-008 |
 | 3 | Parse the database user tool's SQL against SQL Server in CI | DEV-018 |
