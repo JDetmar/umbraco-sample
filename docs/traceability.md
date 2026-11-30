@@ -114,7 +114,7 @@ How to read the status column:
 | CMP-04 | Authors guided to alt text and plain language | partly | The image alt-text field explains why it matters, and images without it are not rendered; the field is not mandatory. No plain-language guidance yet. |
 | CMP-05 | Scheduled accessibility, cookie and tracker scans | gap | Not started; scans run only on pull requests and `main`. |
 | CMP-06 | Consent banner blocks tags until opt-in | not applicable | The site loads no trackers or third-party tags (ADR 0008); applies when the first one is allowed. |
-| CMP-07 | Yearly manual accessibility audit | gap | DEV-008. |
+| CMP-07 | Yearly manual accessibility audit | gap | DEV-008: procedure in `docs/accessibility-manual-check.md` (at least every six months); no run recorded yet. |
 | OPS-01 | Web application firewall in front of the site | planned | Front Door with WAF rules (Phase 5, ADR 0010). |
 | OPS-02 | Third-party penetration test | outside the code | |
 | OPS-03 | Real user monitoring, uptime checks and alerting | partly | Server-side OpenTelemetry to Application Insights. A daily smoke test of dev (`dev-check.yml`, on once the owner sets `DEV_CHECK_ENABLED`) fails the run when the site is down; GitHub emails a scheduled run's failure to the user who last changed the schedule. An availability test of `/health/ready` from three regions with an email alert is declared for always-on stacks (`uptimeTest`, on in prod, mock-tested in `SiteInfrastructureTests`); it is off in dev, which scales to zero, and prod is not deployed, so no alert has fired yet; prod waits on the edge (DEV-010) and the owner's environment plan. No real user (browser) monitoring. |
