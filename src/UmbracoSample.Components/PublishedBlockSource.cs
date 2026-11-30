@@ -47,6 +47,40 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
         return [.. links.Select(link => Safe(link, propertyAlias)).OfType<LinkModel>()];
     }
 
+    public bool Flag(string propertyAlias) => Value(propertyAlias) is true;
+
+    public IReadOnlyList<FileModel> Files(string propertyAlias)
+    {
+        IEnumerable<MediaWithCrops> media = Value(propertyAlias) switch
+        {
+            MediaWithCrops single => [single],
+            IEnumerable<MediaWithCrops> many => many,
+            _ => [],
+        };
+
+        var files = new List<FileModel>();
+        foreach (var item in media)
+        {
+            var link = LinkModel.TryCreate(item.Name, item.Url(), target: null);
+            if (link is null)
+            {
+                LogRejectedFile(logger, element.Key, item.Content.Key);
+                continue;
+            }
+
+            var bytes = item.Content.GetProperty("umbracoBytes")?.GetValue() switch
+            {
+                long value => value,
+                int value => value,
+                string text when long.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value) => value,
+                _ => (long?)null,
+            };
+            files.Add(new FileModel(link, item.Content.GetProperty("umbracoExtension")?.GetValue() as string, bytes));
+        }
+
+        return files;
+    }
+
     public DateTimeOffset? Moment(string propertyAlias) => Value(propertyAlias) switch
     {
         DateTimeOffset moment => moment,
@@ -102,6 +136,9 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
     // Keys and aliases only, never URLs or content (ES-025).
     [LoggerMessage(Level = LogLevel.Warning, Message = "Dropped the link in {PropertyAlias} on block {BlockKey}: its URL is not an allowed scheme or site-relative path.")]
     private static partial void LogRejectedLink(ILogger logger, Guid blockKey, string propertyAlias);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Did not list file {MediaKey} on block {BlockKey}: it has no usable URL.")]
+    private static partial void LogRejectedFile(ILogger logger, Guid blockKey, Guid mediaKey);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Did not render image {MediaKey} on block {BlockKey}: the media item has no alt text.")]
     private static partial void LogImageWithoutAltText(ILogger logger, Guid blockKey, Guid mediaKey);

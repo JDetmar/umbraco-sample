@@ -28,6 +28,11 @@ internal sealed class FakeBlockSource(string contentTypeAlias) : IBlockSource
     public IReadOnlyList<LinkModel> Links(string propertyAlias) =>
         _values.GetValueOrDefault(propertyAlias) as IReadOnlyList<LinkModel> ?? [];
 
+    public bool Flag(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) is true;
+
+    public IReadOnlyList<FileModel> Files(string propertyAlias) =>
+        _values.GetValueOrDefault(propertyAlias) as IReadOnlyList<FileModel> ?? [];
+
     public DateTimeOffset? Moment(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) as DateTimeOffset?;
 
     public ImageModel? Image(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) as ImageModel;

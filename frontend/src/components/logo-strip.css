@@ -1,0 +1,30 @@
+/* docs/components/logo-strip.md */
+.c-logo-strip {
+  margin-block: var(--space-l);
+}
+
+.c-logo-strip__heading {
+  margin-block: 0 var(--space-m);
+}
+
+.c-logo-strip__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-l);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.c-logo-strip__item a {
+  display: inline-block;
+}
+
+.c-logo-strip__image {
+  display: block;
+  width: auto;
+  max-width: 10rem;
+  height: auto;
+  max-height: var(--space-xl);
+}

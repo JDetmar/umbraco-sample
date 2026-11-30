@@ -1,0 +1,20 @@
+@* One person, shared by the contact panel and the contact directory. Email and phone carry visible labels. *@
+@model UmbracoSample.Components.ContactModel
+<p class="c-contact__name">@Model.Name</p>
+@if (Model.Role is not null)
+{
+    <p class="c-contact__role">@Model.Role</p>
+}
+@if (Model.Email is not null || Model.Phone is not null)
+{
+    <ul class="c-contact__methods">
+        @if (Model.Email is not null)
+        {
+            <li>Email: <a href="@Model.Email.Url">@Model.Email.Text</a></li>
+        }
+        @if (Model.Phone is not null)
+        {
+            <li>Phone: <a href="@Model.Phone.Url">@Model.Phone.Text</a></li>
+        }
+    </ul>
+}
