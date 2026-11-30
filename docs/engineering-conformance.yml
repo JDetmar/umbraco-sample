@@ -353,7 +353,7 @@ deviations:
     compensating_controls: The delegation envelope forbids agents merging with a failing check; axe, keyboard journeys and contrast tests run on every pull request.
     owner: repository-owner
     opened: 2026-11-24
-    disposition: The gate part rests on DEV-001 (an accepted risk for a single maintainer) and reopens with its review triggers. Schedule a manual keyboard and screen-reader pass (for example NVDA and VoiceOver on the fixture pages) before the first public release, and record it here.
+    disposition: The gate part rests on DEV-001 (an accepted risk for a single maintainer) and reopens with its review triggers. Run the manual keyboard and screen-reader check in docs/accessibility-manual-check.md before the first public release, after layout or component markup changes and at least every six months, and record each run here.
 
   - id: DEV-010
     kind: gap
