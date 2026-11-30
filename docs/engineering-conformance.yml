@@ -9,7 +9,7 @@
 standard_version: "6.2"
 repository: umbraco-sample
 owner: repository-owner
-updated: 2026-11-25
+updated: 2026-11-30
 
 clauses:
   ES-001:
@@ -161,6 +161,9 @@ clauses:
       - obligation: Outputs are encoded appropriately at trust boundaries
         status: deviation
         deviation: DEV-012
+      - obligation: Tamper-evident audit evidence of security-relevant access, authorization, administrative actions and exports
+        status: deviation
+        deviation: DEV-020
   ES-027:
     status: compliant
     evidence:
@@ -387,12 +390,12 @@ deviations:
     clauses: [ES-026]
     obligations:
       - Outputs are encoded appropriately at trust boundaries
-    summary: "Two surfaces sit outside the strict site policy: the back office (/umbraco) gets only a minimal policy (object-src, base-uri, frame-ancestors), because Umbraco owns its scripts; and Umbraco's built-in 404 page uses an inline style block that the site policy blocks, so it renders unstyled."
-    consequence: Script injection in the back office is constrained only by Umbraco's own defences; the 404 page looks broken.
+    summary: "Two surfaces sit outside the strict site policy: the back office (/umbraco) gets only a minimal policy (object-src, base-uri, frame-ancestors), because Umbraco owns its scripts; and, where the site's own not-found page is missing, Umbraco's built-in 404 page uses an inline style block that the site policy blocks, so it renders unstyled. Dev and CI have the site's own page (seed content, Error404Collection); production imports settings only, so editors must create that page there."
+    consequence: Script injection in the back office is constrained only by Umbraco's own defences; on an environment without the not-found page, the 404 page looks broken.
     compensating_controls: The back office requires authentication and gets nosniff, framing and referrer headers; Umbraco 17 emits nonces for its own scripts.
     owner: repository-owner
     opened: 2026-11-24
-    disposition: Add a custom 404 page (document type, template and the Error404Collection setting) styled from the site stylesheet. This was due before the first deployment; dev has deployed since 2026-11-25, so the target is now before any staging or prod environment. Revisit a fuller back-office policy built on Umbraco's ICspNonceService when Umbraco documents one as supported. Extend the test extractor to SVG image/use href and a ping, check preconnect against the union of directives before the first CDN is allowlisted, and add an integration test that a .js upload is refused through the Management API.
+    disposition: "The custom 404 page is done (2026-11-30): a content page, `Page not found`, set in Umbraco:CMS:Content:Error404Collection, rendered with the site layout and stylesheet; integration test Not_found_responses_get_the_site_policy and the e2e journey, axe and visual tests cover it. The key in appsettings.json applies to every environment, so staging and prod point at a missing page, and fall back to Umbraco's unstyled built-in page, until either this one content file is imported there with uSync or Umbraco__CMS__Content__Error404Collection__0__ContentKey is set to a page created in that environment's back office. The post-deployment smoke test fails while the fallback is served. Revisit a fuller back-office policy built on Umbraco's ICspNonceService when Umbraco documents one as supported. Extend the test extractor to SVG image/use href and a ping, check preconnect against the union of directives before the first CDN is allowlisted, and add an integration test that a .js upload is refused through the Management API."
 
   - id: DEV-013
     kind: gap
@@ -478,3 +481,15 @@ deviations:
     owner: repository-owner
     opened: 2026-11-25
     disposition: Add an integration test that sends the batch to the Aspire SQL Server container with SET PARSEONLY ON (TYPE = E users themselves exist only in Azure SQL, so execution stays covered by the dev deploy). Not done in the fix PR to keep the production fix small.
+
+  - id: DEV-020
+    kind: gap
+    clauses: [ES-026]
+    obligations:
+      - Tamper-evident audit evidence of security-relevant access, authorization, administrative actions and exports
+    summary: Back-office sign-ins, permission changes and content actions are recorded only in Umbraco's own audit tables in the site database. The site's identity can change or delete those rows, and nothing copies them to a store it cannot write.
+    consequence: Someone who takes over the site or its database identity could act in the back office and remove the record of it.
+    compensating_controls: Dev only, with synthetic content; Azure SQL keeps point-in-time backups (ADR 0019 tests restoring them); Azure activity logs record infrastructure changes outside the site.
+    owner: repository-owner
+    opened: 2026-11-30
+    disposition: "Plan Phase 6. Before any environment with real editors: forward Umbraco audit and security notifications (sign-in, failed sign-in, user and group changes, publish and delete, exports) to an append-only store the site can write but not change, such as Log Analytics or an immutable blob container, with a field allowlist (ES-025)."

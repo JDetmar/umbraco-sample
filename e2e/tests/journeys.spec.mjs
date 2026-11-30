@@ -43,6 +43,8 @@ test('an unknown address returns 404', async ({ page }) => {
   const response = await page.goto('/this-page-does-not-exist/');
 
   expect(response?.status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+  await expect(page.getByRole('link', { name: 'Home page' })).toBeVisible();
 });
 
 test('keyboard focus on a link shows the design-token focus outline', async ({ page }) => {
