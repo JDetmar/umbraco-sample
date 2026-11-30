@@ -1,7 +1,7 @@
 @* Docs: docs/components/logo-strip.md. A logo's alt text names it, and is the link's name when it links. *@
 @model UmbracoSample.Components.LogoStripModel
 <section class="c-logo-strip">
-    <h2 class="@(Model.HideHeading ? "visually-hidden" : "c-logo-strip__heading")">@Model.Heading</h2>
+    <h2 class="@(Model.HideHeading ? "visually-hidden" : "c-logo-strip__heading")" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
     <ul class="c-logo-strip__list">
         @foreach (var logo in Model.Logos)
         {

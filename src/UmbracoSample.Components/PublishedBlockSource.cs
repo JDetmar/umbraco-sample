@@ -148,8 +148,16 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger)
 
     public IReadOnlyList<IComponentModel> For(IPublishedContent page) => [.. Blocks(page).OfType<IComponentModel>()];
 
+    /// <summary>
+    /// The questions and answers of every accordion in FAQ mode, from the fields as they render, for structured data.
+    /// Does not log: the page's own rendering logs anything skipped.
+    /// </summary>
+    public IReadOnlyList<(string Question, string Answer)> FaqFor(IPublishedContent page) =>
+        [.. Blocks(page, log: false).OfType<AccordionModel>().Where(accordion => accordion.Faq)
+            .SelectMany(accordion => accordion.Items.Select(item => (item.Summary, item.PlainText)))];
+
     /// <summary>Every block in the editor's order, mapped: null for one that does not render, which is logged.</summary>
-    private List<IComponentModel?> Blocks(IPublishedContent page)
+    private List<IComponentModel?> Blocks(IPublishedContent page, bool log = true)
     {
         ArgumentNullException.ThrowIfNull(page);
 
@@ -162,7 +170,7 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger)
         foreach (var block in blocks)
         {
             var model = ComponentMapper.Map(new PublishedBlockSource(block.Content, logger));
-            if (model is null)
+            if (model is null && log)
             {
                 // A skipped block is an editor problem, not a failure: log enough to find it, never content values (ES-025).
                 LogSkippedBlock(logger, block.Content.Key, block.Content.ContentType.Alias, page.Key);

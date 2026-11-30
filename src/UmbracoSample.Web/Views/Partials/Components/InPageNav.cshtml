@@ -1,0 +1,12 @@
+@* Docs: docs/components/in-page-navigation.md. The links go to headings that carry tabindex="-1", so following one
+   moves keyboard focus to the heading, not only the scroll position. *@
+@model UmbracoSample.Components.InPageNavModel
+<nav class="c-in-page-nav" aria-label="On this page">
+    <p class="c-in-page-nav__title">@Model.Title</p>
+    <ul class="c-in-page-nav__list">
+        @foreach (var link in Model.Links)
+        {
+            <li><a href="#@link.TargetId">@link.Text</a></li>
+        }
+    </ul>
+</nav>

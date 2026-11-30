@@ -3,7 +3,7 @@
 <section class="c-feature-list@(Model.Grid ? " c-feature-list--grid" : string.Empty)">
     @if (Model.Heading is not null)
     {
-        <h2 class="c-feature-list__heading">@Model.Heading</h2>
+        <h2 class="c-feature-list__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
     }
     @if (Model.Intro is not null)
     {

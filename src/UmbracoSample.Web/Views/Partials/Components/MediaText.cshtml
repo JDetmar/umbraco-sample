@@ -6,7 +6,7 @@
         <img class="c-media-text__image" src="@Model.Image.Url" alt="@Model.Image.Alt" loading="lazy" decoding="async">
     }
     <div class="c-media-text__body">
-        <h2 class="c-media-text__heading">@Model.Heading</h2>
+        <h2 class="c-media-text__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
         <div class="c-media-text__text">@Model.Html</div>
         @if (Model.Link is not null)
         {

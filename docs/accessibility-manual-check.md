@@ -24,9 +24,10 @@ Put the mouse aside. In Safari, first turn on Safari > Settings > Advanced > "Pr
 3. Nothing traps focus, and nothing receives focus while it is invisible.
 4. Enter follows links and Space or Enter presses buttons.
 5. In the main navigation, Enter or Space on "Components" opens its panel, and Tab moves into it; Escape closes it and returns focus to the button. Opening "Project" closes "Components". In a window narrower than 768 pixels, the Menu button opens and closes the same navigation, and Escape closes an open panel first, then the menu.
-6. On the form: submit it empty. Focus moves to the error summary, and each error links to its field (or to its message, for consent). Fill it in and submit. Focus moves to the thank-you message.
-7. Zoom to 200% (Cmd or Ctrl and +). Nothing overlaps and no text is cut off (text resize).
-8. Zoom to 400% in a 1280-pixel-wide window, or make the window 320 pixels wide. Content reflows into one column with no sideways scrolling (reflow).
+6. On the maximal fixture: Enter or Space opens and closes an accordion item. In the tabs, arrow keys, Home and End move between tabs and show their panels, and Tab then moves into the panel. Following an "On this page" link moves focus to its heading.
+7. On the form: submit it empty. Focus moves to the error summary, and each error links to its field (or to its message, for consent). Fill it in and submit. Focus moves to the thank-you message.
+8. Zoom to 200% (Cmd or Ctrl and +). Nothing overlaps and no text is cut off (text resize).
+9. Zoom to 400% in a 1280-pixel-wide window, or make the window 320 pixels wide. Content reflows into one column with no sideways scrolling (reflow).
 
 ## 2. Screen reader
 

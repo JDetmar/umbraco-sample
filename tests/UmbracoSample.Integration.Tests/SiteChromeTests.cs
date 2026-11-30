@@ -98,7 +98,7 @@ public sealed partial class SiteChromeTests(SiteFixture site)
         // The visible trail and the BreadcrumbList name the same pages in the same order.
         using var json = JsonDocument.Parse(JsonLd().Match(html).Groups["json"].Value);
         var trail = json.RootElement.GetProperty("@graph").EnumerateArray()
-            .Single(node => node.GetProperty("@type").GetString() == "WebPage")
+            .Single(node => StructuredDataTests.IsType(node, "WebPage"))
             .GetProperty("breadcrumb").GetProperty("itemListElement").EnumerateArray()
             .Select(item => (Name: item.GetProperty("name").GetString() ?? string.Empty, Path: new Uri(item.GetProperty("item").GetString()!).AbsolutePath))
             .ToList();

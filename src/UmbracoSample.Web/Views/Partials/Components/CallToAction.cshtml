@@ -1,6 +1,6 @@
 @model UmbracoSample.Components.CtaModel
 <section class="c-cta">
-    <h2 class="c-cta__heading">@Model.Heading</h2>
+    <h2 class="c-cta__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
     @if (Model.Text is not null)
     {
         <p class="c-cta__text">@Model.Text</p>

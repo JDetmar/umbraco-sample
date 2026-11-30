@@ -9,9 +9,20 @@ public interface IComponentModel
     string ViewName { get; }
 }
 
-/// <summary>Opening banner. Docs: docs/components/hero.md.</summary>
-public sealed record HeroModel(string Heading, string? Intro, ImageModel? Image, LinkModel? Link) : IComponentModel
+/// <summary>
+/// A component whose visible <c>h2</c> heading can be a target of the in-page navigation (docs/components/in-page-navigation.md).
+/// </summary>
+public interface IHeadedComponent
 {
+    /// <summary>The heading text when the component renders one as a visible <c>h2</c>; otherwise null.</summary>
+    string? NavHeading { get; }
+}
+
+/// <summary>Opening banner. Docs: docs/components/hero.md.</summary>
+public sealed record HeroModel(string Heading, string? Intro, ImageModel? Image, LinkModel? Link) : IComponentModel, IHeadedComponent
+{
+    string? IHeadedComponent.NavHeading => Heading;
+
     public string ViewName => "Hero";
 }
 
@@ -22,8 +33,10 @@ public sealed record RichTextModel(IHtmlContent Html) : IComponentModel
 }
 
 /// <summary>A grid of cards. Docs: docs/components/card-grid.md.</summary>
-public sealed record CardGridModel(string? Heading, IReadOnlyList<CardModel> Cards) : IComponentModel
+public sealed record CardGridModel(string? Heading, IReadOnlyList<CardModel> Cards) : IComponentModel, IHeadedComponent
 {
+    string? IHeadedComponent.NavHeading => Heading;
+
     public string ViewName => "CardGrid";
 
     /// <summary>
@@ -37,8 +50,10 @@ public sealed record CardGridModel(string? Heading, IReadOnlyList<CardModel> Car
 public sealed record CardModel(string Title, string? Text, LinkModel? Link);
 
 /// <summary>Short prompt with one link. Docs: docs/components/call-to-action.md.</summary>
-public sealed record CtaModel(string Heading, string? Text, LinkModel Link) : IComponentModel
+public sealed record CtaModel(string Heading, string? Text, LinkModel Link) : IComponentModel, IHeadedComponent
 {
+    string? IHeadedComponent.NavHeading => Heading;
+
     public string ViewName => "CallToAction";
 }
 
@@ -61,8 +76,10 @@ public sealed record PageHeaderModel(string? Eyebrow, string Intro, LinkModel? L
 }
 
 /// <summary>An image beside a heading and formatted text. Docs: docs/components/media-and-text.md.</summary>
-public sealed record MediaTextModel(ImageModel? Image, bool ImageOnRight, string Heading, IHtmlContent Html, LinkModel? Link) : IComponentModel
+public sealed record MediaTextModel(ImageModel? Image, bool ImageOnRight, string Heading, IHtmlContent Html, LinkModel? Link) : IComponentModel, IHeadedComponent
 {
+    string? IHeadedComponent.NavHeading => Heading;
+
     public string ViewName => "MediaText";
 }
 
@@ -83,8 +100,10 @@ public sealed record QuoteModel(string Quote, string Name, string? Role) : IComp
 }
 
 /// <summary>A few figures, each with a label. Docs: docs/components/key-figures.md.</summary>
-public sealed record KeyFiguresModel(string? Heading, IReadOnlyList<KeyFigureModel> Figures) : IComponentModel
+public sealed record KeyFiguresModel(string? Heading, IReadOnlyList<KeyFigureModel> Figures) : IComponentModel, IHeadedComponent
 {
+    string? IHeadedComponent.NavHeading => Heading;
+
     public string ViewName => "KeyFigures";
 }
 
@@ -100,20 +119,26 @@ public enum CalloutTone
 }
 
 /// <summary>A short, highlighted note. Docs: docs/components/callout.md.</summary>
-public sealed record CalloutModel(CalloutTone Tone, string? Heading, IHtmlContent Html) : IComponentModel
+public sealed record CalloutModel(CalloutTone Tone, string? Heading, IHtmlContent Html) : IComponentModel, IHeadedComponent
 {
+    string? IHeadedComponent.NavHeading => Heading;
+
     public string ViewName => "Callout";
 }
 
 /// <summary>A heading over a list of links. Docs: docs/components/link-list.md.</summary>
-public sealed record LinkListModel(string Heading, string? Intro, IReadOnlyList<LinkModel> Links) : IComponentModel
+public sealed record LinkListModel(string Heading, string? Intro, IReadOnlyList<LinkModel> Links) : IComponentModel, IHeadedComponent
 {
+    string? IHeadedComponent.NavHeading => Heading;
+
     public string ViewName => "LinkList";
 }
 
 /// <summary>Items with a heading, short text and a link, stacked or in a grid. Docs: docs/components/feature-list.md.</summary>
-public sealed record FeatureListModel(string? Heading, string? Intro, bool Grid, IReadOnlyList<FeatureModel> Items) : IComponentModel
+public sealed record FeatureListModel(string? Heading, string? Intro, bool Grid, IReadOnlyList<FeatureModel> Items) : IComponentModel, IHeadedComponent
 {
+    string? IHeadedComponent.NavHeading => Heading;
+
     public string ViewName => "FeatureList";
 
     /// <summary>Item headings sit one level below the list heading, or at level 2 when the list has none.</summary>
@@ -124,8 +149,10 @@ public sealed record FeatureListModel(string? Heading, string? Intro, bool Grid,
 public sealed record FeatureModel(string Heading, string? Text, LinkModel? Link);
 
 /// <summary>Numbered steps. Docs: docs/components/steps.md.</summary>
-public sealed record StepsModel(string Heading, IReadOnlyList<StepModel> Steps) : IComponentModel
+public sealed record StepsModel(string Heading, IReadOnlyList<StepModel> Steps) : IComponentModel, IHeadedComponent
 {
+    string? IHeadedComponent.NavHeading => Heading;
+
     public string ViewName => "Steps";
 }
 
@@ -133,8 +160,10 @@ public sealed record StepsModel(string Heading, IReadOnlyList<StepModel> Steps) 
 public sealed record StepModel(string Title, string? Text);
 
 /// <summary>Files to download. Docs: docs/components/downloads.md.</summary>
-public sealed record DownloadsModel(string Heading, IReadOnlyList<FileModel> Files) : IComponentModel
+public sealed record DownloadsModel(string Heading, IReadOnlyList<FileModel> Files) : IComponentModel, IHeadedComponent
 {
+    string? IHeadedComponent.NavHeading => Heading;
+
     public string ViewName => "Downloads";
 }
 
@@ -155,14 +184,18 @@ public sealed record DataTableModel(Guid BlockKey, string Caption, TableText Tab
 }
 
 /// <summary>A heading, short text, an optional named contact and an optional link. Docs: docs/components/contact-panel.md.</summary>
-public sealed record ContactPanelModel(string Heading, string? Text, ContactModel? Contact, LinkModel? Link) : IComponentModel
+public sealed record ContactPanelModel(string Heading, string? Text, ContactModel? Contact, LinkModel? Link) : IComponentModel, IHeadedComponent
 {
+    string? IHeadedComponent.NavHeading => Heading;
+
     public string ViewName => "ContactPanel";
 }
 
 /// <summary>Groups of contacts. Docs: docs/components/contact-directory.md.</summary>
-public sealed record ContactDirectoryModel(string Heading, IReadOnlyList<ContactGroupModel> Groups) : IComponentModel
+public sealed record ContactDirectoryModel(string Heading, IReadOnlyList<ContactGroupModel> Groups) : IComponentModel, IHeadedComponent
 {
+    string? IHeadedComponent.NavHeading => Heading;
+
     public string ViewName => "ContactDirectory";
 }
 
@@ -215,8 +248,11 @@ public sealed partial record ContactModel(string Name, string? Role, LinkModel? 
 }
 
 /// <summary>Logos under a heading, which may be hidden on screen. Docs: docs/components/logo-strip.md.</summary>
-public sealed record LogoStripModel(string Heading, bool HideHeading, IReadOnlyList<LogoModel> Logos) : IComponentModel
+public sealed record LogoStripModel(string Heading, bool HideHeading, IReadOnlyList<LogoModel> Logos) : IComponentModel, IHeadedComponent
 {
+    /// <summary>A heading hidden on screen is no place to jump to.</summary>
+    string? IHeadedComponent.NavHeading => HideHeading ? null : Heading;
+
     public string ViewName => "LogoStrip";
 }
 
@@ -227,20 +263,87 @@ public sealed record LogoModel(ImageModel Image, LinkModel? Link)
     public const int ImageWidth = 320;
 }
 
+/// <summary>
+/// Items that open and close on native <c>details</c> and <c>summary</c>. Docs: docs/components/accordion.md.
+/// </summary>
+public sealed record AccordionModel(Guid BlockKey, string? Heading, bool Faq, bool SingleOpen, IReadOnlyList<AccordionItemModel> Items) : IComponentModel, IHeadedComponent
+{
+    public string ViewName => "Accordion";
+
+    string? IHeadedComponent.NavHeading => Heading;
+
+    /// <summary>Item summaries sit one level below the accordion heading, or at level 2 when it has none.</summary>
+    public int ItemHeadingLevel => Heading is null ? 2 : 3;
+
+    /// <summary>The shared <c>details name</c> that lets the browser keep one item open at a time; null when several may be open.</summary>
+    public string? GroupName => SingleOpen ? $"a-{BlockKey:N}" : null;
+}
+
+/// <summary>One item in an <see cref="AccordionModel"/>.</summary>
+public sealed record AccordionItemModel(string Summary, IHtmlContent Html)
+{
+    /// <summary>The text as a reader sees it, for structured data: tags removed, entities decoded, spaces collapsed.</summary>
+    public string PlainText => ComponentMapper.PlainText(Html);
+}
+
+/// <summary>Panels of text, one shown at a time. Docs: docs/components/tabs.md.</summary>
+public sealed record TabsModel(Guid BlockKey, string? Heading, IReadOnlyList<TabModel> Tabs) : IComponentModel, IHeadedComponent
+{
+    public string ViewName => "Tabs";
+
+    string? IHeadedComponent.NavHeading => Heading;
+
+    /// <summary>Panel headings sit one level below the tabs heading, or at level 2 when it has none.</summary>
+    public int PanelHeadingLevel => Heading is null ? 2 : 3;
+
+    /// <summary>A panel's id, stable while the block exists, so a link to <c>#id</c> opens that tab.</summary>
+    public string PanelId(int index) => $"tab-{BlockKey.ToString("N")[..8]}-{index + 1}";
+}
+
+/// <summary>One tab in a <see cref="TabsModel"/>.</summary>
+public sealed record TabModel(string Label, IHtmlContent Html);
+
+/// <summary>
+/// Links to the headings of the other blocks on the page. The mapping only reads its title; the links are filled in by
+/// <see cref="PageBody.Arrange"/>, which sees the whole page. Docs: docs/components/in-page-navigation.md.
+/// </summary>
+public sealed record InPageNavModel(string Title, IReadOnlyList<InPageLink> Links) : IComponentModel
+{
+    public const string DefaultTitle = "On this page";
+
+    public string ViewName => "InPageNav";
+}
+
+/// <summary>One jump link: the heading's text and the id of the heading it goes to.</summary>
+public sealed record InPageLink(string Text, string TargetId);
+
 /// <summary>The page header with the page title it holds, for its view.</summary>
 public sealed record PageHeaderView(string Title, PageHeaderModel Header);
 
 /// <summary>
-/// A page's components arranged for rendering: the page header, when the editor's first block is one, and the rest of
-/// the body.
+/// A page's components arranged for rendering: the page header, when the editor's first block is one, the rest of the
+/// body, and the ids of the headings an in-page navigation links to.
 /// </summary>
-public sealed record PageBody(PageHeaderModel? Header, IReadOnlyList<IComponentModel> Components)
+public sealed record PageBody(PageHeaderModel? Header, IReadOnlyList<IComponentModel> Components, IReadOnlyDictionary<IComponentModel, string> Anchors)
 {
+    /// <summary>The fewest headings an in-page navigation needs; with fewer it is left out.</summary>
+    public const int MinimumNavTargets = 2;
+
+    public PageBody(PageHeaderModel? header, IReadOnlyList<IComponentModel> components)
+        : this(header, components, new Dictionary<IComponentModel, string>(ReferenceEqualityComparer.Instance))
+    {
+    }
+
+    /// <summary>The id of this component's heading when the page's in-page navigation links to it; otherwise null.</summary>
+    public string? AnchorFor(IComponentModel component) => Anchors.GetValueOrDefault(component);
+
     /// <summary>
     /// Arranges the blocks in the editor's order, as mapped: null for a block that does not render. A page header is
     /// taken out only when it is the very first block, so a header never moves up because a block before it did not
     /// render. A page header anywhere else is left out, because the title it carries must come first and only once;
-    /// <paramref name="misplaced"/> counts them so the caller can log it.
+    /// <paramref name="misplaced"/> counts them so the caller can log it. When the page has an in-page navigation, every
+    /// other component with a visible heading gets an id and the navigation links to them in page order; with fewer
+    /// than <see cref="MinimumNavTargets"/> the navigation is left out.
     /// </summary>
     public static PageBody Arrange(IReadOnlyList<IComponentModel?> blocks, out int misplaced)
     {
@@ -249,7 +352,77 @@ public sealed record PageBody(PageHeaderModel? Header, IReadOnlyList<IComponentM
         var header = blocks.Count > 0 ? blocks[0] as PageHeaderModel : null;
         var rest = blocks.Skip(header is null ? 0 : 1).OfType<IComponentModel>().ToList();
         misplaced = rest.Count(component => component is PageHeaderModel);
-        return new PageBody(header, [.. rest.Where(component => component is not PageHeaderModel)]);
+        var components = rest.Where(component => component is not PageHeaderModel).ToList();
+
+        var anchors = new Dictionary<IComponentModel, string>(ReferenceEqualityComparer.Instance);
+        if (!components.Any(component => component is InPageNavModel))
+        {
+            return new PageBody(header, components, anchors);
+        }
+
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        var links = new List<InPageLink>();
+        foreach (var component in components)
+        {
+            if (component is IHeadedComponent { NavHeading: { } heading })
+            {
+                var id = Anchor.Unique(Anchor.Slug(heading), used);
+                anchors[component] = id;
+                links.Add(new InPageLink(heading, id));
+            }
+        }
+
+        components = links.Count < MinimumNavTargets
+            ? [.. components.Where(component => component is not InPageNavModel)]
+            : [.. components.Select(component => component is InPageNavModel nav ? nav with { Links = links } : component)];
+        if (links.Count < MinimumNavTargets)
+        {
+            anchors.Clear();
+        }
+
+        return new PageBody(header, components, anchors);
+    }
+}
+
+/// <summary>Heading ids for in-page links: readable, prefixed so they never clash with the layout's own ids.</summary>
+public static class Anchor
+{
+    public const string Prefix = "section-";
+
+    /// <summary>Lower-case ASCII letters and digits joined by single hyphens, after the prefix.</summary>
+    public static string Slug(string heading)
+    {
+        ArgumentNullException.ThrowIfNull(heading);
+
+        var slug = new System.Text.StringBuilder();
+        foreach (var c in heading.Normalize(System.Text.NormalizationForm.FormD))
+        {
+            if (char.IsAsciiLetterOrDigit(c))
+            {
+                slug.Append(char.ToLowerInvariant(c));
+            }
+            else if (char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark && slug.Length > 0 && slug[^1] != '-')
+            {
+                slug.Append('-');
+            }
+        }
+
+        var text = slug.ToString().Trim('-');
+        return Prefix + (text.Length == 0 ? "heading" : text);
+    }
+
+    /// <summary>The id, or the id with -2, -3 and so on when an earlier heading on the page already has it.</summary>
+    public static string Unique(string id, ISet<string> used)
+    {
+        ArgumentNullException.ThrowIfNull(used);
+
+        var candidate = id;
+        for (var n = 2; !used.Add(candidate); n++)
+        {
+            candidate = $"{id}-{n}";
+        }
+
+        return candidate;
     }
 }
 

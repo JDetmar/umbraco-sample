@@ -1,0 +1,66 @@
+/* docs/components/tabs.md. Without script a panel is shown as the fragment target, the first one by default; the site
+   module marks the block data-enhanced and shows the selected panel instead. Both start with the first panel shown,
+   so enhancing moves nothing. */
+.c-tabs {
+  margin-block: var(--space-l);
+}
+
+.c-tabs__heading {
+  margin-block: 0 var(--space-m);
+}
+
+.c-tabs__list {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border-block-end: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.c-tabs__tab {
+  display: block;
+  margin-block-end: -1px;
+  padding: var(--space-s) var(--space-m);
+  /* The page colour, not transparent: the minifier writes transparent as a raw colour, which the colour policy rejects. */
+  border: 1px solid var(--color-background);
+  border-start-start-radius: var(--radius-m);
+  border-start-end-radius: var(--radius-m);
+}
+
+.c-tabs__tab[aria-selected='true'] {
+  border-color: var(--color-border);
+  border-block-end-color: var(--color-background);
+  background: var(--color-background);
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.c-tabs__panel {
+  display: none;
+  max-width: var(--measure-text);
+  padding-block: var(--space-m);
+}
+
+.c-tabs:not([data-enhanced]) .c-tabs__panel:first-child,
+.c-tabs:not([data-enhanced]) .c-tabs__panel:target {
+  display: block;
+}
+
+.c-tabs:not([data-enhanced]) .c-tabs__panels:has(.c-tabs__panel:target) .c-tabs__panel:first-child:not(:target) {
+  display: none;
+}
+
+.c-tabs[data-enhanced] .c-tabs__panel.is-selected {
+  display: block;
+}
+
+.c-tabs__panel-heading {
+  margin-block: 0 var(--space-s);
+  font-size: var(--font-size-l);
+}
+
+.c-tabs__text > :first-child {
+  margin-block-start: 0;
+}

@@ -19,7 +19,7 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
         maximal.ShouldContain("<section class=\"c-feature-list\">");
         maximal.ShouldContain("<section class=\"c-feature-list c-feature-list--grid\">");
         CountOf(maximal, "<h3 class=\"c-feature__heading\">").ShouldBe(7);
-        maximal.ShouldContain("An external page<span class=\"visually-hidden\"> (opens in a new tab)</span>");
+        maximal.ShouldContain("An external feature page<span class=\"visually-hidden\"> (opens in a new tab)</span>");
         CountOf(minimal, "<h2 class=\"c-feature__heading\">").ShouldBe(2, "without a list heading, item headings are level 2");
     }
 

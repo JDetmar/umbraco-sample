@@ -19,8 +19,8 @@ public sealed partial class StructuredDataTests(SiteFixture site)
         var block = JsonLd().Matches(html).ShouldHaveSingleItem();
         using var json = JsonDocument.Parse(block.Groups["json"].Value);
         var graph = json.RootElement.GetProperty("@graph").EnumerateArray().ToList();
-        var page = graph.Single(node => node.GetProperty("@type").GetString() == "WebPage");
-        var webSite = graph.Single(node => node.GetProperty("@type").GetString() == "WebSite");
+        var page = graph.Single(node => IsType(node, "WebPage"));
+        var webSite = graph.Single(node => IsType(node, "WebSite"));
 
         new Uri(page.GetProperty("url").GetString()!).AbsolutePath.ShouldBe(path);
         page.GetProperty("name").GetString().ShouldNotBeNullOrWhiteSpace();
@@ -43,6 +43,15 @@ public sealed partial class StructuredDataTests(SiteFixture site)
             trail[0].GetProperty("item").GetString().ShouldBe(webSite.GetProperty("url").GetString());
             trail[^1].GetProperty("item").GetString().ShouldBe(page.GetProperty("url").GetString());
         }
+    }
+
+    /// <summary>True when the node's @type is this type, written alone or in a list (a page can be a WebPage and an FAQPage).</summary>
+    internal static bool IsType(JsonElement node, string type)
+    {
+        var value = node.GetProperty("@type");
+        return value.ValueKind == JsonValueKind.Array
+            ? value.EnumerateArray().Any(item => item.GetString() == type)
+            : value.GetString() == type;
     }
 
     [GeneratedRegex("<script type=\"application/ld\\+json\">(?<json>.*?)</script>", RegexOptions.Singleline)]

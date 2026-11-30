@@ -33,6 +33,8 @@ public sealed class ComponentContractTests
     [InlineData(ComponentMapper.ContactPanelAlias)]
     [InlineData(ComponentMapper.ContactDirectoryAlias)]
     [InlineData(ComponentMapper.LogoStripAlias)]
+    [InlineData(ComponentMapper.AccordionAlias)]
+    [InlineData(ComponentMapper.TabsAlias)]
     public void Empty_block_is_not_rendered(string alias) =>
         ComponentMapper.Map(new FakeBlockSource(alias)).ShouldBeNull();
 

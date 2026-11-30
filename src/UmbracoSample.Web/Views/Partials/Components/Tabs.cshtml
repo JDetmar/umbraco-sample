@@ -1,0 +1,36 @@
+@* Docs: docs/components/tabs.md. Without script: a list of links to the panels, the first panel shown, and the linked
+   panel shown when it is the fragment target, so every panel and a #id link to it work. The site module turns the
+   same links into the WAI-ARIA tabs pattern without moving anything: the first panel is already the one shown. *@
+@model UmbracoSample.Components.TabsModel
+@{
+    var headingId = $"{Model.PanelId(0)[..^2]}-heading";
+}
+<section class="c-tabs" data-tabs>
+    @if (Model.Heading is not null)
+    {
+        <h2 class="c-tabs__heading" id="@(ViewData["AnchorId"] ?? headingId)" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>
+    }
+    <ul class="c-tabs__list" data-tabs-list aria-labelledby="@(Model.Heading is null ? null : (ViewData["AnchorId"] as string ?? headingId))">
+        @for (var i = 0; i < Model.Tabs.Count; i++)
+        {
+            <li class="c-tabs__list-item"><a class="c-tabs__tab" href="#@Model.PanelId(i)" id="@Model.PanelId(i)-tab">@Model.Tabs[i].Label</a></li>
+        }
+    </ul>
+    <div class="c-tabs__panels">
+        @for (var i = 0; i < Model.Tabs.Count; i++)
+        {
+            var tab = Model.Tabs[i];
+            <section class="c-tabs__panel" id="@Model.PanelId(i)" aria-labelledby="@Model.PanelId(i)-title">
+                @if (Model.PanelHeadingLevel == 2)
+                {
+                    <h2 class="c-tabs__panel-heading" id="@Model.PanelId(i)-title">@tab.Label</h2>
+                }
+                else
+                {
+                    <h3 class="c-tabs__panel-heading" id="@Model.PanelId(i)-title">@tab.Label</h3>
+                }
+                <div class="c-tabs__text">@tab.Html</div>
+            </section>
+        }
+    </div>
+</section>

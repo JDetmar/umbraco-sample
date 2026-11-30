@@ -14,6 +14,29 @@ public sealed class PageStructuredDataTests
         JsonDocument.Parse(json).RootElement.GetProperty("@graph").EnumerateArray().Single(node => node.GetProperty("@type").GetString() == type);
 
     [Fact]
+    public void A_page_with_faq_items_is_also_an_faq_page_with_its_questions_and_answers()
+    {
+        var json = PageStructuredData.Build(new PageFacts("About", null, About, Published, [("Home", Root), ("About", About)], [("What is it?", "A sample."), (" ", "No question."), ("No answer?", " "), ("Is it real?", "No. It is <synthetic>.")]));
+
+        var page = JsonDocument.Parse(json).RootElement.GetProperty("@graph").EnumerateArray().Single(node => node.GetProperty("@type").ValueKind == JsonValueKind.Array);
+        page.GetProperty("@type").EnumerateArray().Select(type => type.GetString()).ShouldBe(["WebPage", "FAQPage"]);
+        var questions = page.GetProperty("mainEntity").EnumerateArray().ToList();
+        questions.Select(q => q.GetProperty("name").GetString()).ShouldBe(["What is it?", "Is it real?"], "empty questions or answers are left out");
+        questions[0].GetProperty("@type").GetString().ShouldBe("Question");
+        questions[0].GetProperty("acceptedAnswer").GetProperty("@type").GetString().ShouldBe("Answer");
+        questions[1].GetProperty("acceptedAnswer").GetProperty("text").GetString().ShouldBe("No. It is <synthetic>.");
+        json.ShouldNotContain("<synthetic>", customMessage: "text is escaped, so it can never close the script block");
+    }
+
+    [Fact]
+    public void A_page_without_faq_items_is_only_a_web_page()
+    {
+        var json = PageStructuredData.Build(new PageFacts("About", null, About, Published, [("Home", Root), ("About", About)], []));
+
+        Graph(json, "WebPage").TryGetProperty("mainEntity", out _).ShouldBeFalse();
+    }
+
+    [Fact]
     public void A_page_is_a_web_page_inside_its_web_site()
     {
         var json = PageStructuredData.Build(new PageFacts("About", "Who we are", About, Published, [("Home", Root), ("About", About)]));

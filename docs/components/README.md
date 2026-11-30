@@ -23,6 +23,9 @@ Pages are built from blocks in a Block List property called `blocks`, on both th
 | Contact panel | `contactPanelBlock` | [contact-panel.md](contact-panel.md) |
 | Contact directory | `contactDirectoryBlock` (`contactGroup`, `contactCard`) | [contact-directory.md](contact-directory.md) |
 | Logo strip | `logoStripBlock` (logos: `logoItem`) | [logo-strip.md](logo-strip.md) |
+| Accordion | `accordionBlock` (items: `accordionItem`) | [accordion.md](accordion.md) |
+| Tabs | `tabsBlock` (tabs: `tabItem`) | [tabs.md](tabs.md) |
+| In-page navigation | `inPageNavBlock` | [in-page-navigation.md](in-page-navigation.md) |
 | Site chrome: header, navigation, breadcrumbs, footer, notice | `siteSettings` node (`navItem`, `navGroup`), not a block | [site-chrome.md](site-chrome.md) |
 
 ## Content model
