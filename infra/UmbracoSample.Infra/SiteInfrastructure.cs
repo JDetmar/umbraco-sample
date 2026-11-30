@@ -699,8 +699,10 @@ public sealed class SiteInfrastructure
                         },
                     },
                 },
-                // One replica at most: the stub's store is in memory, so a second replica would not see the first's keys.
-                Scale = new ScaleArgs { MinReplicas = 0, MaxReplicas = 1 },
+                // Exactly one replica. At most one, because the store is in memory and a second replica would not see the
+                // first's keys. At least one, because a cold start takes longer than the site's 10-second MAP budget, so
+                // the first post after idle would fail (measured on dev, ADR 0022).
+                Scale = new ScaleArgs { MinReplicas = 1, MaxReplicas = 1 },
             },
             Tags = tags,
         }, new CustomResourceOptions { DependsOn = { stubAccessPropagated } });

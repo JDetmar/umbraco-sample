@@ -27,7 +27,7 @@ Two things change without an edge:
 ## Decision
 
 - The site image includes the stub at `tools/map-stub`.
-- A `mapStub` stack setting, true only in `Pulumi.dev.yaml`, declares `<site>-map`. It is a container app from the same image digest, with **internal** ingress only (`External = false`, HTTPS, no plain HTTP). It scales from 0 to 1, as its store is in memory.
+- A `mapStub` stack setting, true only in `Pulumi.dev.yaml`, declares `<site>-map`. It is a container app from the same image digest, with **internal** ingress only (`External = false`, HTTPS, no plain HTTP). It runs exactly one replica: one at most, as its store is in memory; one at least, as a cold start misses the site's MAP budget (checked on dev, below).
 - The deployed stub serves only `/leads`, `/leads/lookup` (both need the API key) and `/stub/health`. The test controls and the OTLP sink are mapped only when `MapStub:TestControls` is true, which only the AppHost sets. Its store holds at most 10,000 keys.
 - The stub has **its own managed identity**, granted *Key Vault Secrets User* on its API-key secret only. It cannot reach the site's database, media, key ring or other secrets.
 - With `mapStub`, the site gets `Leads:Enabled=true`, `Leads:Map:BaseAddress=https://<site>-map.internal.<environment domain>/`, the API key and `Leads:Edge:TrustIngressForwardedFor=true`.
@@ -42,6 +42,9 @@ Two things change without an edge:
 - The form is public in dev without a WAF or HSTS (threat model 0001, R2). The owner accepted this for dev only on 2026-11-30. Dev uses synthetic content only, and the stub keeps only idempotency keys and consent fields, in memory, and forwards nothing, so a submission's personal data is not stored anywhere.
 - Rate limiting in dev is per visitor address again, per replica. A visitor behind a shared address (a NAT) shares a bucket, as with Front Door.
 - The stub's API is reachable from anything inside the Container Apps environment: the site, the stub and the database user job during `up`. It needs the API key.
-- **To check on dev after the first deploy:** that the ingress appends the visitor's address as the last `X-Forwarded-For` entry (posts with forged headers, including two header lines, must still hit the limit), and how long the first post takes when the stub has scaled to zero. A post that times out shows the visitor a try-again notice and nothing is lost. If cold starts exceed the client's budget, set the stub's minimum replicas to 1 or accept it here.
-- Costs: the stub scales to zero; a single 0.25 vCPU replica while in use.
+- **Checked on dev on 2026-11-30, after the first deploy:**
+  - *Forged `X-Forwarded-For`:* four posts from one browser, each with a different forged header (one with two addresses in it): the first three got the thank-you and the fourth got 429. So the ingress appends the real address last, and a forged header does not move a visitor to a new bucket. A browser cannot send two separate header lines, so that case is untested; the unit tests take the last line's last entry.
+  - *Cold start:* after about 30 minutes idle, the first page load took 30 s (the site's own cold start) and the next two posts each ran out the site's 10-second MAP budget and showed "We may already have your details. Please wait a few minutes before you send them again." Nothing was sent. A post about 30 s later worked in 0.1 s. The stub's cold start (a fresh replica pulling the full site image) is longer than the budget.
+  - *Decision:* the stub keeps one replica running (`MinReplicas = 1`), so the first post after idle works. Cost: one 0.25 vCPU, 0.5 GiB replica at the idle rate, a few dollars a month, partly inside the Container Apps free allowance.
+- Costs: one 0.25 vCPU, 0.5 GiB replica, always running (see the cold-start check above).
 - Revisit when a real MAP is chosen (threat model 0001, D4), when Front Door is added, or before staging or prod: `mapStub` cannot be set there.

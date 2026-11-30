@@ -78,6 +78,7 @@ public sealed class SiteInfrastructureTests
         container["image"].ShouldBe(Digest);
         ((ImmutableArray<object>)container["command"]).ShouldBe(["dotnet", "tools/map-stub/UmbracoSample.MapStub.dll"]);
         Map(Map(stub["template"])["scale"])["maxReplicas"].ShouldBe(1, "the stub's store is in memory");
+        Map(Map(stub["template"])["scale"])["minReplicas"].ShouldBe(1, "a cold stub misses the site's MAP budget (ADR 0022)");
         EnvOf(stub)["MapStub__ApiKey"]["secretRef"].ShouldBe(SiteInfrastructure.MapStubKeySecret);
     }
 
