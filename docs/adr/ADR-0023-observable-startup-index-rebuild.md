@@ -1,8 +1,8 @@
 # 0023. Make the start-up index rebuild observable
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-30
-- Decider: owner (chose this option in the project thread on 2026-11-30; accepts this record on merge)
+- Decider: owner (chose this option and accepted this record in the project thread on 2026-11-30)
 - Clauses: ES-019, ES-030, ES-043, ES-007
 
 ## Context
