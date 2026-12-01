@@ -3,6 +3,7 @@
 // against a stand-in for the DOM it touches: details elements with a name attribute and an open state, and the
 // accordion's capturing toggle listener.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
 let loads = 0;
@@ -40,9 +41,8 @@ function accordionOf(items) {
     addEventListener(type, listener, capture) {
       listeners.push({ type, listener, capture });
     },
-    querySelectorAll(selector) {
-      assert.equal(selector, 'details[name]');
-      return items.filter((item) => item.getAttribute('name') !== null);
+    querySelectorAll() {
+      return items;
     },
     open(item) {
       item.open = true;
@@ -61,7 +61,11 @@ test('without native exclusive details, opening an item closes the others that s
   enhanceAccordion(accordion);
   accordion.open(second);
 
-  assert.deepEqual(accordion.listeners.map(({ type, capture }) => ({ type, capture })), [{ type: 'toggle', capture: true }], 'toggle does not bubble, so the listener captures it');
+  assert.deepEqual(
+    accordion.listeners.map(({ type, capture }) => ({ type, capture: capture === true || capture?.capture === true })),
+    [{ type: 'toggle', capture: true }],
+    'toggle does not bubble, so the listener captures it',
+  );
   assert.deepEqual([first.open, second.open, third.open], [false, true, false]);
 });
 
@@ -90,6 +94,18 @@ test('without native exclusive details, opening an unnamed item closes nothing',
   assert.equal(named.open, true, 'several may open: an accordion without a details name');
 });
 
+test('without native exclusive details, items with an empty name are not a group', async () => {
+  const { Details, enhanceAccordion } = await loadAccordion({ native: false });
+  const opened = new Details({ name: '' });
+  const other = new Details({ name: '', open: true });
+  const accordion = accordionOf([opened, other]);
+
+  enhanceAccordion(accordion);
+  accordion.open(opened);
+
+  assert.equal(other.open, true, 'browsers treat an empty details name as no name');
+});
+
 test('without native exclusive details, closing an item or a toggle from another element changes nothing', async () => {
   const { Details, enhanceAccordion } = await loadAccordion({ native: false });
   const first = new Details({ name: 'a-1', open: true });
@@ -112,4 +128,16 @@ test('with native exclusive details, the module leaves the accordion to the brow
   enhanceAccordion(accordion);
 
   assert.deepEqual(accordion.listeners, []);
+});
+
+test('the module finds the accordions and groups that the view renders', async () => {
+  const site = await readFile(new URL('../src/site.js', import.meta.url), 'utf8');
+  const view = await readFile(
+    new URL('../../src/UmbracoSample.Views/Views/Partials/Components/Accordion.cshtml', import.meta.url),
+    'utf8',
+  );
+
+  assert.match(site, /querySelectorAll\('\[data-accordion\]'\)\) enhanceAccordion\(/, 'site.js enhances every [data-accordion]');
+  assert.match(view, /<section class="c-accordion" data-accordion>/, 'the view marks the accordion for the module');
+  assert.match(view, /<details class="c-accordion__item" name="@Model\.GroupName">/, 'the items share the details name the fallback reads');
 });

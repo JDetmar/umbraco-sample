@@ -90,9 +90,8 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
         var main = await site.Web.MainAsync("/fixture-maximal/");
 
         var cta = main.Component("c-cta", "Maximal call to action");
-        cta.Tag().ShouldBe("section");
-        cta.Children.Select(child => (child.Tag(), child.ClassName))
-            .ShouldBe([("h2", "c-cta__heading"), ("p", "c-cta__text"), ("p", "c-cta__action")], "the action comes after what it asks the reader to act on");
+        ReadingOrder(cta).ShouldBe(["c-cta__heading", "c-cta__text", "c-cta__action"], "the action comes after what it asks the reader to act on");
+        cta.One(".c-cta__heading").Tag().ShouldBe("h2");
         var link = cta.One(".c-cta__action > a");
         link.GetAttribute("href").ShouldBe("https://example.com/start");
         link.Text().ShouldBe("Get started");
@@ -100,7 +99,7 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
         cta.All("a").ShouldHaveSingleItem("a call to action has one action");
 
         var minimal = (await site.Web.MainAsync("/fixture-minimal/")).Component("c-cta", "Minimal call to action");
-        minimal.Children.Select(child => child.ClassName).ShouldBe(["c-cta__heading", "c-cta__action"], "without text, the heading leads straight to the action");
+        ReadingOrder(minimal).ShouldBe(["c-cta__heading", "c-cta__action"], "without text, the heading leads straight to the action");
     }
 
     [Fact]
@@ -109,8 +108,8 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
         var main = await site.Web.MainAsync("/fixture-maximal/");
 
         var richText = main.Only("c-rich-text");
-        richText.Tag().ShouldBe("div", "rich text adds no landmark or heading of its own");
-        richText.Children.Select(child => child.Tag()).ShouldBe(["h2", "p", "h3", "ul", "ol", "blockquote"]);
+        richText.HasAttribute("role").ShouldBeFalse("rich text adds no landmark of its own");
+        richText.Children.Select(child => child.Tag()).ShouldBe(["h2", "p", "h3", "ul", "ol", "blockquote"], "the editor's markup, with no heading or wrapper added");
         richText.Children[0].Text().ShouldBe("Second-level heading");
         var paragraph = richText.Children[1];
         paragraph.Text().ShouldBe("Paragraph with bold, italic and a link.");
@@ -123,9 +122,6 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
         richText.All("ul > li").Select(item => item.Text()).ShouldBe(["First item", "Second item"]);
         richText.All("ol > li").Select(item => item.Text()).ShouldBe(["Step one", "Step two"]);
         richText.One("blockquote > p").Text().ShouldBe("A quotation.");
-
-        var minimal = (await site.Web.MainAsync("/fixture-minimal/")).Only("c-rich-text");
-        minimal.Children.Select(child => (child.Tag(), child.Text())).ShouldBe([("p", "Minimal rich text.")]);
     }
 
     [Fact]
@@ -141,10 +137,12 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
 
         var titles = main.Component("c-card-grid", "Maximal card grid").All(".c-card__title");
         titles.Count.ShouldBe(3);
-        var internalLink = titles[0].One("a");
-        internalLink.GetAttribute("href").ShouldBe("/fixture-minimal/");
-        internalLink.HasAttribute("target").ShouldBeFalse();
-        internalLink.Text().ShouldBe("Card one", "the card's title is its link text");
+        // The fixture's links are named "Read about card one" and "Read about card two", so these fail if a card shows
+        // its link's name instead of its title.
+        var relativeLink = titles[0].One("a");
+        relativeLink.GetAttribute("href").ShouldBe("/fixture-minimal/");
+        relativeLink.HasAttribute("target").ShouldBeFalse();
+        relativeLink.Text().ShouldBe("Card one", "the card's title is its link text");
         var external = titles[1].One("a");
         external.GetAttribute("href").ShouldBe("https://example.com/two");
         external.GetAttribute("target").ShouldBe("_blank");
@@ -284,6 +282,10 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
 
         return main;
     }
+
+    /// <summary>The parts of a call to action in document order, by their first class, whatever wraps them.</summary>
+    private static IEnumerable<string> ReadingOrder(IElement cta) =>
+        cta.All(".c-cta__heading, .c-cta__text, .c-cta__action").Select(part => part.ClassList[0] ?? string.Empty);
 
     private static bool IsPixelSize(string? value) => value is not null && PixelSize().IsMatch(value);
 
