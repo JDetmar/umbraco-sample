@@ -14,7 +14,7 @@
     <header class="c-person__header">
         @if (person?.Photo is { } photo)
         {
-            <img class="c-person__photo" src="@photo.Url" alt="@photo.Alt" decoding="async">
+            <img class="c-person__photo" src="@photo.Url" alt="@photo.Alt" width="@photo.Width" height="@photo.Height" decoding="async">
         }
         <div class="c-person__intro">
             <h1 class="c-person__name">@name</h1>

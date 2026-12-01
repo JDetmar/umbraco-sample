@@ -55,7 +55,7 @@
     </header>
     @if (article?.Summary.Image is { } image)
     {
-        <img class="c-article__image" src="@image.Url" alt="@image.Alt" decoding="async">
+        <img class="c-article__image" src="@image.Url" alt="@image.Alt" width="@image.Width" height="@image.Height" decoding="async">
     }
     @if (article?.MediaLink is { } media)
     {

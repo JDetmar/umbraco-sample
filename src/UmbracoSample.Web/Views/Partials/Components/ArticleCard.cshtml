@@ -7,7 +7,7 @@
 <article class="c-article-card">
     @if (Model.Image is not null)
     {
-        <img class="c-article-card__image" src="@Model.Image.Url" alt="@Model.Image.Alt" loading="lazy" decoding="async">
+        <img class="c-article-card__image" src="@Model.Image.Url" alt="@Model.Image.Alt" width="@Model.Image.Width" height="@Model.Image.Height" loading="lazy" decoding="async">
     }
     <p class="c-article-card__type">@Model.TypeLabel</p>
     @if (level == 2)
