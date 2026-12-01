@@ -6,8 +6,16 @@ Fixture images (`SeedMedia/fixtures/`) seed locally and in CI only; the sample s
 
 ## The images
 
-`scripts/seed-images.mjs` draws them: abstract circles and bars in the plain theme's colours (`frontend/tokens/themes/plain/color.json`, [themes.md](themes.md)), on the surface colour.
-They hold no people, no logos and no text.
+`scripts/seed-images.mjs` draws them from the themes' colour tokens ([themes.md](themes.md)):
+
+- **The sample site's images** use the spruce theme's colours (`frontend/tokens/themes/spruce/color.json`), as the site does:
+  - heroes are layered compositions on spruce, with a deep disc, a brass ring, a dot grid and a copper wave across the foot;
+  - cards take turns between rising lines on sand, discs and a bar on deep spruce, and rings over a spruce band on paper;
+  - portraits are geometric tiles of four quarter discs;
+  - awards are scalloped badges with a ring and a star.
+- **The fixtures' images** keep their circles and bars in the plain theme's colours (`frontend/tokens/themes/plain/color.json`). They are unchanged, so the tests that read their alt text and files stay as they were.
+
+They hold no people, faces, logos or text.
 The script writes PNG with Node's own `zlib`, so it adds no dependency, and it is deterministic: the same name always gives the same bytes.
 Run it after changing the list of images or the colours:
 
@@ -16,8 +24,16 @@ node scripts/seed-images.mjs
 ```
 
 The images are committed under `src/UmbracoSample.Flagship/SeedMedia/`, at the path under the media root that their uSync media item names (`/media/fixtures/hero-with-alt.png` is `SeedMedia/fixtures/hero-with-alt.png`).
+
+The sample site's images live under a version folder, `sample/v2/` today (`SAMPLE_VERSION` in the script).
+The seeder never overwrites a file, so an environment that already holds an image (dev's Blob storage) would keep showing the old drawing at the old path.
+A redraw therefore bumps the version.
+The script then deletes the earlier files from the repository, and `scripts/sample-content.mjs` points each media item at the new path.
+A media item keeps its key, which comes from the image's stable name (`sample/hero-home.png`), so content that uses it is unchanged.
+On dev, uSync's import at startup (`ImportAtStartup` is `All`) updates the changed media items, and the seeder writes the new files.
+The old files stay in dev's Blob storage, unreferenced; nothing deletes them.
 Each image media item also records its pixel size (`umbracoWidth`, `umbracoHeight`), as an upload would; `scripts/test/media-dimensions.test.mjs` checks that it matches the file.
-`scripts/test/seed-images.test.mjs` checks that the committed files are exactly what the script draws, that every image a media item names is seeded and none is extra, that the colours come from the tokens, and that the total stays under 300 KB.
+`scripts/test/seed-images.test.mjs` checks that the committed files are exactly what the script draws, that every image a media item names is seeded and none is extra, that the colours come from the tokens (fixtures from plain, the sample site from spruce), that the sample images sit under the current version with no older file left behind, and that the total stays under 300 KB.
 
 They are PNG, not SVG: uploads of SVG to `/media` are refused (ADR 0008), and the image pipeline (ImageSharp) crops and resizes PNG.
 

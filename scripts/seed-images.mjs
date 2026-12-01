@@ -1,4 +1,4 @@
-// Seed media for the media store (docs/seed-media.md): abstract images in the design tokens' colours, written as PNG
+// Seed media for the media store (docs/seed-media.md): abstract images in the themes' token colours, written as PNG
 // with Node's own zlib, and the small PDF, text and spreadsheet downloads, so no dependency is added. Pure and deterministic: the same name always gives the same
 // bytes, and scripts/test/seed-images.test.mjs checks the committed files against a fresh run.
 import { deflateSync } from 'node:zlib';
@@ -59,59 +59,238 @@ const seedOf = (name) => [...name].reduce((hash, c) => (Math.imul(hash, 31) + c.
 
 const hex = (value) => [1, 3, 5].map((i) => Number.parseInt(value.slice(i, i + 2), 16));
 
-/** The flat colours an image may use, from the plain theme's tokens: the surface behind, the rest for shapes. */
-export function palette(tokens) {
-  const c = tokens.color;
-  return { background: hex(c.surface.$value), shapes: [c.link.$value, c.focus.$value, c.callout.note.$value, c.callout.warning.$value, c.border.$value].map(hex) };
+/** Reads a theme's colour tokens (frontend/tokens/themes/<theme>/color.json), resolving {color.x} references. */
+export function themeColours(tokens) {
+  const flat = {};
+  const walk = (node, prefix) => {
+    for (const [key, value] of Object.entries(node)) {
+      if (key.startsWith('$')) continue;
+      if (value && typeof value === 'object' && '$value' in value) flat[`${prefix}${key}`] = value.$value;
+      else if (value && typeof value === 'object') walk(value, `${prefix}${key}.`);
+    }
+  };
+  walk(tokens.color, '');
+  const resolve = (value, depth = 0) => {
+    const reference = /^\{color\.(.+)\}$/.exec(value);
+    if (!reference) return value;
+    if (depth > 5 || !(reference[1] in flat)) throw new Error(`unresolved colour ${value}`);
+    return resolve(flat[reference[1]], depth + 1);
+  };
+  return Object.fromEntries(Object.keys(flat).map((name) => [name, hex(resolve(flat[name]))]));
 }
 
-/**
- * Draws one abstract image: overlapping circles and bars on the surface colour, each edge smoothed with 2×2
- * samples. No text, no figures, nothing recognisable.
- */
-export function draw(name, width, height, colours) {
-  const next = random(seedOf(name));
-  const shapes = Array.from({ length: 5 }, (_, i) => {
-    const colour = colours.shapes[Math.floor(next() * colours.shapes.length)];
-    return i % 2 === 0
-      ? { kind: 'circle', x: next() * width, y: next() * height, r: (0.15 + next() * 0.3) * Math.min(width, height), colour }
-      : { kind: 'bar', x: next() * width * 0.7, y: next() * height * 0.8, w: (0.2 + next() * 0.4) * width, h: (0.06 + next() * 0.12) * height, colour };
-  });
-  const inside = (shape, px, py) =>
-    shape.kind === 'circle'
-      ? (px - shape.x) ** 2 + (py - shape.y) ** 2 <= shape.r ** 2
-      : px >= shape.x && px <= shape.x + shape.w && py >= shape.y && py <= shape.y + shape.h;
+/** The fixtures' flat colours, from the plain theme: the surface behind, the rest for shapes. Unchanged since D1. */
+export function palette(tokens) {
+  const c = themeColours(tokens);
+  return { background: c.surface, shapes: [c.link, c.focus, c['callout.note'], c['callout.warning'], c.border] };
+}
 
+/** Renders shapes, last on top, smoothing every edge with 2×2 samples per pixel. */
+function render(width, height, background, shapes) {
   const rgb = new Uint8Array(width * height * 3);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const sum = [0, 0, 0];
       for (const [dx, dy] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
-        let colour = colours.background;
-        for (const shape of shapes) if (inside(shape, x + dx, y + dy)) colour = shape.colour;
+        let colour = background;
+        for (const shape of shapes) if (shape.inside(x + dx, y + dy)) colour = shape.colour;
         for (let i = 0; i < 3; i += 1) sum[i] += colour[i];
       }
       for (let i = 0; i < 3; i += 1) rgb[(y * width + x) * 3 + i] = Math.round(sum[i] / 4);
     }
   }
-
   return encodePng(width, height, rgb);
 }
 
-/** The seed images: the path under the media root that each uSync media item expects, and its size. */
+/**
+ * The fixtures' drawing: overlapping circles and bars on the surface colour. No text, no figures, nothing
+ * recognisable. Kept exactly as it was, so the fixture images do not change.
+ */
+export function draw(name, width, height, colours) {
+  const next = random(seedOf(name));
+  const shapes = Array.from({ length: 5 }, (_, i) => {
+    const colour = colours.shapes[Math.floor(next() * colours.shapes.length)];
+    if (i % 2 === 0) {
+      const [cx, cy, r] = [next() * width, next() * height, (0.15 + next() * 0.3) * Math.min(width, height)];
+      return { colour, inside: (px, py) => (px - cx) ** 2 + (py - cy) ** 2 <= r ** 2 };
+    }
+    const [bx, by, bw, bh] = [next() * width * 0.7, next() * height * 0.8, (0.2 + next() * 0.4) * width, (0.06 + next() * 0.12) * height];
+    return { colour, inside: (px, py) => px >= bx && px <= bx + bw && py >= by && py <= by + bh };
+  });
+  return render(width, height, colours.background, shapes);
+}
+
+// Shapes for the sample site's images. Each returns { colour, inside(x, y) }.
+const disc = (cx, cy, r, colour) => ({ colour, inside: (x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r });
+const ring = (cx, cy, r, width, colour) => ({
+  colour,
+  inside: (x, y) => {
+    const d = Math.hypot(x - cx, y - cy);
+    return d <= r && d >= r - width;
+  },
+});
+const box = (x0, y0, w, h, colour) => ({ colour, inside: (x, y) => x >= x0 && x <= x0 + w && y >= y0 && y <= y0 + h });
+// The area below a gentle wave: base line y0, amplitude a, wavelength l, phase p.
+const wave = (y0, a, l, p, colour) => ({ colour, inside: (x, y) => y >= y0 + a * Math.sin((2 * Math.PI * x) / l + p) });
+// A quarter disc of radius r with its corner at (cx, cy), opening towards quadrant q (0 to 3).
+const quarter = (cx, cy, r, q, colour) => ({
+  colour,
+  inside: (x, y) => {
+    const [dx, dy] = [x - cx, y - cy];
+    const right = q === 0 || q === 3;
+    const down = q === 0 || q === 1;
+    return (right ? dx >= 0 : dx <= 0) && (down ? dy >= 0 : dy <= 0) && dx * dx + dy * dy <= r * r;
+  },
+});
+// A dot grid inside a rectangle: dots of radius r every step pixels.
+const dots = (x0, y0, w, h, step, r, colour) => ({
+  colour,
+  inside: (x, y) => {
+    if (x < x0 - r || x > x0 + w + r || y < y0 - r || y > y0 + h + r) return false;
+    const nearest = (v, origin, span) => Math.min(Math.max(Math.round((v - origin) / step), 0), Math.floor(span / step)) * step + origin;
+    const [gx, gy] = [nearest(x, x0, w), nearest(y, y0, h)];
+    return (x - gx) ** 2 + (y - gy) ** 2 <= r * r;
+  },
+});
+// A filled polygon (even-odd rule).
+const polygon = (points, colour) => ({
+  colour,
+  inside: (x, y) => points.reduce((inside, [x1, y1], i) => {
+    const [x2, y2] = points[(i + 1) % points.length];
+    return (y1 > y) !== (y2 > y) && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1 ? !inside : inside;
+  }, false),
+});
+// A five-pointed star centred on (cx, cy).
+const star = (cx, cy, r, colour) =>
+  polygon(Array.from({ length: 10 }, (_, i) => {
+    const [radius, angle] = [i % 2 ? r * 0.45 : r, -Math.PI / 2 + (i * Math.PI) / 5];
+    return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
+  }), colour);
+// A thick polyline through points.
+const line = (points, width, colour) => ({
+  colour,
+  inside: (x, y) => points.slice(1).some(([x2, y2], i) => {
+    const [x1, y1] = points[i];
+    const [vx, vy] = [x2 - x1, y2 - y1];
+    const t = Math.max(0, Math.min(1, ((x - x1) * vx + (y - y1) * vy) / (vx * vx + vy * vy)));
+    return Math.hypot(x - (x1 + t * vx), y - (y1 + t * vy)) <= width / 2;
+  }),
+});
+
+/** The sample site's colours, from the spruce theme's tokens. */
+export function samplePalette(tokens) {
+  const c = themeColours(tokens);
+  return { spruce: c.brand, deep: c['inverse-line'], copper: c.accent, brass: c['inverse-accent'], sand: c.surface, paper: c.paper, mist: c['on-inverse-muted'], teal: c.link };
+}
+
+/**
+ * Layered abstract compositions for the sample site, in the spruce palette: arcs, bands and overlapping shapes for
+ * heroes and cards, geometric tiles for portraits and plain badges for awards. No people, faces, text or real marks.
+ */
+export function drawSample(kind, name, width, height, p) {
+  const next = random(seedOf(name));
+  const pick = (list) => list[Math.floor(next() * list.length)];
+  const [w, h, m] = [width, height, Math.min(width, height)];
+
+  if (kind === 'hero') {
+    // A spruce field: a deep disc with a brass ring, a dot grid and a copper wave across the foot.
+    const [cx, cy] = [w * (0.62 + next() * 0.2), h * (0.25 + next() * 0.2)];
+    return render(w, h, p.spruce, [
+      disc(cx, cy, m * 0.55, p.deep),
+      ring(cx, cy, m * 0.36, m * 0.012, p.brass),
+      dots(w * 0.06, h * 0.12, w * 0.22, h * 0.3, m * 0.05, m * 0.007, p.mist),
+      wave(h * (0.72 + next() * 0.06), h * 0.06, w * (0.9 + next() * 0.5), next() * 6, p.copper),
+      wave(h * 0.9, h * 0.03, w * 0.7, next() * 6, p.deep),
+    ]);
+  }
+
+  if (kind === 'card') {
+    // Three compositions in turn (card-1, card-4: lines; card-2, card-5: discs; card-3, card-6: rings), varied by name.
+    const variant = (Number(/(\d+)\.png$/.exec(name)?.[1] ?? 1) - 1) % 3;
+    if (variant === 0) {
+      // Sand with two rising lines, as on a chart without labels.
+      const steps = 6;
+      const series = (base, colour) => line(Array.from({ length: steps }, (_, i) => [(w * i) / (steps - 1), h * (base - (i / steps) * 0.35 + (next() - 0.5) * 0.12)]), m * 0.035, colour);
+      return render(w, h, p.sand, [box(0, h * 0.82, w, h * 0.18, p.paper), series(0.7, p.spruce), series(0.85, p.copper)]);
+    }
+    if (variant === 1) {
+      // Deep spruce with a brass disc, a copper quarter and a mist bar.
+      // Deep spruce with a brass disc, a copper quarter disc rising from the foot and a block of pale dots.
+      const flip = next() < 0.5;
+      const at = (x) => (flip ? w - x : x);
+      const dotsLeft = flip ? w * 0.1 : w * 0.62;
+      return render(w, h, p.deep, [
+        disc(at(w * (0.22 + next() * 0.1)), h * (0.4 + next() * 0.2), m * (0.26 + next() * 0.08), p.brass),
+        quarter(at(w * 0.62), h, m * 0.5, flip ? 3 : 2, p.copper),
+        dots(dotsLeft, h * 0.1, w * 0.26, h * 0.22, m * 0.06, m * 0.012, p.mist),
+      ]);
+    }
+    // Paper with overlapping rings and a spruce band.
+    const [x, band] = [w * (0.3 + next() * 0.2), h * (0.55 + next() * 0.15)];
+    return render(w, h, p.paper, [
+      box(0, band, w, h - band, p.spruce),
+      disc(x, h * 0.5, m * 0.3, p.copper),
+      ring(x + m * 0.4, h * 0.5, m * 0.3, m * 0.03, p.teal),
+    ]);
+  }
+
+  if (kind === 'portrait') {
+    // A geometric tile: a two-tone ground and four quarter discs, one per cell. Abstract, nothing like a face or figure.
+    const [top, bottom, a, b] = pick([[p.spruce, p.deep, p.brass, p.copper], [p.deep, p.spruce, p.mist, p.brass], [p.sand, p.paper, p.spruce, p.copper], [p.paper, p.sand, p.teal, p.spruce]]);
+    const half = w / 2;
+    // The centre of a quarter disc that opens towards quadrant q sits at the opposite corner of its cell.
+    const centres = [[0, 0], [half, 0], [half, half], [0, half]];
+    return render(w, h, top, [
+      box(0, half, w, half, bottom),
+      ...[[0, 0], [half, 0], [0, half], [half, half]].map(([x, y], i) => {
+        const q = Math.floor(next() * 4);
+        const [dx, dy] = centres[q];
+        return quarter(x + dx, y + dy, half, q, i % 3 === 0 ? a : b);
+      }),
+    ]);
+  }
+
+  // An award: a badge with a scalloped rim, an inner ring and a star, on sand. No lettering.
+  const [cx, cy, r] = [w * 0.5, h * 0.5, h * 0.42];
+  // Each award its own colourway, by its number, so no two badges are the same.
+  const colourways = [[p.brass, p.spruce], [p.copper, p.deep], [p.spruce, p.brass], [p.teal, p.paper]];
+  const [rim, face] = colourways[(Number(/(\d+)\.png$/.exec(name)?.[1] ?? 1) - 1) % colourways.length];
+  const scallops = Array.from({ length: 12 }, (_, i) => disc(cx + r * 0.88 * Math.cos((i * Math.PI) / 6), cy + r * 0.88 * Math.sin((i * Math.PI) / 6), r * 0.2, rim));
+  return render(w, h, p.sand, [
+    ...scallops,
+    disc(cx, cy, r * 0.9, rim),
+    disc(cx, cy, r * 0.72, face),
+    ring(cx, cy, r * 0.6, r * 0.05, rim),
+    star(cx, cy, r * 0.38, rim),
+  ]);
+}
+
+// The sample images live under a versioned folder. The seeder never overwrites a file, so a redraw must use new paths
+// for an environment that already holds the old files (dev) to show it: bump the version with every redraw.
+export const SAMPLE_VERSION = 'v2';
+const sampleImage = (file, kind, width, height) => ({ name: `sample/${file}`, path: `sample/${SAMPLE_VERSION}/${file}`, kind, width, height });
+
+/**
+ * The seed images. <code>name</code> is the image's stable identity (it seeds the drawing, and the sample content keys
+ * its media item by it); <code>path</code> is where the file lives under the media root.
+ */
 export const images = [
-  { path: 'fixtures/hero-with-alt.png', width: 1200, height: 675 },
-  { path: 'fixtures/hero-without-alt.png', width: 1200, height: 675 },
-  { path: 'fixtures/logo-1.png', width: 320, height: 160 },
-  { path: 'fixtures/logo-2.png', width: 320, height: 160 },
-  { path: 'fixtures/logo-3.png', width: 320, height: 160 },
+  ...['hero-with-alt', 'hero-without-alt'].map((file) => ({ name: `fixtures/${file}.png`, path: `fixtures/${file}.png`, kind: 'fixture', width: 1200, height: 675 })),
+  ...[1, 2, 3].map((n) => ({ name: `fixtures/logo-${n}.png`, path: `fixtures/logo-${n}.png`, kind: 'fixture', width: 320, height: 160 })),
   // The sample site (docs/sample-site.md): heroes, card images, abstract portraits (no faces) and award marks.
-  ...['home', 'enterprise', 'workforce', 'sustainability'].map((name) => ({ path: `sample/hero-${name}.png`, width: 1200, height: 675 })),
-  ...[1, 2, 3, 4, 5, 6].map((n) => ({ path: `sample/card-${n}.png`, width: 800, height: 450 })),
+  ...['home', 'enterprise', 'workforce', 'sustainability'].map((name) => sampleImage(`hero-${name}.png`, 'hero', 1200, 675)),
+  ...[1, 2, 3, 4, 5, 6].map((n) => sampleImage(`card-${n}.png`, 'card', 800, 450)),
   // Portraits for ten of the twelve people; two have none (scripts/sample-content.mjs, NO_PHOTO).
-  ...[1, 2, 3, 4, 6, 7, 8, 9, 10, 11].map((n) => ({ path: `sample/portrait-${String(n).padStart(2, '0')}.png`, width: 240, height: 240 })),
-  ...[1, 2, 3, 4].map((n) => ({ path: `sample/award-${n}.png`, width: 320, height: 160 })),
+  ...[1, 2, 3, 4, 6, 7, 8, 9, 10, 11].map((n) => sampleImage(`portrait-${String(n).padStart(2, '0')}.png`, 'portrait', 240, 240)),
+  ...[1, 2, 3, 4].map((n) => sampleImage(`award-${n}.png`, 'award', 320, 160)),
 ];
+
+/** Draws one seed image: fixtures in the plain theme's colours, the sample site in the spruce theme's. */
+export function drawImage(image, themes) {
+  return image.kind === 'fixture'
+    ? draw(image.name, image.width, image.height, palette(themes.plain))
+    : drawSample(image.kind, image.name, image.width, image.height, samplePalette(themes.spruce));
+}
 
 /** A one-page PDF with a title and a line of text, in the PDF 1.4 syntax every reader opens; offsets are computed. */
 export function pdf(title, line) {
@@ -200,15 +379,22 @@ export const files = [
 
 // Run directly: node scripts/seed-images.mjs, to write the images under the Flagship project's SeedMedia folder.
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs');
+  const { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync } = await import('node:fs');
   const { dirname, join } = await import('node:path');
   const root = join(dirname(new URL(import.meta.url).pathname), '..');
-  const colours = palette(JSON.parse(readFileSync(join(root, 'frontend/tokens/themes/plain/color.json'), 'utf8')));
+  const themes = Object.fromEntries(['plain', 'spruce'].map((theme) => [theme, JSON.parse(readFileSync(join(root, `frontend/tokens/themes/${theme}/color.json`), 'utf8'))]));
+  // Earlier versions of the sample images leave the repository: an environment that already holds them keeps its copies,
+  // and the media items point at the new paths. The first version sat directly in sample/, later ones in sample/v<n>/.
+  const sampleRoot = join(root, 'src/UmbracoSample.Flagship/SeedMedia/sample');
+  for (const entry of readdirSync(sampleRoot, { withFileTypes: true })) {
+    const old = entry.isFile() ? entry.name.endsWith('.png') : /^v\d+$/.test(entry.name) && entry.name !== SAMPLE_VERSION;
+    if (old) rmSync(join(sampleRoot, entry.name), { recursive: true, force: true });
+  }
   let total = 0;
   for (const image of images) {
     const file = join(root, 'src/UmbracoSample.Flagship/SeedMedia', image.path);
     mkdirSync(dirname(file), { recursive: true });
-    const png = draw(image.path, image.width, image.height, colours);
+    const png = drawImage(image, themes);
     writeFileSync(file, png);
     total += png.length;
     console.log(`${image.path}: ${png.length} bytes`);

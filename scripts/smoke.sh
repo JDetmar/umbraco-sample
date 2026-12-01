@@ -90,6 +90,18 @@ if [[ -z "$stylesheet" ]]; then
   exit 1
 fi
 check_contains "$stylesheet" "--color-text"
+# Where the home page shows a seeded sample image (dev, ADR 0013), it is served: the seeder wrote the current version's
+# file (docs/seed-media.md). Without the sample content (the image smoke test in CI) there is none, and nothing to check.
+sample_image="$(fetch / | { grep -o 'src="/media/sample/[^"]*\.png' || true; } | head -n 1 | sed 's/^src="//')"
+if [[ -n "$sample_image" ]]; then
+  if [[ "$(curl "${curl_any_status_opts[@]}" --output /dev/null --write-out '%{http_code}' "$base_url$sample_image")" != 200 ]]; then
+    echo "FAIL $sample_image: the home page's sample image is not served" >&2
+    exit 1
+  fi
+  echo "ok   $sample_image"
+else
+  echo "skip no sample image on the home page"
+fi
 # The first-party module that enhances the navigation is served.
 check_contains /dist/site.js "aria-expanded"
 # A marker from this site's own layout, so Umbraco's built-in "no content" page cannot pass.

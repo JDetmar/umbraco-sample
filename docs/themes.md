@@ -175,7 +175,7 @@ The chrome is where brands legitimately differ in shape, such as the wordmark's 
 | Contrast | Every pair the shared stylesheets use, plus each theme's own pairs, for every theme | `frontend/test/tokens.test.mjs` |
 | Raw colours | No colour outside the tokens in any theme's bundle | `frontend/test/tokens.test.mjs`, `frontend/scripts/colour-policy.mjs` |
 | Coverage | Every colour a bundle uses as text or background is in one of its pairs, and every colour used as text has a 4.5:1 text pair | `frontend/test/tokens.test.mjs` |
-| Motion | Every transition and animation sits inside `prefers-reduced-motion: no-preference` | `frontend/test/tokens.test.mjs` |
+| Motion | Every transition and animation, and every `@view-transition` and `::view-transition-*` rule, sits inside `prefers-reduced-motion: no-preference` | `frontend/test/tokens.test.mjs` |
 | Fonts | No `@font-face`; heading stacks end in a generic family | `frontend/test/tokens.test.mjs`, and Lighthouse's font count of 0 |
 | Size | Each bundle is under 10 KB gzipped | `frontend/scripts/check-bundle-size.mjs` |
 | Selection | A host's theme links its bundle; a host without one gets the default, then plain; an unknown theme or malformed host stops startup | `SiteThemeTests`; Development links spruce in `WalkingSkeletonTests` (integration); the dev stack's theme reaches the app (`infra` mock tests) |

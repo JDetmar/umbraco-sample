@@ -67,6 +67,8 @@ public sealed class SiteFilesTests(SiteFixture site)
     [Theory]
     [InlineData("/media/fixtures/hero-with-alt.png")]
     [InlineData("/media/fixtures/logo-1.png")]
+    // Two folders deep, as the versioned sample images are (docs/seed-media.md).
+    [InlineData("/media/sample/v2/portrait-01.png")]
     public async Task Seeded_images_are_in_the_media_store(string path)
     {
         var bytes = await PngAsync(path);
