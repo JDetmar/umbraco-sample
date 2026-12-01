@@ -2627,6 +2627,7 @@
           "UmbracoSample.Leads": "[1.0.0, )",
           "UmbracoSample.Security": "[1.0.0, )",
           "UmbracoSample.ServiceDefaults": "[1.0.0, )",
+          "UmbracoSample.Views": "[1.0.0, )",
           "uSync": "[17.6.4, )"
         }
       },
@@ -2658,6 +2659,13 @@
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Http": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
+        }
+      },
+      "umbracosample.views": {
+        "type": "Project",
+        "dependencies": {
+          "Umbraco.Cms.Web.Common": "[17.8.2, )",
+          "UmbracoSample.Components": "[1.0.0, )"
         }
       },
       "Azure.Extensions.AspNetCore.DataProtection.Blobs": {

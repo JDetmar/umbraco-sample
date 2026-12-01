@@ -52,7 +52,8 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `src/UmbracoSample.Flagship/SeedMedia` | Seed images drawn by `scripts/seed-images.mjs`, written into the media store where content is imported (`docs/seed-media.md`) |
 | `src/UmbracoSample.Flagship/redirects.csv` | The redirect map: `source,target,kind`, parsed at startup (ADR 0009); a `redirects.<host>.csv` replaces it for that host (ADR 0020) |
 | `src/UmbracoSample.Security` | Shared: security headers and the content security policy built per host from an allowlist (ADR 0008, ADR 0020) |
-| `src/UmbracoSample.Components` | Shared: component and site chrome view models and their mapping from blocks and the `siteSettings` node; views stay in the host, in `Views/Partials/Components` and `Views/Partials/Chrome` |
+| `src/UmbracoSample.Components` | Shared: component and site chrome view models and their mapping from blocks and the `siteSettings` node |
+| `src/UmbracoSample.Views` | Shared: the component, site chrome and block partial views (Razor class library, ADR 0024). A host overrides one by placing a view at the same path under its own `Views` folder and listing it in its `view-overrides.txt` (at most five; a policy test checks the list). The form view stays in the host, because it posts to the host's controller |
 | `src/UmbracoSample.Governance` | Shared: the content governance health check (ADR 0018) |
 | `src/UmbracoSample.Leads` | Shared: the client that sends a parsed lead to the marketing automation platform (threat model 0001, `docs/map-api.md`) |
 | `src/UmbracoSample.Flagship/Security` | This site's third-party allowlist (ADR 0008) |
@@ -75,7 +76,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 
 ## Rules that are easy to miss
 
-- Shared libraries (`Domain`, `Components`, `Security`, `Governance`, `ServiceDefaults`) hold no content and no site-specific values; those belong to the host (ADR 0020). Add an option or extension point only when a real site needs it.
+- Shared libraries (`Domain`, `Components`, `Views`, `Security`, `Governance`, `ServiceDefaults`) hold no content and no site-specific values; those belong to the host (ADR 0020). Add an option or extension point only when a real site needs it.
 - Every new dependency needs an entry in `docs/dependencies.md` and owner approval before it is merged (ES-015).
 - Visual values come from design tokens in `frontend/tokens`; stylesheets never use raw colours, and every colour pair the components use is contrast-tested.
 - npm dependencies (in `frontend/` and `e2e/`) are exact versions with a committed lock file and no install scripts.

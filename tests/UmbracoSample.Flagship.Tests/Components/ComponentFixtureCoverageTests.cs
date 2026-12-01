@@ -20,6 +20,9 @@ public sealed class ComponentFixtureCoverageTests
 
     private static readonly string USync = Path.Join(Root, "src", "UmbracoSample.Flagship", "uSync", "v17");
 
+    /// <summary>Where a component view can live, the host first because its view wins over the shared one (ADR 0024).</summary>
+    private static readonly string[] ViewProjects = ["UmbracoSample.Flagship", "UmbracoSample.Views"];
+
     private static readonly Dictionary<string, string> ElementTypeAliasByKey =
         Directory.EnumerateFiles(Path.Join(USync, "ContentTypes"), "*.config")
             .Select(file => XDocument.Load(file).Root!)
@@ -78,9 +81,12 @@ public sealed class ComponentFixtureCoverageTests
     {
         // The integration test looks for this class on the rendered fixtures, so it must be the one the view emits.
         var component = PageComponents.All.Single(c => c.Alias == alias);
-        var view = Path.Join(Root, "src", "UmbracoSample.Flagship", "Views", "Partials", "Components", $"{component.View}.cshtml");
+        var relative = Path.Join("Views", "Partials", "Components", $"{component.View}.cshtml");
+        var view = ViewProjects
+            .Select(project => Path.Join(Root, "src", project, relative))
+            .FirstOrDefault(File.Exists);
 
-        File.Exists(view).ShouldBeTrue($"{alias}: no view at {view}");
+        view.ShouldNotBeNull($"{alias}: no view at {relative} in the host or in UmbracoSample.Views");
         // The class ends at the quote, a space before a modifier, or a Razor expression that adds one.
         File.ReadAllText(view).ShouldMatch(
             $"class=\"{Regex.Escape(component.Root)}[\"\\s@]",

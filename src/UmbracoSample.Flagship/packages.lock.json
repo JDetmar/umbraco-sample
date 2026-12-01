@@ -1959,6 +1959,13 @@
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
         }
       },
+      "umbracosample.views": {
+        "type": "Project",
+        "dependencies": {
+          "Umbraco.Cms.Web.Common": "[17.8.2, )",
+          "UmbracoSample.Components": "[1.0.0, )"
+        }
+      },
       "Azure.Identity": {
         "type": "CentralTransitive",
         "requested": "[1.21.0, )",

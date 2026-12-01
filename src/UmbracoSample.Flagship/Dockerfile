@@ -11,6 +11,7 @@ COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY src/UmbracoSample.ServiceDefaults/*.csproj src/UmbracoSample.ServiceDefaults/packages.lock.json src/UmbracoSample.ServiceDefaults/
 COPY src/UmbracoSample.Domain/*.csproj src/UmbracoSample.Domain/packages.lock.json src/UmbracoSample.Domain/
 COPY src/UmbracoSample.Components/*.csproj src/UmbracoSample.Components/packages.lock.json src/UmbracoSample.Components/
+COPY src/UmbracoSample.Views/*.csproj src/UmbracoSample.Views/packages.lock.json src/UmbracoSample.Views/
 COPY src/UmbracoSample.Governance/*.csproj src/UmbracoSample.Governance/packages.lock.json src/UmbracoSample.Governance/
 COPY src/UmbracoSample.Security/*.csproj src/UmbracoSample.Security/packages.lock.json src/UmbracoSample.Security/
 COPY src/UmbracoSample.Leads/*.csproj src/UmbracoSample.Leads/packages.lock.json src/UmbracoSample.Leads/
@@ -25,6 +26,7 @@ RUN dotnet restore src/UmbracoSample.Flagship/UmbracoSample.Flagship.csproj \
 COPY src/UmbracoSample.ServiceDefaults/ src/UmbracoSample.ServiceDefaults/
 COPY src/UmbracoSample.Domain/ src/UmbracoSample.Domain/
 COPY src/UmbracoSample.Components/ src/UmbracoSample.Components/
+COPY src/UmbracoSample.Views/ src/UmbracoSample.Views/
 COPY src/UmbracoSample.Governance/ src/UmbracoSample.Governance/
 COPY src/UmbracoSample.Security/ src/UmbracoSample.Security/
 COPY src/UmbracoSample.Leads/ src/UmbracoSample.Leads/

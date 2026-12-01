@@ -1,6 +1,6 @@
 # Form
 
-A lead form that sends a visitor's details to the marketing platform (threat model 0001). Element type `formBlock`, view `Views/Partials/Components/Form.cshtml`, model `FormModel`, post-back `LeadFormController` (`src/UmbracoSample.Flagship/Leads`).
+A lead form that sends a visitor's details to the marketing platform (threat model 0001). Element type `formBlock`, view `src/UmbracoSample.Flagship/Views/Partials/Components/Form.cshtml` (it stays in the host, because it posts to the host's `LeadFormController`), model `FormModel`, post-back `LeadFormController` (`src/UmbracoSample.Flagship/Leads`).
 
 | Property | Alias | Type | Required | Notes |
 |---|---|---|---|---|

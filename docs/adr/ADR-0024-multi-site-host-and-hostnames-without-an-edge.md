@@ -107,3 +107,11 @@ Threat model 0002 is updated by this record (T12 and R5).
 - **ADR 0020 is amended in two places.** `AllowedHosts` is set with the custom domains in dev, without waiting for the edge. And the standalone host no longer holds all of its schema itself. The change that moves views and schema also updates `CLAUDE.md`'s layout table and its rules about views, which still say views stay in the host.
 - **Flagship hostname.** The flagship can take a hostname the same way, which closes DEV-022 for it.
 - Revisit this record when the edge is built (DEV-010), when an environment beyond dev is planned, or when the multi-site host needs a schema of its own (ADR 0020: that site then gets a standalone host).
+
+## Revisited 2026-12-01 (shared views)
+
+The shared views have moved into `src/UmbracoSample.Views`. Three details differ from the decision above or add to it:
+
+- **The theme bundles move later.** `wwwroot/dist` (the theme stylesheets and `site.js`) stays in the flagship host until the multi-site host is added. Only then do two hosts need the same bundles, and moving them changes their URLs, which touches the smoke tests, e2e and Lighthouse.
+- **The form view stays in each host.** `Components/Form` posts to the host's own lead form controller, and a shared library may not reference a host. The shared page view renders it by name, so every host must provide `Views/Partials/Components/Form.cshtml`, and a policy test checks that it does.
+- **The override list is capped at five per host.** This guards against a host forking by copying shared views, which is how sites drifted apart in a production instance running 14 sites. Raising the cap is a reviewed change, with the reason given in the pull request. The policy test counts a host view as an override wherever Umbraco or MVC would find it first by partial name (`Views/`, `Views/Shared/`, `Views/Partials/` and controller folders), and it ignores case.
