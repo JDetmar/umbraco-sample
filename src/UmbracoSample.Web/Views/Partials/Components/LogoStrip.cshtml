@@ -8,15 +8,15 @@
             <li class="c-logo-strip__item">
                 @if (logo.Link is null)
                 {
-                    <img class="c-logo-strip__image" src="@logo.Image.Url" alt="@logo.Image.Alt" loading="lazy" decoding="async">
+                    <img class="c-logo-strip__image" src="@logo.Image.Url" alt="@logo.Image.Alt" width="@logo.Image.Width" height="@logo.Image.Height" loading="lazy" decoding="async">
                 }
                 else if (logo.Link.OpensInNewTab)
                 {
-                    <a href="@logo.Link.Url" target="_blank" rel="noopener noreferrer"><img class="c-logo-strip__image" src="@logo.Image.Url" alt="@logo.Image.Alt" loading="lazy" decoding="async"><span class="visually-hidden"> (opens in a new tab)</span></a>
+                    <a href="@logo.Link.Url" target="_blank" rel="noopener noreferrer"><img class="c-logo-strip__image" src="@logo.Image.Url" alt="@logo.Image.Alt" width="@logo.Image.Width" height="@logo.Image.Height" loading="lazy" decoding="async"><span class="visually-hidden"> (opens in a new tab)</span></a>
                 }
                 else
                 {
-                    <a href="@logo.Link.Url"><img class="c-logo-strip__image" src="@logo.Image.Url" alt="@logo.Image.Alt" loading="lazy" decoding="async"></a>
+                    <a href="@logo.Link.Url"><img class="c-logo-strip__image" src="@logo.Image.Url" alt="@logo.Image.Alt" width="@logo.Image.Width" height="@logo.Image.Height" loading="lazy" decoding="async"></a>
                 }
             </li>
         }

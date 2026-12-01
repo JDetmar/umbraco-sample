@@ -5,7 +5,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { files as seedFiles } from './seed-images.mjs';
+import { files as seedFiles, images as seedImages } from './seed-images.mjs';
 
 const HOME = '0bf3d636-27bd-4add-884a-f93b31a1e223';
 const TAXONOMY = '0396b6c0-11ad-4ffd-a434-632b7b0b8d5f';
@@ -142,12 +142,18 @@ ${xml}  </Properties>
   };
   const gov = { contentOwner: '', reviewDate: '' };
 
-  // Media items for the seed images and downloads (scripts/seed-images.mjs writes the files).
+  // Media items for the seed images and downloads (scripts/seed-images.mjs writes the files). An image carries its
+  // pixel size, as an upload would, so the site can give every <img> a width and height and nothing shifts as it loads.
+  const dimensions = (path) => {
+    const seed = seedImages.find((image) => image.path === path);
+    if (!seed) throw new Error(`no seed image ${path}`);
+    return { umbracoHeight: String(seed.height), umbracoWidth: String(seed.width) };
+  };
   const mediaItem = (path, name, alt, sort) => {
     const isImage = path.endsWith('.png');
     const ext = path.split('.').pop();
     const props = isImage
-      ? { altText: alt, umbracoFile: json({ src: `/media/${path}`, crops: [] }) }
+      ? { altText: alt, umbracoFile: json({ src: `/media/${path}`, crops: [] }), ...dimensions(path) }
       : { umbracoBytes: String(alt), umbracoExtension: ext, umbracoFile: `/media/${path}` };
     const xml = Object.entries(props).map(([p, v]) => `    <${p}>\n      <Value>${cdata(v)}</Value>\n    </${p}>\n`).join('');
     files.set(`Media/sample-${slug(path.split('/').pop().replace(/\.[a-z]+$/, ''))}.config`, `﻿<?xml version="1.0" encoding="utf-8"?>

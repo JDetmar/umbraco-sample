@@ -21,10 +21,11 @@
   display: inline-block;
 }
 
+/* A set height lets the width and height attributes reserve the logo's space before it loads (no layout shift). */
 .c-logo-strip__image {
   display: block;
   width: auto;
   max-width: 10rem;
-  height: auto;
-  max-height: var(--space-xl);
+  height: var(--space-xl);
+  object-fit: contain;
 }

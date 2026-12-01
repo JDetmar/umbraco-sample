@@ -66,7 +66,22 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
         images.Count.ShouldBe(1, "the hero whose media has no alt text renders without an image");
         images[0].Value.ShouldContain("alt=\"Abstract circles and bars in blue, orange and grey\"");
         images[0].Value.ShouldContain("src=\"/media/fixtures/hero-with-alt.png?");
+        images[0].Value.ShouldContain("width=\"1600\" height=\"900\"", Case.Sensitive, "the media item's pixel size reserves the image's space");
         main.ShouldMatch("<h2 class=\"c-hero__heading\"[^>]*>Hero whose image has no alt text</h2>");
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/fixture-maximal/")]
+    [InlineData("/leadership/")]
+    public async Task Every_image_has_a_width_and_height_so_the_page_does_not_shift_as_it_loads(string path)
+    {
+        var main = await MainAsync(path);
+
+        var images = AnyImage().Matches(main);
+        images.ShouldNotBeEmpty($"{path} is expected to show images");
+        images.Where(image => !SizedImage().IsMatch(image.Value)).Select(image => image.Value)
+            .ShouldBeEmpty("an image without width and height moves the content below it when it loads (CLS)");
     }
 
     [Fact]
@@ -159,6 +174,12 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
 
     [GeneratedRegex("<img class=\"c-hero__image\"[^>]*>")]
     private static partial Regex HeroImage();
+
+    [GeneratedRegex("<img [^>]*>")]
+    private static partial Regex AnyImage();
+
+    [GeneratedRegex(" width=\"[1-9][0-9]*\" height=\"[1-9][0-9]*\"")]
+    private static partial Regex SizedImage();
 
     [GeneratedRegex("<a [^>]*target=\"_blank\"[^>]*>.*?</a>", RegexOptions.Singleline)]
     private static partial Regex NewTabLink();
