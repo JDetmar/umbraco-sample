@@ -18,8 +18,9 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
         var maximal = await site.Web.MainAsync("/fixture-maximal/");
 
         var header = minimal.Only("c-page-header");
+        header.Tag().ShouldBe("div");
         minimal.FirstElementChild.ShouldBe(header, "the page header is the first block");
-        header.One(".c-page-header__titles > h1.c-page-header__title").Text().ShouldBe("Component fixture: minimal");
+        header.One("hgroup.c-page-header__titles > h1.c-page-header__title").Text().ShouldBe("Component fixture: minimal");
         header.One(".c-page-header__intro").Text().ShouldBe("Minimal page header introduction.");
         header.All(".c-page-header__eyebrow").ShouldBeEmpty();
         minimal.One("h1").Closest(".c-page-header").ShouldBe(header, "the banner holds the page's only h1");
@@ -42,6 +43,8 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
         main.Components("c-media-text").Count.ShouldBe(3);
         var left = main.Component("c-media-text", "Media and text with the image on the left");
         var right = main.Component("c-media-text", "Media and text with the image on the right");
+        left.Tag().ShouldBe("section");
+        right.Tag().ShouldBe("section");
         left.ClassList.ShouldBe(["c-media-text"]);
         right.ClassList.ShouldBe(["c-media-text", "c-media-text--image-right"]);
         foreach (var image in new[] { left, right }.Select(block => block.One("img.c-media-text__image")))
@@ -87,8 +90,8 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
             "A longer quotation that runs across several lines, so the layout of the quotation and its attribution can be checked.",
             "It has a second paragraph.",
         ]);
+        quote.Children.Select(child => child.Tag()).ShouldBe(["blockquote", "figcaption"], "the attribution follows the quotation, outside it");
         var attribution = quote.One("figcaption.c-quote__attribution");
-        attribution.ParentElement.ShouldBe(quote, "the attribution is the figure's caption, not part of the quotation");
         attribution.One(".c-quote__name").Text().ShouldBe("Alex Example");
         attribution.One(".c-quote__role").Text().ShouldBe("Head of Examples, Sample Organisation");
 
@@ -104,7 +107,7 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
         figures.One(".c-key-figures__heading").Tag().ShouldBe("h2");
         var items = figures.All("li.c-key-figure");
         items.Count.ShouldBe(5);
-        items[0].Children.Select(child => child.ClassName).ShouldBe(["c-key-figure__value", "c-key-figure__label"]);
+        items[0].Children.Select(child => (child.ClassName, child.Text())).ShouldBe([("c-key-figure__value", "98%"), ("c-key-figure__label", "of pages pass the checks")]);
         items[0].Text().ShouldBe("98% of pages pass the checks", "the value and label read as one phrase");
 
         (await site.Web.MainAsync("/fixture-minimal/")).Only("c-key-figures").All(".c-key-figures__heading").ShouldBeEmpty();
@@ -119,6 +122,7 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
         var main = await site.Web.MainAsync("/fixture-maximal/");
 
         var callout = main.Component("c-callout", heading);
+        callout.Tag().ShouldBe("div", "a callout is part of the page, not a landmark");
         callout.ClassList.ShouldBe(["c-callout", $"c-callout--{tone}"]);
         var toneLabel = callout.FirstElementChild.ShouldNotBeNull();
         toneLabel.ClassName.ShouldBe("c-callout__tone", "the tone is read before the heading");

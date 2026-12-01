@@ -19,7 +19,7 @@ clauses:
         status: deviation
         deviation: DEV-018
         evidence:
-          - "The component fixture tests (tests/UmbracoSample.Integration.Tests/*ComponentFixtureTests.cs) parse each rendered page with AngleSharp and assert inside the component they name, found by its root class and its own heading (RenderedPage.cs). A check fails on the component it is about, cannot pass on a neighbouring block's markup, and does not depend on attribute order or white space. HTML encoding is still checked on the raw response, where it is visible."
+          - "Not about DEV-018 or DEV-024, which stay open: the component fixture tests (tests/UmbracoSample.Integration.Tests/*ComponentFixtureTests.cs) parse each rendered page with AngleSharp (RenderedPage.cs). A positive check reads inside one component, found by its root class and a heading inside it, so it cannot pass on a neighbouring block's markup and does not depend on attribute order or white space. Checks that something must not appear (an alert role, a script, text an editor's invalid input would show) stay page-wide on purpose, as do the image-size, new-tab-link and heading-level checks. HTML encoding is still checked on the raw response, where it is visible."
       - obligation: Visual baselines fail on every visible change they guard
         status: deviation
         deviation: DEV-024
@@ -45,8 +45,6 @@ clauses:
       - obligation: Tests have a meaningful failure oracle for the behaviour they guard
         status: deviation
         deviation: DEV-018
-        evidence:
-          - "The component fixture tests (tests/UmbracoSample.Integration.Tests/*ComponentFixtureTests.cs) parse each rendered page with AngleSharp and assert inside the component they name, found by its root class and its own heading (RenderedPage.cs). A check fails on the component it is about, cannot pass on a neighbouring block's markup, and does not depend on attribute order or white space. HTML encoding is still checked on the raw response, where it is visible."
       - obligation: Every host is tested end to end, as built, in CI
         status: compliant
         evidence:

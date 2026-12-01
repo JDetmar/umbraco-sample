@@ -11,27 +11,25 @@ namespace UmbracoSample.Integration.Tests;
 /// </summary>
 internal static class RenderedPage
 {
-    private static readonly HtmlParser Parser = new();
-
     /// <summary>The whole page as a document.</summary>
     public static async Task<IDocument> DocumentAsync(this HttpClient web, string path) =>
-        Parser.ParseDocument(await web.GetStringAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken));
+        new HtmlParser().ParseDocument(await web.GetStringAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken));
 
     /// <summary>The page's main element.</summary>
     public static async Task<IElement> MainAsync(this HttpClient web, string path) =>
         MainOf(await web.GetStringAsync(new Uri(path, UriKind.Relative), TestContext.Current.CancellationToken));
 
     /// <summary>The main element of the given markup.</summary>
-    public static IElement MainOf(string html) => Parser.ParseDocument(html).QuerySelector("main").ShouldNotBeNull("the page has a main element");
+    public static IElement MainOf(string html) => new HtmlParser().ParseDocument(html).QuerySelector("main").ShouldNotBeNull("the page has a main element");
 
     /// <summary>
     /// Every component of one kind, in page order: the elements whose first class is the component's root class, such as
-    /// <c>c-hero</c>, so <c>c-hero__body</c> and a modifier written after the root class do not count as roots.
+    /// <c>c-hero</c>. An element that carries the root class after another class is not a root.
     /// </summary>
     public static IReadOnlyList<IElement> Components(this IElement scope, string root) =>
         [.. scope.QuerySelectorAll($".{root}").Where(element => element.ClassList.Length > 0 && element.ClassList[0] == root)];
 
-    /// <summary>The one component of this kind whose own heading reads <paramref name="heading"/>.</summary>
+    /// <summary>The one component of this kind with a heading inside it (h1 to h4) that reads <paramref name="heading"/>.</summary>
     public static IElement Component(this IElement scope, string root, string heading) =>
         scope.Components(root).Where(component => component.QuerySelectorAll("h1, h2, h3, h4").Any(element => element.Text() == heading))
             .ShouldHaveSingleItem($"one {root} headed \"{heading}\"");

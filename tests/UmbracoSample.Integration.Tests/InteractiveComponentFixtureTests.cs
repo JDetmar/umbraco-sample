@@ -1,5 +1,5 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
+using AngleSharp.Dom;
 using Shouldly;
 
 namespace UmbracoSample.Integration.Tests;
@@ -10,7 +10,7 @@ namespace UmbracoSample.Integration.Tests;
 /// component it names (<see cref="RenderedPage"/>).
 /// </summary>
 [Trait("Category", "Integration")]
-public sealed partial class InteractiveComponentFixtureTests(SiteFixture site)
+public sealed class InteractiveComponentFixtureTests(SiteFixture site)
 {
     [Fact]
     public async Task Accordion_items_are_native_details_with_a_heading_in_the_summary()
@@ -24,17 +24,21 @@ public sealed partial class InteractiveComponentFixtureTests(SiteFixture site)
         var items = faq.All("details.c-accordion__item");
         items.Count.ShouldBe(3);
         items.Select(item => item.GetAttribute("name")).Distinct().ShouldHaveSingleItem().ShouldNotBeNull()
-            .ShouldMatch(DetailsName().ToString(), "one open at a time shares one details name");
+            .ShouldMatch(DetailsName, "one open at a time shares one details name");
         items.ShouldAllBe(item => !item.HasAttribute("open"), "every item starts closed");
         var title = items[0].One("summary.c-accordion__summary > h3.c-accordion__title");
         title.Text().ShouldBe("What is this page?");
 
         var several = maximal.Component("c-accordion", "Accordion with several open");
-        several.All("details.c-accordion__item").ShouldAllBe(item => !item.HasAttribute("name"), "several may open: no details name");
+        var independent = several.All("details.c-accordion__item");
+        independent.Count.ShouldBe(2);
+        independent.ShouldAllBe(item => !item.HasAttribute("name"), "several may open: no details name");
         several.All("summary > .c-accordion__title").Select(heading => (heading.Tag(), heading.Text()))
             .ShouldBe([("h3", "First open item"), ("h3", "Second open item")]);
 
-        minimal.Only("c-accordion").One(".c-accordion__title").Tag().ShouldBe("h2", "without an accordion heading, summaries are level 2");
+        var minimalTitle = minimal.Only("c-accordion").One("summary > .c-accordion__title");
+        minimalTitle.Tag().ShouldBe("h2", "without an accordion heading, summaries are level 2");
+        minimalTitle.Text().ShouldBe("Minimal accordion item");
     }
 
     [Fact]
@@ -48,8 +52,8 @@ public sealed partial class InteractiveComponentFixtureTests(SiteFixture site)
         links.Select(link => link.Text()).ShouldBe(["Overview", "Details", "Reference"]);
         foreach (var link in links)
         {
-            var id = (link.GetAttribute("href") ?? string.Empty).TrimStart('#');
-            id.ShouldMatch(PanelId().ToString());
+            var id = FragmentTarget(link);
+            id.ShouldMatch(PanelId);
             var panel = tabs.One($"section.c-tabs__panel[id='{id}']");
             panel.GetAttribute("aria-labelledby").ShouldBe($"{id}-title");
             var heading = panel.One($"[id='{id}-title']");
@@ -60,8 +64,8 @@ public sealed partial class InteractiveComponentFixtureTests(SiteFixture site)
 
         tabs.All("[role^='tab']").ShouldBeEmpty("the tabs roles are added by the module, only when it can honour them");
         tabs.All("[aria-selected]").ShouldBeEmpty();
-        (await site.Web.MainAsync("/fixture-minimal/")).Only("c-tabs").All(".c-tabs__panel-heading")
-            .ShouldAllBe(heading => heading.LocalName == "h2", "without a tabs heading, panel headings are level 2");
+        (await site.Web.MainAsync("/fixture-minimal/")).Only("c-tabs").All(".c-tabs__panel-heading").Select(heading => (heading.Tag(), heading.Text()))
+            .ShouldBe([("h2", "Minimal tab one"), ("h2", "Minimal tab two")], "without a tabs heading, panel headings are level 2");
     }
 
     [Fact]
@@ -73,10 +77,10 @@ public sealed partial class InteractiveComponentFixtureTests(SiteFixture site)
         nav.Tag().ShouldBe("nav");
         var title = nav.One(".c-in-page-nav__title");
         title.Text().ShouldBe("On this page");
-        title.Id.ShouldNotBeNull().ShouldMatch(NavTitleId().ToString());
+        title.Id.ShouldNotBeNull().ShouldMatch(NavTitleId);
         nav.GetAttribute("aria-labelledby").ShouldBe(title.Id, "the navigation is named by its title");
 
-        var targets = nav.All("a").Select(link => (link.GetAttribute("href") ?? string.Empty).TrimStart('#')).ToList();
+        var targets = nav.All("a").Select(FragmentTarget).ToList();
         targets.Count.ShouldBeGreaterThanOrEqualTo(10);
         targets.Distinct().Count().ShouldBe(targets.Count, "every target id is unique");
         foreach (var id in targets)
@@ -89,8 +93,10 @@ public sealed partial class InteractiveComponentFixtureTests(SiteFixture site)
         targets.ShouldContain("section-maximal-card-grid");
         targets.ShouldContain("section-frequently-asked-questions");
         nav.Text().ShouldNotContain("Maximal logo strip", customMessage: "a heading hidden on screen is not a target");
-        var blocks = main.Children.ToList();
-        blocks.IndexOf(nav).ShouldBeLessThan(blocks.IndexOf(main.Components("c-hero")[0]), "the navigation comes before the blocks it lists");
+        var heroes = main.Components("c-hero");
+        heroes.ShouldNotBeEmpty();
+        var firstHero = heroes[0];
+        nav.CompareDocumentPosition(firstHero).HasFlag(DocumentPositions.Following).ShouldBeTrue("the navigation comes before the blocks it lists");
 
         (await site.Web.MainAsync("/fixture-minimal/")).All("h2[tabindex]").ShouldBeEmpty("without an in-page navigation, headings get no ids");
     }
@@ -111,12 +117,17 @@ public sealed partial class InteractiveComponentFixtureTests(SiteFixture site)
         minimal.ShouldNotContain("FAQPage");
     }
 
-    [GeneratedRegex("^a-[0-9a-f]{32}$")]
-    private static partial Regex DetailsName();
+    private const string DetailsName = "^a-[0-9a-f]{32}$";
 
-    [GeneratedRegex("^tab-[0-9a-f]{8}-[1-3]$")]
-    private static partial Regex PanelId();
+    private const string PanelId = "^tab-[0-9a-f]{8}-[1-3]$";
 
-    [GeneratedRegex("^in-page-nav-[0-9a-f]{32}$")]
-    private static partial Regex NavTitleId();
+    private const string NavTitleId = "^in-page-nav-[0-9a-f]{32}$";
+
+    /// <summary>The id a link points to on the same page; fails when the link is not a fragment link.</summary>
+    private static string FragmentTarget(IElement link)
+    {
+        var href = link.GetAttribute("href").ShouldNotBeNull(link.OuterHtml);
+        href.ShouldStartWith("#", customMessage: "the link stays on the page, so it works before any script");
+        return href[1..];
+    }
 }

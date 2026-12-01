@@ -19,6 +19,7 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
 
         var stacked = maximal.Component("c-feature-list", "Maximal stacked feature list");
         var grid = maximal.Component("c-feature-list", "Maximal grid feature list");
+        stacked.Tag().ShouldBe("section");
         stacked.ClassList.ShouldBe(["c-feature-list"]);
         grid.ClassList.ShouldBe(["c-feature-list", "c-feature-list--grid"]);
         ItemHeadingTags(stacked).ShouldBe(["h3", "h3", "h3"]);
@@ -33,7 +34,7 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
         var main = await site.Web.MainAsync("/fixture-maximal/");
 
         var list = main.Component("c-steps", "Maximal steps").One("ol.c-steps__list");
-        list.Children.ShouldAllBe(step => step.ClassName == "c-step");
+        list.Children.Select(step => $"{step.Tag()}.{step.ClassName}").ShouldBe(["li.c-step", "li.c-step", "li.c-step"]);
         list.Children.Select(step => step.One(".c-step__title")).Select(title => (title.Tag(), title.Text())).ShouldBe(
         [
             ("h3", "Choose a component"),
@@ -74,11 +75,12 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
         var main = await site.Web.MainAsync("/fixture-maximal/");
 
         var table = main.Only("c-table");
+        table.Tag().ShouldBe("div");
         var region = table.One(".c-table__scroll");
         region.GetAttribute("tabindex").ShouldBe("0");
         region.GetAttribute("role").ShouldBe("region");
         var captionId = region.GetAttribute("aria-labelledby").ShouldNotBeNull();
-        captionId.ShouldMatch(CaptionId().ToString());
+        captionId.ShouldMatch("^t-[0-9a-f]{32}-caption$");
         var caption = region.One("table > caption.c-table__caption");
         caption.Id.ShouldBe(captionId, "the region is named by the table's caption");
         caption.Text().ShouldBe("Maximal table with a wide set of columns");
@@ -104,11 +106,14 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
         ]);
 
         var groups = main.Component("c-contact-directory", "Maximal contact directory").All(".c-contact-group");
+        groups.Count.ShouldBe(2);
         groups.Select(group => (group.One(".c-contact-group__heading").Tag(), group.One(".c-contact-group__heading").Text()))
             .ShouldBe([("h3", "First team"), ("h3", "Second team")]);
         Names(groups[0]).ShouldBe(["Jordan Example", "Riley Example", "Casey Example"]);
         Names(groups[1]).ShouldBe(["Morgan Example"]);
-        Methods(groups[0].All("li.c-contact")[1]).ShouldBe([("Phone: 555-0101", "tel:5550101")], "a contact with only a number lists only the number, unformatted numbers included");
+        var firstTeam = groups[0].All("li.c-contact");
+        firstTeam.Count.ShouldBe(3);
+        Methods(firstTeam[1]).ShouldBe([("Phone: 555-0101", "tel:5550101")], "a contact with only a number lists only the number, unformatted numbers included");
         groups[1].All(".c-contact__methods").ShouldBeEmpty("a contact whose address and number are both unusable has no list");
         main.Text().ShouldNotContain("not an email");
         main.Text().ShouldNotContain("call me");
@@ -128,7 +133,7 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
         var items = strip.All("li.c-logo-strip__item");
         items.Count.ShouldBe(3, "the logo without alt text is left out");
         items.Select(item => item.One("img.c-logo-strip__image").GetAttribute("src") ?? string.Empty)
-            .ShouldAllBe(src => src.Contains("width=320"), "logos are requested at logo size");
+            .ShouldAllBe(src => LogoSize().IsMatch(src), "logos are requested at logo size");
 
         var external = items[0].One("a");
         external.GetAttribute("href").ShouldBe("https://example.com/one");
@@ -137,7 +142,15 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
         external.One("img").GetAttribute("alt").ShouldBe("Sample Partner One", "the logo's alt text is the link's name");
         external.One(".visually-hidden").Text().ShouldBe("(opens in a new tab)");
 
-        (await site.Web.MainAsync("/fixture-minimal/")).Only("c-logo-strip").One("h2").ClassList.ShouldBe(["c-logo-strip__heading"]);
+        var internalLink = items[1].One("a");
+        internalLink.GetAttribute("href").ShouldBe("/fixture-minimal/");
+        internalLink.HasAttribute("target").ShouldBeFalse();
+        internalLink.One("img").GetAttribute("alt").ShouldBe("Sample Partner Two");
+        items[2].All("a").ShouldBeEmpty("a logo without a link is a plain image");
+        items[2].One("img").GetAttribute("alt").ShouldBe("Sample Partner Three");
+
+        var minimal = (await site.Web.MainAsync("/fixture-minimal/")).Component("c-logo-strip", "Minimal logo strip");
+        minimal.One("h2").ClassList.ShouldBe(["c-logo-strip__heading"]);
     }
 
     private static IEnumerable<string> ItemHeadingTags(IElement list) => list.All(".c-feature__heading").Select(heading => heading.Tag());
@@ -147,6 +160,6 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
     private static IEnumerable<(string Text, string? Href)> Methods(IElement contact) =>
         contact.All(".c-contact__methods > li").Select(method => (method.Text(), method.One("a").GetAttribute("href")));
 
-    [GeneratedRegex("^t-[0-9a-f]{32}-caption$")]
-    private static partial Regex CaptionId();
+    [GeneratedRegex("[?&]width=320(&|$)")]
+    private static partial Regex LogoSize();
 }
