@@ -96,6 +96,7 @@ clauses:
     status: compliant
     evidence:
       - docs/dependencies.md records health, footprint, licence, security and exit cost for each dependency; owner approved on 2026-11-24.
+      - "The first web font, Barlow Condensed Bold (SIL OFL 1.1) for the harbour theme, was approved by the owner on 2026-12-01 and is recorded in docs/dependencies.md with its licence; it is one committed, self-hosted woff2 file, and frontend/test/fonts.test.mjs holds every theme to the font policy in docs/themes.md."
   ES-016:
     status: compliant
     evidence:
@@ -551,12 +552,12 @@ deviations:
     clauses: [ES-036]
     obligations:
       - Key web and software UI flows MUST have automated accessibility checks in the authoritative gate
-    summary: The site has two themes (docs/themes.md), but Development and CI configure spruce for every host, and the seeded fixtures and the sample site share one root. The axe scans, visual baselines and Lighthouse runs therefore render spruce only; the plain theme's bundle is never rendered in the gate.
-    consequence: A plain-only regression in rendered contrast, focus visibility or layout (for example a shared rule that only breaks with plain's values) would pass CI. No deployed site uses plain today.
-    compensating_controls: Every colour pair the shared stylesheets use is contrast-tested for plain as well as spruce, the plain bundle passes the raw-colour, motion and 10 KB size checks, SiteThemeTests proves a host configured with plain, or with no theme, gets plain, and theme-css.test.mjs keeps plain's own rules to the chrome. The markup and shared stylesheets are the same for both themes, so the keyboard, focus-order and semantics checks that run on spruce hold for plain.
+    summary: There are four themes (docs/themes.md). Development and CI configure spruce for the flagship, and heather and harbour for the multi-site host's site-a and site-b (since 2026-12-01; site-b wore plain briefly before that), so the axe scans, visual baselines and Lighthouse runs render those three. The plain theme, the fallback for a host with no theme configured, is never rendered in the gate.
+    consequence: A plain-only regression in rendered contrast, focus visibility or layout (for example a shared rule that only breaks with plain's values) would pass CI. No deployed site uses plain today; it is what an unconfigured host would show.
+    compensating_controls: Every colour pair the shared stylesheets use is contrast-tested for plain as well as spruce, the plain bundle passes the raw-colour, motion and 10 KB size checks, SiteThemeTests proves a host configured with plain, or with no theme, gets plain, and theme-css.test.mjs keeps plain's own rules to the chrome. The markup and shared stylesheets are the same for every theme, so the keyboard, focus-order and semantics checks that run on the other three hold for plain.
     owner: repository-owner
     opened: 2026-11-30
-    disposition: Close when a second host renders plain in the e2e suite (the planned secondary site, ADR 0024) and the suite scans, screenshots and audits its pages.
+    disposition: Close when a host renders plain in the e2e suite and the suite scans, screenshots and audits its pages, or when plain is retired as the fallback.
 
   - id: DEV-024
     kind: gap

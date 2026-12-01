@@ -56,8 +56,8 @@ export const multiSitePort = process.env.E2E_MULTISITE_PORT ?? '43836';
 export const siteUrl = (site, path = '/') => `http://${site}.localhost:${multiSitePort}${path}`;
 export const multiSites = [
   // Titles and articles as seeded by scripts/multisite-content.mjs.
-  { site: 'site-a', title: 'Example Garden Society', theme: 'spruce', article: '/news/planning-a-marigold-border/', articles: ['Planning a marigold border', 'Spring seed swap announced'] },
-  { site: 'site-b', title: 'Sample Cycling Club', theme: 'plain', article: '/news/riding-a-tandem-for-the-first-time/', articles: ['Riding a tandem for the first time', 'Winter route map published'] },
+  { site: 'site-a', title: 'Example Garden Society', theme: 'heather', article: '/news/planning-a-marigold-border/', articles: ['Planning a marigold border', 'Spring seed swap announced'] },
+  { site: 'site-b', title: 'Sample Cycling Club', theme: 'harbour', article: '/news/riding-a-tandem-for-the-first-time/', articles: ['Riding a tandem for the first time', 'Winter route map published'] },
 ];
 for (const { site, article } of multiSites) {
   pages.push(

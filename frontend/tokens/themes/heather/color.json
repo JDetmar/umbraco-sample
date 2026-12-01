@@ -1,0 +1,91 @@
+{
+  "color": {
+    "$type": "color",
+    "text": {
+      "$value": "#241820",
+      "$description": "Plum ink: body text."
+    },
+    "text-muted": {
+      "$value": "#5a4b55"
+    },
+    "background": {
+      "$value": "#ffffff"
+    },
+    "surface": {
+      "$value": "#f6efe3",
+      "$description": "Warm cream: hero, card and call-to-action backgrounds."
+    },
+    "paper": {
+      "$value": "#fbf8f2",
+      "$description": "Alternate bands between white ones."
+    },
+    "border": {
+      "$value": "#85787f",
+      "$description": "Field and card edges (non-text contrast)."
+    },
+    "line": {
+      "$value": "#e2d8ca",
+      "$description": "Decorative dividers only; never the only cue."
+    },
+    "link": {
+      "$value": "#7a2e63",
+      "$description": "Plum links."
+    },
+    "brand": {
+      "$value": "#4b1f40",
+      "$description": "Plum: headings, the wordmark and the header button."
+    },
+    "accent": {
+      "$value": "#4c6a28",
+      "$description": "Moss: primary buttons, accent edges and the leaf mark."
+    },
+    "on-accent": {
+      "$value": "#ffffff"
+    },
+    "accent-ink": {
+      "$value": "#46612a",
+      "$description": "Moss ink: eyebrow text."
+    },
+    "inverse": {
+      "$value": "{color.brand}",
+      "$description": "Plum bands: the notice, the footer and dark page sections."
+    },
+    "on-inverse": {
+      "$value": "#ffffff"
+    },
+    "on-inverse-muted": {
+      "$value": "#e4d3df"
+    },
+    "inverse-accent": {
+      "$value": "#cfe0a6",
+      "$description": "Pale moss: links and eyebrows on plum."
+    },
+    "inverse-line": {
+      "$value": "#673258",
+      "$description": "Dividers and shapes on plum."
+    },
+    "error": {
+      "$value": "#a3271f",
+      "$description": "Error text, the error summary edge and invalid field borders: brick red, AA as text on every light band."
+    },
+    "focus": {
+      "$value": "{color.accent}",
+      "$description": "Focus outline on light bands."
+    },
+    "focus-inverse": {
+      "$value": "{color.inverse-accent}",
+      "$description": "Focus outline on plum bands."
+    },
+    "callout": {
+      "info": {
+        "$value": "{color.link}"
+      },
+      "note": {
+        "$value": "#6b7280"
+      },
+      "warning": {
+        "$value": "#b45309"
+      }
+    }
+  }
+}

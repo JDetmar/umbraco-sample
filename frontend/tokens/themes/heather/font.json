@@ -1,0 +1,28 @@
+{
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "heading": {
+        "$value": [
+          "Georgia",
+          "Cambria",
+          "Book Antiqua",
+          "Times New Roman",
+          "serif"
+        ],
+        "$description": "A book serif already installed on the device; the site downloads no font."
+      }
+    },
+    "weight": {
+      "heading": {
+        "$value": 700
+      }
+    },
+    "letter-spacing": {
+      "display": {
+        "$value": "-0.01em",
+        "$description": "Slight negative tracking on h1."
+      }
+    }
+  }
+}

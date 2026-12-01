@@ -1,0 +1,43 @@
+/* The heather theme's own rules (docs/themes.md): a moss leaf before the wordmark, and the notice and footer as plum
+   bands. */
+
+/* A leaf: a square with two opposite corners rounded, so it points up and to the right. */
+.c-header__brand::before {
+  content: '';
+  flex: none;
+  inline-size: var(--mark-size);
+  block-size: var(--mark-size);
+  border-radius: 0 80% 0 80%;
+  background: var(--color-accent);
+}
+
+/* A moss rule under the header. */
+.c-header {
+  border-bottom: var(--mark-rule) solid var(--color-accent);
+}
+
+/* The notice and the footer are plum bands: white text, pale moss notice link, white footer links, muted small print,
+   and the pale moss focus ring. */
+.c-notice,
+.c-footer {
+  border: 0;
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
+}
+
+.c-notice a {
+  color: var(--color-inverse-accent);
+}
+
+.c-footer a {
+  color: var(--color-on-inverse);
+}
+
+.c-footer__copyright {
+  border-top-color: var(--color-inverse-line);
+  color: var(--color-on-inverse-muted);
+}
+
+:is(.c-notice, .c-footer) :focus-visible {
+  outline-color: var(--color-focus-inverse);
+}
