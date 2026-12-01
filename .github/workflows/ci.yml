@@ -491,7 +491,13 @@ jobs:
           UP_OUTPUT: ${{ steps.up.outputs.output }}
         run: |
           set -euo pipefail
-          if grep -Eq '^[[:space:]]+[0-9]+ errored[[:space:]]*$' <<< "${UP_OUTPUT}"; then
+          summary="$(sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' <<< "${UP_OUTPUT}")"
+          # Fail closed: no summary means the output cannot be checked (for example a renamed action output).
+          if ! grep -q '^Resources:' <<< "${summary}"; then
+            echo "::error::the pulumi up output has no Resources summary, so errored resources cannot be ruled out"
+            exit 1
+          fi
+          if grep -Eq '^[[:space:]]+[0-9]+ errored[[:space:]]*$' <<< "${summary}"; then
             echo "::error::pulumi up reported errored resources; see its Diagnostics above or the update in Pulumi Cloud"
             exit 1
           fi

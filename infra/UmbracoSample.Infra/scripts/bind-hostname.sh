@@ -32,7 +32,8 @@ fi
 
 # az draws a progress spinner on stderr that hides its own error text in Pulumi's diagnostics, so capture stderr and
 # print it as plain lines. On the first deploy to dev the bind took effect although az exited non-zero, so check the
-# binding again before failing.
+# binding again before failing. az's error text was already in Pulumi's diagnostics, only hidden; secrets referenced
+# by the workflow stay masked, and it holds no property diff or systemData (ADR 0014).
 errors="$(mktemp)"
 trap 'rm -f "${errors}"' EXIT
 status=0
@@ -44,7 +45,7 @@ if (( status == 0 )); then
   exit 0
 fi
 bound="$(az containerapp hostname list --resource-group "${RESOURCE_GROUP}" --name "${APP_NAME}" \
-  --query "[?name=='${CUSTOM_HOSTNAME}'].bindingType | [0]" --output tsv)"
+  --query "[?name=='${CUSTOM_HOSTNAME}'].bindingType | [0]" --output tsv)" || bound=""
 if [[ "${bound}" == SniEnabled ]]; then
   echo "hostname ${CUSTOM_HOSTNAME%%.*} is bound to its managed certificate (az bind exited ${status} after binding it)"
   exit 0
