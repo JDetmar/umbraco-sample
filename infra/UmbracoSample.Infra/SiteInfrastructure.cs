@@ -453,7 +453,8 @@ public sealed class SiteInfrastructure
                     TargetPort = 8080,
                     AllowInsecure = false,
                     Transport = IngressTransportMethod.Auto,
-                    CustomDomains = hostnameBinding.CustomDomains,
+                    // Left unset (null) without hostnames, so a stack without them sees no change.
+                    CustomDomains = hostnameBinding.CustomDomains!,
                 },
                 Secrets = siteSecrets,
             },
@@ -603,7 +604,7 @@ public sealed class SiteInfrastructure
             {
                 Command = "bash scripts/certificate-state.sh",
                 Environment = { ["CERTIFICATE_ID"] = certificateId },
-            }).Apply(r => IsIssuedFor(r.Stdout, hostname));
+            }).Apply(r => IsIssuedFor(r.Stdout ?? string.Empty, hostname));
 
             domains.Add(new AppCustomDomainArgs
             {
