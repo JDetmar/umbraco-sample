@@ -32,3 +32,7 @@ ADR 0010 kept every `pulumi up` on the owner's machine. The first dev deploy sho
 - The deploy identity is a standing, privileged identity. It is usable only from a `main` run in the `dev` environment, and only for this repository's subject.
 - The owner no longer runs `up` for dev. Running it locally still works (set `SITE_IMAGE`), but CD is the normal path.
 - Revisit when prod is designed (its own environment with a required reviewer), when the edge is added, or if the deploy identity's rights can be narrowed to the resource group.
+
+## Amended 2026-12-01 (second dev stack, ADR 0024)
+
+The owner named a second dev stack, `sites-dev` (slug `sites`, the multi-site host), in the delegation envelope, by merging the pull request that added this section. Everything above applies to it unchanged: the same `deploy-dev` job, `dev` environment, OIDC trust and deploy identity, the same head-of-`main` rule and `concurrency: pulumi-dev`, and its own smoke test. CD deploys it only after the owner has given the go for its first `up`, which creates its Azure resources. The identity's rights did not change, but they now deploy two stacks; the owner re-checked R4 in threat model 0002 for this.

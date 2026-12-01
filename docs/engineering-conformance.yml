@@ -556,3 +556,15 @@ deviations:
     owner: repository-owner
     opened: 2026-12-01
     disposition: "Two follow-ups. (1) Set a lower per-test threshold for toHaveScreenshot (for example 0.05) in e2e/playwright.config.mjs and re-approve the baselines once. (2) Add a font package with bold faces to the e2e image (e2e/Dockerfile), so weights render as on devices; a new package is a dependency and needs owner approval (ES-015). Close when both are in and the baselines are re-approved."
+
+  - id: DEV-025
+    kind: gap
+    clauses: [ES-031]
+    obligations:
+      - Backups are restore-tested on a schedule
+    summary: "The weekly restore test (restore-test.yml, ADR 0019) covers only the flagship's dev database. The second dev stack, sites-dev (ADR 0024), has its own database that no restore test exercises."
+    consequence: A restore problem specific to the sites-dev database would go unnoticed until a restore was needed. Both stacks are built from the same Pulumi code and SQL configuration, and dev holds only synthetic content.
+    compensating_controls: The same infrastructure code declares both databases, so the flagship's weekly restore test exercises the same backup configuration; sites-dev content is synthetic and can be re-imported from uSync.
+    owner: repository-owner
+    opened: 2026-12-01
+    disposition: "Extend restore-test.yml to run for each dev stack (a matrix over the stack names) once sites-dev has had its first up. Close when a run passes for sites-dev."
