@@ -93,6 +93,6 @@ internal sealed class RecordingMocks : IMocks
         var environment = args.Args.TryGetValue("environment", out var value) ? (ImmutableDictionary<string, object>)value : ImmutableDictionary<string, object>.Empty;
         Runs.Add(((string)args.Args["command"], environment));
         var stdout = CertificateState == "absent" ? "absent\n" : $"{CertificateState}\t{CertificateSubject((string)environment["CERTIFICATE_ID"])}\n";
-        return args.Args.ToImmutableDictionary().SetItem("stdout", stdout).SetItem("stderr", string.Empty);
+        return args.Args.SetItem("stdout", stdout).SetItem("stderr", string.Empty);
     }
 }
