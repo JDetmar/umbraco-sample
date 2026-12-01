@@ -1,0 +1,29 @@
+{
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "heading": {
+        "$value": [
+          "Charter",
+          "Iowan Old Style",
+          "Palatino Linotype",
+          "Source Serif Pro",
+          "Georgia",
+          "serif"
+        ],
+        "$description": "Serifs already installed on the device; the site downloads no font."
+      }
+    },
+    "weight": {
+      "heading": {
+        "$value": 600
+      }
+    },
+    "letter-spacing": {
+      "display": {
+        "$value": "-0.02em",
+        "$description": "Slight negative tracking on h1."
+      }
+    }
+  }
+}

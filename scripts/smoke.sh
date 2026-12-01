@@ -82,8 +82,14 @@ check_not_compressed() {
 check_equals /health/live "Healthy"
 check_equals /health/ready "Healthy"
 check_equals /health/schema "Healthy"
-# The stylesheet built from design tokens is served.
-check_contains /dist/site.css "--color-text"
+# The stylesheet built from design tokens is served: the one the home page links, which is its site's theme
+# (docs/themes.md), so this script never names a theme bundle itself.
+stylesheet="$(fetch / | { grep -o '<link rel="stylesheet" href="[^"]*"' || true; } | head -n 1 | sed 's/.*href="//; s/"$//; s/&amp;/\&/g')"
+if [[ -z "$stylesheet" ]]; then
+  echo "FAIL /: no stylesheet link" >&2
+  exit 1
+fi
+check_contains "$stylesheet" "--color-text"
 # The first-party module that enhances the navigation is served.
 check_contains /dist/site.js "aria-expanded"
 # A marker from this site's own layout, so Umbraco's built-in "no content" page cannot pass.
@@ -93,7 +99,7 @@ check_header / "Content-Security-Policy" "default-src 'self'"
 check_header / "Content-Security-Policy" "frame-ancestors 'self'"
 check_header_absent_text / "Content-Security-Policy" "unsafe-"
 check_header / "X-Content-Type-Options" "nosniff"
-check_compressed /dist/site.css
+check_compressed "$stylesheet"
 check_not_compressed /
 # The back-office sign-in starts: Umbraco's authorization endpoint must answer the back-office client's own request
 # with a redirect to the login page, not an OpenIddict error (such as ID2083 when the site does not see HTTPS).

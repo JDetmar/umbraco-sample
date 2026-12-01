@@ -1,8 +1,10 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { themes } from './scripts/themes.mjs';
 
-// One stylesheet and one first-party module at stable paths; the layout appends a content hash for caching
-// (asp-append-version). The module is served from 'self', so the content security policy is unchanged.
+// One stylesheet per theme (dist/site-<theme>.css, docs/themes.md) and one shared first-party module, at stable paths;
+// the layout links its site's theme and appends a content hash for caching (asp-append-version). The module is served
+// from 'self', so the content security policy is unchanged.
 export default defineConfig({
   publicDir: false,
   build: {
@@ -13,11 +15,10 @@ export default defineConfig({
     modulePreload: false,
     rollupOptions: {
       input: {
-        styles: fileURLToPath(new URL('src/site.css', import.meta.url)),
+        ...Object.fromEntries(themes.map((theme) => [`site-${theme}`, fileURLToPath(new URL(`src/themes/${theme}/site.css`, import.meta.url))])),
         site: fileURLToPath(new URL('src/site.js', import.meta.url)),
       },
-      // Two entries cannot share a name, so the stylesheet's entry is "styles" and its one asset is named here.
-      output: { assetFileNames: 'site[extname]', entryFileNames: '[name].js' },
+      output: { assetFileNames: '[name][extname]', entryFileNames: '[name].js' },
     },
   },
 });

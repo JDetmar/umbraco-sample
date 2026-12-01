@@ -53,7 +53,11 @@ public sealed class WalkingSkeletonTests(SiteFixture site)
     [Fact]
     public async Task Stylesheet_built_from_design_tokens_is_served()
     {
-        using var response = await site.Web.GetAsync("/dist/site.css", TestContext.Current.CancellationToken);
+        // The seeded site root selects the spruce theme (docs/themes.md); the layout links that bundle, with a content hash.
+        var href = await LinkedStylesheet.OfAsync(site.Web);
+        href.ShouldStartWith("/dist/site-spruce.css?v=");
+
+        using var response = await site.Web.GetAsync(href, TestContext.Current.CancellationToken);
         var css = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         response.IsSuccessStatusCode.ShouldBeTrue("run make frontend before the integration tests");

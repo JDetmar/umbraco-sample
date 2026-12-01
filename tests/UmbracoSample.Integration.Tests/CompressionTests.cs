@@ -18,10 +18,12 @@ public sealed class CompressionTests(SiteFixture site)
     }
 
     [Theory]
-    [InlineData("/dist/site.css")]
+    [InlineData("stylesheet")]
     [InlineData("/dist/site.js")]
-    public async Task The_stylesheet_and_script_are_sent_compressed(string path)
+    public async Task The_stylesheet_and_script_are_sent_compressed(string asset)
     {
+        // The stylesheet is the one the home page links, its site's theme bundle (docs/themes.md), so no test names it.
+        var path = asset == "stylesheet" ? await LinkedStylesheet.OfAsync(site.Web) : asset;
         using var response = await GetAcceptingCompression(path);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK, "run make frontend before the integration tests");

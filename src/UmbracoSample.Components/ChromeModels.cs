@@ -20,7 +20,27 @@ public sealed record HeaderModel(string SiteName, IReadOnlyList<NavItemModel> Pr
 /// One entry in the primary navigation. Exactly one of <see cref="Link"/> and <see cref="Panel"/> is set: an item is
 /// either a plain link or a button that discloses a panel of grouped links.
 /// </summary>
-public sealed record NavItemModel(string Label, LinkModel? Link, NavPanelModel? Panel);
+public sealed record NavItemModel(string Label, LinkModel? Link, NavPanelModel? Panel)
+{
+    /// <summary>
+    /// Whether the page being rendered is this item or sits under it; set by <see cref="SiteChromeMapper.MarkCurrent"/>
+    /// and rendered as <c>aria-current</c>.
+    /// </summary>
+    public NavCurrent Current { get; init; }
+}
+
+/// <summary>How a navigation item relates to the page being rendered.</summary>
+public enum NavCurrent
+{
+    /// <summary>The page is not in this item.</summary>
+    None,
+
+    /// <summary>The page is in this item's section or panel: <c>aria-current="true"</c>.</summary>
+    Section,
+
+    /// <summary>The item is a plain link to the page itself: <c>aria-current="page"</c>.</summary>
+    Page,
+}
 
 /// <summary>A disclosure panel: intro, an overview link, groups of links and a closing link. It always has a group.</summary>
 public sealed record NavPanelModel(string? Intro, LinkModel? Overview, IReadOnlyList<NavGroupModel> Groups, LinkModel? Closing);

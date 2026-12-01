@@ -2,7 +2,8 @@
    Without script, a panel or the small-screen menu opens when it is the fragment target (:target). The site module
    marks the header with data-enhanced and then opens them with buttons and the is-open class instead. */
 .c-header {
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-background);
 }
 
 .c-header__bar {
@@ -12,28 +13,19 @@
   gap: var(--space-s) var(--space-m);
 }
 
-/* The wordmark is the site's name as styled text, never an image, so it is always its own accessible name. The mark
-   before it is decoration drawn in the accent colour. */
+/* The wordmark is the site's name as styled text, never an image, so it is always its own accessible name. Each theme
+   draws its own decorative mark before it (themes/<name>/theme.css). */
 .c-header__brand {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-s);
-  color: var(--color-text);
-  font-size: var(--font-size-l);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  color: var(--color-brand);
+  font-family: var(--font-family-heading);
+  font-size: var(--size-wordmark);
+  font-weight: var(--font-weight-heading);
+  line-height: var(--font-line-height-heading);
   text-decoration: none;
-}
-
-.c-header__brand::before {
-  content: '';
-  inline-size: 0.6em;
-  block-size: 0.6em;
-  /* A square turned 45 degrees overhangs its box by about a fifth of its side; the margin keeps the mark's left
-     corner on the content edge. */
-  margin-inline-start: 0.125em;
-  background: var(--color-accent);
-  transform: rotate(45deg);
 }
 
 .c-header__utility {
@@ -52,7 +44,25 @@
 .c-header__utility-list {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-m);
+}
+
+.c-header__utility-list a {
+  color: var(--color-text);
+}
+
+/* The last utility link is the header's call to action, a pill in the inverse colours ("Contact" in the seed). */
+.c-header__utility-list li:last-child a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--size-target);
+  padding: var(--space-s) var(--space-m);
+  border-radius: var(--radius-pill);
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
+  font-weight: var(--font-weight-heading);
+  text-decoration: none;
 }
 
 /* The menu control and the panel toggles look the same as a link or as the button that replaces it,
@@ -69,11 +79,13 @@
 }
 
 .c-header__menu {
-  padding: var(--space-xs) var(--space-s);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-m);
+  min-block-size: var(--size-target);
+  padding: 0 var(--space-m);
+  border: 2px solid var(--color-brand);
+  border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--color-text);
+  color: var(--color-brand);
+  font-weight: var(--font-weight-heading);
   text-decoration: none;
 }
 
@@ -88,12 +100,43 @@
   gap: 0 var(--space-l);
 }
 
-.c-nav__toggle {
+/* Top-level items: plain text with a copper rule under the item that is hovered, open or holds the current page. The
+   rule is a 2px underline in a colour with at least 3:1 against the header, so the current item is not shown by colour
+   alone, and an underline survives forced colours. */
+.c-nav__toggle,
+.c-nav__link > a {
   padding: var(--space-s) 0;
   border: 0;
   background: transparent;
-  color: var(--color-link);
-  text-decoration: underline;
+  color: var(--color-text);
+  font-weight: var(--font-weight-nav);
+  text-decoration: none;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.5em;
+}
+
+.c-nav__link > a {
+  display: inline-block;
+}
+
+.c-nav__toggle:hover,
+.c-nav__toggle[aria-expanded='true'],
+.c-nav__toggle[aria-current],
+.c-nav__link > a:hover,
+.c-nav__link > a[aria-current] {
+  text-decoration-line: underline;
+}
+
+/* Hover draws a thinner rule, so a hovered item never looks like the current one. */
+.c-nav__toggle:hover:not([aria-current], [aria-expanded='true']),
+.c-nav__link > a:hover:not([aria-current]) {
+  text-decoration-thickness: 1px;
+}
+
+.c-nav__toggle[aria-current],
+.c-nav__link > a[aria-current] {
+  color: var(--color-brand);
 }
 
 .c-nav__toggle::after {
@@ -107,11 +150,6 @@
 
 .c-nav__toggle[aria-expanded='true']::after {
   transform: translateY(25%) rotate(-135deg);
-}
-
-.c-nav__link > a {
-  display: inline-block;
-  padding: var(--space-s) 0;
 }
 
 .c-nav__panel {
@@ -138,6 +176,12 @@
 
 .c-nav__intro {
   max-width: var(--measure-text);
+  color: var(--color-text-muted);
+}
+
+.c-nav__overview,
+.c-nav__closing {
+  font-weight: var(--font-weight-heading);
 }
 
 .c-nav__groups {
@@ -148,8 +192,12 @@
 }
 
 .c-nav__group-heading {
-  margin-block: 0 var(--space-xs);
-  font-weight: 700;
+  margin-block: 0 var(--space-s);
+  color: var(--color-accent-ink);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-strong);
+  letter-spacing: var(--font-letter-spacing-eyebrow);
+  text-transform: uppercase;
 }
 
 .c-nav__group-list li {
@@ -198,6 +246,16 @@
     margin-inline-start: auto;
   }
 
+  /* On a phone the call to action gets a row of its own, full width, rather than squeezing beside the Menu button. */
+  .c-header__utility-list li:last-child {
+    flex-grow: 1;
+  }
+
+  .c-header__utility-list li:last-child a {
+    justify-content: center;
+    width: 100%;
+  }
+
   .c-nav__list {
     flex-direction: column;
   }
@@ -219,7 +277,28 @@
     z-index: 1;
     padding: var(--space-l);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-m);
+    border-top: 3px solid var(--color-brand);
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
     background: var(--color-background);
+  }
+}
+
+/* An opened panel fades in; with reduced motion it simply appears. */
+@media (prefers-reduced-motion: no-preference) {
+  .c-nav__toggle,
+  .c-nav__link > a {
+    transition: color var(--motion-duration-fast) var(--motion-easing);
+  }
+
+  .c-nav__panel:target,
+  .c-nav__panel.is-open {
+    animation: c-nav-panel-in var(--motion-duration-fast) var(--motion-easing);
+  }
+}
+
+@keyframes c-nav-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
   }
 }

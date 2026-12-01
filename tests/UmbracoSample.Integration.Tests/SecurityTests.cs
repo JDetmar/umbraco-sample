@@ -88,7 +88,9 @@ public sealed partial class SecurityTests(SiteFixture site)
     [Fact]
     public async Task Static_files_and_health_endpoints_get_the_headers_too()
     {
-        foreach (var path in new[] { "/dist/site.css", "/health/live" })
+        // The stylesheet is the one the home page links, its site's theme bundle (docs/themes.md).
+        var stylesheet = await LinkedStylesheet.OfAsync(site.Web);
+        foreach (var path in new[] { stylesheet, "/dist/site.js", "/health/live" })
         {
             using var response = await site.Web.GetAsync(path, TestContext.Current.CancellationToken);
             response.EnsureSuccessStatusCode();

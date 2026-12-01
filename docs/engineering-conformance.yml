@@ -207,6 +207,9 @@ clauses:
         evidence:
           - The e2e CI job runs axe (WCAG 2.0, 2.1 and 2.2 A and AA rules, plus best-practice landmark and heading rules) on every seeded page at desktop and mobile sizes, inside the pinned Playwright image; any violation fails the job (e2e/tests/accessibility.spec.mjs).
           - Keyboard journeys (skip link, token focus outline) and heading, alt-text and contrast rules are tested (e2e/tests/journeys.spec.mjs, ComponentFixtureTests, frontend/test/tokens.test.mjs).
+      - obligation: Automated accessibility checks cover every theme a site can pick
+        status: deviation
+        deviation: DEV-023
       - obligation: Periodic real keyboard and screen-reader assessment (SHOULD)
         status: deviation
         deviation: DEV-008
@@ -220,7 +223,7 @@ clauses:
       - obligation: Releases identify source revision, builder/toolchain, artifact digest and deployed version
         status: unknown
         evidence:
-          - The image carries the source revision as an OCI label and as the OpenTelemetry service.version; CI builds it from pinned base-image digests and records the image ID, an SPDX SBOM, and the stylesheet toolchain (Node version, npm lock-file hash, site.css hash) per run.
+          - The image carries the source revision as an OCI label and as the OpenTelemetry service.version; CI builds it from pinned base-image digests and records the image ID, an SPDX SBOM, and the stylesheet toolchain (Node version, npm lock-file hash, a hash of each theme stylesheet) per run.
           - On main, after every gate passes, the publish job pushes the image that passed the container smoke test (handed over with docker save, no rebuild) to GHCR as sha-<revision> and main, and writes the registry digest, source revision and SBOM artifact link to the run summary.
           - A main run superseded while still queued is cancelled by the concurrency group, so a revision merged in quick succession may get no sha-<revision> image; the next revision's image includes its changes.
           - The SBOM is a run artifact, not attached to the registry digest; see DEV-014.
@@ -525,3 +528,15 @@ deviations:
     opened: 2026-11-30
     disposition: "Before the edge or any environment beyond dev: set the root's Umbraco domain to the public host name, and AllowedHosts to that name and the container app's own, per environment through the infrastructure, with a test that a request for another host is refused. Revisit threat model 0002 T11 with the edge."
 
+
+  - id: DEV-023
+    kind: gap
+    clauses: [ES-036]
+    obligations:
+      - Key web and software UI flows MUST have automated accessibility checks in the authoritative gate
+    summary: The site has two themes (docs/themes.md), but Development and CI configure spruce for every host, and the seeded fixtures and the sample site share one root. The axe scans, visual baselines and Lighthouse runs therefore render spruce only; the plain theme's bundle is never rendered in the gate.
+    consequence: A plain-only regression in rendered contrast, focus visibility or layout (for example a shared rule that only breaks with plain's values) would pass CI. No deployed site uses plain today.
+    compensating_controls: Every colour pair the shared stylesheets use is contrast-tested for plain as well as spruce, the plain bundle passes the raw-colour, motion and 10 KB size checks, SiteThemeTests proves a host configured with plain, or with no theme, gets plain, and theme-css.test.mjs keeps plain's own rules to the chrome. The markup and shared stylesheets are the same for both themes, so the keyboard, focus-order and semantics checks that run on spruce hold for plain.
+    owner: repository-owner
+    opened: 2026-11-30
+    disposition: Close when a second host renders plain in the e2e suite (the planned secondary site, ADR 0024) and the suite scans, screenshots and audits its pages.

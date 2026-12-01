@@ -90,3 +90,7 @@ The request's Host header now selects the content security policy and the redire
   - back-office permissions per root node;
   - governance findings grouped by site (ADR 0018).
 - CI that builds only affected hosts is not built yet. With one host, every change affects it.
+
+## Revisited 2026-11-30 (themes)
+
+The design-token mechanism now has two themes, `plain` and `spruce` (`docs/themes.md`), so "Today there is one theme" no longer holds. A theme is a set of token files plus a small stylesheet of its own, and the contrast and raw-colour tests run for every theme, as this ADR planned. The host picks each request's theme from configuration, per hostname, alongside the hostnames of ADR 0024: editors cannot change it, a host without one gets the configured default and then `plain`, and an unknown theme stops the site at startup. The shared libraries hold no theme name; the host's `SiteTheme` is the only place that names a theme's stylesheet. A theme's own stylesheet may style only the site chrome, within a size cap, and web fonts are allowed only self-hosted within a per-theme budget (owner decisions, 2026-12-01). The context, alternatives and consequences of those decisions are in `docs/themes.md`, "Decisions". ADR 0007's build emits one stylesheet per theme. The decision stands.

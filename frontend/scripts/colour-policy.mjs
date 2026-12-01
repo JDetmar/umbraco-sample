@@ -51,3 +51,13 @@ export function coloursInUse(css) {
   }
   return used;
 }
+
+/** Every colour token the stylesheet uses as text: in a color declaration. Each needs a text-contrast pair. */
+export function coloursUsedAsText(css) {
+  const withoutRoot = withoutTokenBlock(css);
+  const used = new Set();
+  for (const match of withoutRoot.matchAll(/(?:^|[;{\s])color\s*:\s*([^;{}]+)/gi)) {
+    for (const token of match[1].matchAll(/var\(--(color-[a-z0-9-]+)\)/gi)) used.add(token[1]);
+  }
+  return used;
+}

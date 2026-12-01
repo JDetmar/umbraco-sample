@@ -1,29 +1,40 @@
 /* docs/components/search.md: the header's search form and the search results page. */
 .c-search-form {
   display: flex;
-  gap: var(--space-xs);
+  gap: var(--space-s);
   padding-block: var(--space-xs);
+}
+
+/* A rounded field and a brand-coloured outline button, both as tall as the header's other controls. */
+.c-search-form__input,
+.c-search-form__submit {
+  min-block-size: var(--size-target);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--font-size-s);
 }
 
 .c-search-form__input {
   flex: 1 1 auto;
   min-width: 0;
-  padding: var(--space-xs) var(--space-s);
+  padding: var(--space-xs) var(--space-m);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-m);
   background: var(--color-background);
   color: var(--color-text);
-  font: inherit;
 }
 
 .c-search-form__submit {
   padding: var(--space-xs) var(--space-m);
-  border: 0;
-  border-radius: var(--radius-m);
-  background: var(--color-accent);
-  color: var(--color-background);
-  font: inherit;
+  border: 2px solid var(--color-brand);
+  background: transparent;
+  color: var(--color-brand);
+  font-weight: var(--font-weight-heading);
   cursor: pointer;
+}
+
+.c-search-form__submit:hover {
+  background: var(--color-brand);
+  color: var(--color-background);
 }
 
 @media (min-width: 48rem) {

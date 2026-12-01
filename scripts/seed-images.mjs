@@ -59,7 +59,7 @@ const seedOf = (name) => [...name].reduce((hash, c) => (Math.imul(hash, 31) + c.
 
 const hex = (value) => [1, 3, 5].map((i) => Number.parseInt(value.slice(i, i + 2), 16));
 
-/** The flat colours an image may use, from the design tokens: the surface behind, the rest for shapes. */
+/** The flat colours an image may use, from the plain theme's tokens: the surface behind, the rest for shapes. */
 export function palette(tokens) {
   const c = tokens.color;
   return { background: hex(c.surface.$value), shapes: [c.link.$value, c.focus.$value, c.callout.note.$value, c.callout.warning.$value, c.border.$value].map(hex) };
@@ -203,7 +203,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs');
   const { dirname, join } = await import('node:path');
   const root = join(dirname(new URL(import.meta.url).pathname), '..');
-  const colours = palette(JSON.parse(readFileSync(join(root, 'frontend/tokens/color.json'), 'utf8')));
+  const colours = palette(JSON.parse(readFileSync(join(root, 'frontend/tokens/themes/plain/color.json'), 'utf8')));
   let total = 0;
   for (const image of images) {
     const file = join(root, 'src/UmbracoSample.Web/SeedMedia', image.path);

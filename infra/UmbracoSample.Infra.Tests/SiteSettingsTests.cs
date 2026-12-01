@@ -13,6 +13,19 @@ public sealed class SiteSettingsTests
     [Fact]
     public void Valid_dev_settings_pass() => Should.NotThrow(() => Valid().Validate());
 
+    [Theory]
+    [InlineData("spruce")]
+    [InlineData("plain")]
+    public void A_theme_name_passes(string theme) => Should.NotThrow(() => (Valid() with { Theme = theme }).Validate());
+
+    [Theory]
+    [InlineData("Spruce")]
+    [InlineData("")]
+    [InlineData("../spruce")]
+    [InlineData("spruce copper")]
+    public void A_malformed_theme_name_is_refused(string theme) =>
+        Should.Throw<ArgumentException>(() => (Valid() with { Theme = theme }).Validate()).Message.ShouldContain("theme");
+
     [Fact]
     public void The_map_stub_is_allowed_in_dev_without_an_edge() => Should.NotThrow(() => (Valid() with { MapStub = true }).Validate());
 
@@ -122,6 +135,14 @@ public sealed class SiteSettingsTests
     {
         var folder = Path.GetFullPath(Path.Join(AppContext.BaseDirectory, "../../../../UmbracoSample.Infra"));
         File.ReadAllText(Path.Join(folder, "Pulumi.dev.yaml")).ShouldNotContain("umbraco-sample:image:");
+    }
+
+    [Fact]
+    public void Dev_wears_the_spruce_theme_so_a_misspelled_key_cannot_leave_it_plain()
+    {
+        // The site falls back to plain for an unset theme (docs/themes.md), so a typo in the key would pass silently.
+        var folder = Path.GetFullPath(Path.Join(AppContext.BaseDirectory, "../../../../UmbracoSample.Infra"));
+        File.ReadAllLines(Path.Join(folder, "Pulumi.dev.yaml")).Select(l => l.Trim()).ShouldContain("umbraco-sample:theme: spruce");
     }
 
     [Fact]

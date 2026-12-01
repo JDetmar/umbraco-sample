@@ -30,7 +30,7 @@ COPY src/UmbracoSample.Security/ src/UmbracoSample.Security/
 COPY src/UmbracoSample.Leads/ src/UmbracoSample.Leads/
 COPY src/UmbracoSample.Web/ src/UmbracoSample.Web/
 # The stylesheet and module are built before the image (make frontend, or the CI step), so this image needs no Node toolchain.
-RUN test -f src/UmbracoSample.Web/wwwroot/dist/site.css && test -f src/UmbracoSample.Web/wwwroot/dist/site.js || { echo 'Run make frontend before building the image.' >&2; exit 1; }
+RUN ls src/UmbracoSample.Web/wwwroot/dist/*.css >/dev/null && test -f src/UmbracoSample.Web/wwwroot/dist/site.js || { echo 'Run make frontend before building the image.' >&2; exit 1; }
 RUN dotnet publish src/UmbracoSample.Web/UmbracoSample.Web.csproj -c Release --no-restore -o /app /p:UseAppHost=false
 # The database user tool ships in the same image as a second entry point, run by a Container Apps job inside the
 # virtual network (ADR 0017), so no second image or registry is needed.

@@ -1,6 +1,7 @@
 @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
 @inject Microsoft.Extensions.Options.IOptions<Umbraco.Cms.Core.Configuration.Models.ContentSettings> ContentSettings
 @inject UmbracoSample.Components.SiteChrome SiteChrome
+@inject UmbracoSample.Web.Themes.SiteTheme SiteTheme
 @{
     var title = Model.Value<string>("title") ?? Model.Name;
     // An article's summary is its meta description unless it has one of its own (docs/components/articles.md).
@@ -40,7 +41,8 @@
         @* A view may name its own canonical address, such as a listing's page 2; otherwise it is the page's address. *@
         <link rel="canonical" href="@(ViewData["Canonical"] as string ?? Model.Url(mode: UrlMode.Absolute))">
     }
-    <link rel="stylesheet" href="~/dist/site.css" asp-append-version="true">
+    @* One stylesheet: the bundle of the theme configured for this request's hostname (docs/themes.md). *@
+    <link rel="stylesheet" href="@SiteTheme.StylesheetPathFor(Context.Request.Host.Host)" asp-append-version="true">
     @* A first-party module from 'self': it only enhances the navigation, which works as plain links without it. *@
     <script type="module" src="~/dist/site.js" asp-append-version="true"></script>
     @if (!isNotFoundPage)

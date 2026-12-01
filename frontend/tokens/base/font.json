@@ -1,0 +1,74 @@
+{
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "body": {
+        "$value": [
+          "system-ui",
+          "-apple-system",
+          "Segoe UI",
+          "sans-serif"
+        ]
+      }
+    },
+    "size": {
+      "$description": "Fluid sizes grow linearly from a 375px to a 1216px viewport; the rem part keeps them zoomable.",
+      "xs": {
+        "$value": "0.8125rem",
+        "$description": "13px: eyebrow labels."
+      },
+      "s": {
+        "$value": "0.9375rem",
+        "$description": "15px: small text."
+      },
+      "m": {
+        "$value": "1.0625rem",
+        "$description": "17px: body text."
+      },
+      "lead": {
+        "$value": "clamp(1.1875rem, 1.13rem + 0.24vw, 1.3125rem)",
+        "$description": "19 to 21px: lead paragraphs."
+      },
+      "l": {
+        "$value": "clamp(1.3125rem, 1.23rem + 0.36vw, 1.5rem)",
+        "$description": "21 to 24px: h3 and card titles."
+      },
+      "xl": {
+        "$value": "clamp(1.875rem, 1.6rem + 1.19vw, 2.5rem)",
+        "$description": "30 to 40px: h2."
+      },
+      "xxl": {
+        "$value": "clamp(2.375rem, 1.76rem + 2.62vw, 3.75rem)",
+        "$description": "38 to 60px: h1."
+      }
+    },
+    "weight": {
+      "nav": {
+        "$value": 500,
+        "$description": "Top-level navigation items."
+      },
+      "strong": {
+        "$value": 700
+      }
+    },
+    "line-height": {
+      "$type": "number",
+      "body": {
+        "$value": 1.6
+      },
+      "heading": {
+        "$value": 1.25,
+        "$description": "h2 and h3."
+      },
+      "display": {
+        "$value": 1.1,
+        "$description": "h1."
+      }
+    },
+    "letter-spacing": {
+      "eyebrow": {
+        "$value": "0.12em"
+      }
+    }
+  }
+}

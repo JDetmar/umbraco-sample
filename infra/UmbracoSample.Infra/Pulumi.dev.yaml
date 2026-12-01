@@ -17,6 +17,8 @@ config:
   umbraco-sample:uptimeTest: "false"
   # The lead form on, against the MAP stub as an internal-only app (ADR 0022). Dev only; real data never goes here.
   umbraco-sample:mapStub: "true"
+  # The sample site's theme (docs/themes.md). Without it the site renders plain.
+  umbraco-sample:theme: spruce
   umbraco-sample:umbracoAdminPassword:
     secure: AAABANTqdqztk/wLTk67t3OxwscTqRc4tbX42iKrGSO6kR82yPsB7f4UgI8lTg==
   umbraco-sample:imagingHmacKey:

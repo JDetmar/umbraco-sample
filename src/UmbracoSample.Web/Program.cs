@@ -5,6 +5,7 @@ using UmbracoSample.Web.Leads;
 using UmbracoSample.Web.Redirects;
 using UmbracoSample.Web.Security;
 using UmbracoSample.Web.Storage;
+using UmbracoSample.Web.Themes;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +31,9 @@ builder.CreateUmbracoBuilder()
 builder.Services.AddKeyRing(builder.Configuration);
 
 builder.Services.AddLeadSite(builder.Configuration, builder.Environment);
+
+// Each hostname's theme comes from configuration; an unknown theme stops the site here (docs/themes.md).
+builder.Services.AddSiteThemes(builder.Configuration);
 
 // Parse the redirect maps before booting, so an invalid map stops the site (ES-021).
 var redirects = RedirectMiddleware.Load(builder.Environment.ContentRootPath);

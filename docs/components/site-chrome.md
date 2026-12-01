@@ -60,7 +60,10 @@ With no settings node, or an empty one, a page shows the site's name and no navi
 
 ## Behaviour
 
-The site's name, its root page's title ("Example Advisory Group" in the seed), is the header's wordmark: styled text with a small accent-coloured mark drawn in CSS before it, never an image, so it is always its own accessible name.
+The site's name, its root page's title ("Example Advisory Group" in the seed), is the header's wordmark: styled text in the theme's heading font and brand colour, never an image, so it is always its own accessible name.
+Each theme draws its own decorative mark before it in CSS: plain a small turned square in the accent colour, spruce a spruce tile with a copper chevron ([themes.md](../themes.md)).
+
+The last utility link is the header's call to action ("Contact" in the seed), shown as a pill in the inverse colours, on a full-width row of its own below 48rem; any others are plain small links.
 
 When the site has a [search page](search.md), the header adds a plain `GET` search form at the end of the navigation row; on small screens it is inside the menu.
 
@@ -74,6 +77,9 @@ When the site has a [search page](search.md), the header adds a plain `GET` sear
   Each panel ends with a "Close" link back to `#site-nav`, so a panel opened this way can be put away; the stylesheet hides it once the module runs.
   The first-party module `frontend/src/site.js`, served from `/dist/site.js`, swaps those links for buttons and only then marks the header `data-enhanced`.
   The links and buttons share their styles, so the swap moves nothing (cumulative layout shift is budgeted in Lighthouse).
+- **The navigation says where the visitor is.** `SiteChromeMapper.MarkCurrent` marks the first item that holds the page: a plain item whose link is the page gets `aria-current="page"`; an item whose own link or panel overview is the page or one of its ancestors (the site root aside), or whose panel lists the page, gets `aria-current="true"`.
+  The module keeps the attribute when it turns a panel link into a button.
+  The marked item, an open panel's button and a hovered item get a 2px underline in the accent colour, so the current item is not shown by colour alone and the cue survives forced colours.
 - **The page outline is unchanged.** The chrome has no heading elements, so the page title stays the only `h1` and the heading levels never skip.
 - **Landmarks are named.** The header is the banner and holds the notice; the navigations are labelled Utility, Main, Breadcrumb, Footer and Social media; the footer is the content information landmark and is left out when it would be empty.
 - **Breadcrumbs** appear on every page except the site root and the not-found page, which answers for addresses outside the site.
@@ -81,9 +87,22 @@ When the site has a [search page](search.md), the header adds a plain `GET` sear
   The trail uses the same titles as the page's `h1` and the same ancestors as the `BreadcrumbList` in the structured data; an integration test checks they match.
 - **The notice expires on its own.** The expiry is compared with the current moment on each render, as an absolute time, so the editor's time zone does not matter.
 
+## Look
+
+The chrome's look comes from the site's theme ([themes.md](../themes.md)); the markup is the same for every theme.
+
+- **Header:** a white bar with a decorative bottom line, the wordmark, the utility links and the call-to-action pill, then the main navigation row with the search form at its end.
+  Top-level items are text with the accent underline described above; panel group headings are small uppercase labels in `color.accent-ink`.
+  On wide screens a panel hangs below the navigation with a brand-coloured top edge and rounded lower corners, and fades in over 150 ms.
+  Below 48rem the Menu control is an outlined pill.
+- **Search form:** a rounded field and an outlined pill button, both 44px tall.
+- **Notice and footer:** in plain, a surface band with a border and a white footer with a top border; in spruce, both are spruce bands with white text, a brass notice link, white footer links, muted small print and the brass focus ring.
+- **Breadcrumbs:** small muted text with link-coloured ancestors and the current page in muted text.
+- **Motion:** link underlines, the nav underline, button lifts and the panel fade are CSS only, and every one sits inside `prefers-reduced-motion: no-preference`; with reduced motion everything still changes, without moving.
+
 ## Budgets
 
-The module has a 3 KB gzipped budget in `frontend/scripts/check-bundle-size.mjs`.
+The module has a 3 KB gzipped budget, and each theme's stylesheet 10 KB, in `frontend/scripts/check-bundle-size.mjs`.
 Lighthouse allows exactly one script per page, at most 5,000 bytes, and still no third-party requests (`e2e/lighthouserc.cjs`).
 The content security policy is unchanged: `script-src 'self'` already allows a module from the site, and the integration tests reject inline script.
 
@@ -98,6 +117,8 @@ Its navigation points at the seeded pages through document links, so a page miss
 | Minimal: one plain navigation link and a notice with text only | `SiteChromeContractTests` |
 | Maximal: two panels with intro, overview, groups and closing link, a plain link, utility, footer and social links, copyright, notice with link and expiry | `SiteChromeContractTests`; the seed has all of it except the expiry, rendered through the real stack by `SiteChromeTests` (integration) |
 | Notice expiry, dropped items, breadcrumbs without usable URLs, one settings node per site | `SiteChromeContractTests` |
+| The current item: page, section, panel group, first match only, the site root, unusable URLs, queries | `SiteChromeContractTests`; on seeded pages `SiteChromeTests` (integration), and kept through the link-to-button swap in `e2e/tests/navigation.spec.mjs` |
+| The host's configured theme picks the stylesheet; none is plain, unknown stops startup ([themes.md](../themes.md)) | `SiteThemeTests`, `WalkingSkeletonTests` (integration) |
 | Reading Umbraco's values: dates with a time zone, plain dates, link lists with unsafe entries | `PublishedBlockSourceTests` |
 | Keyboard, pointer, small-screen and no-script journeys, focus leaving an open panel, and axe with a panel and the small-screen menu open | `e2e/tests/navigation.spec.mjs` |
 | One settings node per site on save, copy and move | `OnePerSiteRootTests` |

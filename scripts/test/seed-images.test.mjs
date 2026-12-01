@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { draw, encodePng, files, images, palette } from '../seed-images.mjs';
 
 const root = join(dirname(new URL(import.meta.url).pathname), '..', '..');
-const colours = palette(JSON.parse(readFileSync(join(root, 'frontend/tokens/color.json'), 'utf8')));
+const colours = palette(JSON.parse(readFileSync(join(root, 'frontend/tokens/themes/plain/color.json'), 'utf8')));
 const seedRoot = join(root, 'src/UmbracoSample.Web/SeedMedia');
 
 test('the committed images are exactly what the script draws', () => {
@@ -62,7 +62,7 @@ test('the committed downloads are exactly what the script makes, and real files 
 });
 
 test('the palette comes only from the design tokens', () => {
-  const tokens = JSON.parse(readFileSync(join(root, 'frontend/tokens/color.json'), 'utf8'));
+  const tokens = JSON.parse(readFileSync(join(root, 'frontend/tokens/themes/plain/color.json'), 'utf8'));
   const values = JSON.stringify(tokens);
   for (const colour of [colours.background, ...colours.shapes]) {
     const hex = `#${colour.map((c) => c.toString(16).padStart(2, '0')).join('')}`;

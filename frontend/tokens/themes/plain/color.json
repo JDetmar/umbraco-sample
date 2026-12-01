@@ -1,0 +1,30 @@
+{
+  "color": {
+    "$type": "color",
+    "text": { "$value": "#1b1b1f" },
+    "text-muted": { "$value": "#4a4a55" },
+    "background": { "$value": "#ffffff" },
+    "surface": { "$value": "#f4f5f7", "$description": "Card and call-to-action backgrounds." },
+    "paper": { "$value": "#fafafb", "$description": "Alternate bands between white ones." },
+    "border": { "$value": "#868b95", "$description": "Field and card edges: at least 3:1 on every light band (darkened from #8a8f99, which was 2.98:1 on surface)." },
+    "line": { "$value": "#d6d8dd", "$description": "Decorative dividers only; never the only cue." },
+    "link": { "$value": "#0b5cad" },
+    "brand": { "$value": "{color.text}", "$description": "Headings and the wordmark are in the text colour." },
+    "accent": { "$value": "#0b5cad", "$description": "Buttons and accent edges." },
+    "on-accent": { "$value": "#ffffff" },
+    "accent-ink": { "$value": "{color.text-muted}", "$description": "Eyebrow text." },
+    "inverse": { "$value": "{color.text}", "$description": "Dark bands and the header button." },
+    "on-inverse": { "$value": "#ffffff" },
+    "on-inverse-muted": { "$value": "#c6c8ce" },
+    "inverse-accent": { "$value": "#93c5fd", "$description": "Links and eyebrows on dark bands." },
+    "inverse-line": { "$value": "#3f3f48" },
+    "error": { "$value": "#c2410c", "$description": "Error text, the error summary edge and invalid field borders." },
+    "focus": { "$value": "#c2410c", "$description": "Focus outline on light bands." },
+    "focus-inverse": { "$value": "#fb923c", "$description": "Focus outline on dark bands." },
+    "callout": {
+      "info": { "$value": "{color.link}" },
+      "note": { "$value": "#6b7280" },
+      "warning": { "$value": "#b45309" }
+    }
+  }
+}

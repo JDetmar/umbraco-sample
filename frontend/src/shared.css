@@ -1,5 +1,5 @@
-/* Entry point: tokens first, then base styles, then the site chrome, then one file per component. */
-@import '../build/tokens.css';
+/* Shared styles for every theme (docs/themes.md): base styles, then the site chrome, then one file per component.
+   They use only custom properties; each theme's bundle (themes/<name>/site.css) puts its tokens before them. */
 @import './base.css';
 @import './components/notice.css';
 @import './components/header.css';

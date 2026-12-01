@@ -14,7 +14,8 @@ public sealed partial record SiteSettings(
     bool EnableEdge,
     bool UptimeTest = false,
     string SiteSlug = SiteSettings.DefaultSiteSlug,
-    bool MapStub = false)
+    bool MapStub = false,
+    string? Theme = null)
 {
     /// <summary>The slug of this repository's site; with it, every resource keeps the name it had before slugs (ADR 0020).</summary>
     public const string DefaultSiteSlug = "umbraco-sample";
@@ -32,7 +33,8 @@ public sealed partial record SiteSettings(
             EnableEdge: bool.Parse(config.Get("enableEdge") ?? "false"),
             UptimeTest: bool.Parse(config.Get("uptimeTest") ?? "false"),
             SiteSlug: config.Get("siteSlug") ?? DefaultSiteSlug,
-            MapStub: bool.Parse(config.Get("mapStub") ?? "false"));
+            MapStub: bool.Parse(config.Get("mapStub") ?? "false"),
+            Theme: config.Get("theme"));
 
         settings.Validate();
         return settings;
@@ -98,6 +100,12 @@ public sealed partial record SiteSettings(
             throw new ArgumentException("mapStub is for dev without an edge only (ADR 0022).");
         }
 
+        // The site refuses to start on a theme it does not build (docs/themes.md); this only rejects a malformed name early.
+        if (Theme is not null && !ThemeFormat().IsMatch(Theme))
+        {
+            throw new ArgumentException($"theme must be a lower-case theme name such as spruce, not '{Theme}'.");
+        }
+
         if (MonthlyBudget <= 0)
         {
             throw new ArgumentException("monthlyBudget must be positive (ES-047).");
@@ -116,6 +124,9 @@ public sealed partial record SiteSettings(
             throw new ArgumentException($"image must be pinned by sha256 digest, not '{Image}'.");
         }
     }
+
+    [GeneratedRegex("^[a-z][a-z0-9-]{0,31}$")]
+    private static partial Regex ThemeFormat();
 
     [GeneratedRegex("^[a-z](?!.*--)[a-z0-9-]{1,14}[a-z0-9]$")]
     private static partial Regex SiteSlugFormat();

@@ -62,6 +62,23 @@ public sealed partial class SiteChromeTests(SiteFixture site)
         nav.ShouldNotContain("aria-expanded", customMessage: "the module adds disclosure state only once it can honour it");
     }
 
+    [Fact]
+    public async Task The_navigation_item_that_holds_the_page_says_so()
+    {
+        // A seeded page in a panel's section: the panel's toggle is marked, and nothing else is.
+        var section = Between(await GetAsync("/enterprise-advisory/financial-services/"), "<nav class=\"c-nav\"", "</nav>");
+        section.ShouldContain("<a class=\"c-nav__toggle\" href=\"#nav-panel-1\" data-nav-toggle aria-current=\"true\">Enterprise advisory</a>");
+        CountOf(section, "aria-current").ShouldBe(1);
+
+        // A plain top-level item on its own page is the current page.
+        var own = Between(await GetAsync("/sustainability/"), "<nav class=\"c-nav\"", "</nav>");
+        own.ShouldMatch("<span class=\"c-nav__link\">\\s*<a href=\"/sustainability/\" aria-current=\"page\">Sustainability</a>");
+        CountOf(own, "aria-current").ShouldBe(1);
+
+        // The site root holds every page, so on the home page nothing is current.
+        Between(await GetAsync("/"), "<nav class=\"c-nav\"", "</nav>").ShouldNotContain("aria-current");
+    }
+
     [Theory]
     [MemberData(nameof(Pages))]
     public async Task The_notice_is_in_the_header_landmark(string path)

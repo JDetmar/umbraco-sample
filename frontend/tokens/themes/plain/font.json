@@ -1,0 +1,21 @@
+{
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "heading": {
+        "$value": "{font.family.body}",
+        "$description": "Headings use the body sans."
+      }
+    },
+    "weight": {
+      "heading": {
+        "$value": 700
+      }
+    },
+    "letter-spacing": {
+      "display": {
+        "$value": "0"
+      }
+    }
+  }
+}

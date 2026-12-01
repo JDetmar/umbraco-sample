@@ -123,7 +123,7 @@ public sealed class SecurityHeadersTests
     [Theory]
     [InlineData("/")]
     [InlineData("/fixture-maximal/")]
-    [InlineData("/dist/site.css")]
+    [InlineData("/dist/example.css")]
     public void Site_responses_get_every_header_and_the_policy(string path)
     {
         var context = Request(path);

@@ -40,10 +40,17 @@
                     {
                         var item = header.PrimaryNavigation[i];
                         var panelId = $"nav-panel-{i + 1}";
+                        // The item that holds this page says so (docs/components/site-chrome.md); Razor leaves out a null attribute.
+                        string? current = item.Current switch
+                        {
+                            UmbracoSample.Components.NavCurrent.Page => "page",
+                            UmbracoSample.Components.NavCurrent.Section => "true",
+                            _ => null,
+                        };
                         <li class="c-nav__item">
                             @if (item.Panel is { } panel)
                             {
-                                <a class="c-nav__toggle" href="#@panelId" data-nav-toggle>@item.Label</a>
+                                <a class="c-nav__toggle" href="#@panelId" data-nav-toggle aria-current="@current">@item.Label</a>
                                 <div class="c-nav__panel" id="@panelId">
                                     @if (panel.Intro is not null)
                                     {
@@ -79,7 +86,7 @@
                             }
                             else if (item.Link is not null)
                             {
-                                <span class="c-nav__link">@await Html.PartialAsync("Components/Link", item.Link)</span>
+                                <span class="c-nav__link">@await Html.PartialAsync("Components/Link", item.Link, new ViewDataDictionary(ViewData) { ["AriaCurrent"] = current })</span>
                             }
                         </li>
                     }

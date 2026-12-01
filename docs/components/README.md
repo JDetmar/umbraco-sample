@@ -59,6 +59,11 @@ These choices shape every component and content type.
 
 A block with missing required values maps to `null` and is skipped with a warning log naming the block key and type, never content. Required values are also mandatory in the back office, so this only catches content that predates a rule change, or a type without a renderer.
 
+## Styles and themes
+
+Each component has one stylesheet in `frontend/src/components`, shared by every theme and using only design-token custom properties.
+A site's theme supplies the values: see [themes.md](../themes.md) for how themes are built, configured per hostname and tested.
+
 ## Rules every component follows
 
 - **One `h1` per page, and no skipped heading levels in component markup.** The page title is the only `h1`. Component headings are `h2`. Card titles are `h3` under a grid heading, or `h2` when the grid has none. The rich-text toolbar offers only `h2` and `h3`; rich text inside a block with its own `h2` (media and text, callout) uses `Rich text (nested)`, which offers only `h3`. The integration test `Every_page_has_one_h1_and_never_skips_a_heading_level` checks every fixture. Headings inside rich text are not yet enforced server-side (ledger DEV-007).
