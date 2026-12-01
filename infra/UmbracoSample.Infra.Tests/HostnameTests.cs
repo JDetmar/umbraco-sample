@@ -81,7 +81,7 @@ public sealed class HostnameTests
 
         domains.Select(d => (string)d["name"]).ShouldBe(Hostnames);
         domains.ShouldAllBe(d => (string)d["bindingType"] == "Disabled");
-        domains.ShouldAllBe(d => !d.ContainsKey("certificateId") || d["certificateId"] == null);
+        domains.ShouldAllBe(d => d.GetValueOrDefault("certificateId") == null);
     }
 
     [Fact]
