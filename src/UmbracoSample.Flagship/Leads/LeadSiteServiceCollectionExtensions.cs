@@ -1,5 +1,5 @@
-using UmbracoSample.Leads;
 using UmbracoSample.Flagship.Storage;
+using UmbracoSample.Leads;
 
 namespace UmbracoSample.Flagship.Leads;
 

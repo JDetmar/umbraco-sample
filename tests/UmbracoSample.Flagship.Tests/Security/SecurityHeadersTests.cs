@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Shouldly;
-using UmbracoSample.Security;
 using UmbracoSample.Flagship.Security;
+using UmbracoSample.Security;
 
 namespace UmbracoSample.Flagship.Tests.Security;
 

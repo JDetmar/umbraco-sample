@@ -1,7 +1,7 @@
 using Shouldly;
+using UmbracoSample.Flagship.Security;
 using UmbracoSample.Security;
 using UmbracoSample.Tests.Support;
-using UmbracoSample.Flagship.Security;
 
 namespace UmbracoSample.Flagship.Tests.Security;
 
