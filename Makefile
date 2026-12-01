@@ -8,7 +8,7 @@ SLN := UmbracoSample.slnx
 CONFIG ?= Release
 GITLEAKS ?= gitleaks
 
-.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln run clean infra-test infra-preview infra-dns-records infra-stack-init
+.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln run schema clean infra-test infra-preview infra-dns-records infra-stack-init
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -123,6 +123,9 @@ validate: lockfiles-check format-check frontend frontend-test build test infra-t
 
 run: frontend ## Run the whole stack locally through Aspire (site and SQL Server)
 	dotnet run --project src/UmbracoSample.AppHost
+
+schema: frontend ## Run the stack to edit the shared schema: saves go to src/UmbracoSample.Schema; no seed content (ADR 0025)
+	UMBRACO_SAMPLE_SCHEMA_MODE=edit dotnet run --project src/UmbracoSample.AppHost
 
 clean: ## Remove build output
 	dotnet clean $(SLN) -c $(CONFIG)

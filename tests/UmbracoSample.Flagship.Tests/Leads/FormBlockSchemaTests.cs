@@ -13,7 +13,7 @@ public sealed class FormBlockSchemaTests
 {
     private const string FormAlias = "formBlock";
 
-    private static readonly string USync = Path.Join(RepositoryRoot(), "src", "UmbracoSample.Flagship", "uSync", "v17");
+    private static readonly string USync = Path.Join(RepositoryRoot(), "src", "UmbracoSample.Schema", "uSync", "Root");
 
     private static XElement FormBlock() =>
         Directory.EnumerateFiles(Path.Join(USync, "ContentTypes"), "*.config")

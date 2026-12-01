@@ -12,7 +12,7 @@ public sealed class GovernanceSchemaTests
 {
     private const string CompositionAlias = "contentGovernance";
 
-    private static readonly DirectoryInfo ContentTypes = new(Path.Join(RepositoryRoot(), "src", "UmbracoSample.Flagship", "uSync", "v17", "ContentTypes"));
+    private static readonly DirectoryInfo ContentTypes = new(Path.Join(RepositoryRoot(), "src", "UmbracoSample.Schema", "uSync", "Root", "ContentTypes"));
 
     private static IEnumerable<XElement> AllContentTypes() =>
         ContentTypes.EnumerateFiles("*.config").Select(file => XDocument.Load(file.FullName).Root!);

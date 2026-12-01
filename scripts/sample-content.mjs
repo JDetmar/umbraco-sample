@@ -1,11 +1,17 @@
 // The sample site's content as uSync files (docs/sample-site.md): the pages, people, offices, articles and media items
 // of "Example Advisory Group", a fictional firm. Everything is synthetic and generic (ES-027). Pure and deterministic:
-// build() returns every file's text from the uSync folder's schema, and scripts/test/sample-content.test.mjs checks
+// build() returns every file's text from the shared schema (ADR 0025), and scripts/test/sample-content.test.mjs checks
 // that the committed files are exactly what it returns. Run `node scripts/sample-content.mjs` after editing the data.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { files as seedFiles, images as seedImages } from './seed-images.mjs';
+
+const REPOSITORY = join(dirname(new URL(import.meta.url).pathname), '..');
+/** The flagship's own uSync folder: its content and media. */
+export const HOST_USYNC = join(REPOSITORY, 'src/UmbracoSample.Flagship/uSync/v17');
+/** The shared schema every host imports first (ADR 0025): document, element, media and data types, and templates. */
+export const SCHEMA_USYNC = join(REPOSITORY, 'src/UmbracoSample.Schema/uSync/Root');
 
 const HOME = '0bf3d636-27bd-4add-884a-f93b31a1e223';
 const TAXONOMY = '0396b6c0-11ad-4ffd-a434-632b7b0b8d5f';
@@ -48,13 +54,13 @@ const cdata = (text) => `<![CDATA[${text}]]>`;
  * Reads the schema the content uses: element and document type keys by alias, template keys by alias, and the
  * property aliases each type has, its compositions' included, so a property the type lacks is refused.
  */
-function schema(root) {
+function schema(schemaRoot) {
   const read = (folder, pattern) =>
-    Object.fromEntries(readdirSync(join(root, folder)).map((file) => readFileSync(join(root, folder, file), 'utf8').match(pattern)).filter(Boolean).map((m) => [m[2], m[1]]));
+    Object.fromEntries(readdirSync(join(schemaRoot, folder)).map((file) => readFileSync(join(schemaRoot, folder, file), 'utf8').match(pattern)).filter(Boolean).map((m) => [m[2], m[1]]));
   const own = {};
   const compositions = {};
-  for (const file of readdirSync(join(root, 'ContentTypes'))) {
-    const text = readFileSync(join(root, 'ContentTypes', file), 'utf8');
+  for (const file of readdirSync(join(schemaRoot, 'ContentTypes'))) {
+    const text = readFileSync(join(schemaRoot, 'ContentTypes', file), 'utf8');
     const alias = text.match(/<ContentType Key="[^"]+" Alias="([^"]+)"/)?.[1];
     if (!alias) continue;
     own[alias] = [...text.matchAll(/<GenericProperty>[\s\S]*?<Alias>([^<]+)<\/Alias>/g)].map((m) => m[1]);
@@ -77,8 +83,8 @@ function check(properties, alias, values) {
 }
 
 /** Builds every sample file: a map from the path under the uSync folder to its text. */
-export function build(root) {
-  const { types, templates, properties } = schema(root);
+export function build(schemaRoot) {
+  const { types, templates, properties } = schema(schemaRoot);
   const files = new Map();
 
   // Blocks: each block is [element alias, { property: value }]; a key follows from where it sits.
@@ -265,8 +271,8 @@ const TOWNS = [
 const sample = (path) => `sample/${path}`;
 
 /** Every sample file, by path under the uSync folder. */
-export function sampleFiles(root) {
-  const g = build(root);
+export function sampleFiles(schemaRoot) {
+  const g = build(schemaRoot);
   const { content, gov, blockList, nested, rich, external, doc, docs, image, file, mediaItem } = g;
 
   // ---- Media ----
@@ -557,8 +563,8 @@ export function withProperty(text, alias, value) {
 }
 
 /** Every file the generator owns, with its text: the new sample files and the rewritten home and site settings. */
-export function generate(root) {
-  const { files, homeBlocks, settingsBlocks, keys, doc, docs } = sampleFiles(root);
+export function generate(root, schemaRoot) {
+  const { files, homeBlocks, settingsBlocks, keys, doc, docs } = sampleFiles(schemaRoot);
   const read = (path) => readFileSync(join(root, path), 'utf8');
 
   let home = read('Content/home.config');
@@ -586,8 +592,8 @@ export const OWNED_BY_HAND = new Set([
 
 // Run directly: node scripts/sample-content.mjs, to write the files and remove sample files it no longer makes.
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const root = join(dirname(new URL(import.meta.url).pathname), '..', 'src/UmbracoSample.Flagship/uSync/v17');
-  const files = generate(root);
+  const root = HOST_USYNC;
+  const files = generate(root, SCHEMA_USYNC);
   for (const folder of ['Content', 'Media']) {
     for (const name of readdirSync(join(root, folder))) {
       const path = `${folder}/${name}`;

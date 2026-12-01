@@ -31,7 +31,7 @@ var mapStub = builder.AddDotnetProject("map-stub", "../../tests/UmbracoSample.Ma
     .WithEnvironment("MapStub__TestControls", "true")
     .WithHttpHealthCheck("/stub/health");
 
-builder.AddDotnetProject("web", "../UmbracoSample.Flagship/UmbracoSample.Flagship.csproj")
+var web = builder.AddDotnetProject("web", "../UmbracoSample.Flagship/UmbracoSample.Flagship.csproj")
     .WithReference(db)
     .WaitFor(db)
     .WithEnvironment("ConnectionStrings__umbracoDbDSN_ProviderName", "Microsoft.Data.SqlClient")
@@ -49,5 +49,16 @@ builder.AddDotnetProject("web", "../UmbracoSample.Flagship/UmbracoSample.Flagshi
     .WithEnvironment("Leads__Map__BaseAddress", mapStub.GetEndpoint("http"))
     .WithEnvironment("Leads__Map__ApiKey", mapApiKey)
     .WithHttpHealthCheck("/health/ready");
+
+// `make schema` edits the shared schema (ADR 0025). uSync's Root folder mode reads and writes only the first folder,
+// src/UmbracoSample.Schema, with the lock on shared items lifted, so a back-office save rewrites the shared file instead
+// of adding a host override. That mode never reads the host folder, so the site starts without seed content, and only
+// settings are exported, so no content is written into the shared folder.
+if (string.Equals(builder.Configuration["UMBRACO_SAMPLE_SCHEMA_MODE"], "edit", StringComparison.Ordinal))
+{
+    web.WithEnvironment("uSync__Settings__FolderMode", "Root")
+        .WithEnvironment("uSync__Settings__LockRoot", "false")
+        .WithEnvironment("uSync__Settings__ExportOnSave", "Settings");
+}
 
 builder.Build().Run();
