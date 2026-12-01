@@ -56,15 +56,15 @@ The host reads `Site:Themes` from configuration:
 "Site": {
   "Themes": {
     "Default": "spruce",
-    "Hosts": { "www.example.test": "plain" }
+    "Sites": { "site-a": "plain" }
   }
 }
 ```
 
-- A request's hostname picks its entry in `Hosts`, written as browsers send it: lower-case, punycode, no port.
-- A host without an entry gets `Default`.
+- A request's site picks its entry in `Sites`. The site name is the first label of the hostname, such as `site-a`, and only a hostname listed in `Site:Hostnames` names a site (ADR 0026).
+- A site without an entry, or a host that is not a configured hostname, gets `Default`.
 - With no `Default` configured at all, every such host gets `plain`. That is the only fallback; an empty `Default` is refused like an unknown name.
-- A theme name the host does not build, or a host written so it could never match, **stops the site at startup** (`SiteThemeOptionsValidator`). A typo in configuration fails fast instead of quietly rendering plain.
+- A theme name the host does not build, or a site name that is not a lower-case DNS label, **stops the site at startup** (`SiteThemeOptionsValidator`). A typo in configuration fails fast instead of quietly rendering plain.
 
 `SiteTheme` (`src/UmbracoSample.Components/Themes/SiteTheme.cs`) resolves the theme, and the layout links `SiteTheme.StylesheetPathFor(host)`.
 That method is the only place that names a bundle's path.
@@ -78,7 +78,7 @@ Where each environment sets it:
 | The dev Container App | The stack's `theme` setting (`infra/UmbracoSample.Infra/Pulumi.dev.yaml`: `spruce`), passed as `Site__Themes__Default` |
 | Anything else, including the CI container smoke test | Nothing configured: `plain` |
 
-Per-host entries come with hostnames (ADR 0024), which stay out of committed files, so they are set where the hostnames are.
+Per-site entries are keyed by site name, not hostname (ADR 0026), so they can be committed in a host's `appsettings.json` without naming the domain.
 
 ## Adding a theme
 
@@ -86,7 +86,7 @@ Per-host entries come with hostnames (ADR 0024), which stay out of committed fil
 2. Add `frontend/src/themes/<name>/site.css` and `theme.css`.
 3. Add the theme's own contrast pairs to `themePairs` in `frontend/test/tokens.test.mjs`.
 4. Add the name to `SiteTheme.Known`.
-5. Set it for a host in configuration.
+5. Set it for a site in configuration.
 
 `SiteThemeTests` fails until the host and the token folders name the same themes.
 
@@ -122,7 +122,7 @@ A theme may ship web fonts under this policy:
 The owner made these three decisions on 2026-12-01, following an outside review of the first themes pull request.
 They are plan-level choices within ADR 0020, so they are recorded here instead of in new ADRs.
 
-### The theme comes from the host's configuration, per hostname
+### The theme comes from the host's configuration, per site
 
 **Context.** The first version let editors pick a theme with a dropdown on each site's `siteSettings` node.
 A theme is brand identity: the colours, type and mark a site is known by.
@@ -131,7 +131,7 @@ It changes when a brand changes, which is a deploy-time event, not an editorial 
 **Alternatives considered.**
 1. *An editor setting now* (the first version). Every site's look sits one save away from any editor, and a mistyped or removed value silently falls back to plain.
 2. *An editor setting now, moving to configuration later.* This ships a content property only to delete it later. Its uSync deletion would then have to reach every environment that imported it.
-3. *Configuration now (chosen).* The theme sits beside the hostnames that ADR 0024 already reads from configuration, so one place decides which site a host is and how it looks.
+3. *Configuration now (chosen).* The theme sits in the host's configuration, keyed by site name, beside the hostnames that ADR 0024 reads from configuration (ADR 0026).
 
 **Decision.** The host reads `Site:Themes`, as described above.
 
@@ -140,7 +140,7 @@ It changes when a brand changes, which is a deploy-time event, not an editorial 
 - An edge that rewrites `Host` to the origin's own name, as some CDNs do, needs entries for that origin hostname too, or the site renders the default.
 - Editors can no longer reskin a site. Changing a site's look is a reviewed configuration change, deployed like code.
 - A typo in a theme name or a host fails startup instead of rendering plain. A deploy with a bad value never becomes ready, and the previous revision keeps serving.
-- Per-host entries arrive with the hostnames, which stay out of committed files (ADR 0024). Until then, each environment sets `Default`.
+- Per-site entries are keyed by site name, so they are committed without naming the domain (ADR 0026). A host without hostnames configured uses `Default`.
 
 ### Web fonts: self-hosted, within a per-theme budget
 
@@ -178,7 +178,7 @@ The chrome is where brands legitimately differ in shape, such as the wordmark's 
 | Motion | Every transition and animation, and every `@view-transition` and `::view-transition-*` rule, sits inside `prefers-reduced-motion: no-preference` | `frontend/test/tokens.test.mjs` |
 | Fonts | No `@font-face`; heading stacks end in a generic family | `frontend/test/tokens.test.mjs`, and Lighthouse's font count of 0 |
 | Size | Each bundle is under 10 KB gzipped | `frontend/scripts/check-bundle-size.mjs` |
-| Selection | A host's theme links its bundle; a host without one gets the default, then plain; an unknown theme or malformed host stops startup | `SiteThemeTests`; Development links spruce in `WalkingSkeletonTests` (integration); the dev stack's theme reaches the app (`infra` mock tests) |
+| Selection | A host's theme links its bundle; a site without one, or an unconfigured host, gets the default, then plain; an unknown theme or malformed site name stops startup | `SiteThemeTests`; Development links spruce in `WalkingSkeletonTests` (integration); the dev stack's theme reaches the app (`infra` mock tests) |
 | theme.css | Chrome selectors only, at most 1.5 KB gzipped | `frontend/test/theme-css.test.mjs` |
 | Look | Visual baselines, axe and Lighthouse on every seeded page | `e2e/` |
 

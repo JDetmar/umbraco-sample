@@ -1,3 +1,4 @@
+using UmbracoSample.Components;
 using UmbracoSample.Components.Themes;
 using UmbracoSample.Flagship.Leads;
 using UmbracoSample.Flagship.Security;
@@ -32,7 +33,10 @@ builder.Services.AddKeyRing(builder.Configuration);
 
 builder.Services.AddLeadSite(builder.Configuration, builder.Environment);
 
-// Each hostname's theme comes from configuration; an unknown theme stops the site here (docs/themes.md).
+// The hostnames this site serves and the site each names (ADR 0026); an invalid list stops the site here.
+var sites = builder.Services.AddSiteNames(builder.Configuration);
+
+// Each site's theme comes from configuration; an unknown theme stops the site here (docs/themes.md).
 builder.Services.AddSiteThemes(builder.Configuration);
 
 // Parse the redirect maps before booting, so an invalid map stops the site (ES-021).
@@ -48,8 +52,8 @@ app.UseForwardedHeaders();
 // Before Umbraco, which serves the static files, so their responses pass through it.
 app.UseResponseCompression();
 
-app.UseSecurityHeaders(ThirdPartyAllowlist.Origins);
-app.UseRedirectMap(redirects);
+app.UseSecurityHeaders(ThirdPartyAllowlist.Origins, sites);
+app.UseRedirectMap(redirects, sites);
 app.UseFrontEndBodyLimit();
 
 app.MapDefaultEndpoints();

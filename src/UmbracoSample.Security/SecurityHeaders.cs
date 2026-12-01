@@ -39,14 +39,14 @@ public static class SecurityHeaders
     public const string BackOfficePolicy = "object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
 
     /// <summary>
-    /// Builds the content security policy for site pages on <paramref name="host"/> from the entries of the third-party
-    /// allowlist that apply to it. With no host, only the entries that name no hosts apply.
+    /// Builds the content security policy for the pages of <paramref name="site"/> from the entries of the third-party
+    /// allowlist that apply to it. With no site, only the entries that name no sites apply.
     /// </summary>
-    public static string ContentSecurityPolicy(IEnumerable<ThirdPartyOrigin> allowlist, string? host = null)
+    public static string ContentSecurityPolicy(IEnumerable<ThirdPartyOrigin> allowlist, string? site = null)
     {
         var all = allowlist.ToList();
         Validate(all);
-        var origins = all.Where(entry => entry.AppliesTo(host)).ToList();
+        var origins = all.Where(entry => entry.AppliesTo(site)).ToList();
 
         var policy = new StringBuilder("default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'self'");
         foreach (var (kind, directive) in FetchDirectives)
@@ -69,7 +69,7 @@ public static class SecurityHeaders
 
     /// <summary>
     /// Rejects allowlist entries that would weaken the policy: wildcards, plain http, paths, no stated purpose, an empty
-    /// host set, or a host that is not valid under <see cref="SiteHost.IsValid"/>.
+    /// site set, or a site that is not valid under <see cref="SiteName.IsValid"/>.
     /// </summary>
     public static void Validate(IEnumerable<ThirdPartyOrigin> allowlist)
     {
@@ -93,16 +93,16 @@ public static class SecurityHeaders
                 throw new ArgumentException($"Allowlist entry {entry.Origin} must be an exact https origin, such as https://cdn.example.com, with no wildcard or path.", nameof(allowlist));
             }
 
-            if (entry.Hosts is { Count: 0 })
+            if (entry.Sites is { Count: 0 })
             {
-                throw new ArgumentException($"Allowlist entry {entry.Origin} has an empty host set; leave Hosts null to apply it to every host.", nameof(allowlist));
+                throw new ArgumentException($"Allowlist entry {entry.Origin} has an empty site set; leave Sites null to apply it to every site.", nameof(allowlist));
             }
 
-            foreach (var host in entry.Hosts ?? Enumerable.Empty<string>())
+            foreach (var site in entry.Sites ?? Enumerable.Empty<string>())
             {
-                if (!SiteHost.IsValid(host))
+                if (!SiteName.IsValid(site))
                 {
-                    throw new ArgumentException($"Allowlist entry {entry.Origin} names host '{host}'; a host is a lower-case ASCII DNS name such as www.example.com (punycode for international names), with no scheme, port, path, wildcard or trailing dot.", nameof(allowlist));
+                    throw new ArgumentException($"Allowlist entry {entry.Origin} names site '{site}'; a site is named by the first label of its hostname, lower-case, such as site-a (ADR 0026).", nameof(allowlist));
                 }
             }
         }

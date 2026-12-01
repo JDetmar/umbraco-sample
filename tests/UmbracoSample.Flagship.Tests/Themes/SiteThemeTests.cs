@@ -8,8 +8,8 @@ using UmbracoSample.Components.Themes;
 namespace UmbracoSample.Flagship.Tests.Themes;
 
 /// <summary>
-/// Each hostname's theme comes from configuration; a host without one gets the default, and with none configured,
-/// plain. A theme this host does not build stops the site at startup (docs/themes.md).
+/// Each site's theme comes from configuration, keyed by site name (ADR 0026); a site without one, or a host that is not a
+/// configured hostname, gets the default, and with none configured, plain. A theme this host does not build stops the site at startup (docs/themes.md).
 /// </summary>
 public sealed class SiteThemeTests
 {
@@ -17,10 +17,20 @@ public sealed class SiteThemeTests
     [InlineData("sample.example.test", "spruce")]
     [InlineData("SAMPLE.example.test", "spruce")]
     [InlineData("other.example.test", "plain")]
+    [InlineData("sample.attacker.test", "plain")]
     [InlineData("localhost", "plain")]
     [InlineData(null, "plain")]
-    public void A_host_gets_its_own_theme_and_any_other_host_the_default(string? host, string expected) =>
-        Theme(("Site:Themes:Default", "plain"), ("Site:Themes:Hosts:sample.example.test", "spruce")).For(host).ShouldBe(expected);
+    public void A_site_gets_its_own_theme_and_any_other_host_the_default(string? host, string expected) =>
+        Theme(
+            ("Site:Hostnames:0", "sample.example.test"),
+            ("Site:Hostnames:1", "other.example.test"),
+            ("Site:Themes:Default", "plain"),
+            ("Site:Themes:Sites:sample", "spruce")).For(host).ShouldBe(expected);
+
+    [Fact]
+    public void A_theme_for_a_site_no_hostname_names_stops_startup() =>
+        Should.Throw<OptionsValidationException>(() => Theme(("Site:Hostnames:0", "new.example.test"), ("Site:Themes:Sites:old", "spruce")).For("new.example.test"))
+            .Message.ShouldContain("'old'");
 
     [Fact]
     public void With_nothing_configured_every_host_is_plain() =>
@@ -39,10 +49,10 @@ public sealed class SiteThemeTests
     [InlineData("Site:Themes:Default", "../secrets", "Default is '../secrets'")]
     [InlineData("Site:Themes:Default", "", "Default is ''")]
     [InlineData("Site:Themes:Default", "   ", "Default is '   '")]
-    [InlineData("Site:Themes:Hosts:sample.example.test", "neon", "Hosts:sample.example.test is 'neon'")]
-    [InlineData("Site:Themes:Hosts:localhost", "spruce", "Hosts has 'localhost'")]
-    [InlineData("Site:Themes:Hosts:Sample.Example.test", "spruce", "Hosts has 'Sample.Example.test'")]
-    public void A_theme_the_site_does_not_build_or_a_host_that_never_matches_stops_startup(string key, string value, string message) =>
+    [InlineData("Site:Themes:Sites:sample", "neon", "Sites:sample is 'neon'")]
+    [InlineData("Site:Themes:Sites:sample.example.test", "spruce", "Sites has 'sample.example.test'")]
+    [InlineData("Site:Themes:Sites:Sample", "spruce", "Sites has 'Sample'")]
+    public void A_theme_the_site_does_not_build_or_a_site_name_that_never_matches_stops_startup(string key, string value, string message) =>
         Should.Throw<OptionsValidationException>(() => Theme((key, value)).For("any.example.test")).Message.ShouldContain(message);
 
     [Fact]

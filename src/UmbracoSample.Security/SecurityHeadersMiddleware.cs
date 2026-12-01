@@ -7,18 +7,21 @@ public static class SecurityHeadersMiddleware
 {
     /// <summary>
     /// Adds the security headers to every response, including static files and error pages, with the content security
-    /// policy built from the host's <paramref name="allowlist"/>. Register it before Umbraco so that it wraps the whole
-    /// pipeline. Every policy is built, and the allowlist validated, once at startup.
+    /// policy built from the host's <paramref name="allowlist"/> for the request's site (<paramref name="sites"/>).
+    /// Register it before Umbraco so that it wraps the whole pipeline. Every policy is built, and the allowlist validated,
+    /// once at startup.
     /// </summary>
-    public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, IReadOnlyList<ThirdPartyOrigin> allowlist)
+    public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, IReadOnlyList<ThirdPartyOrigin> allowlist, SiteNames sites)
     {
+        ArgumentNullException.ThrowIfNull(sites);
         var policies = SitePolicies.From(allowlist);
+        sites.RequireKnown(allowlist.SelectMany(entry => entry.Sites ?? Enumerable.Empty<string>()), "The third-party allowlist");
 
         return app.Use((context, next) =>
         {
             context.Response.OnStarting(() =>
             {
-                SecurityHeaders.Apply(context.Request, context.Response.Headers, policies.For(context.Request.Host.Host));
+                SecurityHeaders.Apply(context.Request, context.Response.Headers, policies.For(sites.For(context.Request.Host.Host)));
                 return Task.CompletedTask;
             });
             return next(context);
@@ -27,17 +30,17 @@ public static class SecurityHeadersMiddleware
 }
 
 /// <summary>
-/// The site content security policy for each host (ADR 0020): one for every host an allowlist entry names, and one for
-/// every other host. Built up front, so a request's Host header only selects a policy and never grows a cache.
+/// The site content security policy for each site (ADR 0020, ADR 0026): one for every site an allowlist entry names, and
+/// one for every other site. Built up front, so a request's Host header only selects a policy and never grows a cache.
 /// </summary>
 public sealed class SitePolicies
 {
-    private readonly Dictionary<string, string> _byHost;
+    private readonly Dictionary<string, string> _bySite;
     private readonly string _other;
 
-    private SitePolicies(Dictionary<string, string> byHost, string other)
+    private SitePolicies(Dictionary<string, string> bySite, string other)
     {
-        _byHost = byHost;
+        _bySite = bySite;
         _other = other;
     }
 
@@ -46,11 +49,11 @@ public sealed class SitePolicies
         ArgumentNullException.ThrowIfNull(allowlist);
         SecurityHeaders.Validate(allowlist);
 
-        var hosts = allowlist.SelectMany(entry => entry.Hosts ?? Enumerable.Empty<string>()).Distinct(StringComparer.OrdinalIgnoreCase);
-        var byHost = hosts.ToDictionary(host => host, host => SecurityHeaders.ContentSecurityPolicy(allowlist, host), StringComparer.OrdinalIgnoreCase);
-        return new SitePolicies(byHost, SecurityHeaders.ContentSecurityPolicy(allowlist));
+        var sites = allowlist.SelectMany(entry => entry.Sites ?? Enumerable.Empty<string>()).Distinct(StringComparer.OrdinalIgnoreCase);
+        var bySite = sites.ToDictionary(site => site, site => SecurityHeaders.ContentSecurityPolicy(allowlist, site), StringComparer.OrdinalIgnoreCase);
+        return new SitePolicies(bySite, SecurityHeaders.ContentSecurityPolicy(allowlist));
     }
 
-    /// <summary>The policy for pages served on <paramref name="host"/>.</summary>
-    public string For(string? host) => host is not null && _byHost.TryGetValue(host, out var policy) ? policy : _other;
+    /// <summary>The policy for pages of <paramref name="site"/> (null for a host that names no site).</summary>
+    public string For(string? site) => site is not null && _bySite.TryGetValue(site, out var policy) ? policy : _other;
 }

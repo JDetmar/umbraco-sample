@@ -9,15 +9,16 @@ namespace UmbracoSample.Hosting.Redirects;
 /// </summary>
 public static class RedirectMiddleware
 {
-    /// <summary>The map for every host without its own.</summary>
+    /// <summary>The map for every site without its own.</summary>
     public const string FileName = "redirects.csv";
 
     /// <summary>Paths a redirect may never capture.</summary>
     public static IReadOnlyList<string> ReservedPrefixes { get; } = ["/umbraco", "/health", "/dist", "/media", "/App_Plugins"];
 
     /// <summary>
-    /// Loads <see cref="FileName"/> and any host map named <c>redirects.&lt;host&gt;.csv</c>, such as
-    /// <c>redirects.www.example.com.csv</c> (ADR 0020). Throws with every error of every file if any is invalid.
+    /// Loads <see cref="FileName"/> and any site map named <c>redirects.&lt;site&gt;.csv</c>, such as
+    /// <c>redirects.site-a.csv</c>, where the site is the first label of its hostname (ADR 0020, ADR 0026). Throws with
+    /// every error of every file if any is invalid.
     /// </summary>
     public static SiteRedirects Load(string contentRootPath)
     {
@@ -29,32 +30,34 @@ public static class RedirectMiddleware
 
         var errors = new List<string>();
         var fallback = Parse(path, errors);
-        var byHost = new Dictionary<string, RedirectMap>(StringComparer.OrdinalIgnoreCase);
+        var bySite = new Dictionary<string, RedirectMap>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in Directory.EnumerateFiles(contentRootPath, "redirects.*.csv").Order(StringComparer.Ordinal))
         {
             var name = Path.GetFileName(file);
-            var host = name["redirects.".Length..^".csv".Length];
-            if (!SiteHost.IsValid(host))
+            var site = name["redirects.".Length..^".csv".Length];
+            if (!SiteName.IsValid(site))
             {
-                errors.Add($"{name}: '{host}' is not a host; name a host map redirects.<host>.csv with a lower-case ASCII DNS name (punycode for international names), such as redirects.www.example.com.csv.");
+                errors.Add($"{name}: '{site}' is not a site name; name a site map redirects.<site>.csv after the first label of the site's hostname, lower-case, such as redirects.site-a.csv (ADR 0026).");
                 continue;
             }
 
             if (Parse(file, errors) is { } map)
             {
-                byHost[host] = map;
+                bySite[site] = map;
             }
         }
 
         return errors.Count == 0 && fallback is not null
-            ? new SiteRedirects(fallback, byHost)
+            ? new SiteRedirects(fallback, bySite)
             : throw new InvalidOperationException($"The redirect map is invalid:\n{string.Join('\n', errors)}");
     }
 
     /// <summary>Register before Umbraco so a redirected path never reaches content routing.</summary>
-    public static IApplicationBuilder UseRedirectMap(this IApplicationBuilder app, SiteRedirects redirects)
+    public static IApplicationBuilder UseRedirectMap(this IApplicationBuilder app, SiteRedirects redirects, SiteNames sites)
     {
         ArgumentNullException.ThrowIfNull(redirects);
+        ArgumentNullException.ThrowIfNull(sites);
+        sites.RequireKnown(redirects.BySite.Keys, "A redirects.<site>.csv file");
 
         return app.Use((context, next) =>
         {
@@ -64,7 +67,7 @@ public static class RedirectMiddleware
                 return next(context);
             }
 
-            var rule = redirects.For(request.Host.Host).Find(request.Path.Value);
+            var rule = redirects.For(sites.For(request.Host.Host)).Find(request.Path.Value);
             if (rule is null)
             {
                 return next(context);
@@ -88,20 +91,20 @@ public static class RedirectMiddleware
 }
 
 /// <summary>
-/// The redirect map for each host (ADR 0020). A host with its own map uses only that map, so one site's rules never
-/// apply to another site in a shared instance; every other host uses the default map.
+/// The redirect map for each site (ADR 0020, ADR 0026). A site with its own map uses only that map, so one site's rules
+/// never apply to another site in a shared instance; every other site uses the default map.
 /// </summary>
-public sealed class SiteRedirects(RedirectMap fallback, IReadOnlyDictionary<string, RedirectMap> byHost)
+public sealed class SiteRedirects(RedirectMap fallback, IReadOnlyDictionary<string, RedirectMap> bySite)
 {
-    /// <summary>The map for hosts without their own.</summary>
+    /// <summary>The map for sites without their own.</summary>
     public RedirectMap Default { get; } = fallback;
 
-    /// <summary>The hosts with their own map, and those maps.</summary>
-    public IReadOnlyDictionary<string, RedirectMap> ByHost { get; } = byHost;
+    /// <summary>The sites with their own map, and those maps.</summary>
+    public IReadOnlyDictionary<string, RedirectMap> BySite { get; } = bySite;
 
-    /// <summary>One map for every host.</summary>
-    public static SiteRedirects ForEveryHost(RedirectMap map) => new(map, new Dictionary<string, RedirectMap>());
+    /// <summary>One map for every site.</summary>
+    public static SiteRedirects ForEverySite(RedirectMap map) => new(map, new Dictionary<string, RedirectMap>());
 
-    /// <summary>The map that serves requests for <paramref name="host"/>.</summary>
-    public RedirectMap For(string? host) => host is not null && ByHost.TryGetValue(host, out var map) ? map : Default;
+    /// <summary>The map that serves requests for <paramref name="site"/> (null for a host that names no site).</summary>
+    public RedirectMap For(string? site) => site is not null && BySite.TryGetValue(site, out var map) ? map : Default;
 }
