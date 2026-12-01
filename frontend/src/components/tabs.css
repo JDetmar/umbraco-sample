@@ -2,16 +2,19 @@
    module marks the block data-enhanced and shows the selected panel instead. Both start with the first panel shown,
    so enhancing moves nothing. */
 .c-tabs {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-tabs__heading {
   margin-block: 0 var(--space-m);
 }
 
+/* The rule under the list runs under every tab. Each tab sits above it, never over it, and the selected tab carries a
+   3px accent bar there instead of a box. */
 .c-tabs__list {
   display: flex;
   flex-wrap: wrap;
+  gap: 0 var(--space-m);
   margin: 0;
   padding: 0;
   border-block-end: 1px solid var(--color-border);
@@ -20,19 +23,14 @@
 
 .c-tabs__tab {
   display: block;
-  margin-block-end: -1px;
-  padding: var(--space-s) var(--space-m);
+  padding: var(--space-s) var(--space-xs);
   /* The page colour, not transparent: the minifier writes transparent as a raw colour, which the colour policy rejects. */
-  border: 1px solid var(--color-background);
-  border-start-start-radius: var(--radius-m);
-  border-start-end-radius: var(--radius-m);
+  border-block-end: 3px solid var(--color-background);
 }
 
 .c-tabs__tab[aria-selected='true'] {
-  border-color: var(--color-border);
-  border-block-end-color: var(--color-background);
-  background: var(--color-background);
-  color: var(--color-text);
+  border-block-end-color: var(--color-accent);
+  color: var(--color-brand);
   /* No change of weight: a wider tab could wrap the list and move the page when the module runs. */
   text-decoration: none;
 }

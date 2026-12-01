@@ -42,6 +42,8 @@ const sharedPairs = [
   ...onEachLightGround('ColorError', 4.5, 'form error text, also the error summary edge and invalid field borders'),
   ...onEachLightGround('ColorBorder', 3, 'field and card edges (non-text contrast)'),
   ['ColorOnAccent', 'ColorAccent', 4.5, 'primary button text'],
+  ['ColorBrand', 'ColorOnAccent', 4.5, 'the light button on the call to action\'s accent band'],
+  ['ColorOnAccent', 'ColorAccent', 3, 'focus outline on the call to action\'s accent band'],
   ['ColorBackground', 'ColorAccent', 4.5, 'call-to-action, filter and pagination text on the accent'],
   ['ColorBackground', 'ColorBrand', 4.5, 'search button text on hover'],
   ['ColorOnInverse', 'ColorInverse', 4.5, 'the header call-to-action pill, and text on a theme\'s dark bands'],
@@ -133,7 +135,7 @@ test('the colour policy catches every kind of raw colour', () => {
   }
   // Only the first :root (the generated tokens) is exempt; a hand-written one later is checked.
   assert.equal(rawColourDeclarations(':root{--color-text:#111}.x{color:var(--color-text)}:root{color:red}').length, 1, 'missed a second :root');
-  for (const ok of ['color:var(--color-text)', 'border:1px solid var(--color-border)', 'outline:var(--focus-width) solid var(--color-focus)', 'background:transparent', 'color:currentcolor', 'text-decoration:underline', '--gap:1rem', '--c:var(--color-text)', 'background-image:linear-gradient(to right,var(--color-surface),var(--color-background))']) {
+  for (const ok of ['color:var(--color-text)', 'border:1px solid var(--color-border)', 'outline:var(--focus-width) solid var(--color-focus)', 'background:transparent', 'color:currentcolor', 'text-decoration:underline', '--gap:1rem', '--c:var(--color-text)', 'background-image:linear-gradient(to right,var(--color-surface),var(--color-background))', 'background:linear-gradient(currentColor,currentColor) 0 100%/0 2px no-repeat']) {
     assert.deepEqual(rawColourDeclarations(`.x{${ok}}`), [], `wrongly flagged ${ok}`);
   }
 });

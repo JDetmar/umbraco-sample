@@ -1,13 +1,9 @@
 /* docs/components/articles.md, article-listing.md and content-list.md */
+/* The card itself is in src/patterns.css. */
 .c-article-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  height: 100%;
-  padding: var(--space-m);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
 }
 
 .c-article-card > * {
@@ -23,14 +19,6 @@
   border-radius: var(--radius-m);
 }
 
-.c-article-card__type,
-.c-article__type {
-  font-size: var(--font-size-s);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 .c-article-card__title {
   font-size: var(--font-size-l);
 }
@@ -43,7 +31,7 @@
 
 .c-content-list,
 .c-listing__items {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 /* The heading already spaces the cards from what is above, as in every other section. */
@@ -58,8 +46,10 @@
 .c-listing__items,
 .c-content-list__cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: var(--space-m);
+  /* Each card keeps its own height: in a row where only some cards have an image, stretched cards were mostly empty. */
+  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-l);
   padding: 0;
   list-style: none;
 }
@@ -71,12 +61,17 @@
   list-style: none;
 }
 
+.c-content-list__list {
+  border-block-start: 3px solid var(--color-brand);
+}
+
 .c-content-list__item {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0 var(--space-s);
-  padding-block: var(--space-s);
-  border-block-end: 1px solid var(--color-border);
+  padding-block: var(--space-m);
+  border-block-end: 1px solid var(--color-line);
 }
 
 .c-article__header {
@@ -96,7 +91,8 @@
 }
 
 .c-article__summary {
-  font-size: var(--font-size-l);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-lead);
 }
 
 .c-article__topics {
@@ -114,7 +110,7 @@
   max-width: var(--measure-text);
   height: auto;
   margin-block-end: var(--space-l);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-card);
 }
 
 .c-article__disclaimer,
@@ -122,7 +118,7 @@
   max-width: var(--measure-text);
   margin-block: var(--space-l);
   padding-block-start: var(--space-m);
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--color-line);
 }
 
 /* The text is small, not the box, so the rule above it lines up with the share links below. */
@@ -147,33 +143,43 @@
 
 .c-listing__intro {
   max-width: var(--measure-text);
-  font-size: var(--font-size-l);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-lead);
 }
 
+/* Filters: fields grow to share the row, and the actions take a row of their own on narrow screens, so a button never
+   wraps up beside a field. Selects and inputs share one height, so a row of them lines up. */
 .c-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-m);
   margin-block: var(--space-l);
-  padding: var(--space-m);
-  border-radius: var(--radius-m);
+  padding: var(--space-l);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
 }
 
+/* min-width 0: a select's longest option must not decide where the row wraps, or the row could rearrange as fonts
+   resolve (a layout shift). */
 .c-filters__field {
   display: flex;
+  flex: 1 1 12rem;
+  min-width: 0;
   flex-direction: column;
   gap: var(--space-xs);
 }
 
 .c-filters__label {
-  font-weight: 600;
+  font-weight: var(--font-weight-heading);
 }
 
-.c-filters__select {
-  min-width: 12rem;
-  padding: var(--space-s);
+.c-filters__select,
+.c-filters__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-block-size: var(--size-target);
+  padding: var(--space-xs) var(--space-s);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
   background: var(--color-background);
@@ -188,15 +194,10 @@
   gap: var(--space-m);
 }
 
-.c-filters__submit {
-  padding: var(--space-s) var(--space-m);
-  border: 0;
-  border-radius: var(--radius-m);
-  background: var(--color-accent);
-  color: var(--color-background);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+@media (max-width: 47.99rem) {
+  .c-filters__actions {
+    flex-basis: 100%;
+  }
 }
 
 .c-listing__count {
@@ -213,19 +214,27 @@
   list-style: none;
 }
 
+/* Every item is a box of the target size, the gap included, so the ellipsis sits on the same centre line as the pages. */
+.c-pagination__page,
+.c-pagination__step,
+.c-pagination__gap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--size-target);
+  min-block-size: var(--size-target);
+  padding: 0 var(--space-m);
+}
+
 .c-pagination__page,
 .c-pagination__step {
-  display: inline-block;
-  min-width: 2.75rem;
-  padding: var(--space-s) var(--space-m);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-m);
-  text-align: center;
+  border-radius: var(--radius-pill);
 }
 
 .c-pagination__page[aria-current='page'] {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
+  border-color: var(--color-brand);
+  background: var(--color-brand);
   color: var(--color-background);
   text-decoration: none;
 }

@@ -48,6 +48,8 @@ A search that matches more logs a warning with the total, because past the cap o
 
 ### Filters
 
+The postal code in an office address is wrapped in `c-office-address__postcode`, so it never breaks across lines.
+
 A `GET` form named "Find an office" with a region `select` and a "City or postal code" text field, both optional, and a submit button; it works without script and keeps its state in the address.
 The result count reads "12 offices"; with nothing to show, an empty state links back to every office.
 

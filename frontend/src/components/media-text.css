@@ -3,7 +3,7 @@
   display: grid;
   gap: var(--space-l);
   align-items: center;
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 @media (min-width: 48rem) {
@@ -21,7 +21,7 @@
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-card);
 }
 
 .c-media-text__heading {
@@ -30,8 +30,10 @@
 
 .c-media-text__text {
   max-width: var(--measure-text);
+  color: var(--color-text-muted);
 }
 
 .c-media-text__link {
   margin-block: var(--space-m) 0;
+  font-weight: var(--font-weight-heading);
 }

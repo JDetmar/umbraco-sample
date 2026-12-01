@@ -1,7 +1,7 @@
 /* docs/components/accordion.md */
 .c-accordion {
   max-width: var(--measure-text);
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-accordion__heading {
@@ -9,11 +9,11 @@
 }
 
 .c-accordion__item {
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--color-line);
 }
 
 .c-accordion__item:first-child {
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 3px solid var(--color-brand);
 }
 
 .c-accordion__summary {
@@ -36,8 +36,10 @@
   flex: none;
   width: 0.6em;
   height: 0.6em;
-  border-right: 2px solid currentcolor;
-  border-bottom: 2px solid currentcolor;
+  border-right: 2px solid var(--color-accent);
+  border-bottom: 2px solid var(--color-accent);
+  /* A turned square overhangs its box by about a fifth of its side; the margin keeps it inside the row. */
+  margin-inline-end: 0.15em;
   transform: translateY(-25%) rotate(45deg);
 }
 
@@ -60,4 +62,11 @@
 
 .c-accordion__body > :last-child {
   margin-block-end: 0;
+}
+
+/* The chevron turns as the item opens. */
+@media (prefers-reduced-motion: no-preference) {
+  .c-accordion__summary::after {
+    transition: transform var(--motion-duration-base) var(--motion-easing);
+  }
 }

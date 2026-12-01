@@ -1,15 +1,19 @@
 /* docs/components/in-page-navigation.md */
 .c-in-page-nav {
   max-width: var(--measure-text);
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
   padding: var(--space-m) var(--space-l);
   border-inline-start: var(--space-xs) solid var(--color-accent);
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
   background: var(--color-surface);
 }
 
 .c-in-page-nav__title {
   margin: 0 0 var(--space-s);
-  font-weight: 700;
+  color: var(--color-brand);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-l);
+  font-weight: var(--font-weight-heading);
 }
 
 .c-in-page-nav__list {
