@@ -135,13 +135,12 @@ public sealed class RedirectMap
     {
         // A plain method rather than an iterator, so mutation testing can mutate it (Stryker cannot compile some mutants of iterators).
         var errors = new List<RedirectError>();
-        var firstLineBySource = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var rule in rules)
+        var firstLineBySource = rules
+            .GroupBy(rule => rule.Source.Value, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First().Line, StringComparer.Ordinal);
+        foreach (var rule in rules.Where(candidate => candidate.Line != firstLineBySource[candidate.Source.Value]))
         {
-            if (!firstLineBySource.TryAdd(rule.Source.Value, rule.Line))
-            {
-                errors.Add(new RedirectError(rule.Line, string.Create(CultureInfo.InvariantCulture, $"source {rule.Source} is already mapped on line {firstLineBySource[rule.Source.Value]}")));
-            }
+            errors.Add(new RedirectError(rule.Line, string.Create(CultureInfo.InvariantCulture, $"source {rule.Source} is already mapped on line {firstLineBySource[rule.Source.Value]}")));
         }
 
         foreach (var rule in rules)

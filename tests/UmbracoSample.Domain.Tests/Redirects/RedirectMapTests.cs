@@ -46,9 +46,8 @@ public sealed class RedirectMapTests
             map!.Rules.Count.ShouldBe(rules.Length);
             foreach (var (source, target, kind) in rules)
             {
-                foreach (var variant in new[] { source, source.ToUpperInvariant(), source + "/" })
+                foreach (var rule in new[] { source, source.ToUpperInvariant(), source + "/" }.Select(variant => map.Find(variant).ShouldNotBeNull()))
                 {
-                    var rule = map.Find(variant).ShouldNotBeNull();
                     rule.Target.Location.ShouldBe(target);
                     rule.Kind.ShouldBe(kind == "permanent" ? RedirectKind.Permanent : RedirectKind.Temporary);
                 }

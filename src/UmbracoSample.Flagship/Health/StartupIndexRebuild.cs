@@ -113,7 +113,7 @@ public sealed partial class TrackedStartupIndexRebuildHandler(
         {
             // Shutting down before the rebuild ran; nothing to report.
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             state.Set(StartupIndexPhase.Failed);
             LogFailed(logger, exception);
