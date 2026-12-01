@@ -1,0 +1,4 @@
+# Shared views (src/UmbracoSample.Views) that this host overrides by placing a view at the same path (ADR 0020, ADR 0024).
+# One path per line, relative to this project, such as Views/Partials/Components/Hero.cshtml.
+# ViewOverridePolicyTests fails when this list and the host's Views folder disagree, or when it lists more than 5 views.
+# Give the reason for each override in the pull request that adds it.

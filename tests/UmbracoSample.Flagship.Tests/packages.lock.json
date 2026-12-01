@@ -2602,6 +2602,23 @@
       "umbracosample.domain": {
         "type": "Project"
       },
+      "umbracosample.flagship": {
+        "type": "Project",
+        "dependencies": {
+          "Azure.Extensions.AspNetCore.DataProtection.Blobs": "[1.5.5, )",
+          "Azure.Extensions.AspNetCore.DataProtection.Keys": "[1.6.5, )",
+          "Umbraco.Cms": "[17.8.2, )",
+          "Umbraco.StorageProviders.AzureBlob": "[17.1.0, )",
+          "UmbracoSample.Components": "[1.0.0, )",
+          "UmbracoSample.Domain": "[1.0.0, )",
+          "UmbracoSample.Governance": "[1.0.0, )",
+          "UmbracoSample.Leads": "[1.0.0, )",
+          "UmbracoSample.Security": "[1.0.0, )",
+          "UmbracoSample.ServiceDefaults": "[1.0.0, )",
+          "UmbracoSample.Views": "[1.0.0, )",
+          "uSync": "[17.6.3, )"
+        }
+      },
       "umbracosample.governance": {
         "type": "Project",
         "dependencies": {
@@ -2632,20 +2649,11 @@
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
         }
       },
-      "umbracosample.flagship": {
+      "umbracosample.views": {
         "type": "Project",
         "dependencies": {
-          "Azure.Extensions.AspNetCore.DataProtection.Blobs": "[1.5.5, )",
-          "Azure.Extensions.AspNetCore.DataProtection.Keys": "[1.6.5, )",
-          "Umbraco.Cms": "[17.8.2, )",
-          "Umbraco.StorageProviders.AzureBlob": "[17.1.0, )",
-          "UmbracoSample.Components": "[1.0.0, )",
-          "UmbracoSample.Domain": "[1.0.0, )",
-          "UmbracoSample.Governance": "[1.0.0, )",
-          "UmbracoSample.Leads": "[1.0.0, )",
-          "UmbracoSample.Security": "[1.0.0, )",
-          "UmbracoSample.ServiceDefaults": "[1.0.0, )",
-          "uSync": "[17.6.3, )"
+          "Umbraco.Cms.Web.Common": "[17.8.2, )",
+          "UmbracoSample.Components": "[1.0.0, )"
         }
       },
       "Azure.Extensions.AspNetCore.DataProtection.Blobs": {

@@ -46,7 +46,7 @@ format-check: ## Fail if formatting or code style would change
 FAST_TEST_PROJECTS := $(filter-out %Integration.Tests,$(wildcard tests/*.Tests))
 
 COVERAGE_DIR := artifacts/coverage
-FLAGSHIP_TESTED_LIBRARIES := UmbracoSample.Components UmbracoSample.Governance UmbracoSample.Security
+FLAGSHIP_TESTED_LIBRARIES := UmbracoSample.Components UmbracoSample.Views UmbracoSample.Governance UmbracoSample.Security
 
 # A test project that references coverlet.MTP reports the coverage of the assembly it is named after, and only that
 # one, so a floor measures that assembly's own tests. The Flagship tests also report the shared libraries moved out of the

@@ -15,6 +15,7 @@ public sealed class SharedLibraryPolicyTests
         { "UmbracoSample.Domain", [] },
         { "UmbracoSample.Security", [] },
         { "UmbracoSample.Components", ["Umbraco.Cms.Web.Common"] },
+        { "UmbracoSample.Views", ["Umbraco.Cms.Web.Common"] },
         { "UmbracoSample.Governance", ["Umbraco.Cms.Core"] },
     };
 
