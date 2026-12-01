@@ -17,7 +17,6 @@
     <PackageReference Include="Umbraco.Cms.Web.Common" />
     <ProjectReference Include="..\UmbracoSample.Components\UmbracoSample.Components.csproj" />
     <ProjectReference Include="..\UmbracoSample.Domain\UmbracoSample.Domain.csproj" />
-    <ProjectReference Include="..\UmbracoSample.Hosting\UmbracoSample.Hosting.csproj" />
   </ItemGroup>
 
 </Project>

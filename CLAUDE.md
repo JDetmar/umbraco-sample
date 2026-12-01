@@ -55,8 +55,8 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `src/UmbracoSample.Flagship/SeedMedia` | Seed images drawn by `scripts/seed-images.mjs`, written into the media store where content is imported (`docs/seed-media.md`) |
 | `src/UmbracoSample.Flagship/redirects.csv` | The redirect map: `source,target,kind`, parsed at startup (ADR 0009); a `redirects.<host>.csv` replaces it for that host (ADR 0020) |
 | `src/UmbracoSample.Security` | Shared: security headers and the content security policy built per host from an allowlist (ADR 0008, ADR 0020) |
-| `src/UmbracoSample.Components` | Shared: component and site chrome view models and their mapping from blocks and the `siteSettings` node |
-| `src/UmbracoSample.Hosting` | Shared: site plumbing that is not about content: health checks, media and key storage, the redirect middleware, themes, structured data, forwarded headers and compression (ADR 0024). Each host passes its own allowlist, redirect maps and theme configuration |
+| `src/UmbracoSample.Components` | Shared: component and site chrome view models and their mapping from blocks and the `siteSettings` node, the theme a site wears and the page structured data |
+| `src/UmbracoSample.Hosting` | Shared: site plumbing that is not about content: health checks, media and key storage, the redirect middleware, forwarded headers and compression (ADR 0024). Each host passes its own allowlist and redirect maps |
 | `src/UmbracoSample.Views` | Shared: the page templates, the layout, the component, site chrome and block partial views, and the theme bundles the layout links (Razor class library, ADR 0024). A host overrides one by placing a view at the same path under its own `Views` folder and listing it in its `view-overrides.txt` (at most five; a policy test checks the list). The form view stays in the host, because it posts to the host's controller |
 | `src/UmbracoSample.Governance` | Shared: the content governance health check (ADR 0018) |
 | `src/UmbracoSample.Leads` | Shared: the client that sends a parsed lead to the marketing automation platform (threat model 0001, `docs/map-api.md`) |

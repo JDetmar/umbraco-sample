@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Shouldly;
-using UmbracoSample.Hosting.StructuredData;
+using UmbracoSample.Components.StructuredData;
 
 namespace UmbracoSample.Flagship.Tests.StructuredData;
 

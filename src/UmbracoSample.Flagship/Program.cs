@@ -1,9 +1,9 @@
+using UmbracoSample.Components.Themes;
 using UmbracoSample.Flagship.Leads;
 using UmbracoSample.Flagship.Security;
 using UmbracoSample.Hosting.Health;
 using UmbracoSample.Hosting.Redirects;
 using UmbracoSample.Hosting.Storage;
-using UmbracoSample.Hosting.Themes;
 using UmbracoSample.Hosting.Web;
 using UmbracoSample.Security;
 
