@@ -93,10 +93,9 @@ public sealed partial class SiteBinding(
 
             state.Set(HealthCheckResult.Healthy("Every site's hostnames and editor group match configuration."), time.GetUtcNow());
         }
-#pragma warning disable CA1031 // A failure is reported on /health/ready and retried, instead of stopping the host.
-        catch (Exception exception)
-#pragma warning restore CA1031
+        catch (Exception exception) when (exception is not OutOfMemoryException)
         {
+            // Any other failure is reported on /health/ready and retried, instead of stopping the host.
             LogBindingFailed(logger, exception);
             state.Set(HealthCheckResult.Unhealthy("Binding the sites failed; see the log.", exception), time.GetUtcNow());
         }
