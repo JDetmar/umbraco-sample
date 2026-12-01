@@ -110,13 +110,15 @@ public sealed partial class SecurityTests(SiteFixture site)
         var references = ResourceReferences.InHtml(html).ToList();
 
         // Same-origin stylesheets are fetched too: an @import or url() inside them loads third-party content.
-        foreach (var stylesheet in references.Where(reference => reference.Directive == "style-src").Select(reference => new Uri(page, reference.Url)).ToList())
+        var sameOriginStylesheets = references
+            .Where(reference => reference.Directive == "style-src")
+            .Select(reference => new Uri(page, reference.Url))
+            .Where(stylesheet => stylesheet.GetLeftPart(UriPartial.Authority) == page.GetLeftPart(UriPartial.Authority))
+            .ToList();
+        foreach (var stylesheet in sameOriginStylesheets)
         {
-            if (stylesheet.GetLeftPart(UriPartial.Authority) == page.GetLeftPart(UriPartial.Authority))
-            {
-                var css = await site.Web.GetStringAsync(stylesheet, TestContext.Current.CancellationToken);
-                references.AddRange(ResourceReferences.InCss(css).Select(reference => reference with { Url = new Uri(stylesheet, reference.Url).ToString() }));
-            }
+            var css = await site.Web.GetStringAsync(stylesheet, TestContext.Current.CancellationToken);
+            references.AddRange(ResourceReferences.InCss(css).Select(reference => reference with { Url = new Uri(stylesheet, reference.Url).ToString() }));
         }
 
         references.ShouldNotBeEmpty("the page links at least its stylesheet, so the extractor ran");

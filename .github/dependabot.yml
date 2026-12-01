@@ -1,4 +1,7 @@
 # ES-016: automated update discovery. Every update arrives as a pull request through the normal gate.
+# Minor and patch updates are grouped into one pull request per ecosystem, so a weekly run costs a handful of
+# CI runs rather than one per package. Majors stay one pull request each, because each one is a decision.
+# A dependency joins the first group that matches it.
 version: 2
 updates:
   - package-ecosystem: nuget
@@ -17,18 +20,32 @@ updates:
       - dependency-name: "uSync*"
         update-types: ["version-update:semver-major"]
     groups:
-      umbraco:
-        patterns: ["Umbraco.*"]
+      # Aspire packages and the aspire.cli local tool move together at every update type; so do the OpenTelemetry
+      # packages. A policy test also checks AspireCliVersion in the AppHost project, which Dependabot does not
+      # update, so an Aspire pull request needs that property edited on the same branch.
       aspire:
-        patterns: ["Aspire.*"]
+        patterns: ["Aspire.*", "aspire.cli"]
       opentelemetry:
         patterns: ["OpenTelemetry.*"]
+      # Everything else, Umbraco included, in one pull request. Dependabot updates only the lock files of the
+      # projects that reference a package directly; if restore fails in locked mode, run
+      # `dotnet restore --force-evaluate` and commit the other lock files on the same branch.
+      nuget-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # Every github/codeql-action step must run the same version, or analysis fails.
+      codeql:
+        patterns: ["github/codeql-action", "github/codeql-action/*"]
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     open-pull-requests-limit: 5
 
   - package-ecosystem: npm
@@ -62,4 +79,10 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "dotnet/aspnet"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    # Only the .NET images are grouped. A Playwright image bump stays on its own, because it cannot pass until the
+    # npm /e2e pull request moves @playwright/test to the same version; grouping it would hold the .NET patches back.
+    groups:
+      dotnet-images:
+        patterns: ["dotnet/*"]
+        update-types: ["minor", "patch"]
     open-pull-requests-limit: 5

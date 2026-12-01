@@ -397,14 +397,13 @@ public sealed record PageBody(PageHeaderModel? Header, IReadOnlyList<IComponentM
 
         var used = new HashSet<string>(StringComparer.Ordinal);
         var links = new List<InPageLink>();
-        foreach (var component in components)
+        var headed = components.SelectMany<IComponentModel, (IComponentModel Component, string Heading)>(
+            component => component is IHeadedComponent { NavHeading: { } heading } ? [(component, heading)] : []);
+        foreach (var (component, heading) in headed)
         {
-            if (component is IHeadedComponent { NavHeading: { } heading })
-            {
-                var id = Anchor.Unique(Anchor.Slug(heading), used);
-                anchors[component] = id;
-                links.Add(new InPageLink(heading, id));
-            }
+            var id = Anchor.Unique(Anchor.Slug(heading), used);
+            anchors[component] = id;
+            links.Add(new InPageLink(heading, id));
         }
 
         components = links.Count < MinimumNavTargets

@@ -80,12 +80,12 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
                 continue;
             }
 
-            var bytes = item.Content.GetProperty("umbracoBytes")?.GetValue() switch
+            long? bytes = item.Content.GetProperty("umbracoBytes")?.GetValue() switch
             {
                 long value => value,
                 int value => value,
                 string text when long.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value) => value,
-                _ => (long?)null,
+                _ => null,
             };
             files.Add(new FileModel(link, item.Content.GetProperty("umbracoExtension")?.GetValue() as string, bytes));
         }

@@ -82,29 +82,34 @@
       },
       "Umbraco.StorageProviders.AzureBlob": {
         "type": "Direct",
-        "requested": "[17.1.0, )",
-        "resolved": "17.1.0",
-        "contentHash": "LP4LYcmkwCbrLKmKgeqkljOP77TH+Nqs2oc14bV2SfyzH2fbt6c1JhSBS3+n1E0eIF0RFZt2SnCDi4lyT0iCmA==",
+        "requested": "[17.2.0, )",
+        "resolved": "17.2.0",
+        "contentHash": "M4sOX9RMa6/zp3RIWN5iQCb6xGdP0x7bpfeif8mDNokDpyu0R/fp0R6CwEgA+ATNgVd0XsKkElLnozHbRGmDog==",
         "dependencies": {
-          "Azure.Storage.Blobs": "12.29.1",
-          "Microsoft.Extensions.Caching.Hybrid": "10.7.0",
-          "System.IO.Hashing": "10.0.9",
+          "Azure.Storage.Blobs": "12.30.2",
+          "Microsoft.Extensions.Caching.Hybrid": "10.11.1",
+          "System.IO.Hashing": "10.0.15",
           "Umbraco.Cms.Web.Common": "[17.0.0, 18.0.0)",
-          "Umbraco.StorageProviders": "[17.1.0, 18.0.0)"
+          "Umbraco.StorageProviders": "[17.2.0, 18.0.0)"
         }
       },
       "uSync": {
         "type": "Direct",
-        "requested": "[17.6.3, )",
-        "resolved": "17.6.3",
-        "contentHash": "3wj2sL/asnCSFBUhiTXy3fP+V8eOxSYDQnjXYz+++DuU8DlJpujizVH7lhqqSvk249hIdg3OmXWBE3azX2JONw==",
+        "requested": "[17.6.4, )",
+        "resolved": "17.6.4",
+        "contentHash": "ooyuEbd3EttqMiVLYPjtCSFACMrTqZ4JP2JTKC+cFbUk3h4aTJOzEImQFUoxRfPASfCjevylGSn0FqV9907PaQ==",
         "dependencies": {
-          "uSync.BackOffice": "17.6.3",
-          "uSync.BackOffice.Targets": "17.6.3",
-          "uSync.Backoffice.Management.Api": "17.6.3",
-          "uSync.Backoffice.Management.Client": "17.6.3",
-          "uSync.History": "17.6.3"
+          "uSync.BackOffice": "17.6.4",
+          "uSync.BackOffice.Targets": "17.6.4",
+          "uSync.Backoffice.Management.Api": "17.6.4",
+          "uSync.Backoffice.Management.Client": "17.6.4",
+          "uSync.History": "17.6.4"
         }
+      },
+      "Apache.Arrow": {
+        "type": "Transitive",
+        "resolved": "22.1.0",
+        "contentHash": "mTdHWGsNCWpKyQxqyNcSS+q4BtBTSOUfhdG+Lwo6eAOznCLSwrZQ5VKtDG2G8VrUp1ul4DwWHefoBS1umjO/VQ=="
       },
       "Asp.Versioning.Abstractions": {
         "type": "Transitive",
@@ -157,20 +162,21 @@
       },
       "Azure.Storage.Blobs": {
         "type": "Transitive",
-        "resolved": "12.29.1",
-        "contentHash": "pWh7xZBto8YcwiO853AB3uijTfVqs9PDte0Bu9/Zd8O9nwKiitWm0Jej1vsNkmYUzeG1552f8vJPjmtW30pBUQ==",
+        "resolved": "12.30.2",
+        "contentHash": "7c0H70SRY3Axty6YunsEFqw0k9KYzEgpmi4iRROAM325S2Ou5tyF1VvPw7imyjmopzhSqFx5LvwuE4/CLBDhng==",
         "dependencies": {
-          "Azure.Core": "1.55.0",
-          "Azure.Storage.Common": "12.28.0"
+          "Apache.Arrow": "22.1.0",
+          "Azure.Core": "1.60.0",
+          "Azure.Storage.Common": "12.29.1"
         }
       },
       "Azure.Storage.Common": {
         "type": "Transitive",
-        "resolved": "12.28.0",
-        "contentHash": "5l8YhNrks38zKLGFW2BBFLwieyamH/xauABSASsdpZv79G0f+n2n22IjkRmUqCmALSupkwRHh2LOhbW3yj5Qgw==",
+        "resolved": "12.29.1",
+        "contentHash": "T0CHonZVqUhIze/357Sbbg2ite4YM41rIvf+cEJMas/uRp5YiPGq3MV1E8/nvdWClJrzmmorXv4bg3qu1FuXIg==",
         "dependencies": {
-          "Azure.Core": "1.55.0",
-          "System.IO.Hashing": "10.0.3"
+          "Azure.Core": "1.60.0",
+          "System.IO.Hashing": "10.0.9"
         }
       },
       "BouncyCastle.Cryptography": {
@@ -496,8 +502,8 @@
       },
       "Microsoft.Extensions.Caching.Hybrid": {
         "type": "Transitive",
-        "resolved": "10.10.0",
-        "contentHash": "+16+e4EjjvBg8OedpucUqSFeI9liu0S5AQG2FHY7OnBOV1jGYduYBN8KNPh6noNRM1npF4RBWKONQoAR9nFDSA=="
+        "resolved": "10.11.1",
+        "contentHash": "+EVDWK8EXhpkmgTf/TBD+OZG2DSVCLd8/NnUOmRBk2IMaGVSGePugEQ3jtkVYecwlOio66fxUPGfMVTxqUOwuQ=="
       },
       "Microsoft.Extensions.Compliance.Abstractions": {
         "type": "Transitive",
@@ -1240,8 +1246,8 @@
       },
       "System.IO.Hashing": {
         "type": "Transitive",
-        "resolved": "10.0.9",
-        "contentHash": "vixglGnKEexAJDeIRhyayZYzxyrgK1K9GU3K/zRZVwDbaDcMkSqj4WDHoVmQMNfsdUtLALfNSJw6mBIpdxie4A=="
+        "resolved": "10.0.15",
+        "contentHash": "8dyz8adVemyDILwoEFTCq2NsB6XgqOgVHbnv0XgnttQac76XUR3S5L2qcIkJJqOw97mjQttCTWccyk4DKtfm3Q=="
       },
       "System.Linq.Async": {
         "type": "Transitive",
@@ -1844,67 +1850,73 @@
       },
       "Umbraco.StorageProviders": {
         "type": "Transitive",
-        "resolved": "17.1.0",
-        "contentHash": "RBgOFIqOM5XAJGYZ6RSiRdg/b5+n2aSGB/qz5XiUp2haqtgmGDSO4UvNoKo0PbzGsA84jWtKam8CH6V6kw5IYA==",
+        "resolved": "17.2.0",
+        "contentHash": "OFZSYFpbvqpJLzqtgQdOw2QsMH8glRfnugZW2vGSmCZ34k0fPOZXymh689vRswuygbkHv+G+r7dnse6AMJh3hg==",
         "dependencies": {
           "Umbraco.Cms.Web.Common": "[17.0.0, 18.0.0)"
         }
       },
       "uSync.BackOffice": {
         "type": "Transitive",
-        "resolved": "17.6.3",
-        "contentHash": "9V7xmlNy5th7fhBr5v5LNS2Wez0YE2qljOfMFT9yedMubA7iRfHvG1wiI89z2YdspYUWUNePQLC6XEdWaLk4JA==",
+        "resolved": "17.6.4",
+        "contentHash": "ZgHUatQ9eGnSxJprx6HGhOCgcycMPWZdzRhkJqAuavjfYzrrF79B3tLP21MU3thME8nlDxiyfkoJthzbQZASPA==",
         "dependencies": {
-          "uSync.Community.Contrib": "17.6.3",
-          "uSync.Core": "17.6.3"
+          "uSync.Community.Contrib": "17.6.4",
+          "uSync.Core": "17.6.4",
+          "uSync.FolderChecks": "17.6.4"
         }
       },
       "uSync.Backoffice.Management.Api": {
         "type": "Transitive",
-        "resolved": "17.6.3",
-        "contentHash": "oOezkuQvGr4t5fWDgEiIGDuNXYsKnfmYQVkT8KilvFnT6OFHjN6qoc/4r7MxYVHlenQqjdEhKmBL0+i44JlunA==",
+        "resolved": "17.6.4",
+        "contentHash": "0JuZIGqsk4SNLTp0vbm4IF3xJ92/KuqtF+TB40iHi5Bar9aKD0/sAhN+KEwW70dNLalZWt3pUazMAQn6kETsxQ==",
         "dependencies": {
           "Umbraco.Cms.Api.Management": "17.3.0",
-          "uSync.BackOffice": "17.6.3"
+          "uSync.BackOffice": "17.6.4"
         }
       },
       "uSync.Backoffice.Management.Client": {
         "type": "Transitive",
-        "resolved": "17.6.3",
-        "contentHash": "sI64HII1+OXDZ+IjNe+/21p4WS+GrYEfkqGMPgtK1zVm7VyfayulQJVCB+6TJfMnkQtVTfH5dXBHThN4Ki019w==",
+        "resolved": "17.6.4",
+        "contentHash": "A1EKM1LHBnYWClS5fBlvS1+XVmCAchwpFWV5rZ1J0eAmYqQof0XtsBEblgu7foCOzPyX2UejoR/4K0ap/aXB2A==",
         "dependencies": {
-          "uSync.BackOffice": "17.6.3"
+          "uSync.BackOffice": "17.6.4"
         }
       },
       "uSync.BackOffice.Targets": {
         "type": "Transitive",
-        "resolved": "17.6.3",
-        "contentHash": "valondExGAm8AAXT5P/A2aZ/+80FLCPn/qMbl1n85V1ngzRWBfggn6rebPDuQJ0qVgPEMLCf9k2Gb4/sZdVpBg=="
+        "resolved": "17.6.4",
+        "contentHash": "NZ5rgMCuOELLbfS0Goz9ro/NzMLFiDMo01uJeRsmG/DPa4t7Gn3SWOxJjmgf+oK+9aM/IpP3Bk1hDurQBx7OPA=="
       },
       "uSync.Community.Contrib": {
         "type": "Transitive",
-        "resolved": "17.6.3",
-        "contentHash": "tjq/Juf2NLLis35trTvlqJRUTYQIESNSbwcc7zDT22ZYFhXk23Bt1cznSRZSGsm968husEpwELB5zPV4diO2vQ==",
+        "resolved": "17.6.4",
+        "contentHash": "RKhRSKyw6vuq/RNonhGjB+jP6Ld5njE1L/tfyJgx4vMreQlH/y56swVP72XvJnk+s0OaWOdyv3wc4g6AprE8nQ==",
         "dependencies": {
-          "uSync.Core": "17.6.3"
+          "uSync.Core": "17.6.4"
         }
       },
       "uSync.Core": {
         "type": "Transitive",
-        "resolved": "17.6.3",
-        "contentHash": "LvwnPAg1rVZTQ9J9J7Ct41UsaUTRDzCBQd6o1g0SVTijmz/flW338NXTWqtm9yaTKh6/dBQHQs/pSogZ3LsmPA==",
+        "resolved": "17.6.4",
+        "contentHash": "oelB7K6SaHjEB8C+PRNI27WPfNLm55EsFO63bnyNK+0ggypNrhhoEayt65NeennoE/CgCFghKQKxo9+KaOx5xg==",
         "dependencies": {
           "Umbraco.Cms.Api.Management": "17.3.0",
           "Umbraco.Cms.Web.Website": "17.3.0"
         }
       },
+      "uSync.FolderChecks": {
+        "type": "Transitive",
+        "resolved": "17.6.4",
+        "contentHash": "2FDsZn1bCOdXEmaMfnb/n5GDMfxMQhbWG7US2fe+9YLPQECK2AGB9k/MQwOFrb6nc9aiQOuhbEt3fN7Hb/w1QQ=="
+      },
       "uSync.History": {
         "type": "Transitive",
-        "resolved": "17.6.3",
-        "contentHash": "3mLhpCIhAyDtCE0eZ6lNQYcfqv5jNnrYXsKJBp2bz1gcqGKr1TxQ0UcfU1Ke4RlfeTlQZrxiJMI8sUY4nN3KmQ==",
+        "resolved": "17.6.4",
+        "contentHash": "S5ovO9E77dKEkp9zCzzOhRrRG6Ym1yKD3qVNTInumrXH9cXNC0ZDxjGw1JZkhraEcEHxZ4S4c4lJhRen/1WFmQ==",
         "dependencies": {
-          "uSync.BackOffice": "17.6.3",
-          "uSync.Backoffice.Management.Api": "17.6.3"
+          "uSync.BackOffice": "17.6.4",
+          "uSync.Backoffice.Management.Api": "17.6.4"
         }
       },
       "umbracosample.components": {
