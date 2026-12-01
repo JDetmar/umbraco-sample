@@ -8,8 +8,9 @@ import { test as base, expect } from '@playwright/test';
 const directory = new URL('../coverage/', import.meta.url);
 
 export const test = base.extend({
-  page: async ({ page, browserName }, use) => {
-    if (browserName !== 'chromium') {
+  page: async ({ page, browserName, javaScriptEnabled }, use) => {
+    // Without script there is nothing to measure, and Chromium refuses to start coverage on such a page.
+    if (browserName !== 'chromium' || javaScriptEnabled === false) {
       await use(page);
       return;
     }

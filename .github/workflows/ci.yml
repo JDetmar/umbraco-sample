@@ -357,6 +357,16 @@ jobs:
       - name: Playwright in the pinned image
         if: matrix.suite == 'playwright'
         run: make e2e
+      - name: Upload the site module's raw coverage and source map
+        if: always() && matrix.suite == 'playwright'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-e2e
+          path: |
+            e2e/coverage/*.json
+            artifacts/frontend/site.js.map
+          retention-days: 14
+          if-no-files-found: warn
 
       - name: Lighthouse budgets in the pinned image
         if: matrix.suite == 'lighthouse'

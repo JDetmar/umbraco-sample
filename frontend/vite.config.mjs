@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -11,20 +11,24 @@ const outDir = fileURLToPath(new URL('../src/UmbracoSample.Views/wwwroot/dist', 
 // it to report the module's coverage by source line (scripts/js-coverage-report.mjs).
 const sourceMapPath = join(repository, 'artifacts/frontend/site.js.map');
 
-/** Moves the module's source map out of dist, with its sources named from the repository root. */
+/**
+ * Takes the module's source map out of the bundle before anything is written, so it never reaches dist, and writes it
+ * outside the served folder with its sources named from the repository root.
+ */
 function sourceMapOutsideDist() {
   return {
     name: 'source-map-outside-dist',
-    writeBundle(_, bundle) {
+    generateBundle(_, bundle) {
+      const asset = bundle['site.js.map'];
       const chunk = bundle['site.js'];
-      if (!chunk?.map) throw new Error('No source map for site.js.');
-      const map = JSON.parse(chunk.map.toString());
+      if (asset?.type !== 'asset' || chunk?.type !== 'chunk') throw new Error('No source map for site.js.');
+      delete bundle['site.js.map'];
+      const map = JSON.parse(asset.source.toString());
       map.sources = map.sources.map((source) => relative(repository, resolve(outDir, source)).replaceAll('\\', '/'));
       // The script the map describes, so the report refuses coverage of a different build.
       map.x_script_sha256 = createHash('sha256').update(chunk.code).digest('hex');
       mkdirSync(dirname(sourceMapPath), { recursive: true });
       writeFileSync(sourceMapPath, JSON.stringify(map));
-      rmSync(join(outDir, 'site.js.map'), { force: true });
     },
   };
 }

@@ -165,7 +165,7 @@ export const fastTests = {
 
 // options: { title, note, files }. `files` adds a collapsed table of every file below full line coverage, with the
 // lines no test ran, so a reader can go from the summary straight to the untested code.
-export function toMarkdown(summary, floors, { title, note, files = false } = fastTests) {
+export function toMarkdown(summary, floors, { title = fastTests.title, note = fastTests.note, files = false } = {}) {
   const rate = (value, covered, total) => (total === 0 ? 'n/a' : `${value.toFixed(1)}% (${covered}/${total})`);
   const cell = (row) => `${rate(row.line, row.covered, row.lines)} | ${rate(row.branch, row.branchesHit, row.branches)}`;
   const out = [`### ${title}`, '', note, '', '| Assembly / area | Lines | Branches | Floor |', '|---|---|---|---|'];

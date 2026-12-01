@@ -95,3 +95,9 @@ test('the per-file table is only there when asked for, and leaves out fully cove
   assert.match(markdown, /\| P \| Area\/A\.cs \| 50\.0% \(1\/2\) \| n\/a \| 2 \|/);
   assert.doesNotMatch(markdown, /\| Q \|/);
 });
+
+test('options left out keep the title and note of the fast tests', () => {
+  const markdown = toMarkdown(summarise(parseCobertura(report('P', [[1, 0]]))), {}, { files: true });
+  assert.match(markdown, /^### Coverage of the fast tests/);
+  assert.match(markdown, /<details>/);
+});

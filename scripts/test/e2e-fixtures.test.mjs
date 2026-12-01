@@ -8,6 +8,6 @@ test('every end-to-end spec takes test and expect from the coverage fixture', ()
   const directory = new URL('../../e2e/tests/', import.meta.url);
   const specs = readdirSync(directory).filter((name) => name.endsWith('.spec.mjs'));
   assert.ok(specs.length > 0);
-  const direct = specs.filter((name) => /from '@playwright\/test'/.test(readFileSync(new URL(name, directory), 'utf8')));
+  const direct = specs.filter((name) => /from\s*['"]@playwright\/test['"]/.test(readFileSync(new URL(name, directory), 'utf8')));
   assert.deepEqual(direct, []);
 });
