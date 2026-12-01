@@ -2,7 +2,7 @@
 
 - Status: Accepted (implements ADR 0024, which decided on one shared schema folder and left the import mechanism to a spike)
 - Date: 2026-12-01
-- Decider: owner
+- Decider: agent, within ADR 0024 (accepted by the owner on 2026-11-30); the owner can reject it on the pull request
 - Clauses: ES-008, ES-013, ES-014, ES-018, ES-019, ES-052, ES-053; framework ARC-03, ENV-06
 
 ## Context
