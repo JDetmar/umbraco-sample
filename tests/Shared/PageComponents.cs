@@ -1,0 +1,64 @@
+namespace UmbracoSample.Tests.Support;
+
+/// <summary>
+/// A block editors can add to a page: its element type alias, its partial view, the class on the view's root element,
+/// and the fixture pages that must show it. <see cref="Reason"/> says why a component is not on both default fixtures.
+/// </summary>
+public sealed record PageComponent(string Alias, string View, string Root, string[] FixturePages, string? Reason = null);
+
+/// <summary>
+/// Every block in the <c>Page blocks</c> data type. Shared by the fast test that fails when a block is allowed but not
+/// listed here or not on its fixture pages (<c>ComponentFixtureCoverageTests</c>), and the integration test that
+/// renders those pages (<c>ComponentFixtureTests</c>), so a new component cannot go untested without a failing build.
+/// </summary>
+public static class PageComponents
+{
+    /// <summary>The fixture with required fields only.</summary>
+    public const string Minimal = "fixture-minimal";
+
+    /// <summary>The fixture with every field.</summary>
+    public const string Maximal = "fixture-maximal";
+
+    private static readonly string[] Both = [Minimal, Maximal];
+
+    public static IReadOnlyList<PageComponent> All { get; } =
+    [
+        new("pageHeaderBlock", "PageHeader", "c-page-header", Both),
+        new("heroBlock", "Hero", "c-hero", Both),
+        new("richTextBlock", "RichText", "c-rich-text", Both),
+        new("cardGridBlock", "CardGrid", "c-card-grid", Both),
+        new("ctaBlock", "CallToAction", "c-cta", Both),
+        new("mediaTextBlock", "MediaText", "c-media-text", Both),
+        new("imageBlock", "Image", "c-image", Both),
+        new("quoteBlock", "Quote", "c-quote", Both),
+        new("keyFiguresBlock", "KeyFigures", "c-key-figures", Both),
+        new("calloutBlock", "Callout", "c-callout", Both),
+        new("linkListBlock", "LinkList", "c-link-list", Both),
+        new("featureListBlock", "FeatureList", "c-feature-list", Both),
+        new("stepsBlock", "Steps", "c-steps", Both),
+        new("downloadsBlock", "Downloads", "c-downloads", Both),
+        new("dataTableBlock", "DataTable", "c-table", Both),
+        new("contactPanelBlock", "ContactPanel", "c-contact-panel", Both),
+        new("contactDirectoryBlock", "ContactDirectory", "c-contact-directory", Both),
+        new("logoStripBlock", "LogoStrip", "c-logo-strip", Both),
+        new("accordionBlock", "Accordion", "c-accordion", Both),
+        new("tabsBlock", "Tabs", "c-tabs", Both),
+        new("contentListBlock", "ContentList", "c-content-list", Both),
+        new(
+            "inPageNavBlock",
+            "InPageNav",
+            "c-in-page-nav",
+            [Maximal],
+            "Its only field is optional and the maximal fixture already shows it empty; on the minimal fixture it would add an id to every heading."),
+        new(
+            "formBlock",
+            "Form",
+            "c-form",
+            ["fixture-form"],
+            "A form carries its own anti-forgery token and posts a lead, so it has a page of its own (docs/components/form.md)."),
+    ];
+
+    /// <summary>The components that must render on the given fixture page.</summary>
+    public static IEnumerable<PageComponent> On(string fixturePage) =>
+        All.Where(component => component.FixturePages.Contains(fixturePage, StringComparer.Ordinal));
+}

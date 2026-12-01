@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Shouldly;
+using UmbracoSample.Tests.Support;
 
 namespace UmbracoSample.Integration.Tests;
 
@@ -10,17 +11,15 @@ namespace UmbracoSample.Integration.Tests;
 [Trait("Category", "Integration")]
 public sealed partial class ComponentFixtureTests(SiteFixture site)
 {
-    private static readonly string[] ComponentRoots = ["c-hero", "c-rich-text", "c-card-grid", "c-cta", "c-page-header", "c-media-text", "c-image", "c-quote", "c-key-figures", "c-callout c-callout--info", "c-link-list", "c-feature-list", "c-steps", "c-downloads", "c-table", "c-contact-panel", "c-contact-directory", "c-logo-strip"];
-
     [Fact]
     public async Task Empty_fixture_renders_only_the_page_heading()
     {
         var main = await MainAsync("/fixture-empty/");
 
         main.ShouldContain("<h1>Component fixture: empty</h1>");
-        foreach (var root in ComponentRoots)
+        foreach (var component in PageComponents.All)
         {
-            main.ShouldNotContain($"class=\"{root}\"");
+            main.ShouldNotMatch(RootPattern(component), component.Alias);
         }
     }
 
@@ -29,9 +28,9 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
     {
         var main = await MainAsync("/fixture-minimal/");
 
-        foreach (var root in ComponentRoots)
+        foreach (var component in PageComponents.On(PageComponents.Minimal))
         {
-            main.ShouldContain($"class=\"{root}\"");
+            main.ShouldMatch(RootPattern(component), component.Alias);
         }
 
         main.ShouldContain("<h2 class=\"c-hero__heading\">Minimal hero</h2>");
@@ -47,6 +46,11 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
     public async Task Maximal_fixture_renders_every_field()
     {
         var main = await MainAsync("/fixture-maximal/");
+
+        foreach (var component in PageComponents.On(PageComponents.Maximal))
+        {
+            main.ShouldMatch(RootPattern(component), component.Alias);
+        }
 
         main.ShouldContain("c-hero__intro");
         main.ShouldContain("<h3>Third-level heading</h3>");
@@ -151,6 +155,9 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
         start.ShouldBeGreaterThanOrEqualTo(0);
         return html[start..end];
     }
+
+    /// <summary>The component's root element: its class first, alone or followed by a modifier.</summary>
+    private static string RootPattern(PageComponent component) => $"class=\"{Regex.Escape(component.Root)}[\" ]";
 
     private static int CountOf(string text, string value) => Regex.Count(text, Regex.Escape(value));
 
