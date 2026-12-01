@@ -10,7 +10,7 @@ Every name, sentence, number, address and image is invented for this repository,
 - People are "Example" and "Sample" names; towns are "Example City", "Example Harbour" and the like, in the fictional country "Exampleland", with postal codes starting `ZZ`, which no real postcode area uses.
 - Email addresses end in `example.com` or `example.org`; phone numbers are in the `555-01xx` range reserved for fiction.
 - Links out go to `example.com` or `example.org` hosts, apart from the footer's link to this repository.
-- Images are abstract shapes drawn from the design tokens ([seed-media.md](seed-media.md)); portraits have no faces and awards no real marks.
+- Images are abstract compositions in the spruce theme's colours ([seed-media.md](seed-media.md)); portraits are geometric tiles with no faces, and awards are badges with no lettering or real marks.
 - No copy comes from any real site.
 
 `scripts/test/sample-content.test.mjs` checks the contact details and link hosts in every generated file.

@@ -110,7 +110,19 @@ main {
   padding-inline: max(var(--space-m), calc((100% - var(--measure-page)) / 2 + var(--space-m)));
 }
 
+/* Cross-document view transitions: where the browser supports them, one page fades into the next. CSS only; a
+   browser without them, or a visitor who asks for reduced motion, gets an ordinary page load. */
 @media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--motion-duration-base);
+    animation-timing-function: var(--motion-easing);
+  }
+
   a {
     transition:
       color var(--motion-duration-fast) var(--motion-easing),

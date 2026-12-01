@@ -144,16 +144,18 @@ ${xml}  </Properties>
 
   // Media items for the seed images and downloads (scripts/seed-images.mjs writes the files). An image carries its
   // pixel size, as an upload would, so the site can give every <img> a width and height and nothing shifts as it loads.
-  const dimensions = (path) => {
-    const seed = seedImages.find((image) => image.path === path);
+  // A media item is keyed by its image's stable name; its file is wherever the current version of the image lives.
+  const seedImage = (path) => {
+    const seed = seedImages.find((image) => image.name === path);
     if (!seed) throw new Error(`no seed image ${path}`);
-    return { umbracoHeight: String(seed.height), umbracoWidth: String(seed.width) };
+    return seed;
   };
   const mediaItem = (path, name, alt, sort) => {
     const isImage = path.endsWith('.png');
     const ext = path.split('.').pop();
+    const seed = isImage ? seedImage(path) : null;
     const props = isImage
-      ? { altText: alt, umbracoFile: json({ src: `/media/${path}`, crops: [] }), ...dimensions(path) }
+      ? { altText: alt, umbracoFile: json({ src: `/media/${seed.path}`, crops: [] }), umbracoHeight: String(seed.height), umbracoWidth: String(seed.width) }
       : { umbracoBytes: String(alt), umbracoExtension: ext, umbracoFile: `/media/${path}` };
     const xml = Object.entries(props).map(([p, v]) => `    <${p}>\n      <Value>${cdata(v)}</Value>\n    </${p}>\n`).join('');
     files.set(`Media/sample-${slug(path.split('/').pop().replace(/\.[a-z]+$/, ''))}.config`, `﻿<?xml version="1.0" encoding="utf-8"?>
@@ -268,11 +270,11 @@ export function sampleFiles(root) {
   const { content, gov, blockList, nested, rich, external, doc, docs, image, file, mediaItem } = g;
 
   // ---- Media ----
-  const heroAlt = 'Abstract circles and bars in the site colours';
+  const heroAlt = 'Abstract arcs, dots and a copper wave on dark green';
   ['home', 'enterprise', 'workforce', 'sustainability'].forEach((name, i) => mediaItem(sample(`hero-${name}.png`), `Sample hero ${name}`, heroAlt, 10 + i));
-  [1, 2, 3, 4, 5, 6].forEach((n) => mediaItem(sample(`card-${n}.png`), `Sample card ${n}`, 'Abstract shapes in blue, orange and grey', 20 + n));
-  PEOPLE_DATA.forEach(([name], i) => NO_PHOTO.includes(i) || mediaItem(sample(`portrait-${String(i + 1).padStart(2, '0')}.png`), `Portrait ${name}`, `Abstract placeholder portrait for ${name}`, 30 + i));
-  [1, 2, 3, 4].forEach((n) => mediaItem(sample(`award-${n}.png`), `Sample award ${n}`, `Fictional award mark ${n}`, 50 + n));
+  [1, 2, 3, 4, 5, 6].forEach((n) => mediaItem(sample(`card-${n}.png`), `Sample card ${n}`, 'Abstract shapes in green, copper and gold', 20 + n));
+  PEOPLE_DATA.forEach(([name], i) => NO_PHOTO.includes(i) || mediaItem(sample(`portrait-${String(i + 1).padStart(2, '0')}.png`), `Portrait ${name}`, `Abstract geometric tile in place of a portrait of ${name}`, 30 + i));
+  [1, 2, 3, 4].forEach((n) => mediaItem(sample(`award-${n}.png`), `Sample award ${n}`, `Fictional award badge ${n}`, 50 + n));
   const sizes = Object.fromEntries(seedFiles.map((seed) => [seed.path, seed.make().length]));
   mediaItem(sample('annual-review.pdf'), 'Annual review', sizes['sample/annual-review.pdf'], 60);
   mediaItem(sample('fact-sheet.txt'), 'Fact sheet', sizes['sample/fact-sheet.txt'], 61);

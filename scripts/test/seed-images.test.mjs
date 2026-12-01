@@ -3,22 +3,27 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { draw, encodePng, files, images, palette } from '../seed-images.mjs';
+import { draw, drawImage, drawSample, encodePng, files, images, palette, samplePalette, SAMPLE_VERSION } from '../seed-images.mjs';
 
 const root = join(dirname(new URL(import.meta.url).pathname), '..', '..');
-const colours = palette(JSON.parse(readFileSync(join(root, 'frontend/tokens/themes/plain/color.json'), 'utf8')));
+const themes = Object.fromEntries(['plain', 'spruce'].map((theme) => [theme, JSON.parse(readFileSync(join(root, `frontend/tokens/themes/${theme}/color.json`), 'utf8'))]));
+const colours = palette(themes.plain);
 const seedRoot = join(root, 'src/UmbracoSample.Flagship/SeedMedia');
 
 test('the committed images are exactly what the script draws', () => {
   for (const image of images) {
     const committed = readFileSync(join(seedRoot, image.path));
-    assert.ok(committed.equals(draw(image.path, image.width, image.height, colours)), `${image.path} differs: run node scripts/seed-images.mjs`);
+    assert.ok(committed.equals(drawImage(image, themes)), `${image.path} differs: run node scripts/seed-images.mjs`);
   }
 });
 
 test('drawing is deterministic and each name gives its own image', () => {
   assert.ok(draw('a.png', 40, 20, colours).equals(draw('a.png', 40, 20, colours)));
   assert.ok(!draw('a.png', 40, 20, colours).equals(draw('b.png', 40, 20, colours)));
+  const sample = samplePalette(themes.spruce);
+  for (const kind of ['hero', 'card', 'portrait', 'award']) {
+    assert.ok(drawSample(kind, 'a.png', 48, 24, sample).equals(drawSample(kind, 'a.png', 48, 24, sample)), kind);
+  }
 });
 
 test('the seed media stays small', () => {
@@ -61,11 +66,17 @@ test('the committed downloads are exactly what the script makes, and real files 
   assert.equal(readFileSync(join(seedRoot, 'fixtures/notes.txt')).length, 512);
 });
 
-test('the palette comes only from the design tokens', () => {
-  const tokens = JSON.parse(readFileSync(join(root, 'frontend/tokens/themes/plain/color.json'), 'utf8'));
-  const values = JSON.stringify(tokens);
-  for (const colour of [colours.background, ...colours.shapes]) {
-    const hex = `#${colour.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
-    assert.ok(values.includes(hex), hex);
-  }
+test('the palettes come only from the theme tokens: fixtures from plain, the sample site from spruce', () => {
+  const values = (theme) => JSON.stringify(themes[theme]).toLowerCase();
+  const asHex = (colour) => `#${colour.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+  for (const colour of [colours.background, ...colours.shapes]) assert.ok(values('plain').includes(asHex(colour)), asHex(colour));
+  for (const colour of Object.values(samplePalette(themes.spruce))) assert.ok(values('spruce').includes(asHex(colour)), asHex(colour));
+});
+
+test('the sample images live under the current version, so a redraw reaches environments that hold the old files', () => {
+  for (const image of images.filter((i) => i.kind !== 'fixture')) assert.ok(image.path.startsWith(`sample/${SAMPLE_VERSION}/`), image.path);
+  const stale = readdirSync(join(seedRoot, 'sample'), { withFileTypes: true })
+    .filter((entry) => (entry.isFile() && entry.name.endsWith('.png')) || (entry.isDirectory() && entry.name !== SAMPLE_VERSION))
+    .map((entry) => entry.name);
+  assert.deepEqual(stale, [], 'old sample images are removed from the repository');
 });
