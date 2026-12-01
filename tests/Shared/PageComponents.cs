@@ -9,7 +9,7 @@ public sealed record PageComponent(string Alias, string View, string Root, strin
 /// <summary>
 /// Every block in the <c>Page blocks</c> data type. Shared by the fast test that fails when a block is allowed but not
 /// listed here or not on its fixture pages (<c>ComponentFixtureCoverageTests</c>), and the integration test that
-/// renders those pages (<c>ComponentFixtureTests</c>), so a new component cannot go untested without a failing build.
+/// renders the minimal and maximal fixtures (<c>ComponentFixtureTests</c>), so a new component cannot go untested without a failing build.
 /// </summary>
 public static class PageComponents
 {

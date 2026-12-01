@@ -77,7 +77,7 @@ Synthetic seed content, imported only in Development and CI (`uSync/v17/Content/
 |---|---|
 | `/fixture-empty/` | No blocks |
 | `/fixture-minimal/` | Every component with required fields only, except the in-page navigation and the form (reasons in `tests/Shared/PageComponents.cs`) |
-| `/fixture-maximal/` | Every component except the form, with every field, long text, new-tab links, a hero image with alt text, a hero whose image has none, and an encoding check |
+| `/fixture-maximal/` | Every component except the form, with every field (the in-page navigation keeps its default title), long text, new-tab links, a hero image with alt text, a hero whose image has none, and an encoding check |
 | `/fixture-form/` | The lead form (`form.md`) |
 
 The fixture images point at files that do not exist: uSync carries media metadata, not files, and the tests check markup, not pixels. These pages are the targets for the Phase 3 end-to-end, accessibility and visual-regression tests.
@@ -86,7 +86,7 @@ The fixture images point at files that do not exist: uSync carries media metadat
 
 - `tests/UmbracoSample.Web.Tests/Components`: contract tests for empty, minimal and maximal content per component, plus the link and image rules. They are fast and need no containers.
 - `tests/UmbracoSample.Web.Tests/Components/ComponentFixtureCoverageTests.cs`: fails when a block in the `Page blocks` data type is missing from `tests/Shared/PageComponents.cs`, or from the fixture pages listed there, or when its view lacks the listed root class. It reads the uSync files, so it is fast. A component is on both `/fixture-minimal/` and `/fixture-maximal/` unless its entry gives a reason; the test also fails when that reason is stale.
-- `tests/UmbracoSample.Integration.Tests/ComponentFixtureTests.cs`: renders the fixtures through the real stack and checks that each component listed in `PageComponents` renders its root element on its fixture pages.
+- `tests/UmbracoSample.Integration.Tests/ComponentFixtureTests.cs`: renders the fixtures through the real stack and checks that each component listed in `PageComponents` for `/fixture-minimal/` or `/fixture-maximal/` renders its root element there. The form on `/fixture-form/` is rendered by `LeadFormTests` and the end-to-end suites.
 
 ## Adding a component
 

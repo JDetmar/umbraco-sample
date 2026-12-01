@@ -107,9 +107,12 @@ public sealed class ComponentFixtureCoverageTests
             return [];
         }
 
+        // The layout decides what renders; a block left in contentData but not in the layout is an orphan.
         using var blocks = JsonDocument.Parse(value);
-        return [.. blocks.RootElement.GetProperty("contentData").EnumerateArray()
-            .Select(block => ElementTypeAliasByKey[block.GetProperty("contentTypeKey").GetString()!])];
+        var typeByContentKey = blocks.RootElement.GetProperty("contentData").EnumerateArray()
+            .ToDictionary(block => block.GetProperty("key").GetString()!, block => block.GetProperty("contentTypeKey").GetString()!, StringComparer.OrdinalIgnoreCase);
+        return [.. blocks.RootElement.GetProperty("layout").GetProperty("Umbraco.BlockList").EnumerateArray()
+            .Select(item => ElementTypeAliasByKey[typeByContentKey[item.GetProperty("contentKey").GetString()!]])];
     }
 
     private static string RepositoryRoot()

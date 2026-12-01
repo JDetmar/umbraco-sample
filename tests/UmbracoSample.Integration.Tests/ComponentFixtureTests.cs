@@ -26,13 +26,14 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
     [Fact]
     public async Task Minimal_fixture_renders_every_component_with_required_fields_only()
     {
-        var main = await MainAsync("/fixture-minimal/");
+        var main = await MainWithEveryComponentAsync("/fixture-minimal/", PageComponents.Minimal);
 
         foreach (var component in PageComponents.On(PageComponents.Minimal))
         {
             main.ShouldMatch(RootPattern(component), component.Alias);
         }
 
+        main.ShouldContain("class=\"c-callout c-callout--info\"", customMessage: "a callout without a tone is informational");
         main.ShouldContain("<h2 class=\"c-hero__heading\">Minimal hero</h2>");
         main.ShouldNotContain("c-hero__intro");
         main.ShouldNotContain("c-hero__image");
@@ -45,7 +46,7 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
     [Fact]
     public async Task Maximal_fixture_renders_every_field()
     {
-        var main = await MainAsync("/fixture-maximal/");
+        var main = await MainWithEveryComponentAsync("/fixture-maximal/", PageComponents.Maximal);
 
         foreach (var component in PageComponents.On(PageComponents.Maximal))
         {
@@ -154,6 +155,25 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
         var end = html.IndexOf("</main>", StringComparison.Ordinal);
         start.ShouldBeGreaterThanOrEqualTo(0);
         return html[start..end];
+    }
+
+    /// <summary>
+    /// The page's main element once every component listed for it renders, or after the deadline so the caller's
+    /// assertions name what is missing. ES-043: a bounded wait on a condition, not a sleep: the content list is empty,
+    /// and so left out, until the article index fills in the background after the first-boot import.
+    /// </summary>
+    private async Task<string> MainWithEveryComponentAsync(string path, string fixturePage)
+    {
+        var deadline = DateTimeOffset.UtcNow + TimeSpan.FromMinutes(2);
+        var expected = PageComponents.On(fixturePage).Select(RootPattern).ToList();
+        var main = await MainAsync(path);
+        while (!expected.TrueForAll(pattern => Regex.IsMatch(main, pattern)) && DateTimeOffset.UtcNow < deadline)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
+            main = await MainAsync(path);
+        }
+
+        return main;
     }
 
     /// <summary>The component's root element: its class first, alone or followed by a modifier.</summary>
