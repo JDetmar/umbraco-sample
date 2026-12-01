@@ -39,8 +39,9 @@ for site in site-a site-b; do
   response="$(curl "${curl_opts[@]}" --write-out '\n%{http_code}' "$base/smoke-test-page-that-does-not-exist/")" \
     || fail "$site not-found: no answer"
   status="${response##*$'\n'}"
-  [[ "$status" == 404 && "$response" == *"Page not found"* && "$response" == *"$(title "$site")"* ]] \
-    || fail "$site not-found: expected a 404 with its own page-not-found page, got $status"
+  [[ "$status" == 404 && "$response" == *"Page not found"* && "$response" == *"$(title "$site")"* \
+    && "$response" != *"$(title "$other")"* ]] \
+    || fail "$site not-found: expected a 404 with its own page-not-found page and nothing of the other site's, got $status"
   echo "ok   $site has its own page-not-found page"
 
   policy="$(curl "${curl_opts[@]}" --fail --dump-header - --output /dev/null "$base/" | tr -d '\r' | grep -i '^content-security-policy:' || true)"

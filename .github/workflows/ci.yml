@@ -408,6 +408,8 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          # Errors inside publish() stop the step too, although it runs in a command substitution.
+          shopt -s inherit_errexit
           # Both hosts publish to the same package, the multi-site host under a multisite- tag prefix, so they share
           # its visibility and pull rights; each is pinned by its own digest (ADR 0024).
           repository="ghcr.io/${GITHUB_REPOSITORY,,}"
@@ -458,7 +460,7 @@ jobs:
       # One stack's failure never stops the other's deploy.
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(vars.CD_SITES_DEV_ENABLED == 'true' && '[{"stack":"dev","host":"flagship","lead_form":"true","own_not_found":"true"},{"stack":"sites-dev","host":"multisite","lead_form":"false","own_not_found":"false"}]' || '[{"stack":"dev","host":"flagship","lead_form":"true","own_not_found":"true"}]') }}
+        include: ${{ fromJSON(vars.CD_SITES_DEV_ENABLED == 'true' && '[{"stack":"dev","image_output":"image","lead_form":"true","own_not_found":"true"},{"stack":"sites-dev","image_output":"multisite_image","lead_form":"false","own_not_found":"false"}]' || '[{"stack":"dev","image_output":"image","lead_form":"true","own_not_found":"true"}]') }}
     # One Pulumi operation on each stack at a time, shared with the infra preview on dev; never cancelled midway.
     concurrency:
       group: pulumi-${{ matrix.stack }}
@@ -482,6 +484,16 @@ jobs:
           else
             echo "deploy=false" >> "${GITHUB_OUTPUT}"
             echo "::notice::main is now at ${head}; its own run deploys it, so this run skips the deploy."
+          fi
+      # Each stack deploys its own host's image by digest; an empty or unpinned value stops here, never a wrong image.
+      - name: Check the image to deploy is pinned by digest
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          SITE_IMAGE: ${{ needs.publish.outputs[matrix.image_output] }}
+        run: |
+          if [[ ! "${SITE_IMAGE}" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::no image pinned by digest for ${{ matrix.stack }} (publish output '${{ matrix.image_output }}')"
+            exit 1
           fi
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         if: steps.current.outputs.deploy == 'true'
@@ -514,7 +526,7 @@ jobs:
           diff: false
           pulumi-version: 3.275.0 # same pinned CLI as the preview (ES-013)
         env:
-          SITE_IMAGE: ${{ matrix.host == 'multisite' && needs.publish.outputs.multisite_image || needs.publish.outputs.image }}
+          SITE_IMAGE: ${{ needs.publish.outputs[matrix.image_output] }}
           ARM_USE_OIDC: "true"
           ARM_CLIENT_ID: ${{ vars.AZURE_DEPLOY_CLIENT_ID }}
           ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}

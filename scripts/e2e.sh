@@ -48,10 +48,12 @@ export E2E_BASE_URL="${E2E_BASE_URL:-$default_url}"
 export CI="${CI:-}"
 # Optional: which share of the Lighthouse pages to run (e2e/lighthouserc.cjs). Empty locally.
 export LIGHTHOUSE_SHARD="${LIGHTHOUSE_SHARD:-}"
+# The multi-site host's port (make run: 43836), for its *.localhost pages (e2e/tests/pages.mjs).
+export E2E_MULTISITE_PORT="${E2E_MULTISITE_PORT:-43836}"
 
 "$runtime" run --rm --platform linux/amd64 --ipc host \
   ${network[@]+"${network[@]}"} \
-  --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI -e E2E_BASE_URL -e LIGHTHOUSE_SHARD \
+  --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI -e E2E_BASE_URL -e LIGHTHOUSE_SHARD -e E2E_MULTISITE_PORT \
   ${extra[@]+"${extra[@]}"} \
   -v "$root/e2e:/e2e" -w /e2e \
   "$image" \

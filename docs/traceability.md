@@ -16,7 +16,7 @@ How to read the status column:
 | ES-003 | Trustworthy signals | not assessed | No test is quarantined; six CI checks are required on `main` (ruleset main-2), though admins can bypass them (DEV-001). |
 | ES-004 | Boundaries and intent | not assessed | Component contract tests (`tests/UmbracoSample.Flagship.Tests/Components`). |
 | ES-005 | Determinism | not assessed | Visual baselines on seeded content; Lighthouse performance scores only warn because they vary (`e2e/lighthouserc.cjs`). |
-| ES-006 | Real contracts | deviation | DEV-018. Integration tests run the real stack through Aspire (`tests/UmbracoSample.Integration.Tests`); each host's image is smoke-tested and both hosts run e2e, axe, visual and Lighthouse in CI. |
+| ES-006 | Real contracts | deviation | DEV-018. DEV-026 (sites-dev not deployed yet, and no per-site smoke test after a deploy). Integration tests run the real stack through Aspire (`tests/UmbracoSample.Integration.Tests`); each host's image is smoke-tested and both hosts run e2e, axe, visual and Lighthouse in CI. |
 | ES-007 | Hostile inputs | compliant | Generated hostile inputs and a retained corpus for the redirect parser; see the ledger. |
 | ES-008 | Deliberate design feedback | not assessed | |
 | ES-009 | Safety net | not assessed | |
@@ -40,7 +40,7 @@ How to read the status column:
 | ES-027 | Environment isolation | compliant | Synthetic seed content only in dev and CI. DEV-002 (copying public production content to staging) is a parked proposal while dev is the only environment. |
 | ES-028 | Final review and authorization | not assessed | Delegation envelope in `CLAUDE.md`: an independent reviewer context for every agent pull request. |
 | ES-029 | Review focus | not assessed | |
-| ES-030 | Diagnostic signals | deviation | DEV-011 (no CSP reporting), DEV-015 (single replica). OpenTelemetry to Application Insights. |
+| ES-030 | Diagnostic signals | deviation | DEV-011 (no CSP reporting), DEV-015 (single replica), DEV-026 (no per-site smoke test after a sites-dev deploy). OpenTelemetry to Application Insights. |
 | ES-031 | Recovery | not assessed | Media soft delete declared; weekly database restore test in dev (`restore-test.yml`, ADR 0019, OPS-05), not yet proved by a run. DEV-025 (the restore test covers only the flagship, not `sites-dev`). |
 | ES-032 | Learning | not assessed | |
 | ES-033 | Reader and contract | not assessed | One page per component in [docs/components](components/README.md). |
