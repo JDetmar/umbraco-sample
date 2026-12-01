@@ -41,7 +41,7 @@ How to read the status column:
 | ES-028 | Final review and authorization | not assessed | Delegation envelope in `CLAUDE.md`: an independent reviewer context for every agent pull request. |
 | ES-029 | Review focus | not assessed | |
 | ES-030 | Diagnostic signals | deviation | DEV-011 (no CSP reporting), DEV-015 (single replica). OpenTelemetry to Application Insights. |
-| ES-031 | Recovery | not assessed | Media soft delete declared; weekly database restore test in dev (`restore-test.yml`, ADR 0019, OPS-05), not yet proved by a run. |
+| ES-031 | Recovery | not assessed | Media soft delete declared; weekly database restore test in dev (`restore-test.yml`, ADR 0019, OPS-05), not yet proved by a run. DEV-025 (the restore test covers only the flagship, not `sites-dev`). |
 | ES-032 | Learning | not assessed | |
 | ES-033 | Reader and contract | not assessed | One page per component in [docs/components](components/README.md). |
 | ES-034 | Failure semantics | not assessed | The site refuses to start on an invalid redirect map (ADR 0009). |

@@ -30,6 +30,26 @@ if [[ "${bound}" == SniEnabled ]]; then
   exit 0
 fi
 
-az containerapp hostname bind --resource-group "${RESOURCE_GROUP}" --name "${APP_NAME}" --environment "${ENVIRONMENT_NAME}" \
-  --hostname "${CUSTOM_HOSTNAME}" --certificate "${CERTIFICATE_ID}" --output none
-echo "hostname ${CUSTOM_HOSTNAME%%.*} is bound to its managed certificate"
+# az draws a progress spinner on stderr that hides its own error text in Pulumi's diagnostics, so capture stderr and
+# print it as plain lines. On the first deploy to dev the bind took effect although az exited non-zero, so check the
+# binding again before failing. az's error text was already in Pulumi's diagnostics, only hidden; secrets referenced
+# by the workflow stay masked, and it holds no property diff or systemData (ADR 0014).
+errors="$(mktemp)"
+trap 'rm -f "${errors}"' EXIT
+status=0
+az containerapp hostname bind --resource-group "${RESOURCE_GROUP}" --name "${APP_NAME}" \
+  --environment "${ENVIRONMENT_NAME}" --hostname "${CUSTOM_HOSTNAME}" --certificate "${CERTIFICATE_ID}" \
+  --only-show-errors --output none 2> "${errors}" || status=$?
+if (( status == 0 )); then
+  echo "hostname ${CUSTOM_HOSTNAME%%.*} is bound to its managed certificate"
+  exit 0
+fi
+bound="$(az containerapp hostname list --resource-group "${RESOURCE_GROUP}" --name "${APP_NAME}" \
+  --query "[?name=='${CUSTOM_HOSTNAME}'].bindingType | [0]" --output tsv)" || bound=""
+if [[ "${bound}" == SniEnabled ]]; then
+  echo "hostname ${CUSTOM_HOSTNAME%%.*} is bound to its managed certificate (az bind exited ${status} after binding it)"
+  exit 0
+fi
+echo "az containerapp hostname bind exited ${status} and hostname ${CUSTOM_HOSTNAME%%.*} is not bound:" >&2
+tr '\r' '\n' < "${errors}" | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' -e '/^[\/|\\-] Running/d' -e '/^[[:space:]]*$/d' >&2
+exit "${status}"
