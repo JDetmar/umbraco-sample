@@ -79,7 +79,7 @@ public sealed class SchemaDriftHealthCheck(
         if (failed.Count > 0)
         {
             return HealthCheckResult.Unhealthy(
-                $"{failed.Count} schema item(s) could not be compared with the uSync files in this build.",
+                $"{failed.Count} schema item(s) could not be compared with the uSync files in this build: {Names(failed)}.",
                 data: new Dictionary<string, object> { ["items"] = failed });
         }
 
@@ -87,8 +87,38 @@ public sealed class SchemaDriftHealthCheck(
         return drifted.Count == 0
             ? HealthCheckResult.Healthy($"Schema matches the uSync files in this build ({reports.Count} handlers checked).")
             : HealthCheckResult.Unhealthy(
-                $"{drifted.Count} schema item(s) differ from the uSync files in this build.",
+                $"{drifted.Count} schema item(s) differ from the uSync files in this build: {Names(drifted)}.",
                 data: new Dictionary<string, object> { ["items"] = drifted });
+    }
+
+    /// <summary>The most items a description names; the rest are counted. Every item stays in the result's data.</summary>
+    public const int NamedInDescription = 10;
+
+    /// <summary>The longest item name a description shows; longer names are cut.</summary>
+    public const int NameLength = 80;
+
+    // The description is what the health check log line carries (Error level, so it reaches the dev logs and CI's
+    // output), so it names the drifted items. uSync names items by alias or display name, but an item that exists only
+    // in the database can carry whatever an editor typed, and some settings (webhooks) may be named by their URL, which
+    // can hold a token. So names are cut to a short length and anything URL-like is withheld. The public endpoint still
+    // answers with the status alone, and the full list stays in the result's data, which is not logged.
+    private static string Names(List<string> items)
+    {
+        var shown = items.Take(NamedInDescription).Select(Safe);
+        var rest = items.Count - NamedInDescription;
+        return rest > 0 ? $"{string.Join(", ", shown)} and {rest} more" : string.Join(", ", shown);
+    }
+
+    /// <summary>An item name as it may appear in a log line: URL-like names withheld, long names cut.</summary>
+    public static string Safe(string item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Contains("://", StringComparison.Ordinal))
+        {
+            return $"{item[..item.IndexOf(':', StringComparison.Ordinal)]}:(name withheld: looks like a URL)";
+        }
+
+        return item.Length <= NameLength ? item : $"{item[..NameLength]}…";
     }
 
     private static List<string> Items(IEnumerable<HandlerReport> reports, IReadOnlySet<ChangeType> changes) =>

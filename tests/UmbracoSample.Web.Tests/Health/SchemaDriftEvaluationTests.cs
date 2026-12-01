@@ -33,7 +33,53 @@ public sealed class SchemaDriftEvaluationTests
 
         result.Status.ShouldBe(HealthStatus.Unhealthy);
         result.Data["items"].ShouldBeOfType<List<string>>().ShouldHaveSingleItem().ShouldBe("ContentTypeHandler:item1");
+        result.Description.ShouldNotBeNull().ShouldEndWith(": ContentTypeHandler:item1.", Case.Sensitive, "the log line must name what to fix");
     }
+
+    [Fact]
+    public void A_long_drift_list_names_the_first_items_and_counts_the_rest()
+    {
+        var changes = Enumerable.Repeat(ChangeType.Update, SchemaDriftHealthCheck.NamedInDescription + 3).ToArray();
+
+        var result = SchemaDriftHealthCheck.Evaluate([Report("DataTypeHandler", changes)]);
+
+        var last = SchemaDriftHealthCheck.NamedInDescription - 1;
+        result.Description.ShouldNotBeNull().ShouldContain("DataTypeHandler:item0, DataTypeHandler:item1,");
+        result.Description.ShouldContain($"DataTypeHandler:item{last} and 3 more.");
+        result.Description.ShouldNotContain($"DataTypeHandler:item{SchemaDriftHealthCheck.NamedInDescription}");
+        result.Data["items"].ShouldBeOfType<List<string>>().Count.ShouldBe(SchemaDriftHealthCheck.NamedInDescription + 3);
+    }
+
+    [Fact]
+    public void Exactly_the_named_limit_names_every_item_and_counts_none()
+    {
+        var changes = Enumerable.Repeat(ChangeType.Update, SchemaDriftHealthCheck.NamedInDescription).ToArray();
+
+        var result = SchemaDriftHealthCheck.Evaluate([Report("DataTypeHandler", changes)]);
+
+        result.Description.ShouldNotBeNull().ShouldEndWith($"DataTypeHandler:item{SchemaDriftHealthCheck.NamedInDescription - 1}.");
+        result.Description.ShouldNotContain("more");
+    }
+
+    [Fact]
+    public void A_url_like_name_is_withheld_from_the_log_line() =>
+        SchemaDriftHealthCheck.Safe("WebhookHandler:https://hooks.example/T000/secret-token")
+            .ShouldBe("WebhookHandler:(name withheld: looks like a URL)");
+
+    [Fact]
+    public void A_long_name_is_cut()
+    {
+        var name = "ContentTypeHandler:" + new string('a', 200);
+
+        var safe = SchemaDriftHealthCheck.Safe(name);
+
+        safe.Length.ShouldBe(SchemaDriftHealthCheck.NameLength + 1);
+        safe.ShouldEndWith("…");
+    }
+
+    [Fact]
+    public void A_short_plain_name_is_shown_as_is() =>
+        SchemaDriftHealthCheck.Safe("ContentTypeHandler:siteSettings").ShouldBe("ContentTypeHandler:siteSettings");
 
     [Theory]
     [InlineData(ChangeType.Fail)]
@@ -44,6 +90,7 @@ public sealed class SchemaDriftEvaluationTests
 
         result.Status.ShouldBe(HealthStatus.Unhealthy);
         result.Description.ShouldNotBeNull().ShouldContain("could not be compared");
+        result.Description.ShouldContain("ContentTypeHandler:item0");
     }
 
     [Fact]
