@@ -483,3 +483,15 @@ jobs:
           # Dev runs the lead form against the MAP stub (Pulumi.dev.yaml mapStub, ADR 0022).
           SMOKE_LEAD_FORM: "true"
         run: scripts/smoke.sh "${SITE_URL}"
+      # pulumi/actions can end green although a resource failed (a failed bind command on 2026-12-01 did). Its summary
+      # still counts the failures, so fail the job on any, after the revision wait and smoke test have run.
+      - name: Fail if any resource errored
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          UP_OUTPUT: ${{ steps.up.outputs.output }}
+        run: |
+          set -euo pipefail
+          if grep -Eq '^[[:space:]]+[0-9]+ errored[[:space:]]*$' <<< "${UP_OUTPUT}"; then
+            echo "::error::pulumi up reported errored resources; see its Diagnostics above or the update in Pulumi Cloud"
+            exit 1
+          fi
