@@ -117,7 +117,7 @@ public sealed class SearchQueryTests
             var query = Parse(("q", text), ("page", page.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             var pairs = query.ToQueryString(query.Page).TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
                 .Select(pair => pair.Split('='))
-                .Select(pair => (pair[0], (string?)Uri.UnescapeDataString(pair[1])))
+                .Select<string[], (string Key, string? Value)>(pair => (pair[0], Uri.UnescapeDataString(pair[1])))
                 .ToArray();
 
             var read = Parse(pairs);
