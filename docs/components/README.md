@@ -77,19 +77,28 @@ Synthetic seed content, imported only in Development and CI (`uSync/v17/Content/
 | Page | State |
 |---|---|
 | `/fixture-empty/` | No blocks |
-| `/fixture-minimal/` | Every component with required fields only |
-| `/fixture-maximal/` | Every component with every field, long text, new-tab links, a hero image with alt text, a hero whose image has none, and an encoding check |
+| `/fixture-minimal/` | Every component with required fields only, except the in-page navigation and the form (reasons in `tests/Shared/PageComponents.cs`) |
+| `/fixture-maximal/` | Every component except the form, with every field (the in-page navigation keeps its default title), long text, new-tab links, a hero image with alt text, a hero whose image has none, and an encoding check |
+| `/fixture-form/` | The lead form (`form.md`) |
 
 The fixture images point at files that do not exist: uSync carries media metadata, not files, and the tests check markup, not pixels. These pages are the targets for the Phase 3 end-to-end, accessibility and visual-regression tests.
 
 ## Tests
 
 - `tests/UmbracoSample.Web.Tests/Components`: contract tests for empty, minimal and maximal content per component, plus the link and image rules. They are fast and need no containers.
-- `tests/UmbracoSample.Integration.Tests/ComponentFixtureTests.cs`: renders the fixtures through the real stack.
+- `tests/UmbracoSample.Web.Tests/Components/ComponentFixtureCoverageTests.cs`: fails when a block in the `Page blocks` data type is missing from `tests/Shared/PageComponents.cs`, or from the fixture pages listed there, or when its view lacks the listed root class. It reads the uSync files, so it is fast. A component is on both `/fixture-minimal/` and `/fixture-maximal/` unless its entry gives a reason; the test also fails when that reason is stale.
+- `tests/UmbracoSample.Integration.Tests/ComponentFixtureTests.cs`: renders the fixtures through the real stack and checks that each component listed in `PageComponents` for `/fixture-minimal/` or `/fixture-maximal/` renders its root element there. The form on `/fixture-form/` is rendered by `LeadFormTests` and the end-to-end suites.
+
+The list in `tests/Shared/PageComponents.cs` is keyed to this host's `Page blocks` data type. When the component views and the shared schema move to a shared home (ADR 0024), the list and its coverage test move with them, so both hosts are held to the same fixtures instead of each keeping a copy.
 
 ## Adding a component
 
 1. In the local back office (`make run`), create the element type and add it to the `Page blocks` data type. uSync exports the files on save.
 2. Add a view model and a mapping in `ComponentMapper`, then a partial view in `Views/Partials/Components`.
-3. Add empty, minimal and maximal contract tests, and extend the fixture pages in the back office.
-4. Write `docs/components/<name>.md`.
+3. Add empty, minimal and maximal contract tests.
+4. Add the block to `/fixture-minimal/` (required fields only) and `/fixture-maximal/` (every field) in the back office, and commit the uSync export.
+5. Add an entry to `tests/Shared/PageComponents.cs` with the element type alias, the view name, the class on the view's root element and its fixture pages. Leave a default fixture out only with a reason in the entry.
+6. Re-approve the visual baselines for the changed fixture pages (`make e2e-update-snapshots`) and say why in the pull request.
+7. Write `docs/components/<name>.md`.
+
+`make test` fails at steps 4 and 5 if either is skipped (`ComponentFixtureCoverageTests`), so a new block cannot reach `main` without fixtures that the integration, axe and visual suites render.

@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\ResourceReferences.cs" Link="Shared\ResourceReferences.cs" />
+    <Compile Include="..\Shared\PageComponents.cs" Link="Shared\PageComponents.cs" />
   </ItemGroup>
 
   <ItemGroup>

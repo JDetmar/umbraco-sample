@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Shouldly;
+using UmbracoSample.Tests.Support;
 
 namespace UmbracoSample.Integration.Tests;
 
@@ -10,30 +11,29 @@ namespace UmbracoSample.Integration.Tests;
 [Trait("Category", "Integration")]
 public sealed partial class ComponentFixtureTests(SiteFixture site)
 {
-    private static readonly string[] ComponentRoots = ["c-hero", "c-rich-text", "c-card-grid", "c-cta", "c-page-header", "c-media-text", "c-image", "c-quote", "c-key-figures", "c-callout c-callout--info", "c-link-list", "c-feature-list", "c-steps", "c-downloads", "c-table", "c-contact-panel", "c-contact-directory", "c-logo-strip"];
-
     [Fact]
     public async Task Empty_fixture_renders_only_the_page_heading()
     {
         var main = await MainAsync("/fixture-empty/");
 
         main.ShouldContain("<h1>Component fixture: empty</h1>");
-        foreach (var root in ComponentRoots)
+        foreach (var component in PageComponents.All)
         {
-            main.ShouldNotContain($"class=\"{root}\"");
+            main.ShouldNotMatch(RootPattern(component), component.Alias);
         }
     }
 
     [Fact]
     public async Task Minimal_fixture_renders_every_component_with_required_fields_only()
     {
-        var main = await MainAsync("/fixture-minimal/");
+        var main = await MainWithEveryComponentAsync("/fixture-minimal/", PageComponents.Minimal);
 
-        foreach (var root in ComponentRoots)
+        foreach (var component in PageComponents.On(PageComponents.Minimal))
         {
-            main.ShouldContain($"class=\"{root}\"");
+            main.ShouldMatch(RootPattern(component), component.Alias);
         }
 
+        main.ShouldContain("class=\"c-callout c-callout--info\"", customMessage: "a callout without a tone is informational");
         main.ShouldContain("<h2 class=\"c-hero__heading\">Minimal hero</h2>");
         main.ShouldNotContain("c-hero__intro");
         main.ShouldNotContain("c-hero__image");
@@ -46,7 +46,12 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
     [Fact]
     public async Task Maximal_fixture_renders_every_field()
     {
-        var main = await MainAsync("/fixture-maximal/");
+        var main = await MainWithEveryComponentAsync("/fixture-maximal/", PageComponents.Maximal);
+
+        foreach (var component in PageComponents.On(PageComponents.Maximal))
+        {
+            main.ShouldMatch(RootPattern(component), component.Alias);
+        }
 
         main.ShouldContain("c-hero__intro");
         main.ShouldContain("<h3>Third-level heading</h3>");
@@ -166,6 +171,28 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
         start.ShouldBeGreaterThanOrEqualTo(0);
         return html[start..end];
     }
+
+    /// <summary>
+    /// The page's main element once every component listed for it renders, or after the deadline so the caller's
+    /// assertions name what is missing. ES-043: a bounded wait on a condition, not a sleep: the content list is empty,
+    /// and so left out, until the article index fills in the background after the first-boot import.
+    /// </summary>
+    private async Task<string> MainWithEveryComponentAsync(string path, string fixturePage)
+    {
+        var deadline = DateTimeOffset.UtcNow + TimeSpan.FromMinutes(2);
+        var expected = PageComponents.On(fixturePage).Select(RootPattern).ToList();
+        var main = await MainAsync(path);
+        while (!expected.TrueForAll(pattern => Regex.IsMatch(main, pattern)) && DateTimeOffset.UtcNow < deadline)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken);
+            main = await MainAsync(path);
+        }
+
+        return main;
+    }
+
+    /// <summary>The component's root element: its class first, alone or followed by a modifier.</summary>
+    private static string RootPattern(PageComponent component) => $"class=\"{Regex.Escape(component.Root)}[\" ]";
 
     private static int CountOf(string text, string value) => Regex.Count(text, Regex.Escape(value));
 
