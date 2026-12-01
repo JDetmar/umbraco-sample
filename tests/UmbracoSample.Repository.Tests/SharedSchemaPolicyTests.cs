@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Shouldly;
@@ -6,16 +7,13 @@ namespace UmbracoSample.Repository.Tests;
 
 /// <summary>
 /// The document, element, media and data types and the templates live once, in src/UmbracoSample.Schema, and every host
-/// imports them before its own uSync folder (ADR 0025, ES-018). These rules keep that schema shared: a host keeps only
-/// its content, the shared folder reaches the published site and its image, and nothing in the shared schema belongs
-/// to one site.
+/// imports them before its own uSync folder (ADR 0025, ES-018). These rules keep that schema shared: a host never
+/// overrides a shared item (its own extra types are allowed, ADR 0024), the shared folder reaches the published site
+/// and its image, every host can render the shared templates, and nothing in the shared schema belongs to one site.
 /// </summary>
 public sealed partial class SharedSchemaPolicyTests
 {
     private const string SchemaProject = "UmbracoSample.Schema";
-
-    /// <summary>What a host's uSync folder may hold: its own content and media, and uSync's marker file.</summary>
-    private static readonly string[] HostEntries = ["Content", "Media", "usync.config"];
 
     /// <summary>What the shared schema holds: the settings uSync imports, never content or media.</summary>
     private static readonly string[] SchemaFolders =
@@ -26,9 +24,6 @@ public sealed partial class SharedSchemaPolicyTests
 
     /// <summary>The shared types whose properties an editor fills in.</summary>
     private static readonly string[] TypeFolders = ["ContentTypes", "MediaTypes", "MemberTypes"];
-
-    /// <summary>Prefixes that would tie a shared alias to one host.</summary>
-    private static readonly string[] HostPrefixes = ["flagship", "multiSite"];
 
     private static readonly string Src = Path.Join(RepositoryRoot.Find().FullName, "src");
 
@@ -47,14 +42,50 @@ public sealed partial class SharedSchemaPolicyTests
 
     [Theory]
     [MemberData(nameof(Hosts))]
-    public void A_host_keeps_only_content_and_media_in_its_own_uSync_folder(string host)
+    public void A_host_never_overrides_a_shared_item(string host)
     {
-        foreach (var folder in Directory.EnumerateDirectories(Path.Join(Src, host, "uSync")))
+        // uSync merges the folders with the last one winning, property by property, so a host file with a shared item's
+        // key or alias silently forks it. A host's own extra types (different key and alias) are allowed (ADR 0024).
+        var overrides = new List<string>();
+        foreach (var folder in SchemaFolders)
         {
-            Entries(folder).ShouldBeSubsetOf(HostEntries,
-                $"{Path.GetRelativePath(Src, folder)} holds schema. A schema change goes in the shared folder through `make schema`; " +
-                "a type saved under `make run` lands here as a host override instead (ADR 0025).");
+            var shared = Configs(folder).ToList();
+            var keys = shared.Select(item => (string?)item.Attribute("Key")).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var aliases = shared.Select(item => (string?)item.Attribute("Alias")).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var hostFolder in Directory.EnumerateDirectories(Path.Join(Src, host, "uSync")).Select(version => Path.Join(version, folder)).Where(Directory.Exists))
+            {
+                overrides.AddRange(Directory.EnumerateFiles(hostFolder, "*.config", SearchOption.AllDirectories)
+                    .Where(file => XDocument.Load(file).Root is { } item
+                        && (keys.Contains((string?)item.Attribute("Key") ?? string.Empty) || aliases.Contains((string?)item.Attribute("Alias") ?? string.Empty)))
+                    .Select(file => Path.GetRelativePath(Src, file).Replace('\\', '/')));
+            }
         }
+
+        overrides.ShouldBeEmpty(
+            "These host files override shared schema items. Change a shared item in the shared folder through `make schema` (ADR 0025).");
+    }
+
+    [Theory]
+    [MemberData(nameof(Hosts))]
+    public void A_host_imports_the_shared_schema_first(string host)
+    {
+        FirstFolder(Path.Join(Src, host, "appsettings.json")).ShouldBe("uSync/Root/",
+            $"{host} must import the published shared schema before its own folder (ADR 0025).");
+        FirstFolder(Path.Join(Src, host, "appsettings.Development.json")).ShouldBe($"../{SchemaProject}/uSync/Root/",
+            $"{host} must read the shared schema in place under `dotnet run` (ADR 0025).");
+    }
+
+    [Theory]
+    [MemberData(nameof(Hosts))]
+    public void A_host_renders_every_shared_template(string host)
+    {
+        var sharedViews = Path.Join(Src, "UmbracoSample.Views", "Views");
+        var hostViews = Path.Join(Src, host, "Views");
+        Configs("Templates")
+            .Select(template => (string)template.Attribute("Alias")!)
+            .Where(alias => !File.Exists(Path.Join(hostViews, $"{alias}.cshtml")) && !File.Exists(Path.Join(sharedViews, $"{alias}.cshtml")))
+            .ShouldBeEmpty($"{host} imports these shared templates but has no view for them, so its pages would fail at runtime.");
     }
 
     [Theory]
@@ -102,7 +133,9 @@ public sealed partial class SharedSchemaPolicyTests
                 .SelectMany(element => element.Attributes("Alias").Select(attribute => attribute.Value)
                     .Concat(element.Name.LocalName == "Alias" ? [element.Value] : [])));
 
-        aliases.Where(alias => HostPrefixes.Any(prefix => alias.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+        // A host's prefix is its project name without the shared namespace, such as "Flagship".
+        var hostPrefixes = HostNames().Select(name => name[(name.LastIndexOf('.') + 1)..]).ToList();
+        aliases.Where(alias => hostPrefixes.Any(prefix => alias.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
             .ShouldBeEmpty("A shared alias names no host; a type only one site needs is that host's own (ADR 0020).");
     }
 
@@ -148,6 +181,12 @@ public sealed partial class SharedSchemaPolicyTests
 
     private static List<string> Entries(string folder) =>
         [.. Directory.EnumerateFileSystemEntries(folder).Select(Path.GetFileName).OfType<string>().Where(name => name != ".DS_Store")];
+
+    private static string? FirstFolder(string appsettings)
+    {
+        using var json = JsonDocument.Parse(File.ReadAllText(appsettings), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        return json.RootElement.GetProperty("uSync").GetProperty("Settings").GetProperty("Folders")[0].GetString();
+    }
 
     private static string? Normalise(string? path) => path?.Replace('\\', '/');
 

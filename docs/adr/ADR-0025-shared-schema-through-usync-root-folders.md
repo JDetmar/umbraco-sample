@@ -38,7 +38,7 @@ The spike, on uSync 17.6.3, found the following:
 
 ## Decision
 
-**One shared folder.** `src/UmbracoSample.Schema/uSync/Root/` holds the content, element, media and member types, the data types, relation types, templates and languages. It has no project file. A host's uSync folder (`src/<host>/uSync/v17/`) holds only its content, its media and `usync.config`.
+**One shared folder.** `src/UmbracoSample.Schema/uSync/Root/` holds the content, element, media and member types, the data types, relation types, templates and languages. It has no project file. A host's uSync folder (`src/<host>/uSync/v17/`) holds its content, its media and, as ADR 0024 allows, any extra types only that host uses. It never holds a file for a shared item.
 
 **Every host imports the shared folder first.**
 - `appsettings.json` sets `Folders: ["uSync/Root/", "uSync/v17/"]` and `LockRoot: true`. The host's project file publishes the shared folder as `uSync/Root/` through a linked `Content` item, and its Dockerfile copies `src/UmbracoSample.Schema/` before publishing.
@@ -50,21 +50,25 @@ The spike, on uSync 17.6.3, found the following:
 **`make schema` edits the shared schema.** It runs the same Aspire stack, but the AppHost gives the site `FolderMode: Root`, `LockRoot: false` and `ExportOnSave: Settings`. A save rewrites the file in `src/UmbracoSample.Schema`, and content is never exported into the shared folder. In this mode the site starts with no seed content, because Root mode reads only the shared folder.
 
 **Policy tests keep it shared (ES-018).** `SharedSchemaPolicyTests` fails when:
-- a host's uSync folder holds anything but `Content`, `Media` and `usync.config`;
+- a host's uSync folder holds a file with the key or alias of a shared item, which uSync would merge over the shared one;
+- a host's `appsettings.json` or `appsettings.Development.json` does not list the shared folder first;
+- a host has no view, of its own or in `UmbracoSample.Views`, for a shared template;
 - the shared folder holds anything but the schema folders;
 - a host's project file does not publish the shared folder as `uSync/Root`, or its Dockerfile does not copy it;
 - a property of a shared type uses a colour picker, because colours come from named variants mapped to the design tokens, which are contrast-tested;
 - a shared alias starts with a host's name (`flagship`, `multiSite`);
 - a shared component view is rendered by nothing, or a component model names a view that neither the shared library nor every host provides.
 
-These rules replace ADR 0024's test that two hosts' copies of a shared type are equal: there are no copies to compare.
+The override rule replaces ADR 0024's test that two hosts' copies of a shared type are equal: there are no copies to compare, and a host file that shadows a shared item is the only way a host could differ.
+
+`RootFolder` stays `uSync/v17/`: it is where uSync writes on save in the normal mode, so a host's own types and content are exported to the host's folder. `Folders` is only the list uSync reads.
 
 ## Consequences
 
 - One schema change is one set of files, reviewed once, and it reaches every host through each host's own release gate (ADR 0020).
 - Editing the schema is a separate command. Changing content types and seeing them with seed content takes two steps: save under `make schema`, then restart under `make run`.
-- **A host cannot have schema of its own.** A site that needs its own types gets a standalone host (ADR 0020, ADR 0024). If that changes, this record is revisited and the host-folder rule gains the exception.
+- **A host can still have types of its own** (ADR 0024). They are created and edited under `make run` and live in the host's folder. Under `make schema` they are not loaded, because Root mode reads only the shared folder.
 - **Folder paths are relative.** A leading `/` is dropped by uSync, so an absolute path cannot be used on Linux or macOS. The Development path assumes the repository layout.
 - **The link is the only way the schema reaches publish.** If the link or the Dockerfile `COPY` is lost, the image starts with no schema and no error at build time. The policy test guards both.
-- `make run` still exports on save. A save of a shared type is refused there, but a new type created under `make run` is exported into the host's folder, and the host-folder policy test then fails until it is made again under `make schema`.
-- Revisit this record when uSync changes how it treats folders, `LockRoot` or Root mode, and when a host needs schema of its own.
+- `make run` still exports on save. A save of a shared type is refused there, and a new type created under `make run` becomes that host's own type. To share it, make it under `make schema` instead.
+- Revisit this record when uSync changes how it treats folders, `LockRoot` or Root mode, and if hosts' own types grow enough to be shared.
