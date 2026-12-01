@@ -15,8 +15,15 @@ public sealed partial record SiteSettings(
     bool UptimeTest = false,
     string SiteSlug = SiteSettings.DefaultSiteSlug,
     bool MapStub = false,
-    string? Theme = null)
+    string? Theme = null,
+    IReadOnlyList<string>? Hostnames = null)
 {
+    /// <summary>At most this many custom hostnames per app: each needs two DNS records added by hand (ADR 0024, R5).</summary>
+    public const int MaxHostnames = 5;
+
+    /// <summary>The custom hostnames bound to the site's app, or none (ADR 0024).</summary>
+    public IReadOnlyList<string> HostnameList => Hostnames ?? [];
+
     /// <summary>The slug of this repository's site; with it, every resource keeps the name it had before slugs (ADR 0020).</summary>
     public const string DefaultSiteSlug = "umbraco-sample";
 
@@ -34,11 +41,28 @@ public sealed partial record SiteSettings(
             UptimeTest: bool.Parse(config.Get("uptimeTest") ?? "false"),
             SiteSlug: config.Get("siteSlug") ?? DefaultSiteSlug,
             MapStub: bool.Parse(config.Get("mapStub") ?? "false"),
-            Theme: config.Get("theme"));
+            Theme: config.Get("theme"),
+            Hostnames: ParseHostnames(config.Get("hostnames")));
 
         settings.Validate();
         return settings;
     }
+
+    /// <summary>
+    /// The stack's <c>hostnames</c> setting: a comma-separated list, set as a config secret so the domain stays out of
+    /// committed files (ADR 0024). The hostnames are not credentials, and they decide how many resources are declared,
+    /// so they are read as plain text; Pulumi warns about that on every run.
+    /// </summary>
+    public static IReadOnlyList<string> ParseHostnames(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? []
+            : value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>
+    /// The first label of a hostname, such as <c>www</c> or <c>site-a</c>. It names the hostname's resources, so the
+    /// domain never appears in resource names or in the deploy's public log.
+    /// </summary>
+    public static string HostnameLabel(string hostname) => hostname[..hostname.IndexOf('.', StringComparison.Ordinal)];
 
     /// <summary>
     /// The image comes from stack config when pinned there (prod), otherwise from SITE_IMAGE, which CD sets to the
@@ -106,6 +130,8 @@ public sealed partial record SiteSettings(
             throw new ArgumentException($"theme must be a lower-case theme name such as spruce, not '{Theme}'.");
         }
 
+        ValidateHostnames();
+
         if (MonthlyBudget <= 0)
         {
             throw new ArgumentException("monthlyBudget must be positive (ES-047).");
@@ -124,6 +150,49 @@ public sealed partial record SiteSettings(
             throw new ArgumentException($"image must be pinned by sha256 digest, not '{Image}'.");
         }
     }
+
+    private void ValidateHostnames()
+    {
+        var hostnames = HostnameList;
+        if (hostnames.Count == 0)
+        {
+            return;
+        }
+
+        // With an edge, Front Door owns the public hostnames and the app keeps only its own address (ADR 0010).
+        if (EnableEdge)
+        {
+            throw new ArgumentException("hostnames bind to the app only while there is no edge (ADR 0024); with an edge they belong to Front Door.");
+        }
+
+        if (hostnames.Count > MaxHostnames)
+        {
+            throw new ArgumentException($"hostnames holds {hostnames.Count} names; at most {MaxHostnames}, as each needs two DNS records kept by hand (ADR 0024, R5).");
+        }
+
+        foreach (var hostname in hostnames)
+        {
+            // A subdomain only: an apex needs an A record and HTTP validation, which this stack does not support.
+            if (!HostnameFormat().IsMatch(hostname))
+            {
+                throw new ArgumentException($"hostnames must be lower-case subdomains such as www.example.org (at least three labels, no wildcard), not '{hostname}'.");
+            }
+        }
+
+        if (hostnames.Distinct(StringComparer.Ordinal).Count() != hostnames.Count)
+        {
+            throw new ArgumentException("hostnames lists a name twice.");
+        }
+
+        if (hostnames.Select(HostnameLabel).Distinct(StringComparer.Ordinal).Count() != hostnames.Count)
+        {
+            throw new ArgumentException("each hostname needs its own first label (such as www or site-a): the label names its certificate.");
+        }
+    }
+
+    // Each label 1 to 63 characters, letters, digits and inner hyphens; at least three labels; 253 characters at most.
+    [GeneratedRegex("^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.){2,}[a-z]([a-z0-9-]{0,61}[a-z0-9])?$")]
+    private static partial Regex HostnameFormat();
 
     [GeneratedRegex("^[a-z][a-z0-9-]{0,31}$")]
     private static partial Regex ThemeFormat();

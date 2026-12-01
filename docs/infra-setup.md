@@ -88,3 +88,15 @@ Dev's stack file pins no image: CD passes the digest it just published as `SITE_
    ```
 3. Open the `siteUrl` output, sign in with `adminEmail` and the admin password, and change the password.
 
+
+## Custom hostnames in dev (ADR 0024)
+
+Dev has no edge, so a site's hostnames are bound on its Container App, each with a free managed certificate. The DNS records are added by hand in the owner's DNS zone (threat model 0002, R5). Everything else is in the deploy.
+
+1. Set the stack's hostnames as a config secret, so the domain stays out of committed files, and commit the encrypted value: `pulumi config set --secret hostnames www.sample.example.org --stack dev` (comma-separated; subdomains only, at most five, each with its own first label). Pulumi warns on each run that it reads this secret as plain text: the hostnames decide how many resources are declared, and they are public once live.
+2. `make infra-dns-records STACK=dev` prints the two records per hostname: a CNAME to the app's own address and an `asuid.<hostname>` TXT record holding the environment's verification ID. It needs the stack to have been deployed once with this version of the infrastructure. In Cloudflare, set each CNAME to **DNS only (grey cloud)**: the proxy blocks the managed certificate and would put a shared cache in front of the sites.
+3. Deploy (CD does on merge). The deploy checks both records of every hostname against a public resolver and stops, naming each missing record, before it changes the app. Then it adds each hostname with binding disabled, issues its managed certificate, and binds it (scripts `check-dns-records.sh`, `certificate-state.sh` and `bind-hostname.sh` under `infra/UmbracoSample.Infra/scripts`). Later deploys declare the binding on the app themselves.
+
+With hostnames set, the app's host filter (`AllowedHosts`) admits only those hostnames and the app's own address, and the health probes send the app's own address as their `Host`. The host reads the hostnames as `Site__Hostnames__0`, `Site__Hostnames__1` and so on. The records stay valid unless the Container Apps environment is recreated. To retire a hostname, remove it from the config, deploy, then delete both of its records.
+
+**A second dev stack** for the multi-site host: `make infra-stack-init STACK=sites-dev` creates it in Pulumi Cloud with the slug `sites`, copies the shared settings from `dev` as config secrets, and generates its admin password and imaging key. Review and commit `Pulumi.sites-dev.yaml`. It never runs `up`: CD deploys the stack only after the owner names it in the `CLAUDE.md` delegation envelope and ADR 0013, re-checks R4 in threat model 0002, and gives the go for its first `up` (ADR 0024).

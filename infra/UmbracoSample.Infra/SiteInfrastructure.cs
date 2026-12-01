@@ -24,12 +24,15 @@ using Pulumi.AzureNative.Sql;
 using Pulumi.AzureNative.Sql.Inputs;
 using Pulumi.AzureNative.Storage;
 using Pulumi.AzureNative.Storage.Inputs;
+using AppCustomDomainArgs = Pulumi.AzureNative.App.Inputs.CustomDomainArgs;
 using AppSkuName = Pulumi.AzureNative.Sql.Inputs.SkuArgs;
 using KeyVaultSecret = Pulumi.AzureNative.KeyVault.Secret;
 using KeyVaultSecretArgs = Pulumi.AzureNative.KeyVault.SecretArgs;
 using LocalCommand = Pulumi.Command.Local.Command;
 using LocalCommandArgs = Pulumi.Command.Local.CommandArgs;
 using ProbeType = Pulumi.AzureNative.App.Type;
+using Run = Pulumi.Command.Local.Run;
+using RunInvokeArgs = Pulumi.Command.Local.RunInvokeArgs;
 using SqlPrincipalType = Pulumi.AzureNative.Sql.PrincipalType;
 using SqlVirtualNetworkRule = Pulumi.AzureNative.Sql.VirtualNetworkRule;
 using SqlVirtualNetworkRuleArgs = Pulumi.AzureNative.Sql.VirtualNetworkRuleArgs;
@@ -398,7 +401,7 @@ public sealed class SiteInfrastructure
             new EnvironmentVarArgs { Name = "DataProtection__KeyVaultKeyUri", Value = keyRingKey.KeyUri },
             // Umbraco's Production runtime mode refuses to boot without its public URL. With no edge, that is the
             // app's own ingress host, built from the environment's domain (the app cannot reference its own output).
-            new EnvironmentVarArgs { Name = "Umbraco__CMS__WebRouting__UmbracoApplicationUrl", Value = environment.DefaultDomain.Apply(d => $"https://{name}-web.{d}/") },
+            new EnvironmentVarArgs { Name = "Umbraco__CMS__WebRouting__UmbracoApplicationUrl", Value = environment.DefaultDomain.Apply(d => $"https://{AppFqdn($"{name}-web", d)}/") },
             new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__InstallUnattended", Value = "true" },
             new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__UpgradeUnattended", Value = "true" },
             new EnvironmentVarArgs { Name = "Umbraco__CMS__Unattended__UnattendedUserName", Value = "Site Admin" },
@@ -421,10 +424,17 @@ public sealed class SiteInfrastructure
             DeclareMapStub(name, settings, group, environment, vault, identity, client, secrets, tags, siteSecrets, siteEnv);
         }
 
-        var site = new ContainerApp($"{name}-web", new ContainerAppArgs
+        // Custom hostnames (ADR 0024): the app's own address stays, and each configured hostname is added to the app,
+        // its host filter and its probes' Host header. Without hostnames, the app is exactly as before.
+        var siteAppName = $"{name}-web";
+        var appFqdn = environment.DefaultDomain.Apply(d => AppFqdn(siteAppName, d));
+        var hostnameBinding = DeclareHostnames(name, settings, environment, appFqdn, siteEnv);
+        var probeHost = settings.HostnameList.Count > 0 ? appFqdn : null;
+
+        var site = new ContainerApp(siteAppName, new ContainerAppArgs
         {
             ResourceGroupName = group.Name,
-            ContainerAppName = $"{name}-web",
+            ContainerAppName = siteAppName,
             ManagedEnvironmentId = environment.Id,
             WorkloadProfileName = "Consumption",
             Identity = new Pulumi.AzureNative.App.Inputs.ManagedServiceIdentityArgs
@@ -443,6 +453,7 @@ public sealed class SiteInfrastructure
                     TargetPort = 8080,
                     AllowInsecure = false,
                     Transport = IngressTransportMethod.Auto,
+                    CustomDomains = hostnameBinding.CustomDomains,
                 },
                 Secrets = siteSecrets,
             },
@@ -459,9 +470,9 @@ public sealed class SiteInfrastructure
                         Probes =
                         {
                             // A cold start may wait for a paused serverless database to resume: allow five minutes to boot.
-                            new ContainerAppProbeArgs { Type = ProbeType.Startup, HttpGet = new ContainerAppProbeHttpGetArgs { Path = "/health/live", Port = 8080 }, PeriodSeconds = 10, FailureThreshold = 30 },
-                            new ContainerAppProbeArgs { Type = ProbeType.Liveness, HttpGet = new ContainerAppProbeHttpGetArgs { Path = "/health/live", Port = 8080 } },
-                            new ContainerAppProbeArgs { Type = ProbeType.Readiness, HttpGet = new ContainerAppProbeHttpGetArgs { Path = "/health/ready", Port = 8080 } },
+                            new ContainerAppProbeArgs { Type = ProbeType.Startup, HttpGet = ProbeGet("/health/live", probeHost), PeriodSeconds = 10, FailureThreshold = 30 },
+                            new ContainerAppProbeArgs { Type = ProbeType.Liveness, HttpGet = ProbeGet("/health/live", probeHost) },
+                            new ContainerAppProbeArgs { Type = ProbeType.Readiness, HttpGet = ProbeGet("/health/ready", probeHost) },
                         },
                     },
                 },
@@ -472,8 +483,13 @@ public sealed class SiteInfrastructure
         {
             // The first revision boots straight into the unattended install, so the network rule, the database and the
             // Key Vault grant must exist first. RBAC can still take minutes to propagate; see docs/infra-setup.md.
-            DependsOn = { secretsReader, keyRingWrapper, secretAccessPropagated, sqlNetworkRule, database, databaseUser },
+            // With hostnames, Azure checks each one's asuid record when it is added, so the records are checked first.
+            DependsOn = hostnameBinding.RecordsChecked is { } recordsChecked
+                ? new InputList<Pulumi.Resource> { secretsReader, keyRingWrapper, secretAccessPropagated, sqlNetworkRule, database, databaseUser, recordsChecked }
+                : new InputList<Pulumi.Resource> { secretsReader, keyRingWrapper, secretAccessPropagated, sqlNetworkRule, database, databaseUser },
         });
+
+        DeclareCertificates(name, settings, group, environment, site, siteAppName, tags);
 
         // ES-047: an alert before the money runs out, at 80% actual and 100% forecast spend.
         _ = new Budget($"{name}-budget", new BudgetArgs
@@ -513,10 +529,138 @@ public sealed class SiteInfrastructure
             // The image the last update deployed, so the daily drift check compares against what dev runs, not what
             // main published since (a pending, failed or skipped deploy is not drift).
             ["siteImage"] = settings.Image,
+            // The value of each hostname's asuid TXT record (ADR 0024); make infra-dns-records prints the records with it.
+            ["customDomainVerificationId"] = environment.CustomDomainConfiguration.Apply(c => c?.CustomDomainVerificationId ?? string.Empty),
         };
     }
 
     public IDictionary<string, object?> Outputs { get; }
+
+    /// <summary>The Container Apps address of an app: its name under the environment's default domain.</summary>
+    public static string AppFqdn(string appName, string defaultDomain) => $"{appName}.{defaultDomain}";
+
+    /// <summary>The managed certificate for one hostname, named by the hostname's first label, never its domain.</summary>
+    public static string CertificateName(string name, string hostname) => $"{name}-{SiteSettings.HostnameLabel(hostname)}";
+
+    /// <summary>What the custom hostnames add to the site's app: its ingress domains, and the DNS check it waits for.</summary>
+    private sealed record HostnameBinding(InputList<AppCustomDomainArgs>? CustomDomains, LocalCommand? RecordsChecked);
+
+    private static ContainerAppProbeHttpGetArgs ProbeGet(string path, Output<string>? host)
+    {
+        var get = new ContainerAppProbeHttpGetArgs { Path = path, Port = 8080 };
+
+        // The platform probes the container on its pod address. With hostnames, the host filter refuses any other Host,
+        // so the probes name the app's own address, which the filter admits (ADR 0024).
+        if (host is not null)
+        {
+            get.HttpHeaders.Add(new ContainerAppProbeHttpHeadersArgs { Name = "Host", Value = host });
+        }
+
+        return get;
+    }
+
+    /// <summary>
+    /// ADR 0024, steps 2 to 5 of the order of binding. Step 2: before the app is changed, a check resolves each
+    /// hostname's CNAME and asuid TXT record and stops the deploy, naming every record that is missing. Step 3: each
+    /// hostname is on the app, with binding disabled until its certificate exists. A program cannot read its last
+    /// deployment, so each run asks Azure whether the hostname's managed certificate has been issued: once it has, the
+    /// app declares the binding itself (step 5 in every later deploy). Steps 4 and 5 on the first pass are in
+    /// <see cref="DeclareCertificates"/>.
+    /// </summary>
+    private static HostnameBinding DeclareHostnames(string name, SiteSettings settings, ManagedEnvironment environment, Output<string> appFqdn, InputList<EnvironmentVarArgs> siteEnv)
+    {
+        var hostnames = settings.HostnameList;
+        if (hostnames.Count == 0)
+        {
+            // Nothing is declared, so a stack without hostnames sees no change.
+            return new HostnameBinding(null, null);
+        }
+
+        var domains = new InputList<AppCustomDomainArgs>();
+
+        // Hostnames are kept out of committed files and out of resource names; they stay secret in state too.
+        var hostnameList = string.Join(' ', hostnames);
+        var verificationId = environment.CustomDomainConfiguration.Apply(c => c?.CustomDomainVerificationId ?? string.Empty);
+        var recordsChecked = new LocalCommand("check-dns-records", new LocalCommandArgs
+        {
+            Create = "bash scripts/check-dns-records.sh",
+            Environment =
+            {
+                ["HOSTNAMES"] = Output.CreateSecret(hostnameList),
+                ["CNAME_TARGET"] = appFqdn,
+                ["VERIFICATION_ID"] = verificationId,
+            },
+            // Runs again when a hostname, the app's address or the verification ID changes.
+            Triggers = Output.Tuple(Output.CreateSecret(hostnameList), appFqdn, verificationId).Apply(t => ImmutableArray.Create<object>(t.Item1, t.Item2, t.Item3)),
+        }, new CustomResourceOptions { DependsOn = { environment } });
+
+        foreach (var hostname in hostnames)
+        {
+            var certificateId = environment.Id.Apply(id => $"{id}/managedCertificates/{CertificateName(name, hostname)}");
+            var issued = Run.Invoke(new RunInvokeArgs
+            {
+                Command = "bash scripts/certificate-state.sh",
+                Environment = { ["CERTIFICATE_ID"] = certificateId },
+            }).Apply(r => r.Stdout.Trim() == "Succeeded");
+
+            domains.Add(new AppCustomDomainArgs
+            {
+                Name = hostname,
+                BindingType = issued.Apply(i => i ? "SniEnabled" : "Disabled"),
+                CertificateId = Output.Tuple(issued, certificateId).Apply(t => t.Item1 ? t.Item2 : null!),
+            });
+        }
+
+        // The host filter admits the hostnames and the app's own address, which Umbraco's application URL, the probes
+        // and the deploy's smoke test use (ADR 0024; closes DEV-022 for this site). The host reads the hostnames to bind
+        // them to its roots as Umbraco domains.
+        siteEnv.Add(new EnvironmentVarArgs { Name = "AllowedHosts", Value = Output.CreateSecret(appFqdn.Apply(f => string.Join(';', hostnames.Append(f)))) });
+        for (var i = 0; i < hostnames.Count; i++)
+        {
+            siteEnv.Add(new EnvironmentVarArgs { Name = $"Site__Hostnames__{i}", Value = Output.CreateSecret(hostnames[i]) });
+        }
+
+        return new HostnameBinding(domains, recordsChecked);
+    }
+
+    /// <summary>
+    /// ADR 0024, steps 4 and 5: a free managed certificate per hostname, issued once the hostname is on the app and its
+    /// CNAME points at the app, then bound to the hostname (SNI). The bind runs once per certificate, so the first deploy
+    /// serves HTTPS on the hostname without a second pass; every later deploy declares the binding on the app itself.
+    /// </summary>
+    private static void DeclareCertificates(string name, SiteSettings settings, ResourceGroup group, ManagedEnvironment environment, ContainerApp site, string siteAppName, InputMap<string> tags)
+    {
+        foreach (var hostname in settings.HostnameList)
+        {
+            var certificateName = CertificateName(name, hostname);
+            var certificate = new ManagedCertificate(certificateName, new ManagedCertificateArgs
+            {
+                ResourceGroupName = group.Name,
+                EnvironmentName = environment.Name,
+                ManagedCertificateName = certificateName,
+                Properties = new ManagedCertificatePropertiesArgs
+                {
+                    SubjectName = Output.CreateSecret(hostname),
+                    DomainControlValidation = ManagedCertificateDomainControlValidation.CNAME,
+                },
+                Tags = tags,
+            }, new CustomResourceOptions { DependsOn = { site } });
+
+            _ = new LocalCommand($"bind-{SiteSettings.HostnameLabel(hostname)}", new LocalCommandArgs
+            {
+                Create = "bash scripts/bind-hostname.sh",
+                Environment =
+                {
+                    ["RESOURCE_GROUP"] = group.Name,
+                    ["APP_NAME"] = siteAppName,
+                    ["ENVIRONMENT_NAME"] = environment.Name,
+                    ["CUSTOM_HOSTNAME"] = Output.CreateSecret(hostname),
+                    ["CERTIFICATE_ID"] = certificate.Id,
+                },
+                Triggers = Output.Tuple(certificate.Id, site.Id).Apply(t => ImmutableArray.Create<object>(t.Item1, t.Item2)),
+            }, new CustomResourceOptions { DependsOn = { certificate } });
+        }
+    }
 
     /// <summary>Days that deleted or overwritten media can be recovered: 30 in prod, 7 elsewhere.</summary>
     public static int MediaRetentionDays(string environment) => environment == "prod" ? 30 : 7;
