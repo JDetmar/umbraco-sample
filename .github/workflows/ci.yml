@@ -96,8 +96,17 @@ jobs:
       - run: make frontend
       - run: make restore
       - run: make build
-      # Starts SQL Server and the site through the AppHost; content is the synthetic uSync seed (ES-027).
+      # Starts SQL Server and the site through the AppHost; content is the synthetic uSync seed (ES-027). Also writes the
+      # sites' coverage under these tests to the job summary, with each file's lines no test ran (ES-002, no floor).
       - run: make test-integration
+      - name: Upload the integration coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-integration
+          path: artifacts/coverage-integration/*.xml
+          retention-days: 14
+          if-no-files-found: warn
 
   image-host:
     name: image (${{ matrix.host }})
@@ -344,9 +353,20 @@ jobs:
           tail -n 100 apphost.log
           exit 1
 
+      # Also writes the site module's coverage by source line to the job summary (ES-002, no floor).
       - name: Playwright in the pinned image
         if: matrix.suite == 'playwright'
         run: make e2e
+      - name: Upload the site module's raw coverage and source map
+        if: always() && matrix.suite == 'playwright'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-e2e
+          path: |
+            e2e/coverage/*.json
+            artifacts/frontend/site.js.map
+          retention-days: 14
+          if-no-files-found: warn
 
       - name: Lighthouse budgets in the pinned image
         if: matrix.suite == 'lighthouse'

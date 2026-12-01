@@ -73,8 +73,21 @@ mutation: ## Mutation testing of the domain (Stryker.NET, ES-002); fails below t
 	dotnet tool restore
 	cd tests/UmbracoSample.Domain.Tests && dotnet stryker --config-file stryker-config.json --output ../../artifacts/mutation
 
-test-integration: ## Integration tests: starts the real Aspire stack (needs Docker)
-	dotnet test --project tests/UmbracoSample.Integration.Tests -c $(CONFIG) --no-build
+INTEGRATION_COVERAGE_DIR := artifacts/coverage-integration
+# Run with `dotnet tool exec` at this exact version rather than from .config/dotnet-tools.json: with the pinned SDK,
+# restoring it beside the RID-specific aspire.cli tool fails ("the commands contained in the package are aspire").
+DOTNET_COVERAGE_VERSION := 18.12.0
+
+# dotnet-coverage follows the test host into the sites Aspire starts, so the integration tests' coverage of the sites,
+# Razor views included, is measured too (tests/integration-coverage.runsettings.xml). A diagnostic with no floor (ES-002).
+# The stale-report cleanup names its directory literally on purpose.
+test-integration: ## Integration tests: starts the real Aspire stack (needs Docker); reports the sites' coverage
+	@rm -rf artifacts/coverage-integration
+	DOTNET_COVERAGE_TELEMETRY_OPTOUT=1 DOTNET_COVERAGE_NOLOGO=1 dotnet tool exec dotnet-coverage@$(DOTNET_COVERAGE_VERSION) --yes -- collect \
+		--settings tests/integration-coverage.runsettings.xml --output-format cobertura \
+		--output $(INTEGRATION_COVERAGE_DIR)/integration.cobertura.xml \
+		"dotnet test --project tests/UmbracoSample.Integration.Tests -c $(CONFIG) --no-build"
+	node scripts/coverage-report.mjs $(INTEGRATION_COVERAGE_DIR) --suite integration
 
 image: frontend ## Build a host's container image: make image (the flagship, umbraco-sample:local) or make image HOST=multisite
 	@case "$(HOST)" in \

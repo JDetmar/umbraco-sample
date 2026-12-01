@@ -1,7 +1,7 @@
 // Critical journeys (TST-12): what a visitor and a keyboard user must always be able to do.
 // TST-12 also names search and forms: the lead form's journeys are in form.spec.mjs, search in search.spec.mjs, and the
 // sample site's journeys in sample-site.spec.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.mjs';
 
 test('home page shows the site heading and its components', async ({ page }) => {
   const response = await page.goto('/');
