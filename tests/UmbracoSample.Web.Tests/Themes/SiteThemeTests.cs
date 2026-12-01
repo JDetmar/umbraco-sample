@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Shouldly;
 using UmbracoSample.Web.Themes;
@@ -36,11 +37,38 @@ public sealed class SiteThemeTests
     [Theory]
     [InlineData("Site:Themes:Default", "neon", "Default is 'neon'")]
     [InlineData("Site:Themes:Default", "../secrets", "Default is '../secrets'")]
+    [InlineData("Site:Themes:Default", "", "Default is ''")]
+    [InlineData("Site:Themes:Default", "   ", "Default is '   '")]
     [InlineData("Site:Themes:Hosts:sample.example.test", "neon", "Hosts:sample.example.test is 'neon'")]
     [InlineData("Site:Themes:Hosts:localhost", "spruce", "Hosts has 'localhost'")]
     [InlineData("Site:Themes:Hosts:Sample.Example.test", "spruce", "Hosts has 'Sample.Example.test'")]
     public void A_theme_the_site_does_not_build_or_a_host_that_never_matches_stops_startup(string key, string value, string message) =>
         Should.Throw<OptionsValidationException>(() => Theme((key, value)).For("any.example.test")).Message.ShouldContain(message);
+
+    [Fact]
+    public async Task A_host_with_an_unknown_theme_does_not_start()
+    {
+        // The same registration the site uses, in a minimal host: ValidateOnStart runs when the host starts.
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddInMemoryCollection([new KeyValuePair<string, string?>("Site:Themes:Default", "neon")]);
+        builder.Services.AddSiteThemes(builder.Configuration);
+        using var host = builder.Build();
+
+        var failure = await Should.ThrowAsync<OptionsValidationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
+        failure.Message.ShouldContain("Default is 'neon'");
+    }
+
+    [Fact]
+    public async Task A_host_with_a_known_theme_starts()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddInMemoryCollection([new KeyValuePair<string, string?>("Site:Themes:Default", "spruce")]);
+        builder.Services.AddSiteThemes(builder.Configuration);
+        using var host = builder.Build();
+
+        await host.StartAsync(TestContext.Current.CancellationToken);
+        await host.StopAsync(TestContext.Current.CancellationToken);
+    }
 
     [Fact]
     public void The_default_theme_is_one_this_host_builds() => SiteTheme.Known.ShouldContain(SiteTheme.Plain);

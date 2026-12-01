@@ -63,7 +63,7 @@ The host reads `Site:Themes` from configuration:
 
 - A request's hostname picks its entry in `Hosts`, written as browsers send it: lower-case, punycode, no port.
 - A host without an entry gets `Default`.
-- With no `Default`, every such host gets `plain`. That is the only fallback.
+- With no `Default` configured at all, every such host gets `plain`. That is the only fallback; an empty `Default` is refused like an unknown name.
 - A theme name the host does not build, or a host written so it could never match, **stops the site at startup** (`SiteThemeOptionsValidator`). A typo in configuration fails fast instead of quietly rendering plain.
 
 `SiteTheme` (`src/UmbracoSample.Web/Themes/SiteTheme.cs`) resolves the theme, and the layout links `SiteTheme.StylesheetPathFor(host)`.
@@ -93,18 +93,23 @@ Per-host entries come with hostnames (ADR 0024), which stay out of committed fil
 ## What theme.css may contain
 
 A theme varies components only through tokens.
-Its `theme.css` may style the site chrome and nothing else: rules whose selectors use only the `c-header`, `c-nav`, `c-search-form`, `c-notice`, `c-footer` and `c-breadcrumbs` blocks, their elements and modifiers (the wordmark and its mark are `c-header__brand`).
+Its `theme.css` may style the site chrome and nothing else.
+The chrome is the `c-header`, `c-nav`, `c-search-form`, `c-notice`, `c-footer` and `c-breadcrumbs` blocks, with their elements and modifiers; the wordmark and its mark are `c-header__brand`.
+Every selector, nested ones included, must start in a chrome block.
+After that it may go down only to more chrome classes or to bare elements, through descendant or child combinators.
+Sibling combinators (`~`, `+`), `:has()`, id and attribute selectors are refused, because each can reach outside the block.
+`@import` and every other statement at-rule except `@charset` are refused, and the only block at-rules allowed are `@media`, `@supports`, `@container` and `@keyframes`.
 Each `theme.css` is at most 1.5 KB gzipped; spruce's was 556 bytes when the cap was set.
-`frontend/test/theme-css.test.mjs` enforces both and keeps the list of chrome blocks.
+`frontend/test/theme-css.test.mjs` enforces all of this, keeps the list of chrome blocks, and tests each way round the rule that review found.
 
-Why: in multi-site instances, per-brand layers tend to grow until each is a copy of the others' stylesheets, and a fix to a component then has to be made once per brand.
-Keeping components shared and token-driven means one fix serves every site.
+The reasons are under "Decisions" below.
 
 To raise the cap or widen the list, open a pull request that explains why the theme needs more than tokens and chrome rules; it is reviewed like any other change.
 
 ## Fonts
 
-Both themes use only fonts already on the device, and the bundles hold no `@font-face`. A theme may ship web fonts under this policy:
+Both themes use only fonts already on the device, and the bundles hold no `@font-face`.
+A theme may ship web fonts under this policy:
 
 - **Self-hosted only.** Font files live in the theme's own folder and the site serves them. No font CDN and no third-party host (ADR 0008).
 - **woff2 only,** with `font-display: swap`, a fallback stack whose metrics match the font, and `preload` only for the one or two faces used above the fold.
@@ -114,13 +119,54 @@ Both themes use only fonts already on the device, and the bundles hold no `@font
 
 ## Decisions
 
-These three decisions were made by the owner on 2026-12-01, following an outside review of the first themes pull request:
+The owner made these three decisions on 2026-12-01, following an outside review of the first themes pull request.
+They are plan-level choices within ADR 0020, so they are recorded here instead of in new ADRs.
 
-| Decision | Choice |
-|---|---|
-| Who picks the theme | The host's configuration, per hostname. Editors cannot change it, and an unknown theme stops the site at startup. |
-| Web fonts | Self-hosted woff2 only, within a per-theme budget, as set out under "Fonts". |
-| What theme.css may contain | Site chrome selectors only, at most 1.5 KB gzipped, as set out under "What theme.css may contain". |
+### The theme comes from the host's configuration, per hostname
+
+**Context.** The first version let editors pick a theme with a dropdown on each site's `siteSettings` node.
+A theme is brand identity: the colours, type and mark a site is known by.
+It changes when a brand changes, which is a deploy-time event, not an editorial one.
+
+**Alternatives considered.**
+1. *An editor setting now* (the first version). Every site's look sits one save away from any editor, and a mistyped or removed value silently falls back to plain.
+2. *An editor setting now, moving to configuration later.* This ships a content property only to delete it later. Its uSync deletion would then have to reach every environment that imported it.
+3. *Configuration now (chosen).* The theme sits beside the hostnames that ADR 0024 already reads from configuration, so one place decides which site a host is and how it looks.
+
+**Decision.** The host reads `Site:Themes`, as described above.
+
+**Consequences.**
+- The theme follows the request's `Host` header, as the content security policy and the redirect map do.
+- An edge that rewrites `Host` to the origin's own name, as some CDNs do, needs entries for that origin hostname too, or the site renders the default.
+- Editors can no longer reskin a site. Changing a site's look is a reviewed configuration change, deployed like code.
+- A typo in a theme name or a host fails startup instead of rendering plain. A deploy with a bad value never becomes ready, and the previous revision keeps serving.
+- Per-host entries arrive with the hostnames, which stay out of committed files (ADR 0024). Until then, each environment sets `Default`.
+
+### Web fonts: self-hosted, within a per-theme budget
+
+**Why.** Fonts are often the heaviest part of a brand. They are also a common way third parties creep onto a site, and a common cause of layout shift.
+The budget keeps a theme's fonts to what its first screen needs.
+Self-hosting keeps the content security policy unchanged (ADR 0008).
+
+**Alternatives considered.**
+- *No web fonts ever.* This is simplest, but it rules out a brand whose typeface is not on visitors' devices.
+- *A font CDN.* This needs a third-party host in the allowlist and sends every visitor's IP address to that host.
+- *Self-hosted fonts with no budget.* Font weight grows one style at a time.
+
+**Decision.** As set out under "Fonts". It is enforced when the first font ships.
+
+### theme.css styles the site chrome only, within a size cap
+
+**Why.** In multi-site instances, per-brand stylesheets tend to grow until each is a copy of the others. A component fix then has to be made once per brand.
+Keeping components shared and driven by tokens means one fix serves every site.
+The chrome is where brands legitimately differ in shape, such as the wordmark's mark or a dark footer, and not only in values.
+
+**Alternatives considered.**
+- *Tokens only, with no theme.css.* This is too strict: the wordmark mark and dark chrome bands are shapes, not values.
+- *A size cap alone.* A small file can still restyle a component.
+- *Review only.* That is the drift this rule exists to stop.
+
+**Decision.** As set out under "What theme.css may contain". `frontend/test/theme-css.test.mjs` enforces it.
 
 ## How themes are tested
 

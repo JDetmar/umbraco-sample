@@ -7,8 +7,8 @@ namespace UmbracoSample.Web.Themes;
 /// Which theme a request's site wears, and the one stylesheet its pages link (docs/themes.md). A theme is brand
 /// identity, chosen per hostname in configuration at deploy time, never by editors: <c>Site:Themes</c> holds a
 /// <see cref="SiteThemeOptions.Default"/> and a <see cref="SiteThemeOptions.Hosts"/> map. A host with no entry gets the
-/// default, and with no default configured that is <see cref="Plain"/>. A name this host does not build stops the site
-/// at startup instead of falling back (<see cref="SiteThemeOptionsValidator"/>).
+/// default, and when no default is configured at all, <see cref="Plain"/>. A name this host does not build, including
+/// an empty one, stops the site at startup instead of falling back (<see cref="SiteThemeOptionsValidator"/>).
 /// This is the only place that names a theme bundle's path, so moving the bundles means changing this file alone.
 /// </summary>
 public sealed class SiteTheme(IOptions<SiteThemeOptions> options)
@@ -28,7 +28,7 @@ public sealed class SiteTheme(IOptions<SiteThemeOptions> options)
         var configured = options.Value;
         var key = host?.Trim().ToLowerInvariant();
         return key is not null && configured.Hosts.TryGetValue(key, out var own) ? Normalise(own)
-            : configured.Default is { Length: > 0 } fallback ? Normalise(fallback)
+            : configured.Default is { } fallback ? Normalise(fallback)
             : Plain;
     }
 
@@ -44,7 +44,10 @@ public sealed class SiteThemeOptions
 {
     public const string Section = "Site:Themes";
 
-    /// <summary>The theme of every host without an entry in <see cref="Hosts"/>; plain when empty.</summary>
+    /// <summary>
+    /// The theme of every host without an entry in <see cref="Hosts"/>. Leave it out for plain; an empty value is refused,
+    /// because it means a setting meant to name a theme names none.
+    /// </summary>
     public string? Default { get; set; }
 
     /// <summary>Theme per hostname, written as browsers send it in the Host header (lower-case, punycode, no port).</summary>

@@ -138,6 +138,14 @@ public sealed class SiteSettingsTests
     }
 
     [Fact]
+    public void Dev_wears_the_spruce_theme_so_a_misspelled_key_cannot_leave_it_plain()
+    {
+        // The site falls back to plain for an unset theme (docs/themes.md), so a typo in the key would pass silently.
+        var folder = Path.GetFullPath(Path.Join(AppContext.BaseDirectory, "../../../../UmbracoSample.Infra"));
+        File.ReadAllLines(Path.Join(folder, "Pulumi.dev.yaml")).Select(l => l.Trim()).ShouldContain("umbraco-sample:theme: spruce");
+    }
+
+    [Fact]
     public void Committed_stack_files_hold_no_owner_identifying_plain_values()
     {
         var folder = Path.GetFullPath(Path.Join(AppContext.BaseDirectory, "../../../../UmbracoSample.Infra"));
