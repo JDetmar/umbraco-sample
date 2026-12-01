@@ -59,7 +59,6 @@
 .c-office-card__name a,
 .c-search-result__title a,
 .c-link-list__list a,
-.c-download a,
 .c-contact-group__list .c-contact__name a {
   background: linear-gradient(currentcolor, currentcolor) no-repeat 0 100% / 0 2px;
   color: inherit;
@@ -80,8 +79,6 @@
 .c-search-result__title a:focus-visible,
 .c-link-list__list a:hover,
 .c-link-list__list a:focus-visible,
-.c-download a:hover,
-.c-download a:focus-visible,
 .c-contact-group__list .c-contact__name a:hover,
 .c-contact-group__list .c-contact__name a:focus-visible {
   background-size: 100% 2px;
@@ -187,7 +184,6 @@
   .c-office-card__name a,
   .c-search-result__title a,
   .c-link-list__list a,
-  .c-download a,
   .c-contact-group__list .c-contact__name a {
     transition: background-size var(--motion-duration-base) var(--motion-easing);
   }

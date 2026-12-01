@@ -1,4 +1,4 @@
-/* docs/components/downloads.md. Rows under a brand rule; the link's underline draws in on hover (src/patterns.css). */
+/* docs/components/downloads.md. Rows under a brand rule; each file is an ordinary underlined link. */
 .c-downloads {
   margin-block: var(--space-xl);
 }

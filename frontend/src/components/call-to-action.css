@@ -23,6 +23,11 @@
   margin: 0;
 }
 
+/* Without supporting text, the button keeps the same distance from the heading. */
+.c-cta__heading + .c-cta__action {
+  margin-block-start: var(--space-l);
+}
+
 .c-cta :focus-visible {
   outline-color: var(--color-on-accent);
 }

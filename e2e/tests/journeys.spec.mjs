@@ -51,8 +51,9 @@ test('an unknown address returns 404', async ({ page }) => {
 test('keyboard focus on a link shows the design-token focus outline', async ({ page }) => {
   await page.goto('/fixture-maximal/');
 
-  // Reach the link by keyboard, so :focus-visible applies as it does for a real keyboard user.
-  const link = page.locator('.c-cta__action a');
+  // Reach the link by keyboard, so :focus-visible applies as it does for a real keyboard user. A link in running text
+  // on the page background: bands such as the call to action use their own focus colour.
+  const link = page.locator('.c-rich-text a').first();
   for (let i = 0; i < 50 && !(await link.evaluate((el) => el === document.activeElement)); i++) {
     await page.keyboard.press('Tab');
   }
