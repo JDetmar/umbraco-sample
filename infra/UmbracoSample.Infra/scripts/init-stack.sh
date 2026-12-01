@@ -11,10 +11,13 @@ set -euo pipefail
 stack="${1:?usage: init-stack.sh <name>-dev}"
 [[ "${stack}" =~ ^[a-z][a-z0-9-]{1,14}[a-z0-9]-dev$ ]] || { echo "only another dev stack, named <slug>-dev, is created this way" >&2; exit 1; }
 slug="${stack%-dev}"
+# The default slug is the existing dev stack's, and a double hyphen breaks the slug rule (SiteSettings.Validate).
+[[ "${slug}" != umbraco-sample && "${slug}" != *--* ]] || { echo "slug ${slug} is taken by the dev stack or not a valid slug" >&2; exit 1; }
 cd "$(dirname "$0")/.."
 [[ ! -e "Pulumi.${stack}.yaml" ]] || { echo "Pulumi.${stack}.yaml already exists; this creates a stack only once" >&2; exit 1; }
 
 pulumi stack init "${stack}" --non-interactive
+trap 'echo "stopped before ${stack} was fully configured; remove it with: pulumi stack rm ${stack} --yes (from infra/UmbracoSample.Infra), then run this again" >&2' ERR
 set_plain() { pulumi config set --stack "${stack}" "$1" "$2"; }
 # Values go through standard input, never the command line, so they do not show in the process list.
 set_secret() { printf '%s' "$2" | pulumi config set --stack "${stack}" --secret "$1"; }

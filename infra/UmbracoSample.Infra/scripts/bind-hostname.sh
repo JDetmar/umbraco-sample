@@ -7,17 +7,21 @@ set -euo pipefail
 : "${RESOURCE_GROUP:?}" "${APP_NAME:?}" "${ENVIRONMENT_NAME:?}" "${CUSTOM_HOSTNAME:?}" "${CERTIFICATE_ID:?}"
 api="api-version=2024-03-01"
 
-# Issuing usually takes a few minutes after the CNAME resolves to the app; allow fifteen.
+# Issuing usually takes a few minutes after the CNAME resolves to the app. Wait at most eight, to stay well inside the
+# deploy job's time budget: if it is not issued by then, the next deploy finds it issued and binds it itself.
 state=""
-for _ in $(seq 1 90); do
+for _ in $(seq 1 48); do
   state="$(az rest --method get --url "${CERTIFICATE_ID}?${api}" --query properties.provisioningState --output tsv)"
   case "${state}" in
     Succeeded) break ;;
-    Failed|Canceled) echo "managed certificate ${CERTIFICATE_ID##*/} ${state}: check the CNAME points straight at the app (DNS only, proxy off)" >&2; exit 1 ;;
+    Failed|Canceled) echo "managed certificate ${CERTIFICATE_ID##*/} ${state}: check the CNAME points straight at the app (DNS only, proxy off), then see docs/infra-setup.md to recreate it" >&2; exit 1 ;;
   esac
   sleep 10
 done
-[[ "${state}" == Succeeded ]] || { echo "managed certificate ${CERTIFICATE_ID##*/} still ${state:-unknown} after fifteen minutes" >&2; exit 1; }
+if [[ "${state}" != Succeeded ]]; then
+  echo "managed certificate ${CERTIFICATE_ID##*/} still ${state:-unknown} after eight minutes; the next deploy binds it once issued"
+  exit 0
+fi
 
 bound="$(az containerapp hostname list --resource-group "${RESOURCE_GROUP}" --name "${APP_NAME}" \
   --query "[?name=='${CUSTOM_HOSTNAME}'].bindingType | [0]" --output tsv)"

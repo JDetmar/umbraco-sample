@@ -12,12 +12,14 @@ command -v dig > /dev/null || { echo "dig is not installed; it checks the DNS re
 
 missing=0
 for hostname in ${HOSTNAMES}; do
-  cname="$(dig +short +time=5 +tries=2 CNAME "${hostname}" "@${resolver}" | head -n 1)"
+  # A timeout counts as missing, so the report still names every record.
+  cname="$(dig +short +time=5 +tries=2 CNAME "${hostname}" "@${resolver}" | head -n 1)" || cname=""
   if [[ "${cname%.}" != "${CNAME_TARGET}" ]]; then
     echo "missing: CNAME ${hostname} -> ${CNAME_TARGET} (found '${cname%.}'; DNS only, proxy off)" >&2
     missing=1
   fi
-  if ! dig +short +time=5 +tries=2 TXT "asuid.${hostname}" "@${resolver}" | tr -d '"' | grep -qxF "${VERIFICATION_ID}"; then
+  txt="$(dig +short +time=5 +tries=2 TXT "asuid.${hostname}" "@${resolver}" | tr -d '"')" || txt=""
+  if ! grep -qxF "${VERIFICATION_ID}" <<< "${txt}"; then
     echo "missing: TXT asuid.${hostname} = ${VERIFICATION_ID}" >&2
     missing=1
   fi

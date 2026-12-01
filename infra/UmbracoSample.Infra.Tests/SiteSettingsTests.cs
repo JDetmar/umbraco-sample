@@ -208,5 +208,9 @@ public sealed class SiteSettingsTests
         Should.Throw<ArgumentException>(() => (Valid() with { Hostnames = ["www.sample.example.org"], EnableEdge = true }).Validate()).Message.ShouldContain("edge");
 
     [Fact]
+    public void Hostnames_are_refused_outside_dev() =>
+        Should.Throw<ArgumentException>(() => (Valid("staging") with { Hostnames = ["www.sample.example.org"] }).Validate()).Message.ShouldContain("dev only");
+
+    [Fact]
     public void A_hostnames_label_is_its_first_label() => SiteSettings.HostnameLabel("site-a.sample.example.org").ShouldBe("site-a");
 }

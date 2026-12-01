@@ -578,7 +578,9 @@ public sealed class SiteInfrastructure
 
         var domains = new InputList<AppCustomDomainArgs>();
 
-        // Hostnames are kept out of committed files and out of resource names; they stay secret in state too.
+        // Hostnames are kept out of committed files and resource names. Where cheap they are secret in state, but the
+        // app's ingress holds them in clear: making that secret would hide siteUrl from CD. State is private, and the
+        // hostnames are public once live (ADR 0024).
         var hostnameList = string.Join(' ', hostnames);
         var verificationId = environment.CustomDomainConfiguration.Apply(c => c?.CustomDomainVerificationId ?? string.Empty);
         var recordsChecked = new LocalCommand("check-dns-records", new LocalCommandArgs
@@ -601,7 +603,7 @@ public sealed class SiteInfrastructure
             {
                 Command = "bash scripts/certificate-state.sh",
                 Environment = { ["CERTIFICATE_ID"] = certificateId },
-            }).Apply(r => r.Stdout.Trim() == "Succeeded");
+            }).Apply(r => IsIssuedFor(r.Stdout, hostname));
 
             domains.Add(new AppCustomDomainArgs
             {
@@ -630,6 +632,8 @@ public sealed class SiteInfrastructure
     /// </summary>
     private static void DeclareCertificates(string name, SiteSettings settings, ResourceGroup group, ManagedEnvironment environment, ContainerApp site, string siteAppName, InputMap<string> tags)
     {
+        // Each bind reads the app, changes its domains and writes it back, so they run one after another.
+        LocalCommand? previousBind = null;
         foreach (var hostname in settings.HostnameList)
         {
             var certificateName = CertificateName(name, hostname);
@@ -644,9 +648,16 @@ public sealed class SiteInfrastructure
                     DomainControlValidation = ManagedCertificateDomainControlValidation.CNAME,
                 },
                 Tags = tags,
-            }, new CustomResourceOptions { DependsOn = { site } });
+            }, new CustomResourceOptions
+            {
+                DependsOn = { site },
+                // A new hostname with the same first label needs a new certificate under the same name: delete the
+                // old one first. The app drops the old hostname in the same deploy, before this runs.
+                ReplaceOnChanges = { "properties.subjectName" },
+                DeleteBeforeReplace = true,
+            });
 
-            _ = new LocalCommand($"bind-{SiteSettings.HostnameLabel(hostname)}", new LocalCommandArgs
+            var bind = new LocalCommand($"bind-{SiteSettings.HostnameLabel(hostname)}", new LocalCommandArgs
             {
                 Create = "bash scripts/bind-hostname.sh",
                 Environment =
@@ -657,9 +668,23 @@ public sealed class SiteInfrastructure
                     ["CUSTOM_HOSTNAME"] = Output.CreateSecret(hostname),
                     ["CERTIFICATE_ID"] = certificate.Id,
                 },
-                Triggers = Output.Tuple(certificate.Id, site.Id).Apply(t => ImmutableArray.Create<object>(t.Item1, t.Item2)),
-            }, new CustomResourceOptions { DependsOn = { certificate } });
+                // Runs again when the certificate, its hostname or the app is replaced.
+                Triggers = Output.Tuple(certificate.Id, Output.CreateSecret(hostname), site.Id).Apply(t => ImmutableArray.Create<object>(t.Item1, t.Item2, t.Item3)),
+            }, new CustomResourceOptions { DependsOn = previousBind is null ? new InputList<Pulumi.Resource> { certificate } : new InputList<Pulumi.Resource> { certificate, previousBind } });
+            previousBind = bind;
         }
+    }
+
+    /// <summary>
+    /// Reads scripts/certificate-state.sh: a hostname is bound only to a certificate that is issued for that same
+    /// hostname. A certificate left from an earlier hostname with the same label is not, so the app never declares
+    /// a binding Azure would refuse.
+    /// </summary>
+    public static bool IsIssuedFor(string certificateState, string hostname)
+    {
+        ArgumentNullException.ThrowIfNull(certificateState);
+        var fields = certificateState.Trim().Split('\t');
+        return fields.Length == 2 && fields[0] == "Succeeded" && fields[1] == hostname;
     }
 
     /// <summary>Days that deleted or overwritten media can be recovered: 30 in prod, 7 elsewhere.</summary>

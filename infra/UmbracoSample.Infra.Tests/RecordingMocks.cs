@@ -14,8 +14,11 @@ internal sealed class RecordingMocks : IMocks
 
     public ConcurrentBag<(string Type, string Name, ImmutableDictionary<string, object> Inputs)> Resources { get; } = [];
 
-    /// <summary>What scripts/certificate-state.sh prints for every managed certificate: absent until one is issued.</summary>
+    /// <summary>The state scripts/certificate-state.sh reports for every managed certificate: absent until one exists.</summary>
     public string CertificateState { get; init; } = "absent";
+
+    /// <summary>The subject each existing certificate was issued for, from its resource ID.</summary>
+    public Func<string, string> CertificateSubject { get; init; } = _ => string.Empty;
 
     /// <summary>The commands the program ran through the command provider's run invoke, with their environment.</summary>
     public ConcurrentBag<(string Command, ImmutableDictionary<string, object> Environment)> Runs { get; } = [];
@@ -89,6 +92,7 @@ internal sealed class RecordingMocks : IMocks
     {
         var environment = args.Args.TryGetValue("environment", out var value) ? (ImmutableDictionary<string, object>)value : ImmutableDictionary<string, object>.Empty;
         Runs.Add(((string)args.Args["command"], environment));
-        return args.Args.ToImmutableDictionary().SetItem("stdout", CertificateState + "\n").SetItem("stderr", string.Empty);
+        var stdout = CertificateState == "absent" ? "absent\n" : $"{CertificateState}\t{CertificateSubject((string)environment["CERTIFICATE_ID"])}\n";
+        return args.Args.ToImmutableDictionary().SetItem("stdout", stdout).SetItem("stderr", string.Empty);
     }
 }

@@ -8,12 +8,14 @@ set -euo pipefail
 stack="${1:?usage: print-dns-records.sh <stack>}"
 cd "$(dirname "$0")/.."
 
-hostnames="$(pulumi config get hostnames --stack "${stack}" 2> /dev/null || true)"
-if [[ -z "${hostnames}" ]]; then
+# A missing key and a failed sign-in or decryption are told apart, so an error is never reported as "no hostnames".
+config="$(pulumi config --stack "${stack}" --json)"
+if ! grep -q '"umbraco-sample:hostnames"' <<< "${config}"; then
   echo "stack ${stack} has no hostnames. Set them first, for example:" >&2
   echo "  pulumi config set --secret hostnames www.sample.example.org --stack ${stack}   (comma-separated)" >&2
   exit 1
 fi
+hostnames="$(pulumi config get hostnames --stack "${stack}")"
 
 site_url="$(pulumi stack output siteUrl --stack "${stack}" 2> /dev/null || true)"
 verification_id="$(pulumi stack output customDomainVerificationId --stack "${stack}" 2> /dev/null || true)"

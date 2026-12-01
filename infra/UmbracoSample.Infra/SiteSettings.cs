@@ -159,6 +159,12 @@ public sealed partial record SiteSettings(
             return;
         }
 
+        // DNS records kept by hand are accepted for dev only (threat model 0002, R5).
+        if (Environment != "dev")
+        {
+            throw new ArgumentException("hostnames are for dev only: their DNS records are kept by hand, an accepted risk for dev only (ADR 0024, R5).");
+        }
+
         // With an edge, Front Door owns the public hostnames and the app keeps only its own address (ADR 0010).
         if (EnableEdge)
         {

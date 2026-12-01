@@ -29,9 +29,13 @@ public sealed class HostnameTests
         Output.CreateSecret("owners-sql"),
         Output.CreateSecret("00000000-0000-0000-0000-0000000000aa"));
 
-    private static async Task<RecordingMocks> Declare(SiteSettings settings, string certificateState = "absent")
+    /// <summary>Each existing certificate was issued for the configured hostname with its label.</summary>
+    private static string IssuedFor(string certificateId) =>
+        Hostnames.Single(h => certificateId.EndsWith($"-{SiteSettings.HostnameLabel(h)}", StringComparison.Ordinal));
+
+    private static async Task<RecordingMocks> Declare(SiteSettings settings, string certificateState = "absent", Func<string, string>? subject = null)
     {
-        var mocks = new RecordingMocks { CertificateState = certificateState };
+        var mocks = new RecordingMocks { CertificateState = certificateState, CertificateSubject = subject ?? IssuedFor };
         await Deployment.TestAsync(mocks, new TestOptions { IsPreview = false, ProjectName = "umbraco-sample", StackName = settings.Environment },
             () => new SiteInfrastructure(settings, Secrets()).Outputs);
         return mocks;
@@ -92,6 +96,32 @@ public sealed class HostnameTests
         ]);
     }
 
+    [Fact]
+    public async Task A_certificate_left_from_an_earlier_hostname_with_the_same_label_is_not_bound()
+    {
+        var domains = Domains(await Declare(DevWithHostnames, "Succeeded", subject: id => IssuedFor(id).Replace(".sample.", ".old.", StringComparison.Ordinal)));
+
+        domains.ShouldAllBe(d => (string)d["bindingType"] == "Disabled");
+    }
+
+    [Theory]
+    [InlineData("Succeeded", "www.sample.example.org", true)]
+    [InlineData("Succeeded", "www.old.example.org", false)]
+    [InlineData("Pending", "www.sample.example.org", false)]
+    [InlineData("absent", "", false)]
+    [InlineData("WARNING: upgrade az\nSucceeded", "www.sample.example.org", false)]
+    public void Only_a_certificate_issued_for_the_hostname_counts(string state, string subject, bool issued) =>
+        SiteInfrastructure.IsIssuedFor(state == "absent" ? "absent\n" : $"{state}\t{subject}\n", "www.sample.example.org").ShouldBe(issued);
+
+    [Fact]
+    public async Task A_certificate_whose_hostname_changes_is_replaced_and_rebound()
+    {
+        var mocks = await Declare(DevWithHostnames);
+        var bind = mocks.Resources.Where(r => r.Name == "bind-www").ShouldHaveSingleItem().Inputs;
+
+        ((ImmutableArray<object>)bind["triggers"]).ShouldContain("www.sample.example.org", "a new hostname under the same label binds again");
+    }
+
     [Theory]
     [InlineData("Pending")]
     [InlineData("Failed")]
@@ -126,7 +156,7 @@ public sealed class HostnameTests
     }
 
     [Fact]
-    public async Task The_deploy_checks_both_records_of_every_hostname_before_the_app_changes()
+    public async Task The_dns_check_is_given_every_hostname_the_apps_address_and_the_verification_id()
     {
         var check = (await Declare(DevWithHostnames)).Resources.Where(r => r.Name == "check-dns-records").ShouldHaveSingleItem().Inputs;
         var environment = Map(check["environment"]);
@@ -137,10 +167,12 @@ public sealed class HostnameTests
         environment["VERIFICATION_ID"].ShouldBe(RecordingMocks.VerificationId);
     }
 
-    [Fact]
-    public async Task Each_certificate_is_bound_once_on_its_first_deploy()
+    [Theory]
+    [InlineData("absent")]
+    [InlineData("Succeeded")]
+    public async Task Each_certificate_has_a_bind_command_whatever_its_state(string state)
     {
-        var binds = (await Declare(DevWithHostnames)).Resources.Where(r => r.Type == "command:local:Command" && r.Name.StartsWith("bind-", StringComparison.Ordinal)).ToList();
+        var binds = (await Declare(DevWithHostnames, state)).Resources.Where(r => r.Type == "command:local:Command" && r.Name.StartsWith("bind-", StringComparison.Ordinal)).ToList();
 
         binds.Select(b => b.Name).Order(StringComparer.Ordinal).ShouldBe(["bind-site-a", "bind-www"]);
         foreach (var (_, _, inputs) in binds)
