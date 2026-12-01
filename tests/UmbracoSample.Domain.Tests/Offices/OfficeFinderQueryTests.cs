@@ -122,7 +122,7 @@ public sealed class OfficeFinderQueryTests
             var query = Parse(("region", region switch { 0 => null, 1 => "north", _ => "south-east" }), ("q", text));
             var pairs = query.ToQueryString().TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
                 .Select(pair => pair.Split('='))
-                .Select(pair => (Key: pair[0], Value: Uri.UnescapeDataString(pair[1])))
+                .Select<string[], (string Key, string? Value)>(pair => (pair[0], Uri.UnescapeDataString(pair[1])))
                 .ToArray();
 
             Parse(pairs).ShouldBe(query, new QueryComparer());

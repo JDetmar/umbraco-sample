@@ -138,6 +138,7 @@ public sealed class RedirectMap
         var firstLineBySource = rules
             .GroupBy(rule => rule.Source.Value, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First().Line, StringComparer.Ordinal);
+        // Each rule comes from its own CSV line, so a rule whose line is not its source's first line is a duplicate.
         foreach (var rule in rules.Where(candidate => candidate.Line != firstLineBySource[candidate.Source.Value]))
         {
             errors.Add(new RedirectError(rule.Line, string.Create(CultureInfo.InvariantCulture, $"source {rule.Source} is already mapped on line {firstLineBySource[rule.Source.Value]}")));
