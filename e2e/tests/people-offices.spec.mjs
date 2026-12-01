@@ -1,6 +1,6 @@
 // People and office journeys (TST-12): leadership tabs by keyboard, the office finder by region then text, and the
 // finder without script. axe and visual baselines for leadership, a bio and the finder run through pages.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.mjs';
 import { finderPage, leadershipPage } from './pages.mjs';
 
 const count = (page) => page.locator('.c-listing__count');

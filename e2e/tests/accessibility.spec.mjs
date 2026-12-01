@@ -1,7 +1,7 @@
 // Automated accessibility checks in the gate (TST-13, ES-036): WCAG 2.2 A and AA rules on every page, plus the
 // landmark and heading best-practice rules that axe does not tag as WCAG.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.mjs';
 import { pages } from './pages.mjs';
 
 for (const { name, path } of pages) {

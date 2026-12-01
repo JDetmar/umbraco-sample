@@ -2,7 +2,7 @@
 // without script, and the accessibility rules with panels open (docs/components/accordion.md, tabs.md,
 // in-page-navigation.md).
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.mjs';
 
 const page_ = '/fixture-maximal/';
 

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What `make test-integration` measures (ES-002: a diagnostic, never a gate). dotnet-coverage follows the test host into
+  the processes Aspire starts, so the sites' own assemblies, Razor views included, are counted as the tests drive them.
+  Only first-party product assemblies are measured; generated sources under obj/ are left out.
+-->
+<Configuration>
+  <CodeCoverage>
+    <ModulePaths>
+      <Include>
+        <ModulePath>.*[\\/]UmbracoSample\.(Components|Domain|Flagship|Governance|Hosting|Leads|MultiSite|Security|ServiceDefaults|Views)\.dll$</ModulePath>
+      </Include>
+    </ModulePaths>
+    <Sources>
+      <Exclude>
+        <Source>.*[\\/]obj[\\/].*</Source>
+      </Exclude>
+    </Sources>
+  </CodeCoverage>
+</Configuration>

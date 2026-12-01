@@ -1,7 +1,7 @@
 // Navigation journeys (TST-12, CMP-01, ES-035): the mega-menu as a disclosure pattern for keyboard and pointer users,
 // the small-screen menu, breadcrumbs, and every destination reachable without script (docs/components/site-chrome.md).
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.mjs';
 
 const mainNav = (page) => page.getByRole('navigation', { name: 'Main' });
 

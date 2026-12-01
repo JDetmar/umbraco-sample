@@ -99,6 +99,8 @@ The fixture images point at files that do not exist: uSync carries media metadat
 - `tests/UmbracoSample.Flagship.Tests/Components/ComponentFixtureCoverageTests.cs`: fails when a block in the `Page blocks` data type is missing from `tests/Shared/PageComponents.cs`, or from the fixture pages listed there, or when its view lacks the listed root class. It reads the uSync files, so it is fast. A component is on both `/fixture-minimal/` and `/fixture-maximal/` unless its entry gives a reason; the test also fails when that reason is stale.
 - `tests/UmbracoSample.Integration.Tests/ComponentFixtureTests.cs`: renders the fixtures through the real stack and checks that each component listed in `PageComponents` for `/fixture-minimal/` or `/fixture-maximal/` renders its root element there. The form on `/fixture-form/` is rendered by `LeadFormTests` and the end-to-end suites.
 
+The fast tests' coverage report counts the mappers but not the views, which only run when a page is rendered. To see which lines of a component's view no test reaches, read the integration job's summary (`make test-integration` prints the same table): it lists every view with the lines no integration test ran. The end-to-end job's summary does the same for the site module (`frontend/src/*.js`).
+
 The list in `tests/Shared/PageComponents.cs` is keyed to this host's `Page blocks` data type. The component views already live in `src/UmbracoSample.Views`; when the shared schema moves to a shared home too (ADR 0024), the list and its coverage test move with it, so both hosts are held to the same fixtures instead of each keeping a copy.
 
 ## Adding a component
