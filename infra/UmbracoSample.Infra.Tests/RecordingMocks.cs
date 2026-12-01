@@ -10,7 +10,18 @@ internal sealed class RecordingMocks : IMocks
     public const string SubscriptionId = "00000000-0000-0000-0000-000000000001";
     public const string TenantId = "00000000-0000-0000-0000-000000000002";
 
+    public const string VerificationId = "mock-verification-id";
+
     public ConcurrentBag<(string Type, string Name, ImmutableDictionary<string, object> Inputs)> Resources { get; } = [];
+
+    /// <summary>The state scripts/certificate-state.sh reports for every managed certificate: absent until one exists.</summary>
+    public string CertificateState { get; init; } = "absent";
+
+    /// <summary>The subject each existing certificate was issued for, from its resource ID.</summary>
+    public Func<string, string> CertificateSubject { get; init; } = _ => string.Empty;
+
+    /// <summary>The commands the program ran through the command provider's run invoke, with their environment.</summary>
+    public ConcurrentBag<(string Command, ImmutableDictionary<string, object> Environment)> Runs { get; } = [];
 
     public Task<(string? id, object state)> NewResourceAsync(MockResourceArgs args)
     {
@@ -41,6 +52,7 @@ internal sealed class RecordingMocks : IMocks
         if (args.Type == "azure-native:app:ManagedEnvironment")
         {
             state["defaultDomain"] = "env.region.example";
+            state["customDomainConfiguration"] = ImmutableDictionary<string, object>.Empty.Add("customDomainVerificationId", VerificationId);
         }
 
         if (args.Type == "azure-native:keyvault:Key")
@@ -70,8 +82,17 @@ internal sealed class RecordingMocks : IMocks
                 .Add("tenantId", TenantId),
             "azure-native:operationalinsights:getSharedKeys" => ImmutableDictionary<string, object>.Empty
                 .Add("primarySharedKey", "mock-shared-key"),
+            "command:local:run" => RecordRun(args),
             _ => throw new InvalidOperationException($"Unexpected invoke {args.Token}."),
         };
         return Task.FromResult(result);
+    }
+
+    private ImmutableDictionary<string, object> RecordRun(MockCallArgs args)
+    {
+        var environment = args.Args.TryGetValue("environment", out var value) ? (ImmutableDictionary<string, object>)value : ImmutableDictionary<string, object>.Empty;
+        Runs.Add(((string)args.Args["command"], environment));
+        var stdout = CertificateState == "absent" ? "absent\n" : $"{CertificateState}\t{CertificateSubject((string)environment["CERTIFICATE_ID"])}\n";
+        return args.Args.SetItem("stdout", stdout).SetItem("stderr", string.Empty);
     }
 }

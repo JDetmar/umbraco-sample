@@ -165,4 +165,52 @@ public sealed class SiteSettingsTests
             }
         }
     }
+
+    [Fact]
+    public void Hostnames_are_parsed_from_a_comma_separated_setting()
+    {
+        SiteSettings.ParseHostnames(null).ShouldBeEmpty();
+        SiteSettings.ParseHostnames(" ").ShouldBeEmpty();
+        SiteSettings.ParseHostnames("www.sample.example.org, site-a.sample.example.org,").ShouldBe(["www.sample.example.org", "site-a.sample.example.org"]);
+    }
+
+    [Fact]
+    public void Valid_hostnames_pass() =>
+        Should.NotThrow(() => (Valid() with { Hostnames = ["www.sample.example.org", "site-a.sample.example.org", "site-b.sample.example.org"] }).Validate());
+
+    [Theory]
+    [InlineData("example.org")]
+    [InlineData("WWW.sample.example.org")]
+    [InlineData("*.sample.example.org")]
+    [InlineData("www.sample.example.org.")]
+    [InlineData("-www.sample.example.org")]
+    [InlineData("www..example.org")]
+    [InlineData("www.sample.example.org/path")]
+    [InlineData("https://www.sample.example.org")]
+    public void A_hostname_that_is_not_a_lower_case_subdomain_is_refused(string hostname) =>
+        Should.Throw<ArgumentException>(() => (Valid() with { Hostnames = [hostname] }).Validate()).Message.ShouldContain("hostnames");
+
+    [Fact]
+    public void A_hostname_listed_twice_is_refused() =>
+        Should.Throw<ArgumentException>(() => (Valid() with { Hostnames = ["www.sample.example.org", "www.sample.example.org"] }).Validate()).Message.ShouldContain("twice");
+
+    [Fact]
+    public void Two_hostnames_with_the_same_first_label_are_refused() =>
+        Should.Throw<ArgumentException>(() => (Valid() with { Hostnames = ["www.sample.example.org", "www.other.example.org"] }).Validate()).Message.ShouldContain("label");
+
+    [Fact]
+    public void More_hostnames_than_the_cap_are_refused() =>
+        Should.Throw<ArgumentException>(() => (Valid() with { Hostnames = [.. Enumerable.Range(1, SiteSettings.MaxHostnames + 1).Select(i => $"site{i}.sample.example.org")] }).Validate())
+            .Message.ShouldContain("at most");
+
+    [Fact]
+    public void Hostnames_are_refused_behind_an_edge() =>
+        Should.Throw<ArgumentException>(() => (Valid() with { Hostnames = ["www.sample.example.org"], EnableEdge = true }).Validate()).Message.ShouldContain("edge");
+
+    [Fact]
+    public void Hostnames_are_refused_outside_dev() =>
+        Should.Throw<ArgumentException>(() => (Valid("staging") with { Hostnames = ["www.sample.example.org"] }).Validate()).Message.ShouldContain("dev only");
+
+    [Fact]
+    public void A_hostnames_label_is_its_first_label() => SiteSettings.HostnameLabel("site-a.sample.example.org").ShouldBe("site-a");
 }

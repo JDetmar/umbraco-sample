@@ -52,7 +52,7 @@ flowchart LR
     class fd,map planned
 ```
 
-Until the edge exists, the Container App's own HTTPS ingress is the entry point. The lead form is on in dev only, posting to the MAP stub inside the environment; the owner accepted the missing edge for dev only (ADR 0022; threat model 0001, R2).
+Until the edge exists, the Container App's own HTTPS ingress is the entry point. In dev, a stack can bind custom hostnames on that ingress, each with a free managed certificate, from its `hostnames` setting; their DNS records are kept by hand outside Azure (ADR 0024; threat model 0002, R5). The lead form is on in dev only, posting to the MAP stub inside the environment; the owner accepted the missing edge for dev only (ADR 0022; threat model 0001, R2).
 
 ## Delivery view
 

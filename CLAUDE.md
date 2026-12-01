@@ -31,6 +31,8 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Apply formatting | `make format` |
 | Infrastructure build and Pulumi mock tests (no cloud account) | `make infra-test` |
 | Preview a stack (owner sign-in to Pulumi Cloud and Azure; never `up`) | `make infra-preview STACK=dev` |
+| Print the DNS records to add by hand for a stack's custom hostnames (ADR 0024) | `make infra-dns-records STACK=dev` |
+| Create another dev stack for a second host (owner sign-in to Pulumi Cloud; never `up`) | `make infra-stack-init STACK=sites-dev` |
 
 Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` restores the pinned local tools, including the Aspire CLI that the AppHost build needs), Node.js 26 LTS (for `make frontend`; any 26.x works locally, CI uses the exact version in `.nvmrc`), Docker or Podman, and gitleaks 8.30.1 (for `make secrets` and `make validate`).
 

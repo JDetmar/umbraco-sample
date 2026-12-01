@@ -8,7 +8,7 @@ SLN := UmbracoSample.slnx
 CONFIG ?= Release
 GITLEAKS ?= gitleaks
 
-.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln run schema clean infra-test infra-preview
+.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln run schema clean infra-test infra-preview infra-dns-records infra-stack-init
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -100,6 +100,12 @@ infra-preview: ## Pulumi preview of a stack: make infra-preview STACK=dev (needs
 	@set -euo pipefail; cd infra/UmbracoSample.Infra; \
 	if [ "$(STACK)" = dev ] && [ -z "$${SITE_IMAGE:-}" ]; then SITE_IMAGE="$$(../../scripts/published-image.sh)"; export SITE_IMAGE; fi; \
 	pulumi preview --stack "$(STACK)" --diff --non-interactive
+
+infra-dns-records: ## Print the DNS records to add by hand for a stack's hostnames: make infra-dns-records STACK=dev (ADR 0024; changes nothing)
+	infra/UmbracoSample.Infra/scripts/print-dns-records.sh "$(STACK)"
+
+infra-stack-init: ## Create another dev stack for a second host: make infra-stack-init STACK=sites-dev (Pulumi Cloud sign-in; never runs `up`)
+	infra/UmbracoSample.Infra/scripts/init-stack.sh "$(STACK)"
 
 smoke: ## Smoke-test a running site: make smoke URL=https://host
 	scripts/smoke.sh "$(URL)"
