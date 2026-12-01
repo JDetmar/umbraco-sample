@@ -139,6 +139,7 @@
 }
 
 .c-page-header :focus-visible,
+.c-key-figures :focus-visible,
 .c-contact-panel :focus-visible {
   outline-color: var(--color-focus-inverse);
 }
@@ -165,9 +166,7 @@
   .c-cta__action a,
   .c-form__submit,
   .c-filters__submit {
-    transition:
-      background-color var(--motion-duration-fast) var(--motion-easing),
-      transform var(--motion-duration-fast) var(--motion-easing);
+    transition: transform var(--motion-duration-fast) var(--motion-easing);
   }
 
   .c-hero__link a:hover,
@@ -201,5 +200,15 @@
   .c-page-card:hover {
     box-shadow: var(--shadow-hover);
     transform: translateY(var(--motion-lift));
+  }
+
+  /* A lifted card leaves the pointer below its edge; this strip fills the gap it left, so a pointer resting in the
+     card's lowest few pixels does not drop the hover and make the card flicker. */
+  .c-card:has(.c-card__title a):hover::before,
+  .c-article-card:hover::before,
+  .c-page-card:hover::before {
+    content: '';
+    position: absolute;
+    inset: 100% 0 var(--motion-lift);
   }
 }

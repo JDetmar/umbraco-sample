@@ -26,6 +26,7 @@ Offices are pages of their own type, listed by an office finder and shown in con
 | Directions link | `directionsLink` | Single link | No | A plain link out through `LinkModel`; no map is embedded and no third-party script loads |
 
 The address is an `address` element.
+The postal code in it is wrapped in `c-office-address__postcode`, so it never breaks across lines.
 The page adds a `LocalBusiness` node with a `PostalAddress` to the JSON-LD, built only from what it shows.
 An office missing its address lines, city or country is left out of every list and logged by key (`OfficeCatalog`).
 Its own page still renders what it has, for the editor to see, with `noindex` and no `LocalBusiness` node.
@@ -47,8 +48,6 @@ There is no paging: a finder is expected to hold up to about 150 offices, and th
 A search that matches more logs a warning with the total, because past the cap offices would silently go missing and the finder would need paging.
 
 ### Filters
-
-The postal code in an office address is wrapped in `c-office-address__postcode`, so it never breaks across lines.
 
 A `GET` form named "Find an office" with a region `select` and a "City or postal code" text field, both optional, and a submit button; it works without script and keeps its state in the address.
 The result count reads "12 offices"; with nothing to show, an empty state links back to every office.

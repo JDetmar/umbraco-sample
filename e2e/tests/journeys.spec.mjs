@@ -84,3 +84,45 @@ test('keyboard focus on a link shows the design-token focus outline', async ({ p
   });
   expect(actual).toEqual({ style: 'solid', ...expected });
 });
+
+/** The computed outline colour the browser would draw for a custom property's value. */
+async function outlineColourOf(page, property) {
+  return page.evaluate((name) => {
+    const probe = document.createElement('div');
+    probe.style.outlineColor = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    probe.style.outlineStyle = 'solid';
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).outlineColor;
+    probe.remove();
+    return colour;
+  }, property);
+}
+
+test('on a dark band the focus ring switches to the inverse focus colour', async ({ page }) => {
+  await page.goto('/fixture-maximal/');
+
+  // The in-page navigation moves focus to the anchored key-figures heading, which sits on an inverse band.
+  const link = page.locator('.c-in-page-nav a', { hasText: 'Maximal key figures' });
+  await link.focus();
+  await page.keyboard.press('Enter');
+  const heading = page.locator('#section-maximal-key-figures');
+  await expect(heading).toBeFocused();
+
+  const ring = await heading.evaluate((el) => ({ style: getComputedStyle(el).outlineStyle, colour: getComputedStyle(el).outlineColor }));
+  expect(ring).toEqual({ style: 'solid', colour: await outlineColourOf(page, '--color-focus-inverse') });
+});
+
+test('a card whose title is its link shows the focus ring round the whole card', async ({ page }) => {
+  await page.goto('/');
+
+  // The title link covers the card and draws no ring of its own; the card draws it (frontend/src/patterns.css).
+  const link = page.locator('.c-card__title a').first();
+  for (let i = 0; i < 60 && !(await link.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(link).toBeFocused();
+
+  const card = page.locator('.c-card').first();
+  const ring = await card.evaluate((el) => ({ style: getComputedStyle(el).outlineStyle, colour: getComputedStyle(el).outlineColor }));
+  expect(ring).toEqual({ style: 'solid', colour: await outlineColourOf(page, '--color-focus') });
+});
