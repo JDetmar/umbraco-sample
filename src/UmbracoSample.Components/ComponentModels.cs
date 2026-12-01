@@ -513,16 +513,39 @@ public sealed record LinkModel(string Text, string Url, bool OpensInNewTab)
         && !url.StartsWith('/');
 }
 
-/// <summary>An image with the alt text that makes it accessible.</summary>
-public sealed record ImageModel(string Url, string Alt)
+/// <summary>
+/// An image with the alt text that makes it accessible, and its pixel size when the media item records one. The size
+/// goes on the <c>img</c> element as <c>width</c> and <c>height</c>, so the browser reserves the image's space before it
+/// loads and nothing below it moves (layout stability, Lighthouse CLS budget).
+/// </summary>
+public sealed record ImageModel(string Url, string Alt, int? Width = null, int? Height = null)
 {
     /// <summary>Content images are requested at this width; ImageSharp resizes and caches them.</summary>
     public const int DefaultWidth = 1600;
 
     /// <summary>
+    /// The size an image of <paramref name="width"/> by <paramref name="height"/> pixels is served at when requested at
+    /// <paramref name="requestedWidth"/>: the crop URL asks ImageSharp for that width, so it is that width and the
+    /// height that keeps the aspect ratio. Only the ratio matters for layout, because stylesheets size images with
+    /// <c>height: auto</c> or a set height. Null when the size is unknown or not positive.
+    /// </summary>
+    public static (int Width, int Height)? ServedSize(int? width, int? height, int requestedWidth)
+    {
+        if (width is not > 0 || height is not > 0 || requestedWidth <= 0)
+        {
+            return null;
+        }
+
+        var scaled = (int)Math.Round(height.Value * (double)requestedWidth / width.Value, MidpointRounding.AwayFromZero);
+        return (requestedWidth, Math.Max(1, scaled));
+    }
+
+    /// <summary>
     /// Returns null when the image has no alt text: an image without a text alternative is not rendered (CMP-01, ES-035).
     /// Decorative images belong in CSS, not in content.
     /// </summary>
-    public static ImageModel? TryCreate(string? url, string? alt) =>
-        string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(alt) ? null : new ImageModel(url, alt.Trim());
+    public static ImageModel? TryCreate(string? url, string? alt, (int Width, int Height)? size = null) =>
+        string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(alt)
+            ? null
+            : new ImageModel(url, alt.Trim(), size?.Width, size?.Height);
 }
