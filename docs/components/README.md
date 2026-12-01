@@ -89,6 +89,8 @@ The fixture images point at files that do not exist: uSync carries media metadat
 - `tests/UmbracoSample.Web.Tests/Components/ComponentFixtureCoverageTests.cs`: fails when a block in the `Page blocks` data type is missing from `tests/Shared/PageComponents.cs`, or from the fixture pages listed there, or when its view lacks the listed root class. It reads the uSync files, so it is fast. A component is on both `/fixture-minimal/` and `/fixture-maximal/` unless its entry gives a reason; the test also fails when that reason is stale.
 - `tests/UmbracoSample.Integration.Tests/ComponentFixtureTests.cs`: renders the fixtures through the real stack and checks that each component listed in `PageComponents` for `/fixture-minimal/` or `/fixture-maximal/` renders its root element there. The form on `/fixture-form/` is rendered by `LeadFormTests` and the end-to-end suites.
 
+The list in `tests/Shared/PageComponents.cs` is keyed to this host's `Page blocks` data type. When the component views and the shared schema move to a shared home (ADR 0024), the list and its coverage test move with them, so both hosts are held to the same fixtures instead of each keeping a copy.
+
 ## Adding a component
 
 1. In the local back office (`make run`), create the element type and add it to the `Page blocks` data type. uSync exports the files on save.

@@ -10,6 +10,8 @@ public sealed record PageComponent(string Alias, string View, string Root, strin
 /// Every block in the <c>Page blocks</c> data type. Shared by the fast test that fails when a block is allowed but not
 /// listed here or not on its fixture pages (<c>ComponentFixtureCoverageTests</c>), and the integration test that
 /// renders the minimal and maximal fixtures (<c>ComponentFixtureTests</c>), so a new component cannot go untested without a failing build.
+/// When the views and schema move to a shared home (ADR 0024), this list moves with them, so that every host is held
+/// to the same coverage rather than keeping its own copy.
 /// </summary>
 public static class PageComponents
 {
