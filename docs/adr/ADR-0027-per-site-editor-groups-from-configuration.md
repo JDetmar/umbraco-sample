@@ -1,6 +1,6 @@
 # 0027. Per-site editor groups from configuration (implements 0024)
 
-- Status: Proposed. The owner chose per-site editor groups from configuration with an isolation test (2026-12-01, project thread); this record sets out how, and it changes back-office authorization, so the owner accepts it (ES-040)
+- Status: Accepted by the owner on 2026-12-01. The owner chose per-site editor groups from configuration with an isolation test, and accepted this record of how, including the plan for membership from an identity provider (ES-040)
 - Date: 2026-12-01
 - Decider: owner
 - Clauses: ES-006, ES-019, ES-021, ES-022, ES-023; framework GOV-02, ARC-03
