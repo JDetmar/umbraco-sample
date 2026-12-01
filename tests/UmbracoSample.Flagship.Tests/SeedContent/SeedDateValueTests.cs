@@ -19,9 +19,34 @@ public sealed class SeedDateValueTests
     private const string DateTimeEditor = "Umbraco.DateTime";
     private const string DateTimeWithTimeZoneEditor = "Umbraco.DateTimeWithTimeZone";
 
+    private static readonly string[] CheckedEditors = [DateTimeEditor, DateTimeWithTimeZoneEditor];
+
     private static readonly Lazy<Schema> Seed = new(Schema.Load);
 
-    public static TheoryData<string> DateEditors => [DateTimeEditor, DateTimeWithTimeZoneEditor];
+    public static TheoryData<string> DateEditors => [.. CheckedEditors];
+
+    [Fact]
+    public void Every_date_or_time_editor_in_the_schema_is_one_this_test_checks()
+    {
+        // Umbraco also has DateOnly, TimeOnly and DateTimeUnspecified editors, each with its own stored shape.
+        // A property on one of them must extend this test before its seed values can be trusted.
+        Seed.Value.Properties()
+            .Where(property => property.Editor.Contains("Date", StringComparison.Ordinal) || property.Editor.Contains("Time", StringComparison.Ordinal))
+            .Where(property => !CheckedEditors.Contains(property.Editor))
+            .Select(property => property.ToString())
+            .ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void No_element_type_has_a_date_property()
+    {
+        // Seeded values are read from document properties only. A date on an element type would sit inside block
+        // values, which this test does not walk: extend it to read block items before adding one.
+        Seed.Value.Properties()
+            .Where(property => property.OnElementType && CheckedEditors.Contains(property.Editor))
+            .Select(property => property.ToString())
+            .ShouldBeEmpty();
+    }
 
     [Theory]
     [MemberData(nameof(DateEditors))]
@@ -47,10 +72,26 @@ public sealed class SeedDateValueTests
 
         var failures = Seed.Value.DateValues()
             .Where(value => value.Editor == DateTimeWithTimeZoneEditor)
-            .Where(value => converter.ConvertSourceToIntermediate(null!, null!, value.Value, preview: false) is null)
+            .Where(value => converter.ConvertSourceToIntermediate(null!, null!, value.Value, preview: false) is null || !HasDateAndKnownTimeZone(value.Value))
             .Select(value => value.ToString());
 
         failures.ShouldBeEmpty("store {\"date\": \"<ISO date with offset>\", \"timeZone\": \"<IANA id>\"}, not a plain date");
+    }
+
+    /// <summary>
+    /// The converter accepts any JSON object, so <c>{}</c> would pass it with a default date, which reads as long
+    /// expired. The date must be there with an offset, and the time zone must be one the runtime knows.
+    /// </summary>
+    private static bool HasDateAndKnownTimeZone(string value)
+    {
+        using var json = JsonDocument.Parse(value);
+        var root = json.RootElement;
+        return root.TryGetProperty("date", out var date)
+            && date.ValueKind == JsonValueKind.String
+            && DateTimeOffset.TryParseExact(date.GetString(), "yyyy-MM-dd'T'HH:mm:ssK", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
+            && root.TryGetProperty("timeZone", out var zone)
+            && zone.ValueKind == JsonValueKind.String
+            && TimeZoneInfo.TryFindSystemTimeZoneById(zone.GetString()!, out _);
     }
 
     private sealed record DateValue(string File, string Property, string Editor, string Value)
@@ -58,15 +99,26 @@ public sealed class SeedDateValueTests
         public override string ToString() => $"{File}: {Property} ({Editor}) = {Value}";
     }
 
-    /// <summary>The content types and seeded content from every uSync folder under <c>src</c>, wherever a host keeps it.</summary>
+    private sealed record Property(string ContentType, string Alias, string Editor, bool OnElementType)
+    {
+        public override string ToString() => $"{ContentType}.{Alias} ({Editor})";
+    }
+
+    /// <summary>
+    /// The content types and seeded content from every uSync folder under <c>src</c>, wherever a host keeps them. Types
+    /// are matched across folders, because a host's content can use types from a shared schema folder.
+    /// </summary>
     private sealed class Schema
     {
+        private readonly List<XElement> _types;
         private readonly Dictionary<string, XElement> _typesByAlias;
         private readonly Dictionary<Guid, XElement> _typesByKey;
         private readonly List<FileInfo> _content;
 
         private Schema(List<XElement> types, List<FileInfo> content)
         {
+            _types = types;
+
             // A host may carry a copy of a shared type; the copies agree, so the first one serves.
             _typesByAlias = types.GroupBy(type => (string)type.Attribute("Alias")!, StringComparer.OrdinalIgnoreCase).ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
             _typesByKey = types.GroupBy(type => (Guid)type.Attribute("Key")!).ToDictionary(group => group.Key, group => group.First());
@@ -89,6 +141,13 @@ public sealed class SeedDateValueTests
             return new Schema(types, [.. Files("Content")]);
         }
 
+        public IEnumerable<Property> Properties() =>
+            _types.SelectMany(type => type.Descendants("GenericProperty").Select(property => new Property(
+                (string)type.Attribute("Alias")!,
+                property.Element("Alias")!.Value,
+                property.Element("Type")!.Value,
+                type.Element("Info")!.Element("IsElement")!.Value.Equals("true", StringComparison.OrdinalIgnoreCase))));
+
         public IEnumerable<DateValue> DateValues()
         {
             foreach (var file in _content)
@@ -98,69 +157,15 @@ public sealed class SeedDateValueTests
 
                 foreach (var property in node.Element("Properties")?.Elements() ?? [])
                 {
-                    foreach (var value in property.Elements("Value").Select(v => v.Value).Where(v => !string.IsNullOrWhiteSpace(v)))
-                    {
-                        foreach (var date in Values(file.Name, type, property.Name.LocalName, value))
-                        {
-                            yield return date;
-                        }
-                    }
-                }
-            }
-        }
-
-        /// <summary>The date values in one property value, including those inside block items, however deep.</summary>
-        private IEnumerable<DateValue> Values(string file, XElement type, string alias, string value)
-        {
-            var editor = Editor(type, alias);
-            if (editor is DateTimeEditor or DateTimeWithTimeZoneEditor)
-            {
-                yield return new DateValue(file, alias, editor, value);
-                yield break;
-            }
-
-            if (editor is not ("Umbraco.BlockList" or "Umbraco.BlockGrid"))
-            {
-                yield break;
-            }
-
-            using var json = JsonDocument.Parse(value);
-            foreach (var date in BlockValues(file, json.RootElement))
-            {
-                yield return date;
-            }
-        }
-
-        private IEnumerable<DateValue> BlockValues(string file, JsonElement blocks)
-        {
-            foreach (var list in new[] { "contentData", "settingsData" })
-            {
-                if (!blocks.TryGetProperty(list, out var items))
-                {
-                    continue;
-                }
-
-                foreach (var item in items.EnumerateArray())
-                {
-                    var type = _typesByKey[item.GetProperty("contentTypeKey").GetGuid()];
-                    if (!item.TryGetProperty("values", out var values))
+                    var alias = property.Name.LocalName;
+                    if (Editor(type, alias) is not { } editor || !CheckedEditors.Contains(editor))
                     {
                         continue;
                     }
 
-                    foreach (var entry in values.EnumerateArray())
+                    foreach (var value in property.Elements("Value").Select(v => v.Value).Where(v => !string.IsNullOrWhiteSpace(v)))
                     {
-                        var raw = entry.GetProperty("value");
-                        var text = raw.ValueKind == JsonValueKind.String ? raw.GetString()! : raw.GetRawText();
-                        if (raw.ValueKind is JsonValueKind.Null || string.IsNullOrWhiteSpace(text))
-                        {
-                            continue;
-                        }
-
-                        foreach (var date in Values(file, type, entry.GetProperty("alias").GetString()!, text))
-                        {
-                            yield return date;
-                        }
+                        yield return new DateValue(file.Name, alias, editor, value);
                     }
                 }
             }
