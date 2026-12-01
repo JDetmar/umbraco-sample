@@ -31,7 +31,7 @@ var mapStub = builder.AddDotnetProject("map-stub", "../../tests/UmbracoSample.Ma
     .WithEnvironment("MapStub__TestControls", "true")
     .WithHttpHealthCheck("/stub/health");
 
-builder.AddDotnetProject("web", "../UmbracoSample.Web/UmbracoSample.Web.csproj")
+builder.AddDotnetProject("web", "../UmbracoSample.Flagship/UmbracoSample.Flagship.csproj")
     .WithReference(db)
     .WaitFor(db)
     .WithEnvironment("ConnectionStrings__umbracoDbDSN_ProviderName", "Microsoft.Data.SqlClient")

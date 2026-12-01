@@ -10,12 +10,14 @@ TestResults/
 !.vscode/extensions.json
 
 # Umbraco runtime state (never committed; schema lives in uSync files)
-src/UmbracoSample.Web/umbraco/Data/
-src/UmbracoSample.Web/umbraco/Logs/
-src/UmbracoSample.Web/umbraco/mediacache/
-src/UmbracoSample.Web/umbraco/models/
-src/UmbracoSample.Web/wwwroot/media/
-src/UmbracoSample.Web/wwwroot/umbraco/
+src/UmbracoSample.Flagship/umbraco/Data/
+src/UmbracoSample.Flagship/umbraco/Logs/
+src/UmbracoSample.Flagship/umbraco/mediacache/
+src/UmbracoSample.Flagship/umbraco/models/
+src/UmbracoSample.Flagship/wwwroot/media/
+src/UmbracoSample.Flagship/wwwroot/umbraco/
+# The site's folder before the rename to Flagship (ADR 0024): ignored so an old clone's leftovers are never committed. Remove after 2027-01-31.
+src/UmbracoSample.Web/
 **/appsettings-schema.*.json
 **/appsettings-schema.json
 **/umbraco-package-schema.json
@@ -35,7 +37,7 @@ test-results/
 # Front-end build output (make frontend)
 frontend/node_modules/
 frontend/build/
-src/UmbracoSample.Web/wwwroot/dist/
+src/UmbracoSample.Flagship/wwwroot/dist/
 
 # Mutation testing reports
 StrykerOutput/

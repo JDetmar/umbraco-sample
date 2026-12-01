@@ -1,0 +1,244 @@
+using Shouldly;
+using UmbracoSample.Components;
+
+namespace UmbracoSample.Flagship.Tests.Components;
+
+/// <summary>
+/// Contract tests for the page header, media and text, image, quote, key figures, callout and link list components with
+/// minimal and maximal content (TST-05, ES-001); empty blocks are covered in <see cref="ComponentContractTests"/>.
+/// The same states are on the seed pages /fixture-minimal/ and /fixture-maximal/, rendered by the integration tests.
+/// </summary>
+public sealed class ContentComponentContractTests
+{
+    private static readonly LinkModel SomeLink = new("Read more", "/about/", OpensInNewTab: false);
+    private static readonly LinkModel OtherLink = new("Elsewhere", "https://example.com/", OpensInNewTab: true);
+    private static readonly ImageModel SomeImage = new("/media/image.jpg?width=1600", "A described image");
+    private const string Markup = "<p>Some <strong>text</strong>.</p>";
+
+    [Fact]
+    public void Page_header_minimal_has_only_its_intro() =>
+        Map(ComponentMapper.PageHeaderAlias, ("intro", "  Intro  ")).ShouldBe(new PageHeaderModel(null, "Intro", null));
+
+    [Fact]
+    public void Page_header_maximal_carries_every_field() =>
+        Map(ComponentMapper.PageHeaderAlias, ("eyebrow", " Section "), ("intro", "Intro"), ("link", SomeLink))
+            .ShouldBe(new PageHeaderModel("Section", "Intro", SomeLink));
+
+    [Fact]
+    public void Page_header_without_an_intro_is_not_rendered() =>
+        Map(ComponentMapper.PageHeaderAlias, ("eyebrow", "Section"), ("intro", " "), ("link", SomeLink)).ShouldBeNull();
+
+    [Fact]
+    public void Media_and_text_minimal_puts_the_image_on_the_left()
+    {
+        var model = Map(ComponentMapper.MediaTextAlias, ("image", SomeImage), ("heading", "Heading"), ("text", Markup)).ShouldBeOfType<MediaTextModel>();
+
+        model.Image.ShouldBe(SomeImage);
+        model.ImageOnRight.ShouldBeFalse();
+        model.Heading.ShouldBe("Heading");
+        model.Html.ToString().ShouldBe(Markup);
+        model.Link.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("Right", true)]
+    [InlineData(" right ", true)]
+    [InlineData("Left", false)]
+    [InlineData("Sideways", false)]
+    public void Media_and_text_reads_the_image_position(string position, bool onRight) =>
+        Map(ComponentMapper.MediaTextAlias, ("image", SomeImage), ("imagePosition", position), ("heading", "Heading"), ("text", Markup), ("link", SomeLink))
+            .ShouldBeOfType<MediaTextModel>().ImageOnRight.ShouldBe(onRight);
+
+    [Fact]
+    public void Media_and_text_without_a_usable_image_still_renders_its_text() =>
+        Map(ComponentMapper.MediaTextAlias, ("heading", "Heading"), ("text", Markup)).ShouldBeOfType<MediaTextModel>().Image.ShouldBeNull();
+
+    [Theory]
+    [InlineData(" ", Markup)]
+    [InlineData("Heading", "<p></p>")]
+    public void Media_and_text_needs_a_heading_and_visible_text(string heading, string text) =>
+        Map(ComponentMapper.MediaTextAlias, ("image", SomeImage), ("heading", heading), ("text", text)).ShouldBeNull();
+
+    [Fact]
+    public void Image_minimal_has_only_the_image() =>
+        Map(ComponentMapper.ImageAlias, ("image", SomeImage)).ShouldBe(new FigureModel(SomeImage, null, null));
+
+    [Fact]
+    public void Image_maximal_carries_caption_and_credit() =>
+        Map(ComponentMapper.ImageAlias, ("image", SomeImage), ("caption", " Caption "), ("credit", " Studio "))
+            .ShouldBe(new FigureModel(SomeImage, "Caption", "Studio"));
+
+    [Fact]
+    public void Image_without_a_usable_image_is_not_rendered_even_with_a_caption() =>
+        Map(ComponentMapper.ImageAlias, ("caption", "Caption"), ("credit", "Studio")).ShouldBeNull();
+
+    [Fact]
+    public void Quote_minimal_and_maximal()
+    {
+        Map(ComponentMapper.QuoteAlias, ("quote", " Words "), ("name", " Person ")).ShouldBe(new QuoteModel("Words", "Person", null));
+        Map(ComponentMapper.QuoteAlias, ("quote", "Words"), ("name", "Person"), ("role", " Role ")).ShouldBe(new QuoteModel("Words", "Person", "Role"));
+    }
+
+    [Theory]
+    [InlineData("Words", " ")]
+    [InlineData(" ", "Person")]
+    public void Quote_needs_words_and_a_name(string quote, string name) =>
+        Map(ComponentMapper.QuoteAlias, ("quote", quote), ("name", name), ("role", "Role")).ShouldBeNull();
+
+    [Fact]
+    public void Key_figures_minimal_has_no_heading()
+    {
+        var model = Map(ComponentMapper.KeyFiguresAlias, ("figures", Figures(Figure("1", "one"), Figure("2", "two")))).ShouldBeOfType<KeyFiguresModel>();
+
+        model.Heading.ShouldBeNull();
+        model.Figures.ShouldBe([new KeyFigureModel("1", "one"), new KeyFigureModel("2", "two")]);
+    }
+
+    [Fact]
+    public void Key_figures_skip_figures_missing_a_value_or_label_and_other_types()
+    {
+        var model = Map(ComponentMapper.KeyFiguresAlias, ("heading", " Figures "), ("figures", Figures(
+                Figure(" 40% ", " of pages "),
+                Figure("7", " "),
+                Figure(" ", "no value"),
+                new FakeBlockSource(ComponentMapper.CardAlias).With("value", "9").With("label", "wrong type"))))
+            .ShouldBeOfType<KeyFiguresModel>();
+
+        model.Heading.ShouldBe("Figures");
+        model.Figures.ShouldBe([new KeyFigureModel("40%", "of pages")]);
+    }
+
+    [Fact]
+    public void Key_figures_with_no_usable_figure_are_not_rendered() =>
+        Map(ComponentMapper.KeyFiguresAlias, ("heading", "Figures"), ("figures", Figures(Figure("7", "")))).ShouldBeNull();
+
+    [Fact]
+    public void Callout_minimal_is_information_without_a_heading()
+    {
+        var model = Map(ComponentMapper.CalloutAlias, ("text", Markup)).ShouldBeOfType<CalloutModel>();
+
+        model.Tone.ShouldBe(CalloutTone.Info);
+        model.Heading.ShouldBeNull();
+        model.Html.ToString().ShouldBe(Markup);
+    }
+
+    [Fact]
+    public void Callout_maximal_carries_tone_and_heading()
+    {
+        var model = Map(ComponentMapper.CalloutAlias, ("tone", "Warning"), ("heading", " Careful "), ("text", Markup)).ShouldBeOfType<CalloutModel>();
+
+        model.Tone.ShouldBe(CalloutTone.Warning);
+        model.Heading.ShouldBe("Careful");
+    }
+
+    [Theory]
+    [InlineData("Info", CalloutTone.Info)]
+    [InlineData("note", CalloutTone.Note)]
+    [InlineData(" Warning ", CalloutTone.Warning)]
+    [InlineData("2", CalloutTone.Info)]
+    [InlineData("Danger", CalloutTone.Info)]
+    [InlineData(null, CalloutTone.Info)]
+    public void Callout_tone_comes_only_from_the_fixed_list(string? tone, CalloutTone expected) =>
+        ComponentMapper.ToneOf(tone).ShouldBe(expected);
+
+    [Fact]
+    public void Callout_without_visible_text_is_not_rendered() =>
+        Map(ComponentMapper.CalloutAlias, ("tone", "Warning"), ("heading", "Careful"), ("text", "<p>&nbsp;</p>")).ShouldBeNull();
+
+    [Fact]
+    public void Link_list_minimal_and_maximal()
+    {
+        Map(ComponentMapper.LinkListAlias, ("heading", " Areas "), ("links", Links(SomeLink)))
+            .ShouldBeOfType<LinkListModel>().ShouldSatisfyAllConditions(
+                model => model.Heading.ShouldBe("Areas"),
+                model => model.Intro.ShouldBeNull(),
+                model => model.Links.ShouldBe([SomeLink]));
+
+        Map(ComponentMapper.LinkListAlias, ("heading", "Areas"), ("intro", " Intro "), ("links", Links(SomeLink, OtherLink)))
+            .ShouldBeOfType<LinkListModel>().ShouldSatisfyAllConditions(
+                model => model.Intro.ShouldBe("Intro"),
+                model => model.Links.ShouldBe([SomeLink, OtherLink]));
+    }
+
+    [Fact]
+    public void Link_list_needs_a_heading_and_a_link()
+    {
+        Map(ComponentMapper.LinkListAlias, ("heading", "Areas"), ("links", Links())).ShouldBeNull();
+        Map(ComponentMapper.LinkListAlias, ("heading", " "), ("links", Links(SomeLink))).ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_leading_page_header_is_taken_out_to_hold_the_title()
+    {
+        var header = new PageHeaderModel(null, "Intro", null);
+        var quote = new QuoteModel("Words", "Person", null);
+
+        var body = PageBody.Arrange([header, quote], out var misplaced);
+
+        body.Header.ShouldBe(header);
+        body.Components.ShouldBe([quote]);
+        misplaced.ShouldBe(0);
+    }
+
+    [Fact]
+    public void A_page_header_that_is_not_first_is_left_out_and_counted()
+    {
+        var quote = new QuoteModel("Words", "Person", null);
+
+        var body = PageBody.Arrange([quote, new PageHeaderModel(null, "Late", null), new PageHeaderModel(null, "Later", null)], out var misplaced);
+
+        body.Header.ShouldBeNull();
+        body.Components.ShouldBe([quote]);
+        misplaced.ShouldBe(2);
+    }
+
+    [Fact]
+    public void A_page_header_after_a_block_that_does_not_render_is_not_moved_up()
+    {
+        var quote = new QuoteModel("Words", "Person", null);
+
+        var body = PageBody.Arrange([null, new PageHeaderModel(null, "Second", null), quote], out var misplaced);
+
+        body.Header.ShouldBeNull("the editor's first block was not the page header");
+        body.Components.ShouldBe([quote]);
+        misplaced.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Blocks_that_do_not_render_are_left_out_of_the_body() =>
+        PageBody.Arrange([new PageHeaderModel(null, "Intro", null), null, new QuoteModel("Words", "Person", null)], out _)
+            .Components.ShouldBe([new QuoteModel("Words", "Person", null)]);
+
+    [Fact]
+    public void Each_line_of_a_quote_is_a_paragraph() =>
+        new QuoteModel("First line.\r\n\r\n  Second line. \nThird line.\n", "Person", null).Paragraphs
+            .ShouldBe(["First line.", "Second line.", "Third line."]);
+
+    [Fact]
+    public void A_page_with_no_components_has_no_header()
+    {
+        var body = PageBody.Arrange([], out var misplaced);
+
+        body.Header.ShouldBeNull();
+        body.Components.ShouldBeEmpty();
+        misplaced.ShouldBe(0);
+    }
+
+    private static IComponentModel? Map(string alias, params (string Alias, object Value)[] values)
+    {
+        var block = new FakeBlockSource(alias);
+        foreach (var (property, value) in values)
+        {
+            block.With(property, value);
+        }
+
+        return ComponentMapper.Map(block);
+    }
+
+    private static FakeBlockSource Figure(string value, string label) =>
+        new FakeBlockSource(ComponentMapper.KeyFigureAlias).With("value", value).With("label", label);
+
+    private static List<IBlockSource> Figures(params IBlockSource[] figures) => [.. figures];
+
+    private static List<LinkModel> Links(params LinkModel[] links) => [.. links];
+}

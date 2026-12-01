@@ -578,7 +578,7 @@ export const OWNED_BY_HAND = new Set([
 
 // Run directly: node scripts/sample-content.mjs, to write the files and remove sample files it no longer makes.
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const root = join(dirname(new URL(import.meta.url).pathname), '..', 'src/UmbracoSample.Web/uSync/v17');
+  const root = join(dirname(new URL(import.meta.url).pathname), '..', 'src/UmbracoSample.Flagship/uSync/v17');
   const files = generate(root);
   for (const folder of ['Content', 'Media']) {
     for (const name of readdirSync(join(root, folder))) {

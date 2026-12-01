@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\src\UmbracoSample.Web\redirects.csv" Link="redirects.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\UmbracoSample.Flagship\redirects.csv" Link="redirects.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

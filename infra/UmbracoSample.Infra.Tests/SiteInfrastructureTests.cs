@@ -255,7 +255,7 @@ public sealed class SiteInfrastructureTests
     [Fact]
     public void The_site_image_carries_the_database_user_tool_where_the_job_runs_it()
     {
-        var dockerfile = File.ReadAllText(Path.GetFullPath(Path.Join(AppContext.BaseDirectory, "../../../../../src/UmbracoSample.Web/Dockerfile")));
+        var dockerfile = File.ReadAllText(Path.GetFullPath(Path.Join(AppContext.BaseDirectory, "../../../../../src/UmbracoSample.Flagship/Dockerfile")));
 
         // The tool's package versions live in infra/Directory.Packages.props; without it the restore fails (NU1010).
         dockerfile.ShouldContain("COPY infra/Directory.Packages.props infra/");

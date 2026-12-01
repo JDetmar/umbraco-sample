@@ -7,7 +7,7 @@ import { draw, encodePng, files, images, palette } from '../seed-images.mjs';
 
 const root = join(dirname(new URL(import.meta.url).pathname), '..', '..');
 const colours = palette(JSON.parse(readFileSync(join(root, 'frontend/tokens/themes/plain/color.json'), 'utf8')));
-const seedRoot = join(root, 'src/UmbracoSample.Web/SeedMedia');
+const seedRoot = join(root, 'src/UmbracoSample.Flagship/SeedMedia');
 
 test('the committed images are exactly what the script draws', () => {
   for (const image of images) {
@@ -36,7 +36,7 @@ test('a PNG has the signature, a header for its size and an end', () => {
 });
 
 test('every file a uSync media item names is seeded, none is extra, and each declared size is the real one', () => {
-  const mediaDir = join(root, 'src/UmbracoSample.Web/uSync/v17/Media');
+  const mediaDir = join(root, 'src/UmbracoSample.Flagship/uSync/v17/Media');
   const items = readdirSync(mediaDir).map((file) => readFileSync(join(mediaDir, file), 'utf8'));
   const named = items
     .flatMap((text) => [...text.matchAll(/"src": "\/media\/([^"]+)"|<umbracoFile>\s*<Value><!\[CDATA\[\/media\/([^\]]+)\]\]>/g)].map((m) => m[1] ?? m[2]))

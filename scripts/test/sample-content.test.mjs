@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { generate, key, OWNED_BY_HAND } from '../sample-content.mjs';
 
-const root = join(dirname(new URL(import.meta.url).pathname), '..', '..', 'src/UmbracoSample.Web/uSync/v17');
+const root = join(dirname(new URL(import.meta.url).pathname), '..', '..', 'src/UmbracoSample.Flagship/uSync/v17');
 const files = generate(root);
 
 test('the committed sample files are exactly what the generator writes', () => {

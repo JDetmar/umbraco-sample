@@ -7,8 +7,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 
 const root = join(dirname(new URL(import.meta.url).pathname), '..', '..');
-const mediaRoot = join(root, 'src/UmbracoSample.Web/uSync/v17/Media');
-const seedRoot = join(root, 'src/UmbracoSample.Web/SeedMedia');
+const mediaRoot = join(root, 'src/UmbracoSample.Flagship/uSync/v17/Media');
+const seedRoot = join(root, 'src/UmbracoSample.Flagship/SeedMedia');
 
 /** Width and height from a PNG's IHDR chunk, which always follows the 8-byte signature. */
 const pngSize = (bytes) => ({ width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) });
