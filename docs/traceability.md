@@ -16,7 +16,7 @@ How to read the status column:
 | ES-003 | Trustworthy signals | not assessed | No test is quarantined; six CI checks are required on `main` (ruleset main-2), though admins can bypass them (DEV-001). |
 | ES-004 | Boundaries and intent | not assessed | Component contract tests (`tests/UmbracoSample.Flagship.Tests/Components`). |
 | ES-005 | Determinism | not assessed | Visual baselines on seeded content; Lighthouse performance scores only warn because they vary (`e2e/lighthouserc.cjs`). |
-| ES-006 | Real contracts | deviation | DEV-018. Integration tests run the real stack through Aspire (`tests/UmbracoSample.Integration.Tests`). |
+| ES-006 | Real contracts | deviation | DEV-018. DEV-026 (the multi-site host has integration tests only: no image, e2e or deploy yet). Integration tests run the real stack through Aspire (`tests/UmbracoSample.Integration.Tests`). |
 | ES-007 | Hostile inputs | compliant | Generated hostile inputs and a retained corpus for the redirect parser; see the ledger. |
 | ES-008 | Deliberate design feedback | not assessed | |
 | ES-009 | Safety net | not assessed | |

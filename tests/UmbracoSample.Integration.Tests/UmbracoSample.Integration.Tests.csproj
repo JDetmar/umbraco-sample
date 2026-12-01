@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <None Include="..\..\src\UmbracoSample.Flagship\redirects.csv" Link="redirects.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\UmbracoSample.MultiSite\redirects*.csv" Link="MultiSite\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

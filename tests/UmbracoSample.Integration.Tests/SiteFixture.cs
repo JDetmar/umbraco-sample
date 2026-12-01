@@ -26,9 +26,18 @@ public sealed class SiteFixture : IAsyncLifetime
     /// </summary>
     public string FrontDoorId { get; } = Guid.NewGuid().ToString();
 
+    /// <summary>
+    /// The client secret of each multi-site test editor, for this run only, so a test can sign in as one site's editor
+    /// (ADR 0027). The host refuses it outside Development.
+    /// </summary>
+    public string TestEditorSecret { get; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+
     private DistributedApplication? _app;
 
     public HttpClient Web { get; private set; } = null!;
+
+    /// <summary>The multi-site host (ADR 0024). Requests name a site with their Host header, such as site-a.localhost.</summary>
+    public HttpClient MultiSite { get; private set; } = null!;
 
     /// <summary>The local MAP stub: stored leads, the outage switch and the OTLP sink for the site's spans.</summary>
     public HttpClient MapStub { get; private set; } = null!;
@@ -56,14 +65,21 @@ public sealed class SiteFixture : IAsyncLifetime
             .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
             .WithEnvironment("OTEL_BSP_SCHEDULE_DELAY", "200");
 
+        builder.CreateResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource>("multisite")
+            .WithEnvironment("Site__TestEditors__ClientSecret", TestEditorSecret);
+
         _app = await builder.BuildAsync(deadline.Token);
         await _app.StartAsync(deadline.Token);
         await _app.ResourceNotifications.WaitForResourceHealthyAsync("web", deadline.Token);
+        await _app.ResourceNotifications.WaitForResourceHealthyAsync("multisite", deadline.Token);
 
         Web = _app.CreateHttpClient("web", "http");
         Web.Timeout = TimeSpan.FromSeconds(60);
         IndexWasPendingWhileReady = await WaitForStartupIndexRebuildAsync(Web, deadline.Token);
         MapStub = _app.CreateHttpClient("map-stub", "http");
+        MultiSite = _app.CreateHttpClient("multisite", "http");
+        MultiSite.Timeout = TimeSpan.FromSeconds(60);
+        await WaitForStartupIndexRebuildAsync(MultiSite, deadline.Token);
     }
 
     /// <summary>
@@ -108,6 +124,7 @@ public sealed class SiteFixture : IAsyncLifetime
     {
         Web?.Dispose();
         MapStub?.Dispose();
+        MultiSite?.Dispose();
         if (_app is not null)
         {
             await _app.DisposeAsync();
