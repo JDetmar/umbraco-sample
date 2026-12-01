@@ -31,7 +31,7 @@ The content governance health check counts only nodes with a template, so the se
 | Copyright line | `copyright` | Textstring | |
 | Notice text | `noticeText` | Textarea | No notice when empty |
 | Notice link | `noticeLink` | Single link | |
-| Notice expires | `noticeExpires` | Date and time with time zone | Hidden from this moment on; shown until removed when empty |
+| Notice expires | `noticeExpires` | Date and time with time zone | Hidden from this moment on; shown until removed when empty. Stored as `{"date": "<ISO date with offset>", "timeZone": "<IANA id>"}`, not a plain date: a plain date reads back as empty, so the notice never expires (`SeedDateValueTests`) |
 | Default disclaimer | `defaultDisclaimer` | Textarea | Shown at the end of articles without a disclaimer of their own ([articles.md](articles.md)) |
 
 Every property is optional.
