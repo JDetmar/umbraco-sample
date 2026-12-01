@@ -26,6 +26,12 @@ public sealed class SiteFixture : IAsyncLifetime
     /// </summary>
     public string FrontDoorId { get; } = Guid.NewGuid().ToString();
 
+    /// <summary>
+    /// The client secret of each multi-site test editor, for this run only, so a test can sign in as one site's editor
+    /// (ADR 0027). The host refuses it outside Development.
+    /// </summary>
+    public string TestEditorSecret { get; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+
     private DistributedApplication? _app;
 
     public HttpClient Web { get; private set; } = null!;
@@ -58,6 +64,9 @@ public sealed class SiteFixture : IAsyncLifetime
             .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", stub.GetEndpoint("http"))
             .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
             .WithEnvironment("OTEL_BSP_SCHEDULE_DELAY", "200");
+
+        builder.CreateResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource>("multisite")
+            .WithEnvironment("Site__TestEditors__ClientSecret", TestEditorSecret);
 
         _app = await builder.BuildAsync(deadline.Token);
         await _app.StartAsync(deadline.Token);

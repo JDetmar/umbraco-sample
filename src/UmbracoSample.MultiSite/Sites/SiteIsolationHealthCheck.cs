@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Strings;
@@ -10,8 +11,8 @@ namespace UmbracoSample.MultiSite.Sites;
 
 /// <summary>
 /// Reads back, from Umbraco itself, what <see cref="SiteBinding"/> set: each site's root carries exactly its configured
-/// hostnames, and its editor group starts at its own root and media folder, so its editors cannot reach another site
-/// (ADR 0024). Served on <c>/health/sites</c> and kept out of readiness: an editor group changed by hand in the back
+/// hostnames, and its editor group starts at its own root and media folder with exactly the Editors group's sections and
+/// permissions (ADR 0024, ADR 0027). Served on <c>/health/sites</c> and kept out of readiness: an editor group changed by hand in the back
 /// office shows here until the next start resets it, without taking the site out of rotation.
 /// </summary>
 public sealed class SiteIsolationHealthCheck(
@@ -28,6 +29,12 @@ public sealed class SiteIsolationHealthCheck(
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         var problems = new List<string>();
+        var template = await groups.GetAsync(Constants.Security.EditorGroupKey);
+        if (template is null)
+        {
+            return HealthCheckResult.Unhealthy("Umbraco's built-in Editors group is missing.");
+        }
+
         foreach (var (site, root) in roots.Value.Sites)
         {
             var wanted = sites.Hostnames.Where(entry => entry.Value == site).Select(entry => entry.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -44,14 +51,10 @@ public sealed class SiteIsolationHealthCheck(
                 continue;
             }
 
-            if (group.StartContentId != entities.Get(root.Content, UmbracoObjectTypes.Document)?.Id)
+            var ids = (entities.Get(root.Content, UmbracoObjectTypes.Document)?.Id, entities.Get(root.Media, UmbracoObjectTypes.Media)?.Id);
+            if (!SiteBinding.Matches(group, ids, template))
             {
-                problems.Add($"{site}: the editor group does not start at the site's root.");
-            }
-
-            if (group.StartMediaId != entities.Get(root.Media, UmbracoObjectTypes.Media)?.Id)
-            {
-                problems.Add($"{site}: the editor group does not start at the site's media folder.");
+                problems.Add($"{site}: the editor group does not start at the site's own root and media folder with the Editors group's access.");
             }
         }
 

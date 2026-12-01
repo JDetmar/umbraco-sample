@@ -12,6 +12,10 @@ using UmbracoSample.Security;
 // hostnames, with its own editors, policy, redirect map and theme. Built from the same shared libraries as the flagship.
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
+// Every request names its site by its Host header, so outside Development this host refuses to start without host
+// filtering (ADR 0024): AllowedHosts must list the hostnames and the app's own address.
+HostFiltering.Require(builder.Configuration, builder.Environment);
+
 builder.AddServiceDefaults();
 
 // Do not advertise the server software (TST-09).

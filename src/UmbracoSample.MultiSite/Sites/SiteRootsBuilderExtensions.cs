@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Notifications;
@@ -21,6 +22,11 @@ public static class SiteRootsBuilderExtensions
             .Configure(options => configuration.GetSection(SiteRootsOptions.Section).Bind(options.Sites))
             .ValidateOnStart();
         builder.Services.AddSingleton<IValidateOptions<SiteRootsOptions>, SiteRootsOptionsValidator>();
+        builder.Services.AddOptions<SiteTestEditorsOptions>().Bind(configuration.GetSection(SiteTestEditorsOptions.Section)).ValidateOnStart();
+        builder.Services.AddSingleton<IValidateOptions<SiteTestEditorsOptions>, SiteTestEditorsOptionsValidator>();
+        builder.Services.AddTransient<SiteTestEditors>();
+        builder.Services.AddTransient<SiteBinding>();
+        builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<SiteBindingState>();
         builder.Services.AddHealthChecks()
             .AddCheck<SiteBindingHealthCheck>("site-binding")

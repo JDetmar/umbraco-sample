@@ -42,6 +42,9 @@ clauses:
       - obligation: Tests have a meaningful failure oracle for the behaviour they guard
         status: deviation
         deviation: DEV-018
+      - obligation: Every host is tested end to end, as built and shipped
+        status: deviation
+        deviation: DEV-026
   ES-007:
     status: compliant
     evidence:
@@ -473,7 +476,7 @@ deviations:
       - Identities have the least privilege their job needs
     summary: Accepted by the owner for dev, with conditions (2026-11-24). The deploy-dev identity (ADR 0013) is standing and privileged; Contributor on the subscription, Role Based Access Control Administrator limited to four roles (the fourth, Key Vault Crypto Service Encryption User, added in pull request 63 for the key ring, ADR 0021; a review trigger below, re-accepted by the owner on 2026-11-28), SQL administrator group membership, and a short-lived Pulumi token (personal, acting as the owner, on an individual Pulumi account). These rights reach any stack in the same subscription and Pulumi organization, not only dev.
     consequence: A merged malicious or broken change could change or read resources and stack secrets beyond dev.
-    compensating_controls: Federated only to this repository's dev environment, which runs only on main; review before merge (ES-028, not yet enforced for admins, DEV-001); CI gates before publish; post-deploy smoke test; dev holds only synthetic content; the database user step runs inside the VNet with a short-lived token, so no firewall rule is opened (ADR 0017); CD deploys only from the head of main after every gate, and only since the owner amended the delegation envelope (pull request 34) and set CD_DEV_ENABLED on 2026-11-25. The daily dev check (dev-check.yml) uses it read-only, accepted by the owner on 2026-11-26 in the project thread: only stack output and a refreshed preview with expect-no-changes, then a smoke test, on main only, gated on the owner-set DEV_CHECK_ENABLED (SupplyChainPolicyTests enforces the commands and gate). The weekly restore test (restore-test.yml, ADR 0019, accepted by the owner on 2026-11-26) uses it to restore the dev database to a copy named <database>-restore-test, check the copy and delete it; policy tests limit the job to its four pinned actions and the one script, and the script to an allowlist of Azure calls whose only delete and restore target is that copy; each run passes a deployer SQL token to the job, as ADR 0017 does. The identity also deploys the second dev stack, sites-dev (ADR 0024); the owner re-checked R4 and accepted it for dev on the same conditions on 2026-12-01 in the project thread.
+    compensating_controls: "Federated only to this repository's dev environment, which runs only on main; review before merge (ES-028, not yet enforced for admins, DEV-001); CI gates before publish; post-deploy smoke test; dev holds only synthetic content; the database user step runs inside the VNet with a short-lived token, so no firewall rule is opened (ADR 0017); CD deploys only from the head of main after every gate, and only since the owner amended the delegation envelope (pull request 34) and set CD_DEV_ENABLED on 2026-11-25. The daily dev check (dev-check.yml) uses it read-only, accepted by the owner on 2026-11-26 in the project thread: only stack output and a refreshed preview with expect-no-changes, then a smoke test, on main only, gated on the owner-set DEV_CHECK_ENABLED (SupplyChainPolicyTests enforces the commands and gate). The weekly restore test (restore-test.yml, ADR 0019, accepted by the owner on 2026-11-26) uses it to restore the dev database to a copy named <database>-restore-test, check the copy and delete it; policy tests limit the job to its four pinned actions and the one script, and the script to an allowlist of Azure calls whose only delete and restore target is that copy; each run passes a deployer SQL token to the job, as ADR 0017 does. The identity also deploys the second dev stack, sites-dev (ADR 0024); the owner re-checked R4 and accepted it for dev on the same conditions on 2026-12-01 in the project thread."
     owner: repository-owner
     opened: 2026-11-24
     approver: repository-owner
@@ -568,3 +571,16 @@ deviations:
     owner: repository-owner
     opened: 2026-12-01
     disposition: "Extend restore-test.yml to run for each dev stack (a matrix over the stack names) once sites-dev has had its first up. Close when a run passes for sites-dev."
+
+
+  - id: DEV-026
+    kind: gap
+    clauses: [ES-006]
+    obligations:
+      - Tests MUST verify owned behavior or contracts and contain a meaningful failure oracle
+    summary: "The multi-site host (src/UmbracoSample.MultiSite, ADR 0024) has integration tests only. It has no container image, no CI image smoke test, no e2e, axe, visual or Lighthouse run, and no deploy to sites-dev, all of which ADR 0024 plans."
+    consequence: A rendering, accessibility or packaging fault specific to the multi-site host would not be caught before it is deployed. Nothing deploys it yet, so nothing reaches users.
+    compensating_controls: The host renders only the shared views, which the flagship's e2e, axe, visual and Lighthouse runs cover; MultiSiteTests checks routing, isolation, the policy, redirects, themes and editor access on the real stack.
+    owner: repository-owner
+    opened: 2026-12-01
+    disposition: "The next pull request adds the host's image, its CI smoke test and e2e runs against site-a and site-b, and its CD job for sites-dev. Close when those pass in CI."

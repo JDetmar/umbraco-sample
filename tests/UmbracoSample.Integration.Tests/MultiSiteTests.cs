@@ -44,12 +44,85 @@ public sealed class MultiSiteTests(SiteFixture site)
     }
 
     [Fact]
-    public async Task Every_site_is_bound_to_its_hostnames_and_its_editors_reach_only_their_own_site()
+    public async Task Every_site_is_bound_to_its_hostnames_and_its_editor_group_matches_configuration()
     {
-        // /health/sites reads back from Umbraco each root's hostnames and each site's editor group start nodes.
+        // /health/sites reads back from Umbraco each root's hostnames, and each editor group's start nodes, sections and
+        // permissions.
         using var response = await site.MultiSite.GetAsync(new Uri("/health/sites", UriKind.Relative), TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>The seed keys of each site's root and media folder (scripts/multisite-content.mjs, appsettings.json).</summary>
+    public static TheoryData<string, string, string, string> EditorBoundaries => new()
+    {
+        { "site-a", "69059a89-e0c2-5442-9aee-feca09981557", "5a470100-40e6-5049-8627-422c6e95e4eb", "site-b" },
+        { "site-b", "d862194f-7274-5fd8-bdcf-4e15b2883c3c", "c8809903-fdf7-5698-9b9a-c377006915f4", "site-a" },
+    };
+
+    [Theory]
+    [MemberData(nameof(EditorBoundaries))]
+    public async Task A_sites_editor_reaches_its_own_content_and_media_and_is_refused_the_other_sites(string own, string root, string media, string other)
+    {
+        // ADR 0027: signed in to the Management API as a member of the site's editor group, through the real back office.
+        var otherRow = EditorBoundaries.Select(row => row.Data).Single(row => row.Item1 == other);
+        using var client = new HttpClient { BaseAddress = site.MultiSite.BaseAddress, Timeout = TimeSpan.FromSeconds(60) };
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", await TokenAsync(client, own));
+
+        (await StatusAsync(client, $"document/{root}")).ShouldBe(HttpStatusCode.OK, $"{own}'s editor reads {own}'s root");
+        (await StatusAsync(client, $"media/{media}")).ShouldBe(HttpStatusCode.OK, $"{own}'s editor reads {own}'s media folder");
+        (await StatusAsync(client, $"document/{otherRow.Item2}")).ShouldBe(HttpStatusCode.Forbidden, $"{own}'s editor is refused {other}'s root");
+        (await StatusAsync(client, $"media/{otherRow.Item3}")).ShouldBe(HttpStatusCode.Forbidden, $"{own}'s editor is refused {other}'s media folder");
+    }
+
+    private async Task<string> TokenAsync(HttpClient client, string own)
+    {
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "client_credentials",
+            ["client_id"] = $"umbraco-back-office-{own}-test-editor",
+            ["client_secret"] = site.TestEditorSecret,
+        });
+        using var response = await client.PostAsync(new Uri("/umbraco/management/api/v1/security/back-office/token", UriKind.Relative), form, TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, body);
+        using var json = System.Text.Json.JsonDocument.Parse(body);
+        return json.RootElement.GetProperty("access_token").GetString()!;
+    }
+
+    private static async Task<HttpStatusCode> StatusAsync(HttpClient client, string path)
+    {
+        using var response = await client.GetAsync(new Uri($"/umbraco/management/api/v1/{path}", UriKind.Relative), TestContext.Current.CancellationToken);
+        return response.StatusCode;
+    }
+
+    [Theory]
+    [InlineData(SiteA + ":8080", "Example Garden Society", "maps.example.org")]
+    [InlineData(SiteB + ":8080", "Sample Cycling Club", null)]
+    public async Task A_host_header_with_a_port_names_the_same_site(string host, string own, string? policyOrigin)
+    {
+        // Browsers under `make run` send the port; routing, the policy, the 404 page and redirects must not depend on it.
+        using var home = await GetAsync(host, "/");
+        home.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await home.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain(own);
+        var policy = home.Headers.GetValues("Content-Security-Policy").Single();
+        if (policyOrigin is null)
+        {
+            policy.ShouldNotContain("maps.example.org");
+        }
+        else
+        {
+            policy.ShouldContain(policyOrigin);
+        }
+
+        using var missing = await GetAsync(host, "/no-such-page/");
+        missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await missing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain(own);
+
+        using var handler = new HttpClientHandler { AllowAutoRedirect = false };
+        using var client = new HttpClient(handler) { BaseAddress = site.MultiSite.BaseAddress, Timeout = TimeSpan.FromSeconds(60) };
+        using var redirect = await SendAsync(client, host, "/old-news");
+        ((int)redirect.StatusCode).ShouldBe(host.StartsWith(SiteA, StringComparison.Ordinal) ? 301 : 404);
     }
 
     [Theory]

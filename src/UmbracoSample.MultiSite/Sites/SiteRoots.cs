@@ -5,7 +5,9 @@ namespace UmbracoSample.MultiSite.Sites;
 
 /// <summary>
 /// One site of this host: the keys of its content root, its media folder and its page-not-found page (ADR 0024). All
-/// three are seed content in this host's uSync folder, so the keys are the same in every environment.
+/// three are seed content in this host's uSync folder, imported where content import is on (Development, CI and dev).
+/// Where it is off, the roots must exist with these keys, or the binding reports the missing one and the host never
+/// becomes ready.
 /// </summary>
 public sealed class SiteRoot
 {

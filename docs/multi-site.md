@@ -20,10 +20,10 @@ To change the content, edit the data in the script and run it: `node scripts/mul
 
 A site's name is the first label of its hostname (ADR 0026).
 
-1. `AllowedHosts` refuses any host that is not one of the sites' hostnames or the app's own address (400).
+1. `AllowedHosts` refuses any host that is not one of the sites' hostnames or the app's own address (400). Outside Development the host refuses to start without it, or with `*` (`HostFiltering`).
 2. `Site:Hostnames` lists the hostnames. In dev the stack sets them from its config secret; under `make run` the AppHost sets `site-a.localhost` and `site-b.localhost`.
 3. `Site:Roots` in `appsettings.json` maps each site name to the keys of its root, media folder and page-not-found page. It names no hostname, so it is committed.
-4. Once Umbraco has started, `SiteBinding` binds each site's hostnames to its root as Umbraco domains, and Umbraco routes by them. It changes only what differs, so every start converges on configuration. Nobody sets a hostname by hand in the back office.
+4. Once Umbraco has started, `SiteBinding` binds each site's hostnames to its root as Umbraco domains, and Umbraco routes by them. It changes only what differs, so every start converges on configuration. Nobody sets a hostname by hand in the back office, and uSync's domain handler is off for this host, so no hostname is ever exported into its folder.
 
 A configured hostname whose site has no root, or a malformed site name or key, stops the site at startup.
 
@@ -32,7 +32,7 @@ A configured hostname whose site has no root, or a malformed site name or key, s
 | Setting | Where | Isolation test (`MultiSiteTests`) |
 |---|---|---|
 | Content root and pages | `Site:Roots`, seed content | `Each_hostname_serves_its_own_root` |
-| Editors | An editor group per site (`siteAEditors`, `siteBEditors`) with the permissions of Umbraco's Editors group, starting at the site's root and media folder | `Every_site_is_bound_to_its_hostnames_and_its_editors_reach_only_their_own_site` (`/health/sites`) |
+| Editors | An editor group per site (`siteAEditors`, `siteBEditors`) with the sections and permissions of Umbraco's Editors group, starting at the site's root and media folder (ADR 0027) | `A_sites_editor_reaches_its_own_content_and_media_and_is_refused_the_other_sites` (Management API), `Every_site_is_bound_to_its_hostnames_and_its_editor_group_matches_configuration` (`/health/sites`) |
 | Page not found | `Site:Roots:<site>:NotFound`, served with status 404 by `SiteNotFoundFinder` | `Each_site_has_its_own_page_not_found_page` |
 | Search and listings | Scoped to the request's root by the shared components | `Search_finds_only_the_sites_own_pages`, `Listings_show_only_the_sites_own_articles` |
 | Third-party origins | `Security/ThirdPartyAllowlist.cs`, entries scoped by site name | `A_sites_allowlist_entry_appears_only_in_that_sites_policy` |
@@ -41,14 +41,16 @@ A configured hostname whose site has no root, or a malformed site name or key, s
 
 ## Health
 
-- `/health/ready` includes the site binding: a replica whose binding failed takes no traffic.
-- `/health/sites` reads back from Umbraco that each root carries exactly its configured hostnames and that each editor group starts at its own site. It is not part of readiness, so a group changed by hand shows here without taking the site out of rotation. The next start resets it.
+- `/health/ready` includes the site binding: a replica whose binding failed takes no traffic, and readiness retries the binding every 30 seconds.
+- `/health/sites` reads back from Umbraco that each root carries exactly its configured hostnames, and that each editor group starts at its own site with the Editors group's sections and permissions. It is not part of readiness, so a group changed by hand shows here without taking the site out of rotation. The next start resets it.
 
 ## Editors
 
-The editor groups give access to a site's content and media; the admin user adds editors to them. A user in both groups can edit both sites. Editors cannot change a group's start nodes: only administrators can edit groups. Any change to a group's start nodes is put back on the next start.
+The editor groups give access to a site's content and media; an administrator adds editors to them. A user in both groups can edit both sites. Only administrators can edit groups, and any change to a group's start nodes, sections or permissions is put back on the next start (ADR 0027).
+
+For the integration tests only, `Site:TestEditors:ClientSecret` (generated per run by the test fixture) gives each site an API user in its group, so the tests can sign in as that site's editor. The host refuses the setting outside Development.
 
 ## Not yet
 
 - **No lead form.** A form block renders nothing on these sites, as on the flagship while its form is off. A site that needs one gets a controller like the flagship's.
-- **No container image, stack deploy or e2e run.** These come with the `sites-dev` delivery work (ADR 0024).
+- **No container image, stack deploy or e2e run.** These come with the `sites-dev` delivery work (ADR 0024); the gap is DEV-026.
