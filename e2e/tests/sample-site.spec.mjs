@@ -1,6 +1,6 @@
 // Journeys through the sample site (TST-12, docs/sample-site.md): the pages a visitor to Example Advisory Group uses.
 // axe and a visual baseline for each sample page type run through pages.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.mjs';
 import { sample } from './pages.mjs';
 
 test('a visitor goes from the home page to an industry page', async ({ page }) => {

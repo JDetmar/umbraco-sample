@@ -1,7 +1,7 @@
 // Landing, service and industry journey (TST-12): from the fixture landing page into an industry, on to a related
 // service, and to one of its related insights. axe and visual baselines for the landing,
 // service and industry pages run through pages.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.mjs';
 import { industryPage, landingPage } from './pages.mjs';
 
 test('a visitor goes from the landing page to an industry, a related service and a related article', async ({ page }) => {

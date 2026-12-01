@@ -5,7 +5,7 @@
 // Phone width gets the static axe scan and the visual baseline (pages.mjs), not these posting journeys.
 // That a lead reaches the MAP is asserted by the integration tests (LeadFormTests), not here.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.mjs';
 import { formPage } from './pages.mjs';
 
 // The site refuses a post sooner than SubmissionScreen.MinimumAge (3 s) after the page was rendered; keep this above it.

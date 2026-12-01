@@ -51,10 +51,26 @@ export LIGHTHOUSE_SHARD="${LIGHTHOUSE_SHARD:-}"
 # The multi-site host's port (make run: 43836), for its *.localhost pages (e2e/tests/pages.mjs).
 export E2E_MULTISITE_PORT="${E2E_MULTISITE_PORT:-43836}"
 
+status=0
 "$runtime" run --rm --platform linux/amd64 --ipc host \
   ${network[@]+"${network[@]}"} \
   --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI -e E2E_BASE_URL -e LIGHTHOUSE_SHARD -e E2E_MULTISITE_PORT \
   ${extra[@]+"${extra[@]}"} \
   -v "$root/e2e:/e2e" -w /e2e \
   "$image" \
-  bash -c 'npm ci --no-audit && if [[ "$0" == lighthouse ]]; then node --input-type=module -e "await (await import(\"./global-setup.mjs\")).default()" && npx lhci autorun "$@"; else npx playwright test "$@"; fi' "$task" "$@"
+  bash -c 'npm ci --no-audit && if [[ "$0" == lighthouse ]]; then node --input-type=module -e "await (await import(\"./global-setup.mjs\")).default()" && npx lhci autorun "$@"; else rm -rf coverage && npx playwright test "$@"; fi' "$task" "$@" \
+  || status=$?
+
+# Diagnostic only (ES-002): reports which lines of the site module the tests ran, failed tests included, mapped through
+# the source map that make frontend keeps outside the served folder. The container clears coverage/ before each run, so
+# only this run's files count. On a full run it fails when nothing was collected or the site served another build,
+# either of which means the run did not test what make frontend built; a filtered run (any Playwright arguments) may
+# collect nothing, so there it only says so. The run's own result decides the exit code otherwise.
+if [[ "$task" == playwright ]]; then
+  empty=()
+  if [[ $# -gt 0 ]]; then empty=(--allow-empty); fi
+  node "$root/scripts/js-coverage-report.mjs" "$root/e2e/coverage" "$root/artifacts/frontend/site.js.map" ${empty[@]+"${empty[@]}"} \
+    || { report=$?; [[ $status -ne 0 ]] || status=$report; }
+fi
+
+exit "$status"
