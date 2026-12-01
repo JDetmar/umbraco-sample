@@ -1,0 +1,91 @@
+{
+  "color": {
+    "$type": "color",
+    "text": {
+      "$value": "#0f1a2b",
+      "$description": "Navy ink: body text."
+    },
+    "text-muted": {
+      "$value": "#465468"
+    },
+    "background": {
+      "$value": "#ffffff"
+    },
+    "surface": {
+      "$value": "#edf1f6",
+      "$description": "Harbour grey: hero, card and call-to-action backgrounds."
+    },
+    "paper": {
+      "$value": "#f7f9fb",
+      "$description": "Alternate bands between white ones."
+    },
+    "border": {
+      "$value": "#77818f",
+      "$description": "Field and card edges (non-text contrast)."
+    },
+    "line": {
+      "$value": "#d4dbe4",
+      "$description": "Decorative dividers only; never the only cue."
+    },
+    "link": {
+      "$value": "#1a4f99",
+      "$description": "Harbour blue links."
+    },
+    "brand": {
+      "$value": "#0b2545",
+      "$description": "Navy: headings, the wordmark and the header button."
+    },
+    "accent": {
+      "$value": "#c2410c",
+      "$description": "Signal orange: primary buttons, accent edges and the stripes."
+    },
+    "on-accent": {
+      "$value": "#ffffff"
+    },
+    "accent-ink": {
+      "$value": "#a8380a",
+      "$description": "Orange ink: eyebrow text."
+    },
+    "inverse": {
+      "$value": "{color.brand}",
+      "$description": "Navy bands: the notice, the footer and dark page sections."
+    },
+    "on-inverse": {
+      "$value": "#ffffff"
+    },
+    "on-inverse-muted": {
+      "$value": "#c5d0de"
+    },
+    "inverse-accent": {
+      "$value": "#ffa86b",
+      "$description": "Light signal orange: links and eyebrows on navy."
+    },
+    "inverse-line": {
+      "$value": "#1f3c63",
+      "$description": "Dividers and shapes on navy."
+    },
+    "error": {
+      "$value": "#b42318",
+      "$description": "Error text, the error summary edge and invalid field borders."
+    },
+    "focus": {
+      "$value": "{color.accent}",
+      "$description": "Focus outline on light bands."
+    },
+    "focus-inverse": {
+      "$value": "{color.inverse-accent}",
+      "$description": "Focus outline on navy bands."
+    },
+    "callout": {
+      "info": {
+        "$value": "{color.link}"
+      },
+      "note": {
+        "$value": "#6b7280"
+      },
+      "warning": {
+        "$value": "#b45309"
+      }
+    }
+  }
+}

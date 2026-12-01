@@ -1,0 +1,10 @@
+{
+  "mark": {
+    "$type": "dimension",
+    "$description": "The wordmark's mark (src/themes/heather/theme.css): a moss leaf.",
+    "size": {
+      "$value": "1.375rem",
+      "$description": "The side of the square the leaf is drawn in."
+    }
+  }
+}

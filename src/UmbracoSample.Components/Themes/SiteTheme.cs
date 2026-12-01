@@ -23,7 +23,7 @@ public sealed class SiteTheme(IOptions<SiteThemeOptions> options, SiteNames site
     /// Every theme the front-end build emits a bundle for: one folder each under <c>frontend/tokens/themes</c>. A test
     /// keeps the two lists the same.
     /// </summary>
-    public static IReadOnlyList<string> Known { get; } = [Plain, "spruce"];
+    public static IReadOnlyList<string> Known { get; } = [Plain, "spruce", "heather", "harbour"];
 
     /// <summary>The theme for a request host: its site's own entry, else the configured default, else plain.</summary>
     public string For(string? host)

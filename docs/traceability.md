@@ -46,7 +46,7 @@ How to read the status column:
 | ES-033 | Reader and contract | not assessed | One page per component in [docs/components](components/README.md). |
 | ES-034 | Failure semantics | not assessed | The site refuses to start on an invalid redirect map (ADR 0009). |
 | ES-035 | Accessible behavior | deviation | DEV-007. axe scans of every seeded page and keyboard journeys in `e2e/`. |
-| ES-036 | Verification | deviation | DEV-008: no periodic manual assistive-technology check yet. DEV-023: the axe, visual and Lighthouse runs render only the spruce theme, not plain ([themes.md](themes.md)). |
+| ES-036 | Verification | deviation | DEV-008: no periodic manual assistive-technology check yet. DEV-023: the axe, visual and Lighthouse runs render spruce, heather and harbour, but not the plain fallback ([themes.md](themes.md)). |
 | ES-037 | Applicable completion | compliant | See the ledger. |
 | ES-038 | Honest conformance | not assessed | The [ledger](engineering-conformance.yml) and this page. |
 | ES-039 | Shared quality bar | not assessed | `CLAUDE.md` applies to human and agent contributors alike. |

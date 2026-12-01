@@ -45,6 +45,15 @@ const shared = {
   'largest-contentful-paint': ['warn', { maxNumericValue: 2500 }],
 };
 
+// The font budget is per theme (docs/themes.md, "Fonts"): a theme that ships fonts may load at most 2 files and 100 KB,
+// every other theme none. site-b wears harbour, the one theme with a font (src/UmbracoSample.MultiSite/appsettings.json).
+const withFonts = (assertions) => ({
+  ...assertions,
+  'resource-summary:font:count': ['error', { maxNumericValue: 2, aggregationMethod: 'pessimistic' }],
+  'resource-summary:font:size': ['error', { maxNumericValue: 100000, aggregationMethod: 'pessimistic' }],
+});
+const fontThemeSites = '^http://site-b\\.localhost[:/]';
+
 module.exports = {
   ci: {
     collect: {
@@ -65,7 +74,8 @@ module.exports = {
       // (docs/components/search.md): Lighthouse's crawlability audit, and so its SEO score, would always fail on them.
       // Their other SEO audits still gate.
       assertMatrix: [
-        { matchingUrlPattern: '^(?!.*/search/).*$', assertions: shared },
+        { matchingUrlPattern: '^(?!.*/search/)(?!http://site-b\\.localhost[:/]).*$', assertions: shared },
+        { matchingUrlPattern: fontThemeSites, assertions: withFonts(shared) },
         {
           matchingUrlPattern: '/search/',
           assertions: {

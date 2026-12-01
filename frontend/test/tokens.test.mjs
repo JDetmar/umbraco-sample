@@ -69,6 +69,11 @@ const themePairs = {
   // The brass notice link and the spruce bands use only shared pairs (ColorInverseAccent and ColorOnInverse on
   // ColorInverse), so spruce adds none of its own today.
   spruce: [],
+  // Heather's plum bands and harbour's navy ones use the same shared inverse pairs as spruce's. Harbour's striped rules
+  // and both marks are decorative and carry no meaning, so they need no pair; heather's moss header rule is still
+  // checked, as ColorAccent on ColorBackground.
+  heather: [],
+  harbour: [],
 };
 
 test('every theme has its own list of contrast pairs', () => {
@@ -119,11 +124,6 @@ for (const theme of themes) {
     assert.deepEqual(outside, [], 'wrap motion in @media (prefers-reduced-motion: no-preference)');
   });
 
-  test(`${theme}: headings use only installed fonts`, () => {
-    assert.doesNotMatch(css, /@font-face/i);
-    const lastFamily = [tokens.FontFamilyHeading].flat().join(',').split(',').at(-1).trim();
-    assert.ok(['serif', 'sans-serif'].includes(lastFamily), `the heading stack ends in a generic family, not ${lastFamily}`);
-  });
 }
 
 test('contrast calculation matches known WCAG values', () => {

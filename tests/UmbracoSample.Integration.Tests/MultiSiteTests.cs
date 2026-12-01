@@ -169,8 +169,8 @@ public sealed class MultiSiteTests(SiteFixture site)
     }
 
     [Theory]
-    [InlineData(SiteA, "site-spruce.css")]
-    [InlineData(SiteB, "site-plain.css")]
+    [InlineData(SiteA, "site-heather.css")]
+    [InlineData(SiteB, "site-harbour.css")]
     public async Task Each_site_wears_its_own_theme(string host, string bundle) =>
         (await ReadAsync(host, "/")).ShouldContain(bundle);
 

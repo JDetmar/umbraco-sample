@@ -1,0 +1,28 @@
+{
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "heading": {
+        "$value": [
+          "Barlow Condensed",
+          "Barlow Condensed Fallback",
+          "Arial Narrow",
+          "sans-serif"
+        ],
+        "$description": "Barlow Condensed Bold, self-hosted (src/themes/harbour/fonts.css, docs/themes.md \"Fonts\"); then a local Arial sized to its metrics, so the swap barely shifts the page."
+      }
+    },
+    "weight": {
+      "heading": {
+        "$value": 700,
+        "$description": "The one face the theme ships."
+      }
+    },
+    "letter-spacing": {
+      "display": {
+        "$value": "0.005em",
+        "$description": "Condensed faces need no negative tracking."
+      }
+    }
+  }
+}

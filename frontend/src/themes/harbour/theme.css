@@ -1,0 +1,55 @@
+/* The harbour theme's own rules (docs/themes.md): a wheel before the wordmark, striped signal rules on the header and
+   footer, and the notice and footer as navy bands. */
+
+/* A wheel: an orange hub in a navy rim. */
+.c-header__brand::before {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--mark-size);
+  block-size: var(--mark-size);
+  border: var(--mark-ring) solid var(--color-brand);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+/* The notice and the footer are navy bands: white text, a light orange notice link, white footer links, muted small
+   print, and the light orange focus ring. */
+.c-notice,
+.c-footer {
+  border: 0;
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
+}
+
+.c-notice a {
+  color: var(--color-inverse-accent);
+}
+
+.c-footer a {
+  color: var(--color-on-inverse);
+}
+
+.c-footer__copyright {
+  border-top-color: var(--color-inverse-line);
+  color: var(--color-on-inverse-muted);
+}
+
+:is(.c-notice, .c-footer) :focus-visible {
+  outline-color: var(--color-focus-inverse);
+}
+
+/* Orange and navy stripes along the foot of the header and the top of the footer. Decorative: the bands they edge are
+   set apart by their own backgrounds too. After the bands' border reset, which would clear the border image. */
+.c-header,
+.c-footer {
+  border-image: repeating-linear-gradient(-45deg, var(--color-accent) 0 var(--mark-stripe), var(--color-brand) var(--mark-stripe) var(--mark-stripe-pair)) 1;
+}
+
+.c-header {
+  border-bottom: var(--mark-rule) solid;
+}
+
+.c-footer {
+  border-top: var(--mark-rule) solid;
+}
