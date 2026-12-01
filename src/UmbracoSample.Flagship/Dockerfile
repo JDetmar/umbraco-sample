@@ -13,6 +13,7 @@ COPY src/UmbracoSample.Domain/*.csproj src/UmbracoSample.Domain/packages.lock.js
 COPY src/UmbracoSample.Components/*.csproj src/UmbracoSample.Components/packages.lock.json src/UmbracoSample.Components/
 COPY src/UmbracoSample.Views/*.csproj src/UmbracoSample.Views/packages.lock.json src/UmbracoSample.Views/
 COPY src/UmbracoSample.Governance/*.csproj src/UmbracoSample.Governance/packages.lock.json src/UmbracoSample.Governance/
+COPY src/UmbracoSample.Hosting/*.csproj src/UmbracoSample.Hosting/packages.lock.json src/UmbracoSample.Hosting/
 COPY src/UmbracoSample.Security/*.csproj src/UmbracoSample.Security/packages.lock.json src/UmbracoSample.Security/
 COPY src/UmbracoSample.Leads/*.csproj src/UmbracoSample.Leads/packages.lock.json src/UmbracoSample.Leads/
 COPY src/UmbracoSample.Flagship/*.csproj src/UmbracoSample.Flagship/packages.lock.json src/UmbracoSample.Flagship/
@@ -28,12 +29,13 @@ COPY src/UmbracoSample.Domain/ src/UmbracoSample.Domain/
 COPY src/UmbracoSample.Components/ src/UmbracoSample.Components/
 COPY src/UmbracoSample.Views/ src/UmbracoSample.Views/
 COPY src/UmbracoSample.Governance/ src/UmbracoSample.Governance/
+COPY src/UmbracoSample.Hosting/ src/UmbracoSample.Hosting/
 COPY src/UmbracoSample.Security/ src/UmbracoSample.Security/
 COPY src/UmbracoSample.Leads/ src/UmbracoSample.Leads/
 COPY src/UmbracoSample.Schema/ src/UmbracoSample.Schema/
 COPY src/UmbracoSample.Flagship/ src/UmbracoSample.Flagship/
 # The stylesheet and module are built before the image (make frontend, or the CI step), so this image needs no Node toolchain.
-RUN ls src/UmbracoSample.Flagship/wwwroot/dist/*.css >/dev/null && test -f src/UmbracoSample.Flagship/wwwroot/dist/site.js || { echo 'Run make frontend before building the image.' >&2; exit 1; }
+RUN ls src/UmbracoSample.Views/wwwroot/dist/*.css >/dev/null && test -f src/UmbracoSample.Views/wwwroot/dist/site.js || { echo 'Run make frontend before building the image.' >&2; exit 1; }
 RUN dotnet publish src/UmbracoSample.Flagship/UmbracoSample.Flagship.csproj -c Release --no-restore -o /app /p:UseAppHost=false
 # The database user tool ships in the same image as a second entry point, run by a Container Apps job inside the
 # virtual network (ADR 0017), so no second image or registry is needed.

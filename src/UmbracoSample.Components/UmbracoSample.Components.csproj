@@ -9,6 +9,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Umbraco.Cms.Web.Common" />
     <ProjectReference Include="..\UmbracoSample.Domain\UmbracoSample.Domain.csproj" />
+    <ProjectReference Include="..\UmbracoSample.Security\UmbracoSample.Security.csproj" />
   </ItemGroup>
 
 </Project>

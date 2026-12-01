@@ -37,6 +37,8 @@ test-results/
 # Front-end build output (make frontend)
 frontend/node_modules/
 frontend/build/
+src/UmbracoSample.Views/wwwroot/dist/
+# Where the bundles were built before they moved to the shared views (ADR 0024); remove after 2027-01-31.
 src/UmbracoSample.Flagship/wwwroot/dist/
 
 # Mutation testing reports

@@ -1,7 +1,9 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using UmbracoSample.Security;
 
-namespace UmbracoSample.Flagship.Themes;
+namespace UmbracoSample.Components.Themes;
 
 /// <summary>
 /// Which theme a request's site wears, and the one stylesheet its pages link (docs/themes.md). A theme is brand

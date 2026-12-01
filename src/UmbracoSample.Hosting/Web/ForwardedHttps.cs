@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.HttpOverrides;
 
-namespace UmbracoSample.Flagship.Hosting;
+namespace UmbracoSample.Hosting.Web;
 
 /// <summary>
 /// Azure Container Apps ends the visitor's TLS at its ingress, and the site container listens on plain HTTP (port

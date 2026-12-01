@@ -198,7 +198,7 @@ jobs:
             echo "Source revision: ${GITHUB_SHA}"
             echo "Stylesheet toolchain: Node $(node --version), frontend/package-lock.json sha256 $(sha256sum frontend/package-lock.json | cut -d' ' -f1)"
             echo "Stylesheet sha256 (one per theme):"
-            (cd src/UmbracoSample.Flagship/wwwroot/dist && sha256sum ./*.css)
+            (cd src/UmbracoSample.Views/wwwroot/dist && sha256sum ./*.css)
           } >> "${GITHUB_STEP_SUMMARY}"
 
       # Main only: hand the exact image that passed the smoke test to the publish job, which holds the only

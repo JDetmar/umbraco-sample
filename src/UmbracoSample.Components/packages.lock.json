@@ -614,6 +614,9 @@
       "umbracosample.domain": {
         "type": "Project"
       },
+      "umbracosample.security": {
+        "type": "Project"
+      },
       "Umbraco.Cms.Core": {
         "type": "CentralTransitive",
         "requested": "[17.8.2, )",

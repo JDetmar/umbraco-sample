@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Shouldly;
-using UmbracoSample.Flagship.Health;
+using UmbracoSample.Hosting.Health;
 using uSync.Core;
 
 namespace UmbracoSample.Flagship.Tests.Health;

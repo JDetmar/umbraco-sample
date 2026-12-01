@@ -3,7 +3,7 @@ using Azure.Storage.Blobs;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.StorageProviders.AzureBlob.IO;
 
-namespace UmbracoSample.Flagship.Storage;
+namespace UmbracoSample.Hosting.Storage;
 
 /// <summary>
 /// Media lives in Blob storage when a blob endpoint is configured (Azure), and on local disk otherwise (development,

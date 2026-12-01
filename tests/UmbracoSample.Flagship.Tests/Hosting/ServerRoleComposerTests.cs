@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Umbraco.Cms.Core.Sync;
-using UmbracoSample.Flagship.Hosting;
+using UmbracoSample.Hosting.Web;
 
 namespace UmbracoSample.Flagship.Tests.Hosting;
 

@@ -1,10 +1,10 @@
-using UmbracoSample.Flagship.Health;
-using UmbracoSample.Flagship.Hosting;
+using UmbracoSample.Components.Themes;
 using UmbracoSample.Flagship.Leads;
-using UmbracoSample.Flagship.Redirects;
 using UmbracoSample.Flagship.Security;
-using UmbracoSample.Flagship.Storage;
-using UmbracoSample.Flagship.Themes;
+using UmbracoSample.Hosting.Health;
+using UmbracoSample.Hosting.Redirects;
+using UmbracoSample.Hosting.Storage;
+using UmbracoSample.Hosting.Web;
 using UmbracoSample.Security;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);

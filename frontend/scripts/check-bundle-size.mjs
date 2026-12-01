@@ -12,7 +12,7 @@ const budgets = [
 
 let over = false;
 for (const { file, bytes } of budgets) {
-  const size = gzipSync(readFileSync(new URL(`../../src/UmbracoSample.Flagship/wwwroot/dist/${file}`, import.meta.url))).length;
+  const size = gzipSync(readFileSync(new URL(`../../src/UmbracoSample.Views/wwwroot/dist/${file}`, import.meta.url))).length;
   console.log(`${file}: ${size} bytes gzipped (budget ${bytes})`);
   if (size > bytes) {
     console.error(`${file} is over its budget by ${size - bytes} bytes.`);

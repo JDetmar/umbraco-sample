@@ -2,7 +2,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Services;
 
-namespace UmbracoSample.Flagship.Health;
+namespace UmbracoSample.Hosting.Health;
 
 /// <summary>
 /// Ready only when Umbraco is fully running: not installing, upgrading or failed to boot (ES-046).

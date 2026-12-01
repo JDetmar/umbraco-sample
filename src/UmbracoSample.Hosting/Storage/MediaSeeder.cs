@@ -2,7 +2,7 @@ using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Notifications;
 
-namespace UmbracoSample.Flagship.Storage;
+namespace UmbracoSample.Hosting.Storage;
 
 /// <summary>Where seed images are written: Umbraco's media file system, local disk or Blob storage alike.</summary>
 public interface IMediaSeedTarget

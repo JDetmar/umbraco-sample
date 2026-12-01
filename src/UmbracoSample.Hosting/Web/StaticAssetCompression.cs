@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.ResponseCompression;
 
-namespace UmbracoSample.Flagship.Hosting;
+namespace UmbracoSample.Hosting.Web;
 
 /// <summary>
 /// Compresses the site's stylesheet and script on the way out, with Brotli or gzip as the browser accepts. The Container

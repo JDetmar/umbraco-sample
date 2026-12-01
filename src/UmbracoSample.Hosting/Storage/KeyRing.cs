@@ -1,7 +1,7 @@
 using Azure.Core;
 using Microsoft.AspNetCore.DataProtection;
 
-namespace UmbracoSample.Flagship.Storage;
+namespace UmbracoSample.Hosting.Storage;
 
 /// <summary>
 /// One ASP.NET Core Data Protection key ring for every replica and revision (ADR 0021; threat model 0001, R3). When both

@@ -1,6 +1,6 @@
 using UmbracoSample.Components.Sitemaps;
 
-namespace UmbracoSample.Flagship.Hosting;
+namespace UmbracoSample.Hosting.Web;
 
 /// <summary>
 /// Serves /sitemap.xml and /robots.txt for the site the request's host names (docs/components/sitemap.md). Both are

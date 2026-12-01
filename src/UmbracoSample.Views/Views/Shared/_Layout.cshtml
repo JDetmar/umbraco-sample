@@ -1,7 +1,7 @@
 @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
 @inject Microsoft.Extensions.Options.IOptions<Umbraco.Cms.Core.Configuration.Models.ContentSettings> ContentSettings
 @inject UmbracoSample.Components.SiteChrome SiteChrome
-@inject UmbracoSample.Flagship.Themes.SiteTheme SiteTheme
+@inject UmbracoSample.Components.Themes.SiteTheme SiteTheme
 @{
     var title = Model.Value<string>("title") ?? Model.Name;
     // An article's summary is its meta description unless it has one of its own (docs/components/articles.md).

@@ -5,7 +5,8 @@ namespace UmbracoSample.Repository.Tests;
 /// <summary>
 /// A host overrides a shared view by placing a view at the same path under its own Views folder; the host's view then
 /// wins (ADR 0020, ADR 0024). An override is a deliberate act: each host lists its overrides in view-overrides.txt, and
-/// a host may have only a few, so the shared views stay the ones that render. Shared views are partials, found by name
+/// a host may have only a few, so the shared views stay the ones that render. Shared views include the page templates and
+/// the layout as well as partials. Partials are found by name
 /// under Views/, Views/Shared/, Views/Partials/ and Views/{controller}/, with names compared without regard to case, so
 /// a host view at any of those places counts as an override.
 /// </summary>
@@ -82,14 +83,19 @@ public sealed class ViewOverridePolicyTests
             Touch(host, "Views/Components/quote.cshtml");
             Touch(host, "Views/Partials/Offering.cshtml");
             Touch(host, "Views/_ViewImports.cshtml");
+            Touch(host, "Views/article.cshtml");
+            Touch(host, "Views/Shared/_Layout.cshtml");
+            Touch(host, "Views/Landing.cshtml");
             Touch(shared, "Views/Partials/Components/Hero.cshtml");
             Touch(shared, "Views/Partials/Components/Quote.cshtml");
             Touch(shared, "Views/Partials/Components/Link.cshtml");
             Touch(shared, "Views/Partials/Chrome/Header.cshtml");
             Touch(shared, "Views/_ViewImports.cshtml");
+            Touch(shared, "Views/Article.cshtml");
+            Touch(shared, "Views/Shared/_Layout.cshtml");
 
             Overrides(host, shared).ShouldBe(
-                ["Views/Components/quote.cshtml", "Views/Partials/Components/Hero.cshtml", "Views/Shared/Chrome/Header.cshtml"]);
+                ["Views/Components/quote.cshtml", "Views/Partials/Components/Hero.cshtml", "Views/Shared/Chrome/Header.cshtml", "Views/Shared/_Layout.cshtml", "Views/article.cshtml"]);
         }
         finally
         {
@@ -117,9 +123,11 @@ public sealed class ViewOverridePolicyTests
     /// <summary>Paths relative to the host project, with forward slashes, of host views that shadow a shared view.</summary>
     private static List<string> Overrides(string hostFolder, string sharedFolder)
     {
-        var sharedPartials = Path.Join(sharedFolder, "Views", "Partials");
-        var shared = Directory.EnumerateFiles(sharedPartials, "*.cshtml", SearchOption.AllDirectories)
-            .Select(file => Path.GetRelativePath(sharedPartials, file).Replace('\\', '/'))
+        // Every name a shared view answers to: page templates and the layout as well as partials (ADR 0024).
+        var sharedViews = Path.Join(sharedFolder, "Views");
+        var shared = Directory.EnumerateFiles(sharedViews, "*.cshtml", SearchOption.AllDirectories)
+            .Where(file => !PerProjectFiles.Contains(Path.GetFileName(file), StringComparer.OrdinalIgnoreCase))
+            .SelectMany(file => PartialNames(Path.GetRelativePath(sharedViews, file).Replace('\\', '/')))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var views = Path.Join(hostFolder, "Views");
 

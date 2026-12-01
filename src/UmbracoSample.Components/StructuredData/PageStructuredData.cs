@@ -2,7 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace UmbracoSample.Flagship.StructuredData;
+namespace UmbracoSample.Components.StructuredData;
 
 /// <summary>A page as structured data sees it: its own name, address and place in the site.</summary>
 /// <param name="Name">The page title.</param>

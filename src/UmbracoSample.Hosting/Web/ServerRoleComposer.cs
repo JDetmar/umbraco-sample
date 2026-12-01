@@ -2,7 +2,7 @@ using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.DependencyInjection;
 
-namespace UmbracoSample.Flagship.Hosting;
+namespace UmbracoSample.Hosting.Web;
 
 /// <summary>
 /// The site always runs as one Umbraco server (SiteSettings refuses more than one replica, DEV-015). Without this,

@@ -55,8 +55,9 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `src/UmbracoSample.Flagship/SeedMedia` | Seed images drawn by `scripts/seed-images.mjs`, written into the media store where content is imported (`docs/seed-media.md`) |
 | `src/UmbracoSample.Flagship/redirects.csv` | The redirect map: `source,target,kind`, parsed at startup (ADR 0009); a `redirects.<host>.csv` replaces it for that host (ADR 0020) |
 | `src/UmbracoSample.Security` | Shared: security headers and the content security policy built per host from an allowlist (ADR 0008, ADR 0020) |
-| `src/UmbracoSample.Components` | Shared: component and site chrome view models and their mapping from blocks and the `siteSettings` node |
-| `src/UmbracoSample.Views` | Shared: the component, site chrome and block partial views (Razor class library, ADR 0024). A host overrides one by placing a view at the same path under its own `Views` folder and listing it in its `view-overrides.txt` (at most five; a policy test checks the list). The form view stays in the host, because it posts to the host's controller |
+| `src/UmbracoSample.Components` | Shared: component and site chrome view models and their mapping from blocks and the `siteSettings` node, the theme a site wears and the page structured data |
+| `src/UmbracoSample.Hosting` | Shared: site plumbing that is not about content: health checks, media and key storage, the redirect middleware, forwarded headers and compression (ADR 0024). Each host passes its own allowlist and redirect maps |
+| `src/UmbracoSample.Views` | Shared: the page templates, the layout, the component, site chrome and block partial views, and the theme bundles the layout links (Razor class library, ADR 0024). A host overrides one by placing a view at the same path under its own `Views` folder and listing it in its `view-overrides.txt` (at most five; a policy test checks the list). The form view stays in the host, because it posts to the host's controller |
 | `src/UmbracoSample.Governance` | Shared: the content governance health check (ADR 0018) |
 | `src/UmbracoSample.Leads` | Shared: the client that sends a parsed lead to the marketing automation platform (threat model 0001, `docs/map-api.md`) |
 | `src/UmbracoSample.Flagship/Security` | This site's third-party allowlist (ADR 0008) |
@@ -68,7 +69,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `tests/UmbracoSample.MapStub` | In-memory MAP stand-in that the AppHost runs for `make run` and the integration tests; shipped in the site image and deployed to dev only, as an internal app (ADR 0022) |
 | `tests/UmbracoSample.Flagship.Tests` | Fast unit and component contract tests |
 | `tests/UmbracoSample.Integration.Tests` | Tests against the real stack through Aspire (`Category=Integration`) |
-| `frontend/` | Design tokens (`tokens/`), stylesheet sources and the build (ADR 0007); output goes to `wwwroot/dist`, never committed |
+| `frontend/` | Design tokens (`tokens/`), stylesheet sources and the build (ADR 0007); output goes to `src/UmbracoSample.Views/wwwroot/dist` (served at `/dist/`), never committed |
 | `e2e/` | Playwright journeys, axe scans and visual baselines; run by `scripts/e2e.sh` inside the image pinned in `e2e/Dockerfile` |
 | `infra/` | Pulumi (C#) project and its mock tests (ADR 0010); owner setup in `docs/infra-setup.md` |
 | `scripts/` | Operational scripts, such as the post-deployment smoke test |
@@ -80,7 +81,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 
 ## Rules that are easy to miss
 
-- Shared libraries (`Domain`, `Components`, `Views`, `Security`, `Governance`, `ServiceDefaults`) and the shared schema (`Schema`) hold no content and no site-specific values; those belong to the host (ADR 0020). Add an option or extension point only when a real site needs it.
+- Shared libraries (`Domain`, `Components`, `Views`, `Hosting`, `Security`, `Governance`, `ServiceDefaults`) and the shared schema (`Schema`) hold no content and no site-specific values; those belong to the host (ADR 0020). Add an option or extension point only when a real site needs it.
 - Every new dependency needs an entry in `docs/dependencies.md` and owner approval before it is merged (ES-015).
 - Visual values come from design tokens in `frontend/tokens`; stylesheets never use raw colours, and every colour pair the components use is contrast-tested.
 - npm dependencies (in `frontend/` and `e2e/`) are exact versions with a committed lock file and no install scripts.
