@@ -1,3 +1,5 @@
+import http from 'node:http';
+
 // Waits until the index holds every fixture article and office and the pages that list them, related insights
 // included, are complete (docs/components/articles.md, "Index fields"). Umbraco fills its Examine index in the
 // background after the first-boot import, so a test that starts too early would see a partial listing. ES-043: a
@@ -23,14 +25,44 @@ const conditions = [
   ['/search/?q=magnetar', (html) => html.includes('href="/fixture-search-body/"')],
 ];
 
+// The multi-site host (docs/multi-site.md) runs its own index: each site's home page lists its two articles once it is
+// complete. Its hostnames are absolute URLs; the flagship's paths are relative to the base.
+const multiSiteBase = (site) => `http://${site}.localhost:${process.env.E2E_MULTISITE_PORT ?? '43836'}`;
+for (const site of ['site-a', 'site-b']) {
+  conditions.push(
+    [multiSiteBase(site) + '/health/index', () => true],
+    [multiSiteBase(site) + '/', (html) => (html.match(/<h3 class="c-article-card__title">/g) ?? []).length === 2],
+  );
+}
+
+// Node does not resolve *.localhost the way browsers do, so a multi-site URL is fetched from the flagship's host (this
+// machine, or the Docker host on macOS) with the site's hostname in the Host header.
+function get(url) {
+  const target = new URL(url);
+  if (!target.hostname.endsWith('.localhost')) return fetch(url).then(async (r) => ({ ok: r.ok, status: r.status, text: await r.text() }));
+  return new Promise((resolve, reject) => {
+    const request = http.get(
+      { host: new URL(base).hostname, port: target.port, path: target.pathname + target.search, headers: { host: target.host }, timeout: 10_000 },
+      (response) => {
+        let body = '';
+        response.setEncoding('utf8');
+        response.on('data', (chunk) => (body += chunk));
+        response.on('end', () => resolve({ ok: response.statusCode >= 200 && response.statusCode < 300, status: response.statusCode, text: body }));
+      },
+    );
+    request.on('timeout', () => request.destroy(new Error('timed out')));
+    request.on('error', reject);
+  });
+}
+
 export default async function globalSetup() {
   for (const [path, ready] of [['/health/index', () => true], ...conditions]) {
     let last = '';
     while (true) {
       try {
-        const response = await fetch(base + path);
+        const response = await get(path.startsWith('http') ? path : base + path);
         last = `${response.status}`;
-        if (response.ok && ready(await response.text())) break;
+        if (response.ok && ready(response.text)) break;
       } catch (error) {
         last = String(error);
       }

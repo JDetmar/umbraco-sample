@@ -23,15 +23,20 @@ env:
 
 jobs:
   check:
-    name: dev (drift and smoke)
+    name: ${{ matrix.stack }} (drift and smoke)
     if: vars.CD_DEV_ENABLED == 'true' && vars.DEV_CHECK_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: dev
+    # Every dev stack CD deploys: sites-dev (ADR 0024) once the owner has enabled its CD.
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(vars.CD_SITES_DEV_ENABLED == 'true' && '[{"stack":"dev","lead_form":"true","own_not_found":"true"},{"stack":"sites-dev","lead_form":"false","own_not_found":"false"}]' || '[{"stack":"dev","lead_form":"true","own_not_found":"true"}]') }}
     # Not the pulumi-dev group: GitHub keeps one waiting job per group and cancels the older one, so a scheduled check
     # queued behind a deploy could cancel the next deploy. A check that overlaps a deploy may report changes; re-run it.
     concurrency:
-      group: dev-check
+      group: dev-check-${{ matrix.stack }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -58,24 +63,25 @@ jobs:
         id: stack
         with:
           command: output
-          stack-name: ${{ vars.PULUMI_ORG }}/umbraco-sample/dev
+          stack-name: ${{ vars.PULUMI_ORG }}/umbraco-sample/${{ matrix.stack }}
           work-dir: infra/UmbracoSample.Infra
           pulumi-version: 3.275.0
       # Compare against the image dev runs (the stack's siteImage output), so a pending or failed deploy is not drift.
       - name: Check the deployed image is known
         env:
           SITE_IMAGE: ${{ steps.stack.outputs.siteImage }}
+          STACK: ${{ matrix.stack }}
         run: |
           set -euo pipefail
           if [[ ! "${SITE_IMAGE}" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]; then
-            echo "::error::The dev stack has no siteImage output pinned by digest; deploy dev from main once to set it."
+            echo "::error::The ${STACK} stack has no siteImage output pinned by digest; deploy it from main once to set it."
             exit 1
           fi
       - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
         id: drift
         with:
           command: preview
-          stack-name: ${{ vars.PULUMI_ORG }}/umbraco-sample/dev
+          stack-name: ${{ vars.PULUMI_ORG }}/umbraco-sample/${{ matrix.stack }}
           work-dir: infra/UmbracoSample.Infra
           refresh: true
           expect-no-changes: true
@@ -90,11 +96,13 @@ jobs:
           ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       # Runs even when drift is found, so one run reports both.
-      - name: Smoke test dev
+      - name: Smoke test ${{ matrix.stack }}
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         env:
           SITE_URL: ${{ steps.stack.outputs.siteUrl }}
           SMOKE_RETRIES: "30"
-          # Dev runs the lead form against the MAP stub (Pulumi.dev.yaml mapStub, ADR 0022).
-          SMOKE_LEAD_FORM: "true"
+          # Dev runs the lead form against the MAP stub (Pulumi.dev.yaml mapStub, ADR 0022); the multi-site host has none.
+          SMOKE_LEAD_FORM: ${{ matrix.lead_form }}
+          # The multi-site host's platform address is none of its sites (scripts/smoke.sh).
+          SMOKE_OWN_NOT_FOUND: ${{ matrix.own_not_found }}
         run: scripts/smoke.sh "${SITE_URL}"

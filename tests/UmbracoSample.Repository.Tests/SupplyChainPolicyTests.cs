@@ -79,11 +79,27 @@ public sealed partial class SupplyChainPolicyTests
         job.ShouldContain("    needs: publish");
         job.ShouldContain("    environment: dev");
         job.ShouldContain("github.ref == 'refs/heads/main'");
-        job.ShouldContain("      group: pulumi-dev");
+        job.ShouldContain("      group: pulumi-${{ matrix.stack }}");
         job.ShouldContain("      cancel-in-progress: false");
         job.ShouldContain("persist-credentials: false");
         job.ShouldContain("steps.current.outputs.deploy == 'true'");
+        job.ShouldContain("stack-name: ${{ vars.PULUMI_ORG }}/umbraco-sample/${{ matrix.stack }}");
         JobBlock("infra.yml", "preview").ShouldContain("      group: pulumi-dev");
+    }
+
+    [Fact]
+    public void Cd_deploys_only_the_dev_stacks_and_sites_dev_only_once_the_owner_enables_it()
+    {
+        // The delegation envelope lets CD deploy dev and sites-dev only, and sites-dev only after the owner's go for its
+        // first up (CLAUDE.md, ADR 0013, ADR 0024). The matrix names no other stack, in the deploy or the daily check.
+        foreach (var (file, jobName) in new[] { ("ci.yml", "deploy-dev"), ("dev-check.yml", "check") })
+        {
+            var job = JobBlock(file, jobName);
+            var stacks = StackName().Matches(job).Select(match => match.Groups[1].Value).Distinct().Order().ToList();
+
+            stacks.ShouldBe(["dev", "sites-dev"], $"{file} {jobName} deploys or checks only the dev stacks");
+            job.ShouldContain("vars.CD_SITES_DEV_ENABLED == 'true' &&", customMessage: $"{file} {jobName} adds sites-dev only when the owner enables it");
+        }
     }
 
     [Fact]
@@ -92,7 +108,7 @@ public sealed partial class SupplyChainPolicyTests
         // pulumi up returns while the old revision still serves; without the wait the smoke test checks the old code.
         var job = JobBlock("ci.yml", "deploy-dev");
         var wait = job.IndexOf("- name: Wait for the new revision", StringComparison.Ordinal);
-        var smoke = job.IndexOf("- name: Smoke test dev", StringComparison.Ordinal);
+        var smoke = job.IndexOf("- name: Smoke test ${{ matrix.stack }}", StringComparison.Ordinal);
 
         wait.ShouldBeGreaterThan(job.IndexOf("id: up", StringComparison.Ordinal));
         smoke.ShouldBeGreaterThan(wait);
@@ -403,6 +419,9 @@ public sealed partial class SupplyChainPolicyTests
 
     [GeneratedRegex(@"permissions:\s*(write-all|read-all)")]
     private static partial Regex BroadPermissions();
+
+    [GeneratedRegex(@"""stack"":""([^""]+)""")]
+    private static partial Regex StackName();
 
     [GeneratedRegex(@"<PackageReference\s[^>]*Version\s*=", RegexOptions.IgnoreCase)]
     private static partial Regex InlinePackageVersion();

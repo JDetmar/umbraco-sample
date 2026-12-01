@@ -99,13 +99,34 @@ jobs:
       # Starts SQL Server and the site through the AppHost; content is the synthetic uSync seed (ES-027).
       - run: make test-integration
 
-  image:
-    name: image (build, SBOM, container smoke test)
+  image-host:
+    name: image (${{ matrix.host }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # One image per host (ADR 0024), each built, smoke-tested and handed to publish on its own runner, in parallel.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - host: flagship
+            dockerfile: src/UmbracoSample.Flagship/Dockerfile
+            tag: umbraco-sample:ci
+            artifact: umbraco-sample-image
+            sbom: sbom-umbraco-sample.spdx.json
+            home_marker: "<h1>Example Advisory Group</h1>"
+            own_not_found: "true"
+          - host: multisite
+            dockerfile: src/UmbracoSample.MultiSite/Dockerfile
+            tag: umbraco-sample-multisite:ci
+            artifact: umbraco-sample-multisite-image
+            sbom: sbom-umbraco-sample-multisite.spdx.json
+            home_marker: 'class="skip-link"'
+            own_not_found: "false"
     env:
       # Pinned by digest (ES-013); the AppHost pins the same digest for local runs and the integration job.
       SQL_IMAGE: mcr.microsoft.com/mssql/server:2022-latest@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
+      HOST_NAME: ${{ matrix.host }}
+      IMAGE_TAG: ${{ matrix.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -124,18 +145,18 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: src/UmbracoSample.Flagship/Dockerfile
+          file: ${{ matrix.dockerfile }}
           build-args: SOURCE_REVISION=${{ github.sha }}
-          tags: umbraco-sample:ci
+          tags: ${{ matrix.tag }}
           load: true
           push: false
 
       - name: Generate SBOM (ES-016)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          image: umbraco-sample:ci
+          image: ${{ matrix.tag }}
           format: spdx-json
-          artifact-name: sbom-umbraco-sample.spdx.json
+          artifact-name: ${{ matrix.sbom }}
 
       - name: Run the image against SQL Server
         run: |
@@ -144,6 +165,13 @@ jobs:
           admin_password="Ad1-$(openssl rand -hex 16)"
           echo "::add-mask::${sa_password}"
           echo "::add-mask::${admin_password}"
+          # The multi-site host serves its sites on *.localhost names here, as under make run; outside Development it
+          # refuses to start without AllowedHosts (ADR 0024). localhost stays allowed for the shared smoke test.
+          host_env=()
+          if [[ "${HOST_NAME}" == multisite ]]; then
+            host_env=(-e Site__Hostnames__0=site-a.localhost -e Site__Hostnames__1=site-b.localhost
+              -e "AllowedHosts=site-a.localhost;site-b.localhost;localhost")
+          fi
           docker network create smoke
           docker run -d --name sql --network smoke -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=${sa_password}" "${SQL_IMAGE}"
           db_ready=false
@@ -169,19 +197,26 @@ jobs:
             -e "Umbraco__CMS__Imaging__HMACSecretKey=$(openssl rand -hex 64)" \
             -e Umbraco__CMS__WebRouting__UmbracoApplicationUrl=http://localhost:8080/ \
             -e uSync__Settings__FirstBootGroup=All \
-            umbraco-sample:ci
+            ${host_env[@]+"${host_env[@]}"} \
+            "${IMAGE_TAG}"
 
       - name: Smoke test (ES-030)
         env:
           SMOKE_RETRIES: "30"
-          SMOKE_HOME_MARKER: "<h1>Example Advisory Group</h1>"
+          SMOKE_HOME_MARKER: ${{ matrix.home_marker }}
+          SMOKE_OWN_NOT_FOUND: ${{ matrix.own_not_found }}
         run: scripts/smoke.sh http://localhost:8080
+
+      # Each site answers on its own hostname with its own home page, page-not-found page and policy (ADR 0024).
+      - name: Each site serves its own pages (multi-site host)
+        if: matrix.host == 'multisite'
+        run: scripts/smoke-sites.sh 8080
 
       - name: The database user tool starts from the image (ADR 0017)
         run: |
           # The job runs this entry point in Azure. Without a token it must refuse before connecting (exit 2).
           set +e
-          output="$(docker run --rm --entrypoint dotnet umbraco-sample:ci /app/tools/database-user/UmbracoSample.Infra.DatabaseUser.dll 2>&1)"
+          output="$(docker run --rm --entrypoint dotnet "${IMAGE_TAG}" /app/tools/database-user/UmbracoSample.Infra.DatabaseUser.dll 2>&1)"
           code=$?
           set -e
           echo "${output}"
@@ -194,7 +229,8 @@ jobs:
       - name: Record image inventory (ES-049)
         run: |
           {
-            echo "Image ID: $(docker image inspect umbraco-sample:ci --format '{{.Id}}')"
+            echo "### ${HOST_NAME}"
+            echo "Image ID: $(docker image inspect "${IMAGE_TAG}" --format '{{.Id}}')"
             echo "Source revision: ${GITHUB_SHA}"
             echo "Stylesheet toolchain: Node $(node --version), frontend/package-lock.json sha256 $(sha256sum frontend/package-lock.json | cut -d' ' -f1)"
             echo "Stylesheet sha256 (one per theme):"
@@ -205,16 +241,34 @@ jobs:
       # registry write token. No rebuild, so the published digest names what was tested (ES-049, ES-017).
       - name: Save the tested image (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker save umbraco-sample:ci | gzip > "${RUNNER_TEMP}/umbraco-sample-image.tar.gz"
+        run: docker save "${IMAGE_TAG}" | gzip > "${RUNNER_TEMP}/image.tar.gz"
 
       - name: Upload the tested image (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: umbraco-sample-image
-          path: ${{ runner.temp }}/umbraco-sample-image.tar.gz
+          name: ${{ matrix.artifact }}
+          path: ${{ runner.temp }}/image.tar.gz
           retention-days: 1
           if-no-files-found: error
+
+  # The one image check to require, like the e2e gate below: it passes only when every host's image passed, so adding
+  # a host needs no ruleset change.
+  image:
+    name: image (build, SBOM, container smoke test)
+    needs: image-host
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every host's image passed
+        env:
+          RESULT: ${{ needs.image-host.result }}
+        run: |
+          if [[ "${RESULT}" != success ]]; then
+            echo "::error::a host's image did not pass (result: ${RESULT})"
+            exit 1
+          fi
 
   e2e-suite:
     name: e2e suite (${{ matrix.name }})
@@ -278,12 +332,15 @@ jobs:
           ASPIRE_ALLOW_UNSECURED_TRANSPORT=true env "Parameters__umbraco-admin-password=${admin_password}" \
             nohup dotnet run --project src/UmbracoSample.AppHost --launch-profile http > apphost.log 2>&1 &
           # Ready means the runtime is up; the seeded fixture page answering means the uSync import has finished too.
+          # The multi-site host's sites answer on *.localhost (port 43836), which curl resolves to this machine.
           for _ in $(seq 1 60); do
             if curl -sf --max-time 5 http://localhost:43835/health/ready > /dev/null \
-              && curl -sf --max-time 10 http://localhost:43835/fixture-maximal/ > /dev/null; then exit 0; fi
+              && curl -sf --max-time 10 http://localhost:43835/fixture-maximal/ > /dev/null \
+              && curl -sf --max-time 5 http://site-a.localhost:43836/health/ready > /dev/null \
+              && curl -sf --max-time 10 http://site-b.localhost:43836/ > /dev/null; then exit 0; fi
             sleep 5
           done
-          echo "The site and its seed content were not ready within 5 minutes." >&2
+          echo "The sites and their seed content were not ready within 5 minutes." >&2
           tail -n 100 apphost.log
           exit 1
 
@@ -333,11 +390,16 @@ jobs:
       packages: write
     outputs:
       image: ${{ steps.push.outputs.image }}
+      multisite_image: ${{ steps.push.outputs.multisite_image }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: umbraco-sample-image
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/flagship
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: umbraco-sample-multisite-image
+          path: ${{ runner.temp }}/multisite
 
       - name: Push to GHCR and record the digest
         id: push
@@ -346,43 +408,60 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          # Both hosts publish to the same package, the multi-site host under a multisite- tag prefix, so they share
+          # its visibility and pull rights; each is pinned by its own digest (ADR 0024).
           repository="ghcr.io/${GITHUB_REPOSITORY,,}"
-          gunzip -c "${RUNNER_TEMP}/umbraco-sample-image.tar.gz" | docker load
           trap 'docker logout ghcr.io' EXIT
           printf '%s' "${GH_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
-          docker tag umbraco-sample:ci "${repository}:sha-${GITHUB_SHA}"
-          docker tag umbraco-sample:ci "${repository}:main"
-          docker push "${repository}:sha-${GITHUB_SHA}"
-          docker push "${repository}:main"
-          digest="$(docker buildx imagetools inspect "${repository}:sha-${GITHUB_SHA}" --format '{{.Manifest.Digest}}')"
-          if [[ ! "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-            echo "Pushed, but could not read the registry digest (got '${digest}')." >&2
-            exit 1
-          fi
+          publish() {
+            local archive="$1" local_tag="$2" prefix="$3" digest
+            gunzip -c "${archive}" | docker load >&2
+            docker tag "${local_tag}" "${repository}:${prefix}sha-${GITHUB_SHA}"
+            docker tag "${local_tag}" "${repository}:${prefix}main"
+            docker push "${repository}:${prefix}sha-${GITHUB_SHA}" >&2
+            docker push "${repository}:${prefix}main" >&2
+            digest="$(docker buildx imagetools inspect "${repository}:${prefix}sha-${GITHUB_SHA}" --format '{{.Manifest.Digest}}')"
+            if [[ ! "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "Pushed ${local_tag}, but could not read the registry digest (got '${digest}')." >&2
+              exit 1
+            fi
+            echo "${repository}@${digest}"
+          }
+          flagship="$(publish "${RUNNER_TEMP}/flagship/image.tar.gz" umbraco-sample:ci "")"
+          multisite="$(publish "${RUNNER_TEMP}/multisite/image.tar.gz" umbraco-sample-multisite:ci "multisite-")"
           {
-            echo "### Published image"
+            echo "### Published images"
             echo
-            echo "- Image: \`${repository}@${digest}\`"
+            echo "- Flagship: \`${flagship}\`"
+            echo "- Multi-site host: \`${multisite}\`"
             echo "- Source revision: \`${GITHUB_SHA}\`"
-            echo "- SBOM: artifact \`sbom-umbraco-sample.spdx.json\` of ${RUN_URL} (run artifacts expire; see ledger ES-049)"
+            echo "- SBOMs: artifacts \`sbom-umbraco-sample.spdx.json\` and \`sbom-umbraco-sample-multisite.spdx.json\` of ${RUN_URL} (run artifacts expire; see ledger ES-049)"
             echo
-            echo "CD deploys it to dev; pin it for prod with \`pulumi config set image ${repository}@${digest} --stack prod\`."
+            echo "CD deploys them to dev and sites-dev; pin the flagship for prod with \`pulumi config set image ${flagship} --stack prod\`."
           } >> "${GITHUB_STEP_SUMMARY}"
-          echo "image=${repository}@${digest}" >> "${GITHUB_OUTPUT}"
+          echo "image=${flagship}" >> "${GITHUB_OUTPUT}"
+          echo "multisite_image=${multisite}" >> "${GITHUB_OUTPUT}"
 
   deploy-dev:
-    name: deploy (dev, pulumi up)
+    name: deploy (${{ matrix.stack }}, pulumi up)
     # CD for dev (ADR 0013): every main revision that passed all gates and published goes to dev, by digest.
     # Off until the owner has amended the CLAUDE.md delegation envelope, done the CD setup in docs/infra-setup.md
-    # and set CD_DEV_ENABLED=true. This job only targets dev; its credentials alone do not keep it there (R4).
+    # and set CD_DEV_ENABLED=true. This job only targets the dev stacks; its credentials alone do not keep it there (R4).
+    # The multi-site host's stack, sites-dev (ADR 0024), joins only once the owner sets CD_SITES_DEV_ENABLED=true, after
+    # giving the go for its first up; until then the matrix holds dev alone.
     needs: publish
     if: vars.CD_DEV_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: dev
-    # One Pulumi operation on the dev stack at a time, shared with the infra preview; never cancelled midway.
+    strategy:
+      # One stack's failure never stops the other's deploy.
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(vars.CD_SITES_DEV_ENABLED == 'true' && '[{"stack":"dev","host":"flagship","lead_form":"true","own_not_found":"true"},{"stack":"sites-dev","host":"multisite","lead_form":"false","own_not_found":"false"}]' || '[{"stack":"dev","host":"flagship","lead_form":"true","own_not_found":"true"}]') }}
+    # One Pulumi operation on each stack at a time, shared with the infra preview on dev; never cancelled midway.
     concurrency:
-      group: pulumi-dev
+      group: pulumi-${{ matrix.stack }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -427,7 +506,7 @@ jobs:
         id: up
         with:
           command: up
-          stack-name: ${{ vars.PULUMI_ORG }}/umbraco-sample/dev
+          stack-name: ${{ vars.PULUMI_ORG }}/umbraco-sample/${{ matrix.stack }}
           work-dir: infra/UmbracoSample.Infra
           # No property diff: this repository's Actions logs are public, and a diff prints resource metadata such as
           # systemData.createdBy (the sign-in name of whoever created or last changed the resource). The summary of
@@ -435,7 +514,7 @@ jobs:
           diff: false
           pulumi-version: 3.275.0 # same pinned CLI as the preview (ES-013)
         env:
-          SITE_IMAGE: ${{ needs.publish.outputs.image }}
+          SITE_IMAGE: ${{ matrix.host == 'multisite' && needs.publish.outputs.multisite_image || needs.publish.outputs.image }}
           ARM_USE_OIDC: "true"
           ARM_CLIENT_ID: ${{ vars.AZURE_DEPLOY_CLIENT_ID }}
           ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
@@ -475,13 +554,15 @@ jobs:
           echo "::error::the deployed image did not become the only ready, active revision within 10 minutes"
           exit 1
       # The post-deployment check (ES-030): a cold start may wait for the serverless database to resume.
-      - name: Smoke test dev
+      - name: Smoke test ${{ matrix.stack }}
         if: steps.current.outputs.deploy == 'true'
         env:
           SITE_URL: ${{ steps.up.outputs.siteUrl }}
           SMOKE_RETRIES: "30"
-          # Dev runs the lead form against the MAP stub (Pulumi.dev.yaml mapStub, ADR 0022).
-          SMOKE_LEAD_FORM: "true"
+          # Dev runs the lead form against the MAP stub (Pulumi.dev.yaml mapStub, ADR 0022); the multi-site host has none.
+          SMOKE_LEAD_FORM: ${{ matrix.lead_form }}
+          # The multi-site host's platform address is none of its sites (scripts/smoke.sh); CI checks each site's pages.
+          SMOKE_OWN_NOT_FOUND: ${{ matrix.own_not_found }}
         run: scripts/smoke.sh "${SITE_URL}"
       # pulumi/actions can end green although a resource failed (a failed bind command on 2026-12-01 did). Its summary
       # still counts the failures, so fail the job on any, after the revision wait and smoke test have run.

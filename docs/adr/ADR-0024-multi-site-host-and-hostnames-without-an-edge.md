@@ -137,3 +137,11 @@ Before the multi-site host is added, the flagship's code and views that are not 
 - The override policy now counts a host's copy of a page template or of the layout as an override, as it already did for partials.
 - The lead form (its controller, options and view) stays in the flagship: it posts to that host's controller, and only that host offers a form so far.
 - **uSync must be told the templates' views are compiled.** uSync creates a template only when its view is a file in the host's `Views` folder. With the views in the class library, every template was skipped ("the local file is missing") and every page answered 404. Each host therefore sets the template handler's `UsingRazorViews` setting, and a policy test checks it.
+
+## Revisited 2026-12-01 (delivery for the multi-site host)
+
+The delivery work for the multi-site host differs from the decision above in three details:
+
+- **One package, two tag prefixes.** The host's image is published to the same GHCR package as the flagship's, as `multisite-sha-<revision>` and `multisite-main`, rather than to a new package, so both share the package's visibility and pull rights. Each is still deployed by its own digest.
+- **Both hosts' legs always run.** The image and e2e jobs run for both hosts on every change; the script that maps changed paths to hosts is not written yet. CI's elapsed time is about the same, because the legs run in parallel.
+- **CD joins sites-dev on a variable.** The deploy and the daily dev check are a matrix over the dev stacks, and `sites-dev` is in it only once the owner sets the repository variable `CD_SITES_DEV_ENABLED=true`, after giving the go for its first `up`. Until then nothing deploys the new stack.

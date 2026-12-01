@@ -50,7 +50,15 @@ The editor groups give access to a site's content and media; an administrator ad
 
 For the integration tests only, `Site:TestEditors:ClientSecret` (generated per run by the test fixture) gives each site an API user in its group, so the tests can sign in as that site's editor. The host refuses the setting outside Development.
 
+## Delivery
+
+- **Image.** `src/UmbracoSample.MultiSite/Dockerfile` builds the host's own image (`make image HOST=multisite`). CI builds and smoke-tests it next to the flagship's (the `image-host` matrix): the shared smoke test on the app's own address, then `scripts/smoke-sites.sh`, which checks each site's home page, page-not-found page and content security policy on its own hostname, and that an unknown host is refused.
+- **End to end.** `make run` and CI start both hosts. The e2e suites cover each site's home, news, an article and its not-found page with axe and a visual baseline, and `e2e/tests/multisite.spec.mjs` checks each site's theme and news in the browser. Lighthouse budgets include each site's home and news pages. Browsers resolve `*.localhost` to this machine; on macOS, where the tests run in a Linux VM, Playwright and Lighthouse map those names to the Docker host.
+- **Publish and deploy.** On `main` the image is published to the same package as the flagship's, under the `multisite-` tag prefix, by digest. CD deploys it to `sites-dev`, and the daily dev check covers that stack, once the owner sets `CD_SITES_DEV_ENABLED`. Both run as a matrix over the dev stacks, and one stack's failure never stops the other's.
+- **Smoke test in dev.** CD smoke-tests the app's own address, which is none of the sites, so it skips the site not-found page there (`SMOKE_OWN_NOT_FOUND=false`); CI checks each site's own pages.
+
 ## Not yet
 
 - **No lead form.** A form block renders nothing on these sites, as on the flagship while its form is off. A site that needs one gets a controller like the flagship's.
-- **No container image, stack deploy or e2e run.** These come with the `sites-dev` delivery work (ADR 0024); the gap is DEV-026.
+- **Every change runs both hosts' legs.** ADR 0024 plans to run only the affected host's image and e2e legs; until a change-to-host map exists, both always run, in parallel.
+- **Not deployed yet.** CD deploys the host to the `sites-dev` stack once the owner has given the go for its first `up` and set `CD_SITES_DEV_ENABLED` (`docs/infra-setup.md`).
