@@ -5,7 +5,9 @@ namespace UmbracoSample.Repository.Tests;
 /// <summary>
 /// A host overrides a shared view by placing a view at the same path under its own Views folder; the host's view then
 /// wins (ADR 0020, ADR 0024). An override is a deliberate act: each host lists its overrides in view-overrides.txt, and
-/// a host may have only a few, so the shared views stay the ones that render.
+/// a host may have only a few, so the shared views stay the ones that render. Shared views are partials, found by name
+/// under Views/, Views/Shared/, Views/Partials/ and Views/{controller}/, with names compared without regard to case, so
+/// a host view at any of those places counts as an override.
 /// </summary>
 public sealed class ViewOverridePolicyTests
 {
@@ -28,7 +30,8 @@ public sealed class ViewOverridePolicyTests
     [Fact]
     public void The_shared_views_and_at_least_one_host_exist()
     {
-        Directory.Exists(Path.Join(Src, SharedViewsProject, "Views")).ShouldBeTrue();
+        Directory.EnumerateFiles(Path.Join(Src, SharedViewsProject, "Views", "Partials"), "*.cshtml", SearchOption.AllDirectories)
+            .ShouldNotBeEmpty("The shared views live in the shared library.");
         HostNames().ShouldContain("UmbracoSample.Flagship");
     }
 
@@ -56,6 +59,16 @@ public sealed class ViewOverridePolicyTests
             $"{host} overrides more than {MaximumOverrides} shared views; change the shared view, or give the site a component of its own.");
     }
 
+    /// <summary>
+    /// The shared page view renders a form block through Components/Form, which posts to the host's own controller, so
+    /// every host provides that view itself (it is not an override: the shared library has none).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Hosts))]
+    public void A_host_provides_the_form_view(string host) =>
+        File.Exists(Path.Join(Src, host, "Views", "Partials", "Components", "Form.cshtml")).ShouldBeTrue(
+            $"{host} must provide Views/Partials/Components/Form.cshtml; the shared page view renders it for a form block.");
+
     [Fact]
     public void An_override_is_a_host_view_at_a_shared_path()
     {
@@ -65,13 +78,18 @@ public sealed class ViewOverridePolicyTests
             var host = Path.Join(root.FullName, "host");
             var shared = Path.Join(root.FullName, "shared");
             Touch(host, "Views/Partials/Components/Hero.cshtml");
+            Touch(host, "Views/Shared/Chrome/Header.cshtml");
+            Touch(host, "Views/Components/quote.cshtml");
             Touch(host, "Views/Partials/Offering.cshtml");
             Touch(host, "Views/_ViewImports.cshtml");
             Touch(shared, "Views/Partials/Components/Hero.cshtml");
             Touch(shared, "Views/Partials/Components/Quote.cshtml");
+            Touch(shared, "Views/Partials/Components/Link.cshtml");
+            Touch(shared, "Views/Partials/Chrome/Header.cshtml");
             Touch(shared, "Views/_ViewImports.cshtml");
 
-            Overrides(host, shared).ShouldBe(["Views/Partials/Components/Hero.cshtml"]);
+            Overrides(host, shared).ShouldBe(
+                ["Views/Components/quote.cshtml", "Views/Partials/Components/Hero.cshtml", "Views/Shared/Chrome/Header.cshtml"]);
         }
         finally
         {
@@ -79,16 +97,55 @@ public sealed class ViewOverridePolicyTests
         }
     }
 
+    [Fact]
+    public void An_override_list_ignores_comments_and_blank_lines()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            string[] lines = ["# Overrides of shared views", string.Empty, "  Views/Partials/Components/Hero.cshtml  ", "# end"];
+            File.WriteAllLines(file, lines);
+
+            ReadList(file).ShouldBe(["Views/Partials/Components/Hero.cshtml"]);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     /// <summary>Paths relative to the host project, with forward slashes, of host views that shadow a shared view.</summary>
-    private static List<string> Overrides(string hostFolder, string sharedFolder) =>
-    [
-        .. Directory.EnumerateFiles(Path.Join(hostFolder, "Views"), "*", SearchOption.AllDirectories)
-            .Where(file => !PerProjectFiles.Contains(Path.GetFileName(file), StringComparer.OrdinalIgnoreCase))
-            .Select(file => Path.GetRelativePath(hostFolder, file))
-            .Where(relative => File.Exists(Path.Join(sharedFolder, relative)))
-            .Select(relative => relative.Replace('\\', '/'))
-            .Order(StringComparer.Ordinal),
-    ];
+    private static List<string> Overrides(string hostFolder, string sharedFolder)
+    {
+        var sharedPartials = Path.Join(sharedFolder, "Views", "Partials");
+        var shared = Directory.EnumerateFiles(sharedPartials, "*.cshtml", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(sharedPartials, file).Replace('\\', '/'))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var views = Path.Join(hostFolder, "Views");
+
+        return
+        [
+            .. Directory.EnumerateFiles(views, "*.cshtml", SearchOption.AllDirectories)
+                .Where(file => !PerProjectFiles.Contains(Path.GetFileName(file), StringComparer.OrdinalIgnoreCase))
+                .Where(file => PartialNames(Path.GetRelativePath(views, file).Replace('\\', '/')).Any(shared.Contains))
+                .Select(file => Path.GetRelativePath(hostFolder, file).Replace('\\', '/'))
+                .Order(StringComparer.Ordinal),
+        ];
+    }
+
+    /// <summary>
+    /// The partial names a view at this path (relative to Views) answers to: the path itself (Views/{0}), and the path
+    /// below its first folder (Views/Partials/{0}, Views/Shared/{0} and Views/{controller}/{0}).
+    /// </summary>
+    private static IEnumerable<string> PartialNames(string relativeToViews)
+    {
+        yield return relativeToViews;
+        var slash = relativeToViews.IndexOf('/', StringComparison.Ordinal);
+        if (slash > 0)
+        {
+            yield return relativeToViews[(slash + 1)..];
+        }
+    }
 
     private static List<string> ReadList(string file) =>
     [
