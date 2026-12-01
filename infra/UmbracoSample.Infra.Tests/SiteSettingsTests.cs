@@ -6,7 +6,7 @@ public sealed class SiteSettingsTests
 {
     private const string Digest = "ghcr.io/example/umbraco-sample@sha256:1111111111111111111111111111111111111111111111111111111111111111";
 
-    private static readonly string[] OwnerKeys = ["budgetContactEmail", "adminEmail", "sqlAdminGroupName", "sqlAdminGroupObjectId", "umbracoAdminPassword", "imagingHmacKey"];
+    private static readonly string[] OwnerKeys = ["budgetContactEmail", "adminEmail", "sqlAdminGroupName", "sqlAdminGroupObjectId", "umbracoAdminPassword", "imagingHmacKey", "hostnames"];
 
     private static SiteSettings Valid(string environment = "dev") => new(environment, 0, 1, 20m, Digest, EnableEdge: false);
 

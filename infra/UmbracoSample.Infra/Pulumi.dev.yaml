@@ -23,3 +23,5 @@ config:
     secure: AAABANTqdqztk/wLTk67t3OxwscTqRc4tbX42iKrGSO6kR82yPsB7f4UgI8lTg==
   umbraco-sample:imagingHmacKey:
     secure: AAABAOUPHwg0RIOrTEfZiJo/XVgHlAT691bsxOnfPvTyoQUctNfiq1pRwthTk3vN4VbS3c5m0qPUU+UB9BvlMUJkRnDql4VhGXcUJZeLY6dZgWtc78LVrEcgN1fiNBFMiN4ipCoZ2f9MW4I5O87PIzTzD0hhuaOL
+  umbraco-sample:hostnames:
+    secure: AAABAFJOfuZv9NBEsCuzHAvMzM9nuwFki0RY1TC3xaBT6zd5sa9pCz8mCEqbPx7LM/ihf1U=
