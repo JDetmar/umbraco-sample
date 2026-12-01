@@ -91,9 +91,9 @@ The request's Host header now selects the content security policy and the redire
   - governance findings grouped by site (ADR 0018).
 - CI that builds only affected hosts is not built yet. With one host, every change affects it.
 
-## Amended by ADR 0026 (proposed, 2026-12-01)
+## Amended by ADR 0026 (accepted, 2026-12-01)
 
-[ADR 0026](ADR-0026-per-site-settings-keyed-by-site-name.md) proposes keying the per-host seams above (allowlist entries, `redirects.<host>.csv`) by site name, the first label of a configured hostname, so they can be committed without naming the domain (ADR 0024). Its "Security" section revises the Host header analysis here.
+[ADR 0026](ADR-0026-per-site-settings-keyed-by-site-name.md) keys the per-host seams above (allowlist entries, `redirects.<host>.csv`) by site name, the first label of a configured hostname, so they can be committed without naming the domain (ADR 0024). Its "Security" section revises the Host header analysis here.
 
 ## Revisited 2026-11-30 (themes)
 

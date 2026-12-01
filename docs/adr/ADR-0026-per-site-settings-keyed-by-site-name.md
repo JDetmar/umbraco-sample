@@ -1,6 +1,6 @@
 # 0026. Per-site settings keyed by site name (amends 0020)
 
-- Status: Proposed (amends ADR 0020's per-host redirect maps and allowlist entries, and the theme map in `docs/themes.md`). It changes how the client-set Host header selects security settings, so the owner decides (ES-040)
+- Status: Accepted by the owner on 2026-12-01 (amends ADR 0020's per-host redirect maps and allowlist entries, and the theme map in `docs/themes.md`). It changes how the client-set Host header selects security settings, so the owner decided (ES-040)
 - Date: 2026-12-01
 - Decider: owner
 - Clauses: ES-019, ES-021, ES-023, ES-024, ES-026; framework ARC-01, TST-09, TST-10
