@@ -1,0 +1,24 @@
+# Dev, second stack: the multi-site host (ADR 0024, slug sites). Created by make infra-stack-init; secrets are Pulumi Cloud config secrets.
+config:
+  azure-native:location: westus2
+  umbraco-sample:environment: dev
+  umbraco-sample:siteSlug: sites
+  umbraco-sample:minReplicas: "0"
+  umbraco-sample:monthlyBudget: "10"
+  umbraco-sample:enableEdge: "false"
+  umbraco-sample:uptimeTest: "false"
+  umbraco-sample:mapStub: "false"
+  umbraco-sample:budgetContactEmail:
+    secure: AAABAGsKxNcJJgeVQs2fLbsL3jRv+23qk0el20vC1uEMTPj6B6K8BeWqaxZrb3mq1w==
+  umbraco-sample:adminEmail:
+    secure: AAABALV8lE3tcF676nID+wTX6ZhoIoNImxiQxLLE35ZnOIqAX9K0XmgWQUFft2X5UA==
+  umbraco-sample:sqlAdminGroupName:
+    secure: AAABALNtDFOTiRAMGkgqfz5VJWzuwl+NnwdowwaDISwxUeF0WAPJdamXmguvGl7xBfy1KK51JSS1
+  umbraco-sample:sqlAdminGroupObjectId:
+    secure: AAABAOBEn3LEJvXzAAZ8TfIF7TzQGzQQn6bEQeQCSja0ledkHTX4kPuebElHvzBncQmSrSPo1+dEsx6aUHfIqS5Ekbs=
+  umbraco-sample:umbracoAdminPassword:
+    secure: AAABAFA6MhN/3wZqGiVZ3OZ0H4DvEhIgWqzVJUob1PCa8RJxmRIdp+vPlPxFKfrwEdqbFvtA0O8fu6xbYzd+sU3Oa3NxjcgvFXqP+A==
+  umbraco-sample:imagingHmacKey:
+    secure: AAABAHUHb2i58gWq9aNr4c0ibtVgXa92jz6K/oRKeWqc0SKciIZBpUR+MgrjilRLXqjSobB1ld91obTDY+a/G3ARqBD+c3xCwjj3XGh/Hd42B3OuuuTgCO4Mv6KR/LSVBGbuibbMPoqxICv2kdAxdgarEJTitvoKIjSFb8Q+EKMUkHJNL4wdvzca5YbZyAtSSzoGat0Ynav8OoVeu38+PQ==
+  umbraco-sample:hostnames:
+    secure: AAABAJOgN/XiPxkOZHmVu5Fosd8CoF74fOesWtnoT9R9aPsrGFmHdL4L9rGP4mElgNdLvIfdbrV5Xbvb53g9EX5G6k9v6/Qz5HjDfjE28hjg
