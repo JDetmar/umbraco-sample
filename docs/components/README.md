@@ -98,6 +98,7 @@ The fixture images point at files that do not exist: uSync carries media metadat
 - `tests/UmbracoSample.Flagship.Tests/Components`: contract tests for empty, minimal and maximal content per component, plus the link and image rules. They are fast and need no containers.
 - `tests/UmbracoSample.Flagship.Tests/Components/ComponentFixtureCoverageTests.cs`: fails when a block in the `Page blocks` data type is missing from `tests/Shared/PageComponents.cs`, or from the fixture pages listed there, or when its view lacks the listed root class. It reads the uSync files, so it is fast. A component is on both `/fixture-minimal/` and `/fixture-maximal/` unless its entry gives a reason; the test also fails when that reason is stale.
 - `tests/UmbracoSample.Integration.Tests/ComponentFixtureTests.cs`: renders the fixtures through the real stack and checks that each component listed in `PageComponents` for `/fixture-minimal/` or `/fixture-maximal/` renders its root element there. The form on `/fixture-form/` is rendered by `LeadFormTests` and the end-to-end suites.
+- `ContentComponentFixtureTests`, `ListAndContactComponentFixtureTests` and `InteractiveComponentFixtureTests` in the same project: what each component shows on the fixtures, field by field. Every check reads inside one component: `RenderedPage` parses the page with AngleSharp, and `main.Component("c-callout", "Note callout")` returns the one callout headed "Note callout" (`Only` when the page has one of that kind). Assert on what the reader gets, such as an element's tag, its text or an attribute, not on markup strings, so a check survives attribute order and white space and cannot pass on a neighbouring block.
 
 The fast tests' coverage report counts the mappers but not the views, which only run when a page is rendered. To see which lines of a component's view no test reaches, read the integration job's summary (`make test-integration` prints the same table): it lists every view with the lines no integration test ran. The end-to-end job's summary does the same for the site module (`frontend/src/*.js`).
 
@@ -110,7 +111,8 @@ The list in `tests/Shared/PageComponents.cs` is keyed to this host's `Page block
 3. Add empty, minimal and maximal contract tests.
 4. Restart under `make run`, add the block to `/fixture-minimal/` (required fields only) and `/fixture-maximal/` (every field) in the back office, and commit the uSync export.
 5. Add an entry to `tests/Shared/PageComponents.cs` with the element type alias, the view name, the class on the view's root element and its fixture pages. Leave a default fixture out only with a reason in the entry.
-6. Re-approve the visual baselines for the changed fixture pages (`make e2e-update-snapshots`) and say why in the pull request.
-7. Write `docs/components/<name>.md`.
+6. Add integration checks for what the minimal and maximal blocks show, read inside the component (see Tests above).
+7. Re-approve the visual baselines for the changed fixture pages (`make e2e-update-snapshots`) and say why in the pull request.
+8. Write `docs/components/<name>.md`.
 
 `make test` fails at steps 4 and 5 if either is skipped (`ComponentFixtureCoverageTests`), so a new block cannot reach `main` without fixtures that the integration, axe and visual suites render.

@@ -6,7 +6,8 @@ namespace UmbracoSample.Integration.Tests;
 
 /// <summary>
 /// The accordion, tabs and in-page navigation on the seeded fixtures, as the server renders them (before any script),
-/// and the FAQPage structured data from an accordion in FAQ mode (TST-05, ARC-08).
+/// and the FAQPage structured data from an accordion in FAQ mode (TST-05, ARC-08). Each check reads inside the
+/// component it names (<see cref="RenderedPage"/>).
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed partial class InteractiveComponentFixtureTests(SiteFixture site)
@@ -14,73 +15,95 @@ public sealed partial class InteractiveComponentFixtureTests(SiteFixture site)
     [Fact]
     public async Task Accordion_items_are_native_details_with_a_heading_in_the_summary()
     {
-        var maximal = await MainAsync("/fixture-maximal/");
-        var minimal = await MainAsync("/fixture-minimal/");
+        var maximal = await site.Web.MainAsync("/fixture-maximal/");
+        var minimal = await site.Web.MainAsync("/fixture-minimal/");
 
-        var faq = Section(maximal, "<section class=\"c-accordion\" data-accordion>", "</section>");
-        faq.ShouldMatch("<h2 class=\"c-accordion__heading\"[^>]*>Frequently asked questions</h2>");
-        var names = DetailsName().Matches(faq).Select(match => match.Groups["name"].Value).Distinct().ToList();
-        names.ShouldHaveSingleItem().ShouldMatch("^a-[0-9a-f]{32}$", "one open at a time shares one details name");
-        CountOf(faq, "<details class=\"c-accordion__item\"").ShouldBe(3);
-        faq.ShouldMatch("<summary class=\"c-accordion__summary\">\\s*<h3 class=\"c-accordion__title\">What is this page\\?</h3>\\s*</summary>");
-        faq.ShouldNotContain(" open", customMessage: "every item starts closed");
+        var faq = maximal.Component("c-accordion", "Frequently asked questions");
+        faq.HasAttribute("data-accordion").ShouldBeTrue("the module finds the accordion by this attribute");
+        faq.One(".c-accordion__heading").Tag().ShouldBe("h2");
+        var items = faq.All("details.c-accordion__item");
+        items.Count.ShouldBe(3);
+        items.Select(item => item.GetAttribute("name")).Distinct().ShouldHaveSingleItem().ShouldNotBeNull()
+            .ShouldMatch(DetailsName().ToString(), "one open at a time shares one details name");
+        items.ShouldAllBe(item => !item.HasAttribute("open"), "every item starts closed");
+        var title = items[0].One("summary.c-accordion__summary > h3.c-accordion__title");
+        title.Text().ShouldBe("What is this page?");
 
-        maximal.ShouldMatch("<details class=\"c-accordion__item\">\\s*<summary class=\"c-accordion__summary\">\\s*<h3 class=\"c-accordion__title\">First open item</h3>", "several may open: no details name");
-        minimal.ShouldMatch("<h2 class=\"c-accordion__title\">Minimal accordion item</h2>", "without an accordion heading, summaries are level 2");
+        var several = maximal.Component("c-accordion", "Accordion with several open");
+        several.All("details.c-accordion__item").ShouldAllBe(item => !item.HasAttribute("name"), "several may open: no details name");
+        several.All("summary > .c-accordion__title").Select(heading => (heading.Tag(), heading.Text()))
+            .ShouldBe([("h3", "First open item"), ("h3", "Second open item")]);
+
+        minimal.Only("c-accordion").One(".c-accordion__title").Tag().ShouldBe("h2", "without an accordion heading, summaries are level 2");
     }
 
     [Fact]
     public async Task Tabs_render_as_links_to_headed_panels_before_any_script()
     {
-        var main = await MainAsync("/fixture-maximal/");
-        var tabs = Section(main, "<section class=\"c-tabs\" data-tabs>", "</div>\n</section>");
+        var main = await site.Web.MainAsync("/fixture-maximal/");
+        var tabs = main.Component("c-tabs", "Maximal tabs");
 
-        var ids = PanelLink().Matches(tabs).Select(match => match.Groups["id"].Value).ToList();
-        ids.Count.ShouldBe(3);
-        ids.ShouldAllBe(id => Regex.IsMatch(id, "^tab-[0-9a-f]{8}-[1-3]$"));
-        foreach (var id in ids)
+        tabs.HasAttribute("data-tabs").ShouldBeTrue("the module finds the tabs by this attribute");
+        var links = tabs.All("a.c-tabs__tab");
+        links.Select(link => link.Text()).ShouldBe(["Overview", "Details", "Reference"]);
+        foreach (var link in links)
         {
-            tabs.ShouldContain($"<section class=\"c-tabs__panel\" id=\"{id}\" aria-labelledby=\"{id}-title\">");
-            tabs.ShouldContain($"<h3 class=\"c-tabs__panel-heading\" id=\"{id}-title\">");
+            var id = (link.GetAttribute("href") ?? string.Empty).TrimStart('#');
+            id.ShouldMatch(PanelId().ToString());
+            var panel = tabs.One($"section.c-tabs__panel[id='{id}']");
+            panel.GetAttribute("aria-labelledby").ShouldBe($"{id}-title");
+            var heading = panel.One($"[id='{id}-title']");
+            heading.Tag().ShouldBe("h3");
+            heading.ClassName.ShouldBe("c-tabs__panel-heading");
+            heading.Text().ShouldBe(link.Text(), "the panel is headed with its tab's name");
         }
 
-        tabs.ShouldNotContain("role=\"tab", customMessage: "the tabs roles are added by the module, only when it can honour them");
-        tabs.ShouldNotContain("aria-selected");
-        (await MainAsync("/fixture-minimal/")).ShouldContain("<h2 class=\"c-tabs__panel-heading\"");
+        tabs.All("[role^='tab']").ShouldBeEmpty("the tabs roles are added by the module, only when it can honour them");
+        tabs.All("[aria-selected]").ShouldBeEmpty();
+        (await site.Web.MainAsync("/fixture-minimal/")).Only("c-tabs").All(".c-tabs__panel-heading")
+            .ShouldAllBe(heading => heading.LocalName == "h2", "without a tabs heading, panel headings are level 2");
     }
 
     [Fact]
     public async Task In_page_navigation_links_to_each_visible_block_heading_on_the_page()
     {
-        var main = await MainAsync("/fixture-maximal/");
+        var main = await site.Web.MainAsync("/fixture-maximal/");
 
-        var nav = Section(main, "<nav class=\"c-in-page-nav\"", "</nav>");
-        nav.ShouldMatch("^<nav class=\"c-in-page-nav\" aria-labelledby=\"(?<id>in-page-nav-[0-9a-f]{32})\">\\s*<p class=\"c-in-page-nav__title\" id=\"\\k<id>\">On this page</p>");
-        var targets = NavLink().Matches(nav).Select(match => match.Groups["id"].Value).ToList();
+        var nav = main.Only("c-in-page-nav");
+        nav.Tag().ShouldBe("nav");
+        var title = nav.One(".c-in-page-nav__title");
+        title.Text().ShouldBe("On this page");
+        title.Id.ShouldNotBeNull().ShouldMatch(NavTitleId().ToString());
+        nav.GetAttribute("aria-labelledby").ShouldBe(title.Id, "the navigation is named by its title");
+
+        var targets = nav.All("a").Select(link => (link.GetAttribute("href") ?? string.Empty).TrimStart('#')).ToList();
         targets.Count.ShouldBeGreaterThanOrEqualTo(10);
         targets.Distinct().Count().ShouldBe(targets.Count, "every target id is unique");
         foreach (var id in targets)
         {
-            CountOf(main, $"id=\"{id}\" tabindex=\"-1\"").ShouldBe(1, $"{id} is one focusable heading");
+            var heading = main.One($"[id='{id}']");
+            heading.Tag().ShouldBe("h2", $"{id} is a block heading");
+            heading.GetAttribute("tabindex").ShouldBe("-1", $"{id} takes focus when followed");
         }
 
-        nav.ShouldContain("href=\"#section-maximal-card-grid\"");
-        nav.ShouldContain("href=\"#section-frequently-asked-questions\"");
-        nav.ShouldNotContain("Maximal logo strip", customMessage: "a heading hidden on screen is not a target");
-        main.IndexOf("c-in-page-nav", StringComparison.Ordinal).ShouldBeLessThan(main.IndexOf("c-hero", StringComparison.Ordinal));
+        targets.ShouldContain("section-maximal-card-grid");
+        targets.ShouldContain("section-frequently-asked-questions");
+        nav.Text().ShouldNotContain("Maximal logo strip", customMessage: "a heading hidden on screen is not a target");
+        var blocks = main.Children.ToList();
+        blocks.IndexOf(nav).ShouldBeLessThan(blocks.IndexOf(main.Components("c-hero")[0]), "the navigation comes before the blocks it lists");
 
-        Regex.IsMatch(await MainAsync("/fixture-minimal/"), "<h2[^>]*tabindex=").ShouldBeFalse("without an in-page navigation, headings get no ids");
+        (await site.Web.MainAsync("/fixture-minimal/")).All("h2[tabindex]").ShouldBeEmpty("without an in-page navigation, headings get no ids");
     }
 
     [Fact]
     public async Task An_accordion_in_faq_mode_makes_the_page_an_faq_page_from_what_it_shows()
     {
-        var html = await site.Web.GetStringAsync("/fixture-maximal/", TestContext.Current.CancellationToken);
+        var page = await site.Web.DocumentAsync("/fixture-maximal/");
 
-        using var json = JsonDocument.Parse(JsonLd().Match(html).Groups["json"].Value);
-        var page = json.RootElement.GetProperty("@graph").EnumerateArray().Single(node => StructuredDataTests.IsType(node, "FAQPage"));
-        StructuredDataTests.IsType(page, "WebPage").ShouldBeTrue();
-        var questions = page.GetProperty("mainEntity").EnumerateArray().ToList();
+        using var json = JsonDocument.Parse(page.QuerySelector("script[type='application/ld+json']").ShouldNotBeNull().TextContent);
+        var faqPage = json.RootElement.GetProperty("@graph").EnumerateArray().Single(node => StructuredDataTests.IsType(node, "FAQPage"));
+        StructuredDataTests.IsType(faqPage, "WebPage").ShouldBeTrue();
+        var questions = faqPage.GetProperty("mainEntity").EnumerateArray().ToList();
         questions.Select(q => q.GetProperty("name").GetString()).ShouldBe(["What is this page?", "Is the content real?", "Where is the source?"], "only the FAQ-mode accordion counts");
         questions[1].GetProperty("acceptedAnswer").GetProperty("text").GetString().ShouldBe("No. Every word on this page is synthetic, written for tests.");
 
@@ -88,35 +111,12 @@ public sealed partial class InteractiveComponentFixtureTests(SiteFixture site)
         minimal.ShouldNotContain("FAQPage");
     }
 
-    private async Task<string> MainAsync(string path)
-    {
-        var html = await site.Web.GetStringAsync(path, TestContext.Current.CancellationToken);
-        var start = html.IndexOf("<main", StringComparison.Ordinal);
-        var end = html.IndexOf("</main>", StringComparison.Ordinal);
-        start.ShouldBeGreaterThanOrEqualTo(0);
-        return html[start..end];
-    }
-
-    private static string Section(string html, string start, string end)
-    {
-        var from = html.IndexOf(start, StringComparison.Ordinal);
-        from.ShouldBeGreaterThanOrEqualTo(0, $"missing {start}");
-        var to = html.IndexOf(end, from, StringComparison.Ordinal);
-        to.ShouldBeGreaterThan(from, $"missing {end}");
-        return html[from..(to + end.Length)];
-    }
-
-    private static int CountOf(string text, string value) => Regex.Count(text, Regex.Escape(value));
-
-    [GeneratedRegex("<details class=\"c-accordion__item\" name=\"(?<name>[^\"]+)\"")]
+    [GeneratedRegex("^a-[0-9a-f]{32}$")]
     private static partial Regex DetailsName();
 
-    [GeneratedRegex("<a class=\"c-tabs__tab\" href=\"#(?<id>[^\"]+)\"")]
-    private static partial Regex PanelLink();
+    [GeneratedRegex("^tab-[0-9a-f]{8}-[1-3]$")]
+    private static partial Regex PanelId();
 
-    [GeneratedRegex("<a href=\"#(?<id>[^\"]+)\">")]
-    private static partial Regex NavLink();
-
-    [GeneratedRegex("<script type=\"application/ld\\+json\">(?<json>.*?)</script>", RegexOptions.Singleline)]
-    private static partial Regex JsonLd();
+    [GeneratedRegex("^in-page-nav-[0-9a-f]{32}$")]
+    private static partial Regex NavTitleId();
 }
