@@ -27,7 +27,7 @@ lockfiles-check: restore ## Fail if restore changed or created a lock file (ES-0
 frontend: ## Build design tokens and the site stylesheet (needs Node 26 LTS; CI uses the exact version in .nvmrc)
 	cd frontend && npm ci && npm run build
 
-frontend-test: ## Token contrast and stylesheet rules
+frontend-test: ## Token contrast, stylesheet rules and the site module's fallbacks
 	cd frontend && npm ci && npm test
 
 frontend-audit: ## Fail on npm advisories of moderate or above that the ledger has not assessed, in frontend/ and e2e/ (ES-016)

@@ -18,7 +18,7 @@ Every item is a native `details` element with a `summary`, so it opens and close
 The summary holds a heading, `h3` under the accordion heading or `h2` when there is none, so the outline stays correct.
 Not every browser and screen reader exposes a heading inside a `summary` (some read the summary as a button and flatten what is inside it); the manual check (`docs/accessibility-manual-check.md`) records what each screen reader does.
 "One open at a time" gives the items a shared `details name`, which current browsers honour natively; for browsers that do not, the site module (`frontend/src/accordion.js`) closes the other items when one opens.
-The end-to-end tests run in a browser with native support, so they prove the native behaviour; the fallback is checked by hand in a browser without it.
+The end-to-end tests run in a browser with native support, so they prove the native behaviour, and the fallback never runs there (the end-to-end coverage summary shows its lines as not run). `frontend/test/accordion.test.mjs` runs the fallback against a stand-in for the details elements: opening an item closes the others with the same name, leaves other names and unnamed items alone, and adds no listener where the browser is native.
 
 ## FAQ mode
 
