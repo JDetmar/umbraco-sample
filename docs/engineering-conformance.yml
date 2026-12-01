@@ -91,7 +91,7 @@ clauses:
     evidence:
       - .github/dependabot.yml discovers updates weekly for NuGet, npm (frontend/ and e2e/), GitHub Actions and Docker base images.
       - "`make vuln` fails CI on any known-vulnerable NuGet package, including transitive ones; `make frontend-audit` fails on npm advisories of moderate or above unless the advisory is assessed with a ledger reference and an expiry (frontend/scripts/audit-policy.mjs, tested in frontend/test/audit-policy.test.mjs)."
-      - CodeQL runs on every pull request and weekly (.github/workflows/codeql.yml).
+      - CodeQL runs on every pull request and weekly (.github/workflows/codeql.yml). Its alerts are fixed in code; an alert dismissed instead is recorded in this ledger with its reason. All nine open on 2026-12-01 (code-quality notes and warnings, none security) were fixed in code.
       - Triage: a NuGet finding fails the build and is resolved by an upgrade before merge, since `make vuln` has no suppression path; an npm finding is either fixed or assessed with a ledger reference and an expiry. Dependabot pull requests are reviewed like any other change.
   ES-017:
     status: compliant

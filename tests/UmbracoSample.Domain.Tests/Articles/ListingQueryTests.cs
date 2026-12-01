@@ -117,7 +117,7 @@ public sealed class ListingQueryTests
                 var query = new ListingQuery(type, topic, year, page);
                 var pairs = query.ToQueryString(page).TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
                     .Select(pair => pair.Split('='))
-                    .Select(pair => (pair[0], (string?)Uri.UnescapeDataString(pair[1])))
+                    .Select<string[], (string Key, string? Value)>(pair => (pair[0], Uri.UnescapeDataString(pair[1])))
                     .ToArray();
 
                 Parse(pairs).ShouldBe(query);
