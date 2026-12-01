@@ -94,13 +94,32 @@ public sealed class SchemaDriftHealthCheck(
     /// <summary>The most items a description names; the rest are counted. Every item stays in the result's data.</summary>
     public const int NamedInDescription = 10;
 
-    // The description is what the health check log line carries (and so what CI and the dev logs show), so it names
-    // the drifted items: they are handler and schema aliases, not content or secrets. The public endpoint still answers
-    // with the status alone.
-    private static string Names(List<string> items) =>
-        items.Count <= NamedInDescription
-            ? string.Join(", ", items)
-            : $"{string.Join(", ", items.Take(NamedInDescription))} and {items.Count - NamedInDescription} more";
+    /// <summary>The longest item name a description shows; longer names are cut.</summary>
+    public const int NameLength = 80;
+
+    // The description is what the health check log line carries (Error level, so it reaches the dev logs and CI's
+    // output), so it names the drifted items. uSync names items by alias or display name, but an item that exists only
+    // in the database can carry whatever an editor typed, and some settings (webhooks) may be named by their URL, which
+    // can hold a token. So names are cut to a short length and anything URL-like is withheld. The public endpoint still
+    // answers with the status alone, and the full list stays in the result's data, which is not logged.
+    private static string Names(List<string> items)
+    {
+        var shown = items.Take(NamedInDescription).Select(Safe);
+        var rest = items.Count - NamedInDescription;
+        return rest > 0 ? $"{string.Join(", ", shown)} and {rest} more" : string.Join(", ", shown);
+    }
+
+    /// <summary>An item name as it may appear in a log line: URL-like names withheld, long names cut.</summary>
+    public static string Safe(string item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Contains("://", StringComparison.Ordinal))
+        {
+            return $"{item[..item.IndexOf(':', StringComparison.Ordinal)]}:(name withheld: looks like a URL)";
+        }
+
+        return item.Length <= NameLength ? item : $"{item[..NameLength]}…";
+    }
 
     private static List<string> Items(IEnumerable<HandlerReport> reports, IReadOnlySet<ChangeType> changes) =>
         [.. reports.SelectMany(report => report.Items
