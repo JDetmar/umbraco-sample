@@ -39,16 +39,18 @@ const sharedPairs = [
   ...onEachLightGround('ColorBrand', 4.5, 'headings, the wordmark and secondary button text'),
   ...onEachLightGround('ColorAccentInk', 4.5, 'eyebrow labels and navigation group headings'),
   ...onEachLightGround('ColorFocus', 3, 'focus outline'),
-  ['ColorBorder', 'ColorBackground', 3, 'field and card edges (non-text contrast)'],
+  ...onEachLightGround('ColorError', 4.5, 'form error text, also the error summary edge and invalid field borders'),
+  ...onEachLightGround('ColorBorder', 3, 'field and card edges (non-text contrast)'),
   ['ColorOnAccent', 'ColorAccent', 4.5, 'primary button text'],
   ['ColorBackground', 'ColorAccent', 4.5, 'call-to-action, filter and pagination text on the accent'],
-  ['ColorBackground', 'ColorBrand', 4.5, 'secondary button and search button text on hover'],
-  ['ColorOnInverse', 'ColorInverse', 4.5, 'text on dark bands and the header button'],
-  ['ColorOnInverseMuted', 'ColorInverse', 4.5, 'muted text on dark bands, such as the current breadcrumb'],
-  ['ColorInverseAccent', 'ColorInverse', 4.5, 'eyebrows on dark bands'],
-  ['ColorInverse', 'ColorOnInverse', 4.5, 'inverse button text'],
+  ['ColorBackground', 'ColorBrand', 4.5, 'search button text on hover'],
+  ['ColorOnInverse', 'ColorInverse', 4.5, 'the header call-to-action pill, and text on a theme\'s dark bands'],
+  // The inverse roles below are every theme's to supply; spruce's notice and footer use them today.
+  ['ColorOnInverseMuted', 'ColorInverse', 4.5, 'muted text on dark bands, such as the footer small print'],
+  ['ColorInverseAccent', 'ColorInverse', 4.5, 'links on dark bands, such as the notice link'],
   ['ColorFocusInverse', 'ColorInverse', 3, 'focus outline on dark bands'],
   ['ColorAccent', 'ColorBackground', 3, 'navigation current-item underline and key figure edge (non-text contrast)'],
+  ['ColorAccent', 'ColorSurface', 3, 'accent edges on surface cards (non-text contrast)'],
   ['ColorCalloutInfo', 'ColorSurface', 3, 'information callout edge'],
   ['ColorCalloutInfo', 'ColorBackground', 3, 'information callout edge against the page'],
   ['ColorCalloutNote', 'ColorSurface', 3, 'note callout edge'],
@@ -60,12 +62,9 @@ const sharedPairs = [
 // Each theme's own pairs: those its theme.css adds, and those it promises beyond the shared ones.
 const themePairs = {
   plain: [],
-  spruce: [
-    ['ColorBorder', 'ColorPaper', 3, 'field and card edges on paper bands (non-text contrast)'],
-    ['ColorBorder', 'ColorSurface', 3, 'field and card edges on sand (non-text contrast)'],
-    ['ColorAccent', 'ColorSurface', 3, 'accent edges on sand (non-text contrast)'],
-    ['ColorInverseAccent', 'ColorInverse', 4.5, 'the brass notice link on spruce'],
-  ],
+  // The brass notice link and the spruce bands use only shared pairs (ColorInverseAccent and ColorOnInverse on
+  // ColorInverse), so spruce adds none of its own today.
+  spruce: [],
 };
 
 test('every theme has its own list of contrast pairs', () => {

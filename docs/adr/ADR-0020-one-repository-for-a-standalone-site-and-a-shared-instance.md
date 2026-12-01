@@ -90,3 +90,7 @@ The request's Host header now selects the content security policy and the redire
   - back-office permissions per root node;
   - governance findings grouped by site (ADR 0018).
 - CI that builds only affected hosts is not built yet. With one host, every change affects it.
+
+## Revisited 2026-11-30 (themes)
+
+The design-token mechanism now has two themes, `plain` and `spruce` (`docs/themes.md`), so "Today there is one theme" no longer holds. A theme is a set of token files plus a small stylesheet of its own, and the contrast and raw-colour tests run for every theme, as this ADR planned. Each site root picks its theme on its `siteSettings` node. The shared Components library passes the picked value through without knowing any theme name, and the host's `SiteTheme` resolves it to a stylesheet and falls back to `plain`. ADR 0007's build emits one stylesheet per theme. The decision stands.

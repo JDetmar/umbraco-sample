@@ -21,6 +21,21 @@ async function tabTo(page, locator) {
   await expect(locator).toBeFocused();
 }
 
+test('the item that holds the page says so, before and after the module turns it into a button', async ({ page }) => {
+  // CSS locators, not roles: on small screens the navigation is behind the closed Menu, so its items are hidden.
+  const toggle = (name) => page.locator('button.c-nav__toggle', { hasText: name });
+
+  // A page under a panel: the panel's button keeps aria-current="true" once the module has replaced the link.
+  await page.goto('/enterprise-advisory/financial-services/');
+  await expect(page.locator('[data-site-header][data-enhanced]')).toHaveCount(1);
+  await expect(toggle('Enterprise advisory')).toHaveAttribute('aria-current', 'true');
+  await expect(toggle('Workforce solutions')).not.toHaveAttribute('aria-current');
+
+  // A plain top-level link to the page itself is the current page.
+  await page.goto('/sustainability/');
+  await expect(page.locator('.c-nav__link a', { hasText: 'Sustainability' })).toHaveAttribute('aria-current', 'page');
+});
+
 test.describe('wide screens', () => {
   test.skip(({ isMobile }) => isMobile, 'the panels sit in the visible navigation bar on wide screens');
 

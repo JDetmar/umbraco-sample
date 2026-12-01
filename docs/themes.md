@@ -1,6 +1,6 @@
 # Themes
 
-A theme decides how a site looks: its colours, its heading font, its hover shadow, and a few rules that are more than values, such as the mark before the wordmark.
+A theme decides how a site looks: its colours, its heading font, and a few rules that are more than values, such as the mark before the wordmark.
 The markup and the shared stylesheets are the same for every theme.
 Each site root picks its own theme, so two sites in one Umbraco instance can look different (ADR 0020).
 
@@ -19,7 +19,7 @@ There are two themes:
 | Path | Contents |
 |---|---|
 | `frontend/tokens/base/` | Tokens every theme shares: spacing, sizes, measures, radii, focus ring size, motion, the type scale and the body font |
-| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour, the heading font family, weight and h1 tracking, and the hover shadow |
+| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour, the heading font family, weight and h1 tracking, and any sizes only its own rules use (spruce: the wordmark mark) |
 | `frontend/src/shared.css` | The shared stylesheets: base styles, the site chrome and one file per component. They use only custom properties |
 | `frontend/src/themes/<name>/site.css` | The theme's bundle entry: its tokens, then `shared.css`, then its `theme.css` |
 | `frontend/src/themes/<name>/theme.css` | Rules only this theme has, kept small |
@@ -40,16 +40,17 @@ The names describe a role, not a hue, so each theme can fill them:
 | `color.brand` | Headings, the wordmark, secondary buttons | Spruce |
 | `color.accent`, `color.on-accent` | Primary buttons and accent edges, and the text on them | Copper, white |
 | `color.accent-ink` | Eyebrow labels and navigation group headings | Copper ink |
-| `color.inverse`, `color.on-inverse`, `color.on-inverse-muted` | Dark bands, the header button, and the text on them | Spruce, white, pale spruce |
-| `color.inverse-accent` | Links and eyebrows on dark bands | Brass |
+| `color.inverse`, `color.on-inverse`, `color.on-inverse-muted` | The header call-to-action pill, a theme's dark bands, and the text on them | Spruce, white, pale spruce |
+| `color.inverse-accent` | Links on dark bands | Brass |
 | `color.inverse-line` | Dividers on dark bands | Brand-strong spruce |
 | `color.focus`, `color.focus-inverse` | Focus ring on light and on dark bands | Copper, brass |
+| `color.error` | Form error text, the error summary edge and invalid field borders | Copper ink |
 | `color.callout.*` | Callout edges | |
 
 ## How a site picks its theme
 
 The `siteSettings` node under each site root has a **Theme** dropdown (data type `Site theme`) offering Plain and Spruce.
-`SiteChromeMapper` passes the picked value through `SiteChromeModel.Theme` unchanged; the shared library knows no theme names.
+`SiteChromeMapper` passes the picked value through `SiteChromeModel.Theme`, trimmed of surrounding spaces and otherwise as stored; the shared library knows no theme names.
 The host's `SiteTheme` (`src/UmbracoSample.Web/Themes/SiteTheme.cs`) resolves it, and the layout links `SiteTheme.StylesheetPath(chrome.Theme)`.
 That helper is the only place that names a bundle's path.
 A site with no settings node, no theme picked, or a value the host does not build gets `plain`.
@@ -58,7 +59,7 @@ The sample site picks Spruce through `scripts/sample-content.mjs`.
 
 ## Adding a theme
 
-1. Add `frontend/tokens/themes/<name>/` with every colour token the shared stylesheets use, the heading font tokens and the hover shadow. Copy an existing theme's files as a start.
+1. Add `frontend/tokens/themes/<name>/` with every colour token the shared stylesheets use, and the heading font tokens. Copy an existing theme's files as a start.
 2. Add `frontend/src/themes/<name>/site.css` and `theme.css`.
 3. Add the theme's own contrast pairs to `themePairs` in `frontend/test/tokens.test.mjs`.
 4. Add the name to `SiteTheme.Known` and to the `Site theme` data type in the back office, so uSync exports it.

@@ -2,15 +2,20 @@
   "font": {
     "family": {
       "$type": "fontFamily",
-      "heading": { "$value": "{font.family.body}", "$description": "Headings use the body sans." }
+      "heading": {
+        "$value": "{font.family.body}",
+        "$description": "Headings use the body sans."
+      }
     },
-    "weight": { "heading": { "$value": 700 } },
-    "letter-spacing": { "display": { "$value": "0" } }
-  },
-  "shadow": {
-    "hover": {
-      "$value": "0 12px 28px color-mix(in srgb, {color.text} 14%, transparent)",
-      "$description": "The one shadow, used only on hover; mixed from a colour token, so no raw colour leaves the tokens."
+    "weight": {
+      "heading": {
+        "$value": 700
+      }
+    },
+    "letter-spacing": {
+      "display": {
+        "$value": "0"
+      }
     }
   }
 }

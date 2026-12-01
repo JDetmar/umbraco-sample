@@ -56,99 +56,11 @@ a:hover {
   text-decoration-thickness: 2px;
 }
 
-/* A stand-alone link, such as a "see all" link or a card title, whose place already says it is a link: the underline
-   draws in on hover and focus. */
-.u-link {
-  background: linear-gradient(currentcolor, currentcolor) no-repeat 0 100% / 0 2px;
-  text-decoration: none;
-}
-
-.u-link:hover,
-.u-link:focus-visible {
-  background-size: 100% 2px;
-}
-
 /* The focus ring sits outside the element, so it is drawn against the band behind it: the focus colour on light bands,
    the inverse focus colour on dark ones. */
 :focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--focus-offset);
-}
-
-.u-eyebrow {
-  margin-block: 0 var(--space-s);
-  color: var(--color-accent-ink);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-strong);
-  letter-spacing: var(--font-letter-spacing-eyebrow);
-  line-height: var(--font-line-height-heading);
-  text-transform: uppercase;
-}
-
-/* Buttons: a link or a button that starts an action. Primary is the accent, secondary a brand-coloured outline, and
-   inverse a light pill for dark bands. Each is at least 44px tall (WCAG 2.5.8 asks for 24). */
-.c-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-s);
-  min-block-size: var(--size-target);
-  margin: 0;
-  padding: var(--space-s) var(--space-l);
-  border: 2px solid var(--color-accent);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font: inherit;
-  font-weight: var(--font-weight-heading);
-  line-height: var(--font-line-height-heading);
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.c-button--secondary {
-  border-color: var(--color-brand);
-  background: transparent;
-  color: var(--color-brand);
-}
-
-.c-button--secondary:hover {
-  background: var(--color-brand);
-  color: var(--color-background);
-}
-
-.c-button--inverse {
-  border-color: var(--color-on-inverse);
-  background: var(--color-on-inverse);
-  color: var(--color-inverse);
-}
-
-/* Bands: full-width sections that change the background. A dark band flips text, links and the focus ring. */
-.u-band--surface {
-  background: var(--color-surface);
-}
-
-.u-band--paper {
-  background: var(--color-paper);
-}
-
-.u-band--inverse {
-  background: var(--color-inverse);
-  color: var(--color-on-inverse);
-}
-
-.u-band--inverse :is(h1, h2, h3),
-.u-band--inverse a {
-  color: var(--color-on-inverse);
-}
-
-.u-band--inverse .u-eyebrow {
-  color: var(--color-inverse-accent);
-}
-
-.u-band--inverse :focus-visible {
-  outline-color: var(--color-focus-inverse);
 }
 
 .visually-hidden {
@@ -199,18 +111,9 @@ main {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  a,
-  .u-link,
-  .c-button {
+  a {
     transition:
-      background-color var(--motion-duration-fast) var(--motion-easing),
-      background-size var(--motion-duration-base) var(--motion-easing),
       color var(--motion-duration-fast) var(--motion-easing),
-      text-decoration-thickness var(--motion-duration-fast) var(--motion-easing),
-      transform var(--motion-duration-fast) var(--motion-easing);
-  }
-
-  .c-button:hover {
-    transform: translateY(-1px);
+      text-decoration-thickness var(--motion-duration-fast) var(--motion-easing);
   }
 }

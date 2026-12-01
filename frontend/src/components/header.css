@@ -57,7 +57,7 @@
   display: inline-flex;
   align-items: center;
   min-block-size: var(--size-target);
-  padding: var(--space-s) 1.125rem;
+  padding: var(--space-s) var(--space-m);
   border-radius: var(--radius-pill);
   background: var(--color-inverse);
   color: var(--color-on-inverse);
@@ -109,7 +109,7 @@
   border: 0;
   background: transparent;
   color: var(--color-text);
-  font-weight: 500;
+  font-weight: var(--font-weight-nav);
   text-decoration: none;
   text-decoration-color: var(--color-accent);
   text-decoration-thickness: 2px;

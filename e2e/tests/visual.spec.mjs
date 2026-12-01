@@ -6,6 +6,15 @@ import { pages } from './pages.mjs';
 for (const { name, path } of pages) {
   test(`${name} looks as approved`, async ({ page }) => {
     await page.goto(path);
+    // Lazy images below the fold may not have loaded when a full-page screenshot is taken, and an image without
+    // intrinsic size collapses until it does, so the layout would depend on timing. Load every image first; a fixture
+    // image that does not exist fails to decode, which is fine: it settles too.
+    await page.evaluate(() =>
+      Promise.all([...document.images].map((img) => {
+        img.loading = 'eager';
+        return img.decode().catch(() => undefined);
+      })),
+    );
 
     await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, mask: [page.locator('img')] });
   });

@@ -64,7 +64,7 @@ With no settings node, or an empty one, a page shows the site's name and no navi
 The site's name, its root page's title ("Example Advisory Group" in the seed), is the header's wordmark: styled text in the theme's heading font and brand colour, never an image, so it is always its own accessible name.
 Each theme draws its own decorative mark before it in CSS: plain a small turned square in the accent colour, spruce a spruce tile with a copper chevron ([themes.md](../themes.md)).
 
-The last utility link is the header's call to action ("Contact" in the seed), shown as a pill in the inverse colours; any others are plain small links.
+The last utility link is the header's call to action ("Contact" in the seed), shown as a pill in the inverse colours, on a full-width row of its own below 48rem; any others are plain small links.
 
 When the site has a [search page](search.md), the header adds a plain `GET` search form at the end of the navigation row; on small screens it is inside the menu.
 
@@ -98,7 +98,7 @@ The chrome's look comes from the site's theme ([themes.md](../themes.md)); the m
   Below 48rem the Menu control is an outlined pill.
 - **Search form:** a rounded field and an outlined pill button, both 44px tall.
 - **Notice and footer:** in plain, a surface band with a border and a white footer with a top border; in spruce, both are spruce bands with white text, a brass notice link, white footer links, muted small print and the brass focus ring.
-- **Breadcrumbs:** small muted text with link-coloured ancestors; inside a dark band (`u-band--inverse`) the ancestors are white and the current page is muted.
+- **Breadcrumbs:** small muted text with link-coloured ancestors and the current page in muted text.
 - **Motion:** link underlines, the nav underline, button lifts and the panel fade are CSS only, and every one sits inside `prefers-reduced-motion: no-preference`; with reduced motion everything still changes, without moving.
 
 ## Budgets
@@ -118,7 +118,7 @@ Its navigation points at the seeded pages through document links, so a page miss
 | Minimal: one plain navigation link and a notice with text only | `SiteChromeContractTests` |
 | Maximal: two panels with intro, overview, groups and closing link, a plain link, utility, footer and social links, copyright, notice with link and expiry | `SiteChromeContractTests`; the seed has all of it except the expiry, rendered through the real stack by `SiteChromeTests` (integration) |
 | Notice expiry, dropped items, breadcrumbs without usable URLs, one settings node per site | `SiteChromeContractTests` |
-| The current item: page, section, panel group, first match only, the site root, unusable URLs | `SiteChromeContractTests` |
+| The current item: page, section, panel group, first match only, the site root, unusable URLs, queries | `SiteChromeContractTests`; on seeded pages `SiteChromeTests` (integration), and kept through the link-to-button swap in `e2e/tests/navigation.spec.mjs` |
 | The theme picks the stylesheet; none or unknown is plain | `SiteThemeTests`, `WalkingSkeletonTests` (integration) |
 | Reading Umbraco's values: dates with a time zone, plain dates, link lists with unsafe entries | `PublishedBlockSourceTests` |
 | Keyboard, pointer, small-screen and no-script journeys, focus leaving an open panel, and axe with a panel and the small-screen menu open | `e2e/tests/navigation.spec.mjs` |

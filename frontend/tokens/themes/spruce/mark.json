@@ -1,0 +1,10 @@
+{
+  "mark": {
+    "$type": "dimension",
+    "$description": "The wordmark's mark (src/themes/spruce/theme.css): a spruce tile with a copper chevron centred on it.",
+    "size": { "$value": "2.125rem", "$description": "The tile's side." },
+    "chevron": { "$value": "0.9rem", "$description": "The side of the square whose two edges draw the chevron." },
+    "chevron-inset": { "$value": "0.6rem", "$description": "From the tile's left edge to the square, so the turned square sits on the tile's centre line." },
+    "chevron-lift": { "$value": "0.12rem", "$description": "Raises the square, so the chevron's visible half sits on the tile's centre." }
+  }
+}

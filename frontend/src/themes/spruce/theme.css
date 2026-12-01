@@ -4,8 +4,8 @@
 .c-header__brand::before {
   content: '';
   flex: none;
-  inline-size: 2.125rem;
-  block-size: 2.125rem;
+  inline-size: var(--mark-size);
+  block-size: var(--mark-size);
   border-radius: var(--radius-m);
   background: var(--color-brand);
 }
@@ -13,10 +13,10 @@
 .c-header__brand::after {
   content: '';
   position: absolute;
-  inset-inline-start: 0.6rem;
-  top: calc(50% - 0.12rem);
-  inline-size: 0.9rem;
-  block-size: 0.9rem;
+  inset-inline-start: var(--mark-chevron-inset);
+  top: calc(50% - var(--mark-chevron-lift));
+  inline-size: var(--mark-chevron);
+  block-size: var(--mark-chevron);
   border-top: 3px solid var(--color-accent);
   border-left: 3px solid var(--color-accent);
   border-top-left-radius: 2px;

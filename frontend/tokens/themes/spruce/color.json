@@ -18,6 +18,7 @@
     "on-inverse-muted": { "$value": "#c9dbd6" },
     "inverse-accent": { "$value": "#e0a458", "$description": "Brass: links, eyebrows and group headings on spruce only." },
     "inverse-line": { "$value": "#145048", "$description": "Brand-strong: dividers and shapes on spruce." },
+    "error": { "$value": "{color.accent-ink}", "$description": "Error text, the error summary edge and invalid field borders: copper ink, AA as text on every light band." },
     "focus": { "$value": "{color.accent}", "$description": "Focus outline on light bands." },
     "focus-inverse": { "$value": "{color.inverse-accent}", "$description": "Focus outline on spruce bands." },
     "callout": {
