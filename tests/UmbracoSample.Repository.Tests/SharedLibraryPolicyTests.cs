@@ -45,6 +45,28 @@ public sealed class SharedLibraryPolicyTests
     }
 
     [Fact]
+    public void A_host_references_no_other_host()
+    {
+        // Each host is a site of its own (ADR 0020, ADR 0024): what two hosts share lives in a shared library, never in
+        // one host that the other references. A host is a project under src with a Program.cs, apart from the AppHost.
+        var hosts = Directory.EnumerateDirectories(Path.Join(RepositoryRoot.Find().FullName, "src"), "UmbracoSample.*")
+            .Where(folder => File.Exists(Path.Join(folder, "Program.cs")))
+            .Select(Path.GetFileName)
+            .OfType<string>()
+            .Where(name => name != "UmbracoSample.AppHost")
+            .ToList();
+        hosts.ShouldContain("UmbracoSample.Flagship");
+        hosts.ShouldContain("UmbracoSample.MultiSite");
+
+        foreach (var host in hosts)
+        {
+            Project(host).Descendants("ProjectReference")
+                .Select(reference => Path.GetFileNameWithoutExtension(reference.Attribute("Include")!.Value.Replace('\\', '/')))
+                .ShouldNotContain(name => hosts.Contains(name), $"{host} references another host; move what they share into a shared library.");
+        }
+    }
+
+    [Fact]
     public void The_umbraco_packages_the_libraries_use_move_with_umbraco_itself()
     {
         var versions = XDocument.Load(Path.Join(RepositoryRoot.Find().FullName, "Directory.Packages.props"))

@@ -50,6 +50,25 @@ var web = builder.AddDotnetProject("web", "../UmbracoSample.Flagship/UmbracoSamp
     .WithEnvironment("Leads__Map__ApiKey", mapApiKey)
     .WithHttpHealthCheck("/health/ready");
 
+// The multi-site host (ADR 0024): site-a and site-b in one Umbraco instance, with its own database on the same server.
+// Each site answers on a *.localhost hostname, which browsers resolve to this machine; Site:Hostnames binds each to its
+// root (by its first label, ADR 0026) and AllowedHosts refuses any other host, as in dev. localhost stays allowed for the
+// health checks and the dashboard's link.
+var multiSiteDb = sql.AddDatabase("multisite-db", "multisite");
+builder.AddDotnetProject("multisite", "../UmbracoSample.MultiSite/UmbracoSample.MultiSite.csproj")
+    .WithReference(multiSiteDb, "umbracoDbDSN")
+    .WaitFor(multiSiteDb)
+    .WithEnvironment("ConnectionStrings__umbracoDbDSN_ProviderName", "Microsoft.Data.SqlClient")
+    .WithEnvironment("Umbraco__CMS__Unattended__InstallUnattended", "true")
+    .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserName", "Local Admin")
+    .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserEmail", "admin@example.com")
+    .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserPassword", adminPassword)
+    .WithEnvironment("Umbraco__CMS__Imaging__HMACSecretKey", imagingKey)
+    .WithEnvironment("Site__Hostnames__0", "site-a.localhost")
+    .WithEnvironment("Site__Hostnames__1", "site-b.localhost")
+    .WithEnvironment("AllowedHosts", "site-a.localhost;site-b.localhost;localhost")
+    .WithHttpHealthCheck("/health/ready");
+
 // `make schema` edits the shared schema (ADR 0025). uSync's Root folder mode reads and writes only the first folder,
 // src/UmbracoSample.Schema, with the lock on shared items lifted, so a back-office save rewrites the shared file instead
 // of adding a host override. That mode never reads the host folder, so the site starts without seed content, and only

@@ -5,6 +5,9 @@ src/UmbracoSample.Flagship/umbraco/Data/
 src/UmbracoSample.Flagship/umbraco/Logs/
 src/UmbracoSample.Flagship/wwwroot/media/
 src/UmbracoSample.Flagship/wwwroot/dist/
+src/UmbracoSample.MultiSite/umbraco/Data/
+src/UmbracoSample.MultiSite/umbraco/Logs/
+src/UmbracoSample.MultiSite/wwwroot/media/
 # Leftovers from before the rename to Flagship (ADR 0024); remove after 2027-01-31.
 src/UmbracoSample.Web/
 .git/

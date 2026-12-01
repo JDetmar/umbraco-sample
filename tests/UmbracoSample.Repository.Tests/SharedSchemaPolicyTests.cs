@@ -91,7 +91,8 @@ public sealed partial class SharedSchemaPolicyTests
         // views; without this, a template whose view is in UmbracoSample.Views is never created and its pages answer 404.
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Join(Src, host, "appsettings.json")), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
         var setting = json.RootElement;
-        foreach (var key in (string[])["uSync", "Sets", "Default", "Handlers", "TemplateHandler", "Settings", "UsingRazorViews"])
+        string[] path = ["uSync", "Sets", "Default", "Handlers", "TemplateHandler", "Settings", "UsingRazorViews"];
+        foreach (var key in path)
         {
             setting = setting.ValueKind == JsonValueKind.Object && setting.TryGetProperty(key, out var next) ? next : default;
         }

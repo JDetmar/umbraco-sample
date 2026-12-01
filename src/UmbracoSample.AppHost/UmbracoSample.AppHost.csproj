@@ -36,6 +36,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\UmbracoSample.Flagship\UmbracoSample.Flagship.csproj" />
+    <ProjectReference Include="..\UmbracoSample.MultiSite\UmbracoSample.MultiSite.csproj" />
   </ItemGroup>
 
 </Project>
