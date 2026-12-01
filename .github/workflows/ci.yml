@@ -124,7 +124,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: src/UmbracoSample.Web/Dockerfile
+          file: src/UmbracoSample.Flagship/Dockerfile
           build-args: SOURCE_REVISION=${{ github.sha }}
           tags: umbraco-sample:ci
           load: true
@@ -198,7 +198,7 @@ jobs:
             echo "Source revision: ${GITHUB_SHA}"
             echo "Stylesheet toolchain: Node $(node --version), frontend/package-lock.json sha256 $(sha256sum frontend/package-lock.json | cut -d' ' -f1)"
             echo "Stylesheet sha256 (one per theme):"
-            (cd src/UmbracoSample.Web/wwwroot/dist && sha256sum ./*.css)
+            (cd src/UmbracoSample.Flagship/wwwroot/dist && sha256sum ./*.css)
           } >> "${GITHUB_STEP_SUMMARY}"
 
       # Main only: hand the exact image that passed the smoke test to the publish job, which holds the only

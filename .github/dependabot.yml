@@ -52,7 +52,7 @@ updates:
   # Base images: the site image, and the Playwright image that e2e runs in. A Playwright image bump must land
   # with the matching @playwright/test bump (a policy test fails until both agree).
   - package-ecosystem: docker
-    directories: ["/e2e", "/src/UmbracoSample.Web"]
+    directories: ["/e2e", "/src/UmbracoSample.Flagship"]
     schedule:
       interval: weekly
     # The .NET base images follow the LTS line too (ADR 0011): 10.0.x patches arrive, 11.0 does not.

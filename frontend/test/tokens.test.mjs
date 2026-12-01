@@ -7,7 +7,7 @@ import { coloursInUse, coloursUsedAsText, rawColourDeclarations } from '../scrip
 import { themes } from '../scripts/themes.mjs';
 
 const tokensOf = (theme) => JSON.parse(readFileSync(new URL(`../build/${theme}/tokens.json`, import.meta.url), 'utf8'));
-const bundleOf = (theme) => readFileSync(new URL(`../../src/UmbracoSample.Web/wwwroot/dist/site-${theme}.css`, import.meta.url), 'utf8');
+const bundleOf = (theme) => readFileSync(new URL(`../../src/UmbracoSample.Flagship/wwwroot/dist/site-${theme}.css`, import.meta.url), 'utf8');
 
 function luminance(hex) {
   const channels = hex.replace('#', '').match(/../g).map((part) => parseInt(part, 16) / 255);

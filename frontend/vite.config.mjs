@@ -8,7 +8,7 @@ import { themes } from './scripts/themes.mjs';
 export default defineConfig({
   publicDir: false,
   build: {
-    outDir: fileURLToPath(new URL('../src/UmbracoSample.Web/wwwroot/dist', import.meta.url)),
+    outDir: fileURLToPath(new URL('../src/UmbracoSample.Flagship/wwwroot/dist', import.meta.url)),
     emptyOutDir: true,
     cssMinify: 'lightningcss',
     // The layout loads one module; nothing to preload and no polyfill to inject.

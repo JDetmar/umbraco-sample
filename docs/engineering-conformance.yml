@@ -173,7 +173,7 @@ clauses:
   ES-027:
     status: compliant
     evidence:
-      - Development, CI and the dev environment use only the synthetic seed content committed under src/UmbracoSample.Web/uSync/v17/Content; no production environment or production data exists. DEV-002 proposes a limited copy of public page content to a future staging environment and is parked while dev is the only environment.
+      - Development, CI and the dev environment use only the synthetic seed content committed under src/UmbracoSample.Flagship/uSync/v17/Content; no production environment or production data exists. DEV-002 proposes a limited copy of public page content to a future staging environment and is parked while dev is the only environment.
   ES-030:
     status: deviation
     obligations:

@@ -7,7 +7,7 @@
     <Project Path="src/UmbracoSample.Leads/UmbracoSample.Leads.csproj" />
     <Project Path="src/UmbracoSample.Security/UmbracoSample.Security.csproj" />
     <Project Path="src/UmbracoSample.ServiceDefaults/UmbracoSample.ServiceDefaults.csproj" />
-    <Project Path="src/UmbracoSample.Web/UmbracoSample.Web.csproj" />
+    <Project Path="src/UmbracoSample.Flagship/UmbracoSample.Flagship.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/UmbracoSample.Domain.Tests/UmbracoSample.Domain.Tests.csproj" />
@@ -15,6 +15,6 @@
     <Project Path="tests/UmbracoSample.MapStub/UmbracoSample.MapStub.csproj" />
     <Project Path="tests/UmbracoSample.Integration.Tests/UmbracoSample.Integration.Tests.csproj" />
     <Project Path="tests/UmbracoSample.Repository.Tests/UmbracoSample.Repository.Tests.csproj" />
-    <Project Path="tests/UmbracoSample.Web.Tests/UmbracoSample.Web.Tests.csproj" />
+    <Project Path="tests/UmbracoSample.Flagship.Tests/UmbracoSample.Flagship.Tests.csproj" />
   </Folder>
 </Solution>

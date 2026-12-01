@@ -198,7 +198,7 @@ export const files = [
   { path: 'sample/fact-sheet.txt', make: () => text('Example Advisory Group fact sheet\n\nA synthetic fact sheet for the sample site. Every figure is invented.\n') },
 ];
 
-// Run directly: node scripts/seed-images.mjs, to write the images under the Web project's SeedMedia folder.
+// Run directly: node scripts/seed-images.mjs, to write the images under the Flagship project's SeedMedia folder.
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs');
   const { dirname, join } = await import('node:path');
@@ -206,7 +206,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const colours = palette(JSON.parse(readFileSync(join(root, 'frontend/tokens/themes/plain/color.json'), 'utf8')));
   let total = 0;
   for (const image of images) {
-    const file = join(root, 'src/UmbracoSample.Web/SeedMedia', image.path);
+    const file = join(root, 'src/UmbracoSample.Flagship/SeedMedia', image.path);
     mkdirSync(dirname(file), { recursive: true });
     const png = draw(image.path, image.width, image.height, colours);
     writeFileSync(file, png);
@@ -214,7 +214,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`${image.path}: ${png.length} bytes`);
   }
   for (const file of files) {
-    const path = join(root, 'src/UmbracoSample.Web/SeedMedia', file.path);
+    const path = join(root, 'src/UmbracoSample.Flagship/SeedMedia', file.path);
     mkdirSync(dirname(path), { recursive: true });
     const bytes = file.make();
     writeFileSync(path, bytes);

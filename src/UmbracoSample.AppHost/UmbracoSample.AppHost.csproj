@@ -35,7 +35,7 @@
   </Target>
 
   <ItemGroup>
-    <ProjectReference Include="..\UmbracoSample.Web\UmbracoSample.Web.csproj" />
+    <ProjectReference Include="..\UmbracoSample.Flagship\UmbracoSample.Flagship.csproj" />
   </ItemGroup>
 
 </Project>
