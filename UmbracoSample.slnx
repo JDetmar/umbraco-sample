@@ -7,6 +7,7 @@
     <Project Path="src/UmbracoSample.Leads/UmbracoSample.Leads.csproj" />
     <Project Path="src/UmbracoSample.Security/UmbracoSample.Security.csproj" />
     <Project Path="src/UmbracoSample.ServiceDefaults/UmbracoSample.ServiceDefaults.csproj" />
+    <Project Path="src/UmbracoSample.Views/UmbracoSample.Views.csproj" />
     <Project Path="src/UmbracoSample.Flagship/UmbracoSample.Flagship.csproj" />
   </Folder>
   <Folder Name="/tests/">
