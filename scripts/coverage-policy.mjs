@@ -85,22 +85,49 @@ function totals(lines) {
   return { lines: lines.length, covered, branches, branchesHit, line: percent(covered, lines.length), branch: percent(branchesHit, branches) };
 }
 
-// One row per package, and one per top-level folder inside it, so a reader sees where the uncovered code is.
+// Line numbers as compact ranges: [1, 2, 3, 7, 9, 10] -> "1-3, 7, 9-10".
+export function lineRanges(numbers) {
+  const sorted = [...new Set(numbers)].sort((a, b) => a - b);
+  const ranges = [];
+  for (const number of sorted) {
+    const last = ranges.at(-1);
+    if (last && number === last[1] + 1) {
+      last[1] = number;
+    } else {
+      ranges.push([number, number]);
+    }
+  }
+
+  return ranges.map(([from, to]) => (from === to ? `${from}` : `${from}-${to}`)).join(', ');
+}
+
+// One row per package, and one per top-level folder inside it, so a reader sees where the uncovered code is. Each
+// package also lists its files with the lines no test ran, for the per-file table (toMarkdown's `files` option).
 export function summarise(packages) {
   return [...packages].sort(([a], [b]) => a.localeCompare(b)).map(([name, lines]) => {
     const areas = new Map();
+    const files = new Map();
     for (const [key, result] of lines) {
       // The area is the folder under the project folder (named like the assembly): src/<assembly>/<area>/...
       const parts = key.slice(0, key.lastIndexOf(':')).split('/');
       const below = parts.slice(parts.lastIndexOf(name) + 1);
       const area = parts.includes(name) && below.length > 1 ? below[0] : '(root)';
       areas.set(area, [...(areas.get(area) ?? []), result]);
+      const file = parts.includes(name) ? below.join('/') : parts.join('/');
+      const entry = files.get(file) ?? [];
+      entry.push({ ...result, number: Number(key.slice(key.lastIndexOf(':') + 1)) });
+      files.set(file, entry);
     }
 
     return {
       name,
       ...totals([...lines.values()]),
       areas: [...areas].sort(([a], [b]) => a.localeCompare(b)).map(([area, results]) => ({ area, ...totals(results) })),
+      files: [...files].sort(([a], [b]) => a.localeCompare(b)).map(([file, results]) => ({
+        file,
+        ...totals(results),
+        notRun: lineRanges(results.filter((result) => !result.hit).map((result) => result.number)),
+      })),
     };
   });
 }
@@ -131,17 +158,17 @@ export function checkFloors(summary, floors) {
   return failures;
 }
 
-export function toMarkdown(summary, floors) {
+export const fastTests = {
+  title: 'Coverage of the fast tests (diagnostic, ES-002)',
+  note: 'The integration tests are measured in their own job (`make test-integration`), and the module script in the end-to-end job. Only assemblies with a floor can fail the build.',
+};
+
+// options: { title, note, files }. `files` adds a collapsed table of every file below full line coverage, with the
+// lines no test ran, so a reader can go from the summary straight to the untested code.
+export function toMarkdown(summary, floors, { title, note, files = false } = fastTests) {
   const rate = (value, covered, total) => (total === 0 ? 'n/a' : `${value.toFixed(1)}% (${covered}/${total})`);
   const cell = (row) => `${rate(row.line, row.covered, row.lines)} | ${rate(row.branch, row.branchesHit, row.branches)}`;
-  const out = [
-    '### Coverage of the fast tests (diagnostic, ES-002)',
-    '',
-    'Integration and end-to-end tests run the site out of process and are not counted. Only assemblies with a floor can fail the build.',
-    '',
-    '| Assembly / area | Lines | Branches | Floor |',
-    '|---|---|---|---|',
-  ];
+  const out = [`### ${title}`, '', note, '', '| Assembly / area | Lines | Branches | Floor |', '|---|---|---|---|'];
   for (const row of summary) {
     const floor = floors?.[row.name];
     const floorText = floor ? Object.entries(floor).map(([kind, value]) => `${kind} ${value}%`).join(', ') : 'none';
@@ -149,6 +176,21 @@ export function toMarkdown(summary, floors) {
     for (const area of row.areas) {
       out.push(`| &nbsp;&nbsp;${area.area} | ${cell(area)} | |`);
     }
+  }
+
+  if (files) {
+    const partial = summary.flatMap((row) => row.files.filter((file) => file.covered < file.lines).map((file) => ({ ...file, name: row.name })));
+    out.push('', '<details><summary>Files with lines no test ran</summary>', '');
+    if (partial.length === 0) {
+      out.push('Every measured line ran.');
+    } else {
+      out.push('| Assembly | File | Lines | Branches | Lines not run |', '|---|---|---|---|---|');
+      for (const file of partial) {
+        out.push(`| ${file.name} | ${file.file} | ${cell(file)} | ${file.notRun} |`);
+      }
+    }
+
+    out.push('', '</details>');
   }
 
   return `${out.join('\n')}\n`;

@@ -1,7 +1,7 @@
 // Article journeys (TST-12, docs/components/article-listing.md): filter the listing, page through it, read an
 // article, and do the same without script; axe on the listing, a filtered listing and an article runs in
 // accessibility.spec.mjs through pages.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.mjs';
 import { articlePage, listingPage } from './pages.mjs';
 
 const count = (page) => page.locator('.c-listing__count');

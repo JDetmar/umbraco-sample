@@ -1,7 +1,7 @@
 // The multi-site host in a real browser (docs/multi-site.md, ADR 0024): each hostname shows its own site, in its own
 // theme, and never the other site's pages. Integration tests check the same on the server; this checks what a visitor
 // sees. axe and the visual baselines cover these pages through pages.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.mjs';
 import { multiSites, siteUrl } from './pages.mjs';
 
 for (const { site, title, theme, articles } of multiSites) {

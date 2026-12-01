@@ -1,7 +1,7 @@
 // Site search journeys (TST-12): the header's search form on a wide screen and inside the small-screen menu, the form
 // without script, paging to page 2, and a search with no results. axe and visual baselines for results, no results and
 // the empty search page run through pages.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.mjs';
 
 const count = (page) => page.locator('.c-listing__count');
 const results = (page) => page.locator('.c-search-result');

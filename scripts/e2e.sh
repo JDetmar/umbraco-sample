@@ -51,6 +51,9 @@ export LIGHTHOUSE_SHARD="${LIGHTHOUSE_SHARD:-}"
 # The multi-site host's port (make run: 43836), for its *.localhost pages (e2e/tests/pages.mjs).
 export E2E_MULTISITE_PORT="${E2E_MULTISITE_PORT:-43836}"
 
+# The site module's coverage from this run only (e2e/tests/fixtures.mjs); older files would mix in other builds.
+rm -rf "$root/e2e/coverage"
+
 "$runtime" run --rm --platform linux/amd64 --ipc host \
   ${network[@]+"${network[@]}"} \
   --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI -e E2E_BASE_URL -e LIGHTHOUSE_SHARD -e E2E_MULTISITE_PORT \
@@ -58,3 +61,10 @@ export E2E_MULTISITE_PORT="${E2E_MULTISITE_PORT:-43836}"
   -v "$root/e2e:/e2e" -w /e2e \
   "$image" \
   bash -c 'npm ci --no-audit && if [[ "$0" == lighthouse ]]; then node --input-type=module -e "await (await import(\"./global-setup.mjs\")).default()" && npx lhci autorun "$@"; else npx playwright test "$@"; fi' "$task" "$@"
+
+# Diagnostic only (ES-002): reports which lines of the site module the tests ran, mapped through the source map that
+# make frontend keeps outside the served folder. It fails only when nothing was collected or the site served another
+# build, either of which means this run did not test what make frontend built.
+if [[ "$task" == playwright ]]; then
+  node "$root/scripts/js-coverage-report.mjs" "$root/e2e/coverage" "$root/artifacts/frontend/site.js.map"
+fi

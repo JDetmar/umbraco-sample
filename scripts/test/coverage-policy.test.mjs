@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkFloors, mergeReports, parseCobertura, summarise, toMarkdown } from '../coverage-policy.mjs';
+import { checkFloors, lineRanges, mergeReports, parseCobertura, summarise, toMarkdown } from '../coverage-policy.mjs';
 
 const report = (pkg, lines) => `<?xml version="1.0"?>
 <coverage line-rate="0" branch-rate="0"><packages><package name="${pkg}"><classes>
@@ -75,4 +75,23 @@ test('file names relative to different sources are the same file', () => {
   assert.equal(row.lines, 1);
   assert.equal(row.covered, 1);
   assert.deepEqual(row.areas.map((area) => area.area), ['Area']);
+});
+
+test('lines no test ran read as compact ranges', () => {
+  assert.equal(lineRanges([9, 1, 2, 3, 7, 10, 2]), '1-3, 7, 9-10');
+  assert.equal(lineRanges([]), '');
+});
+
+test('each file lists the lines no test ran', () => {
+  const [row] = summarise(parseCobertura(report('P', [[1, 1], [2, 0], [3, 0], [5, 0]])));
+  assert.deepEqual(row.files.map(({ file, notRun }) => ({ file, notRun })), [{ file: 'Area/A.cs', notRun: '2-3, 5' }]);
+});
+
+test('the per-file table is only there when asked for, and leaves out fully covered files', () => {
+  const summary = summarise(mergeReports([parseCobertura(report('P', [[1, 1], [2, 0]])), parseCobertura(report('Q', [[1, 1]]))]));
+  assert.doesNotMatch(toMarkdown(summary, {}), /<details>/);
+  const markdown = toMarkdown(summary, {}, { title: 'T', note: 'N', files: true });
+  assert.match(markdown, /^### T\n\nN\n/);
+  assert.match(markdown, /\| P \| Area\/A\.cs \| 50\.0% \(1\/2\) \| n\/a \| 2 \|/);
+  assert.doesNotMatch(markdown, /\| Q \|/);
 });
