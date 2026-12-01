@@ -43,7 +43,7 @@ public sealed class SeedDateValueTests
     [Fact]
     public void Date_with_time_zone_values_parse_with_the_editors_own_converter()
     {
-        var converter = new DateTimeWithTimeZoneValueConverter(new SystemTextJsonSerializer(), NullLogger<DateTimeWithTimeZoneValueConverter>.Instance);
+        var converter = new DateTimeWithTimeZoneValueConverter(new SystemTextJsonSerializer(new DefaultJsonSerializerEncoderFactory()), NullLogger<DateTimeWithTimeZoneValueConverter>.Instance);
 
         var failures = Seed.Value.DateValues()
             .Where(value => value.Editor == DateTimeWithTimeZoneEditor)
