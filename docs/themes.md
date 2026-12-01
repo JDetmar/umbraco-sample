@@ -8,12 +8,14 @@ Editors cannot change it: a theme is brand identity, chosen at deploy time.
 This implements ADR 0020's theme mechanism: a theme is a set of token files, and the contrast tests run per theme.
 ADR 0007's build now emits one stylesheet per theme, `dist/site-<name>.css` (see its "Revisited 2026-11-30 (themes)" note).
 
-There are two themes:
+There are four themes:
 
 | Theme | Look | Used by |
 |---|---|---|
 | `plain` | Neutral greys, a blue accent and headings in the body sans. The default. | Any host with no theme configured |
-| `spruce` | "Spruce and copper": spruce and sand, copper buttons, brass on dark bands, serif headings from fonts already on the device | Development, CI and the dev environment, by configuration |
+| `spruce` | "Spruce and copper": spruce and sand, copper buttons, brass on dark bands, serif headings from fonts already on the device | The flagship: development, CI and the dev environment, by configuration |
+| `heather` | "Heather and moss": plum and warm cream, moss buttons, a moss leaf before the wordmark, plum notice and footer bands, book-serif headings from fonts already on the device | site-a on the multi-site host |
+| `harbour` | "Harbour and signal": navy and white, signal-orange buttons, a wheel before the wordmark, orange and navy striped rules on the header and footer, navy bands, and condensed sans headings in Barlow Condensed, the one theme with a web font | site-b on the multi-site host |
 
 ## How a theme is built
 
@@ -24,6 +26,7 @@ There are two themes:
 | `frontend/src/shared.css` | The shared stylesheets: base styles, the shared patterns (`patterns.css`: buttons, eyebrows, drawn link underlines, cards and bands), the site chrome and one file per component. They use only custom properties |
 | `frontend/src/themes/<name>/site.css` | The theme's bundle entry: its tokens, then `shared.css`, then its `theme.css` |
 | `frontend/src/themes/<name>/theme.css` | Rules only this theme has: site chrome only, at most 1.5 KB gzipped (see below) |
+| `frontend/src/themes/<name>/fonts.css`, `fonts/` | Only in a theme that ships a web font (harbour): its `@font-face` rules, the woff2 files and their licence (see "Fonts") |
 
 `make frontend` builds the tokens once per theme (`frontend/scripts/build-tokens.mjs`) and then one stylesheet per theme, `dist/site-<name>.css`.
 A page loads exactly one stylesheet and the one shared module, `dist/site.js`.
@@ -74,7 +77,7 @@ Where each environment sets it:
 
 | Environment | Setting |
 |---|---|
-| Development (`make run`) and the integration tests | `appsettings.Development.json`: `Site:Themes:Default` is `spruce` |
+| Development (`make run`) and the integration tests | The flagship's `appsettings.Development.json`: `Site:Themes:Default` is `spruce`. The multi-site host's `appsettings.json`: `site-a` is `heather` and `site-b` is `harbour`, in every environment |
 | The dev Container App | The stack's `theme` setting (`infra/UmbracoSample.Infra/Pulumi.dev.yaml`: `spruce`), passed as `Site__Themes__Default` |
 | Anything else, including the CI container smoke test | Nothing configured: `plain` |
 
@@ -108,14 +111,29 @@ To raise the cap or widen the list, open a pull request that explains why the th
 
 ## Fonts
 
-Both themes use only fonts already on the device, and the bundles hold no `@font-face`.
+`plain`, `spruce` and `heather` use only fonts already on the device, and their bundles hold no `@font-face`.
+`harbour` ships one: Barlow Condensed Bold, Latin subset, 22 KB of woff2, under the SIL Open Font License 1.1 (`frontend/src/themes/harbour/fonts/OFL.txt`, `docs/dependencies.md`).
 A theme may ship web fonts under this policy:
 
 - **Self-hosted only.** Font files live in the theme's own folder and the site serves them. No font CDN and no third-party host (ADR 0008).
 - **woff2 only,** with `font-display: swap`, a fallback stack whose metrics match the font, and `preload` only for the one or two faces used above the fold.
 - **A budget per theme:** at most 2 font files and 100 KB of woff2 in total. The Lighthouse font-count budget then becomes per theme instead of the blanket 0.
-- **Enforced when the first font ships.** The budget and its policy test are added with the first theme that ships a font. Until then plain and spruce stay at zero fonts, and the existing "no `@font-face`" check stays as it is.
+- **Enforced.** `frontend/test/fonts.test.mjs` checks every theme:
+  - each face its built stylesheet downloads is a same-origin woff2 (never a `data:` URL or another host) with `font-display: swap`, and the bundle has no `@import` left to fetch anything at run time;
+  - the theme stays within 2 files and 100 KB (100,000 bytes);
+  - only the themes the test lists download a font at all (today, harbour), and only those have a `fonts.css`, which may hold nothing but `@font-face` rules;
+  - each `site.css` imports exactly its tokens, its `fonts.css` if it has one, the shared styles and `theme.css`, so no rule reaches a bundle around the chrome-only check;
+  - Lighthouse (`e2e/lighthouserc.cjs`) allows 2 font files and 100,000 bytes on the pages of the sites listed in its `fontSites` (today, site-b), and none elsewhere; the test fails unless that list names exactly the sites whose configured theme ships fonts.
+  The content security policy (`font-src 'self'`) and the integration tests remain the backstop for anything a stylesheet test cannot see.
 - **Recorded.** A third-party font needs an entry in `docs/dependencies.md` with its licence (for example OFL), and the conformance ledger records the first one.
+
+### How harbour's font is built
+
+- `frontend/src/themes/harbour/fonts.css` declares the face, and `site.css` imports it before the shared styles. It is not in `theme.css`, which may hold only chrome rules.
+- The build writes it to `dist/fonts/<name>-<hash>.woff2` and the stylesheet names it relative to itself, so it is served from `/dist/fonts/` by the site. The hash changes with the file, since the layout versions only the stylesheet.
+- Assets are never inlined (`assetsInlineLimit: 0` in `frontend/vite.config.mjs`), because a `data:` font would need the content security policy widened.
+- Until the font arrives, headings show `Barlow Condensed Fallback`: a local bold Arial (or Liberation Sans) scaled by the ratio of the two faces' average glyph widths (`size-adjust: 89%`, from their OS/2 tables) and given the font's ascent and descent. It is an approximation, not a per-glyph match; the evidence that the swap moves the page little enough is Lighthouse's layout-shift budget on site-b's pages. Nothing is downloaded for it, and a device without either font uses `Arial Narrow` or the generic sans.
+- No `preload`: the layout stays the same for every theme, and with `swap` and the matched fallback the page passes the layout-shift budget without it. A theme whose first screen needs it can add one later through `SiteTheme`.
 
 ## Decisions
 
@@ -153,7 +171,7 @@ Self-hosting keeps the content security policy unchanged (ADR 0008).
 - *A font CDN.* This needs a third-party host in the allowlist and sends every visitor's IP address to that host.
 - *Self-hosted fonts with no budget.* Font weight grows one style at a time.
 
-**Decision.** As set out under "Fonts". It is enforced when the first font ships.
+**Decision.** As set out under "Fonts". It was enforced when the first font shipped (harbour, 2026-12-01).
 
 ### theme.css styles the site chrome only, within a size cap
 
@@ -176,12 +194,12 @@ The chrome is where brands legitimately differ in shape, such as the wordmark's 
 | Raw colours | No colour outside the tokens in any theme's bundle | `frontend/test/tokens.test.mjs`, `frontend/scripts/colour-policy.mjs` |
 | Coverage | Every colour a bundle uses as text or background is in one of its pairs, and every colour used as text has a 4.5:1 text pair | `frontend/test/tokens.test.mjs` |
 | Motion | Every transition and animation, and every `@view-transition` and `::view-transition-*` rule, sits inside `prefers-reduced-motion: no-preference` | `frontend/test/tokens.test.mjs` |
-| Fonts | No `@font-face`; heading stacks end in a generic family | `frontend/test/tokens.test.mjs`, and Lighthouse's font count of 0 |
+| Fonts | Self-hosted woff2 with `swap` within 2 files and 100 KB, only in the themes listed; heading stacks end in a generic family | `frontend/test/fonts.test.mjs`, and Lighthouse's per-theme font budget |
 | Size | Each bundle is under 10 KB gzipped | `frontend/scripts/check-bundle-size.mjs` |
 | Selection | A host's theme links its bundle; a site without one, or an unconfigured host, gets the default, then plain; an unknown theme or malformed site name stops startup | `SiteThemeTests`; Development links spruce in `WalkingSkeletonTests` (integration); the dev stack's theme reaches the app (`infra` mock tests) |
 | theme.css | Chrome selectors only, at most 1.5 KB gzipped | `frontend/test/theme-css.test.mjs` |
 | Look | Visual baselines, axe and Lighthouse on every seeded page | `e2e/` |
 
-Development and CI configure spruce for every host, so the visual baselines, axe scans and Lighthouse runs all cover `spruce` only.
+Development and CI configure spruce for the flagship, heather for site-a and harbour for site-b, so the visual baselines, axe scans and Lighthouse runs cover those three.
 `plain` is covered by its contrast, colour-policy, size and selection tests, but not by screenshots, axe or Lighthouse.
-That gap is recorded in the conformance ledger (DEV-023) and closes when a second host renders `plain` in the e2e suite.
+That gap is recorded in the conformance ledger (DEV-023) and closes when a host renders `plain` in the e2e suite.
