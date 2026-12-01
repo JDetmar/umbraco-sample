@@ -5,7 +5,7 @@
     {
         <span class="c-office-address__line">@line</span>
     }
-    <span class="c-office-address__line">@Model.City@(Model.StateProvince is null ? null : ", " + Model.StateProvince)@(Model.PostalCode is null ? null : " " + Model.PostalCode)</span>
+    <span class="c-office-address__line">@Model.City@(Model.StateProvince is null ? null : ", " + Model.StateProvince)@if (Model.PostalCode is not null) {<text> <span class="c-office-address__postcode">@Model.PostalCode</span></text>}</span>
     <span class="c-office-address__line">@Model.Country</span>
 </address>
 @if (Model.Phone is not null || Model.Email is not null)

@@ -1,6 +1,6 @@
 /* docs/components/link-list.md */
 .c-link-list {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-link-list__heading {
@@ -12,11 +12,35 @@
   margin-block: 0 var(--space-m);
 }
 
+/* Rows over a decorative rule, each with a drawn arrow; the underline draws in on hover (src/patterns.css). */
 .c-link-list__list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: var(--space-s) var(--space-l);
+  gap: 0 var(--space-l);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.c-link-list__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  min-block-size: var(--size-target);
+  padding-block: var(--space-s);
+  border-block-end: 1px solid var(--color-line);
+  font-weight: var(--font-weight-heading);
+}
+
+.c-link-list__list li::after {
+  content: '';
+  flex: none;
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  border-block-start: 2px solid var(--color-accent);
+  border-inline-end: 2px solid var(--color-accent);
+  /* A turned square overhangs its box by about a fifth of its side; the margin keeps it inside the row. */
+  margin-inline-end: 0.15em;
+  transform: rotate(45deg);
 }

@@ -1,7 +1,7 @@
 /* docs/components/rich-text.md */
 .c-rich-text {
   max-width: var(--measure-text);
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-rich-text blockquote {

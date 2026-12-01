@@ -26,6 +26,7 @@ Offices are pages of their own type, listed by an office finder and shown in con
 | Directions link | `directionsLink` | Single link | No | A plain link out through `LinkModel`; no map is embedded and no third-party script loads |
 
 The address is an `address` element.
+The postal code in it is wrapped in `c-office-address__postcode`, so it never breaks across lines.
 The page adds a `LocalBusiness` node with a `PostalAddress` to the JSON-LD, built only from what it shows.
 An office missing its address lines, city or country is left out of every list and logged by key (`OfficeCatalog`).
 Its own page still renders what it has, for the editor to see, with `noindex` and no `LocalBusiness` node.

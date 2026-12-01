@@ -1,6 +1,6 @@
-/* docs/components/landing.md and docs/components/service-and-industry.md */
+/* docs/components/landing.md and docs/components/service-and-industry.md. The card itself is in src/patterns.css. */
 .c-page-grid {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-page-grid__heading {
@@ -9,8 +9,10 @@
 
 .c-page-grid__list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: var(--space-m);
+  /* Each card keeps its own height: in a row where only some cards have an image, stretched cards were mostly empty. */
+  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-l);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -20,11 +22,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  height: 100%;
-  padding: var(--space-m);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
 }
 
 .c-page-card > * {
@@ -38,6 +35,10 @@
   height: auto;
   margin-block-end: var(--space-s);
   border-radius: var(--radius-m);
+}
+
+.c-page-card__summary {
+  color: var(--color-text-muted);
 }
 
 .c-page-card__title {

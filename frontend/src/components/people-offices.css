@@ -12,7 +12,7 @@
   width: 12rem;
   max-width: 100%;
   height: auto;
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-card);
 }
 
 .c-person__intro {
@@ -26,7 +26,11 @@
 .c-person__job,
 .c-person__offices {
   margin-block: 0 var(--space-s);
-  font-size: var(--font-size-l);
+  font-size: var(--font-size-lead);
+}
+
+.c-person__job {
+  color: var(--color-text-muted);
 }
 
 .c-person__offices {
@@ -39,11 +43,12 @@
 
 .c-leadership__intro {
   max-width: var(--measure-text);
-  font-size: var(--font-size-l);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-lead);
 }
 
 .c-leadership {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 /* A panel of profiles uses the page width, not the reading measure of a text panel. */
@@ -54,7 +59,7 @@
 .c-leadership__people {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: var(--space-m);
+  gap: var(--space-l);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -71,12 +76,21 @@
   margin: 0;
 }
 
+/* A leader without a photo keeps the photo's square, so the names in a row line up. Decorative: no text, no image. */
+.c-person-card:not(:has(.c-person-card__photo))::before {
+  content: '';
+  aspect-ratio: 1;
+  margin-block-end: var(--space-s);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
 .c-person-card__photo {
   display: block;
   width: 100%;
   height: auto;
   margin-block-end: var(--space-s);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-card);
 }
 
 .c-person-card__name {
@@ -84,19 +98,11 @@
 }
 
 .c-person-card__job {
-  font-weight: 600;
+  font-weight: var(--font-weight-heading);
 }
 
 .c-person-card__bio {
   color: var(--color-text-muted);
-}
-
-.c-office__region {
-  margin: 0 0 var(--space-xs);
-  font-size: var(--font-size-s);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .c-office__name {
@@ -121,8 +127,13 @@
   display: block;
 }
 
+/* A postcode reads as one unit, so it never breaks across lines. */
+.c-office-address__postcode {
+  white-space: nowrap;
+}
+
 .c-office-group {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-office-group__heading {
@@ -131,18 +142,14 @@
 
 .c-office-group__list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: var(--space-m);
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-l);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.c-office-card {
-  padding: var(--space-m);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-m);
-}
+/* The office card is a card (src/patterns.css). */
 
 .c-office-card__name {
   margin-block: 0 var(--space-s);
@@ -151,14 +158,4 @@
 
 .c-contact-panel__office {
   margin-block-end: var(--space-m);
-}
-
-.c-filters__input {
-  min-width: 14rem;
-  padding: var(--space-s);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-m);
-  background: var(--color-background);
-  color: var(--color-text);
-  font: inherit;
 }

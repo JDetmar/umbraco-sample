@@ -36,6 +36,8 @@
       "fast": { "$value": "150ms" },
       "base": { "$value": "200ms" }
     },
-    "easing": { "$value": "ease-out" }
+    "easing": { "$value": "ease-out" },
+    "lift": { "$value": "-0.25rem", "$description": "How far a hovered card rises: 4px." },
+    "nudge": { "$value": "-1px", "$description": "How far a hovered button rises." }
   }
 }

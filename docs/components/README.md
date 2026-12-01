@@ -62,6 +62,9 @@ A block with missing required values maps to `null` and is skipped with a warnin
 ## Styles and themes
 
 Each component has one stylesheet in `frontend/src/components`, shared by every theme and using only design-token custom properties.
+Patterns that several components share live in `frontend/src/patterns.css`: the primary button, the eyebrow label, links whose underline draws in on hover, the card (a rounded surface whose title link covers it, lifting on hover), and the surface, paper and inverse bands.
+Each pattern lists the component selectors that use it, so no markup carries a utility class and nothing ships unused.
+Motion is CSS only and sits inside `prefers-reduced-motion: no-preference`: cards lift 4px with the hover shadow, buttons rise 1px, link underlines draw in and the accordion chevron turns.
 A site's theme supplies the values: see [themes.md](../themes.md) for how themes are built, configured per hostname and tested.
 
 ## Rules every component follows

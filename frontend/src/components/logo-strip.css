@@ -1,6 +1,6 @@
 /* docs/components/logo-strip.md */
 .c-logo-strip {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-logo-strip__heading {
@@ -11,14 +11,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-l);
+  gap: var(--space-l) var(--space-l-plus);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* A block link, not inline: an inline box sits on the text baseline and left a linked logo a few pixels lower. */
 .c-logo-strip__item a {
-  display: inline-block;
+  display: block;
 }
 
 /* A set height lets the width and height attributes reserve the logo's space before it loads (no layout shift). */
