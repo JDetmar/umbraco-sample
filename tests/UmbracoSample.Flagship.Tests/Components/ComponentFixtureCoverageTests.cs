@@ -18,13 +18,17 @@ public sealed class ComponentFixtureCoverageTests
 
     private static readonly string Root = RepositoryRoot();
 
-    private static readonly string USync = Path.Join(Root, "src", "UmbracoSample.Flagship", "uSync", "v17");
+    /// <summary>The shared schema (ADR 0025): element types and the Page blocks data type.</summary>
+    private static readonly string SharedSchema = Path.Join(Root, "src", "UmbracoSample.Schema", "uSync", "Root");
+
+    /// <summary>The flagship's own uSync folder: the fixture pages.</summary>
+    private static readonly string HostUSync = Path.Join(Root, "src", "UmbracoSample.Flagship", "uSync", "v17");
 
     /// <summary>Where a component view can live, the host first because its view wins over the shared one (ADR 0024).</summary>
     private static readonly string[] ViewProjects = ["UmbracoSample.Flagship", "UmbracoSample.Views"];
 
     private static readonly Dictionary<string, string> ElementTypeAliasByKey =
-        Directory.EnumerateFiles(Path.Join(USync, "ContentTypes"), "*.config")
+        Directory.EnumerateFiles(Path.Join(SharedSchema, "ContentTypes"), "*.config")
             .Select(file => XDocument.Load(file).Root!)
             .ToDictionary(type => (string)type.Attribute("Key")!, type => (string)type.Attribute("Alias")!, StringComparer.OrdinalIgnoreCase);
 
@@ -95,7 +99,7 @@ public sealed class ComponentFixtureCoverageTests
 
     private static List<string> AllowedPageBlocks()
     {
-        var dataType = Directory.EnumerateFiles(Path.Join(USync, "DataTypes"), "*.config")
+        var dataType = Directory.EnumerateFiles(Path.Join(SharedSchema, "DataTypes"), "*.config")
             .Select(file => XDocument.Load(file).Root!)
             .Single(type => (string?)type.Attribute("Alias") == PageBlocksAlias);
         using var config = JsonDocument.Parse(dataType.Element("Config")!.Value);
@@ -106,7 +110,7 @@ public sealed class ComponentFixtureCoverageTests
 
     private static List<string> TopLevelBlocks(string fixturePage)
     {
-        var content = XDocument.Load(Path.Join(USync, "Content", $"{fixturePage}.config")).Root!;
+        var content = XDocument.Load(Path.Join(HostUSync, "Content", $"{fixturePage}.config")).Root!;
         var value = content.Element("Properties")?.Element("blocks")?.Element("Value")?.Value;
         if (string.IsNullOrWhiteSpace(value))
         {

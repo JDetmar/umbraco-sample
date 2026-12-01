@@ -29,6 +29,9 @@
     <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
     <!-- The redirect maps (redirects.csv and any redirects.<host>.csv, ADR 0020) are read at startup from the content root (Redirects/RedirectMiddleware.cs). -->
     <Content Include="redirects.csv;redirects.*.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The shared schema (ADR 0025): published as uSync/Root/, the first folder uSync imports. Under `dotnet run` the
+         content root is this project folder, so Development reads the files in place instead (appsettings.Development.json). -->
+    <Content Include="..\UmbracoSample.Schema\uSync\Root\**" LinkBase="uSync\Root" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
     <!-- Seed images, written into the media store where content import is on (Storage/MediaSeeder.cs, docs/seed-media.md). -->
     <Content Include="SeedMedia/**" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

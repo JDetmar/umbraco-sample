@@ -103,10 +103,10 @@ The list in `tests/Shared/PageComponents.cs` is keyed to this host's `Page block
 
 ## Adding a component
 
-1. In the local back office (`make run`), create the element type and add it to the `Page blocks` data type. uSync exports the files on save.
+1. In the local back office under `make schema`, create the element type and add it to the `Page blocks` data type. uSync exports the files on save into the shared schema, `src/UmbracoSample.Schema` (ADR 0025).
 2. Add a view model and a mapping in `ComponentMapper`, then a partial view in `src/UmbracoSample.Views/Views/Partials/Components`.
 3. Add empty, minimal and maximal contract tests.
-4. Add the block to `/fixture-minimal/` (required fields only) and `/fixture-maximal/` (every field) in the back office, and commit the uSync export.
+4. Restart under `make run`, add the block to `/fixture-minimal/` (required fields only) and `/fixture-maximal/` (every field) in the back office, and commit the uSync export.
 5. Add an entry to `tests/Shared/PageComponents.cs` with the element type alias, the view name, the class on the view's root element and its fixture pages. Leave a default fixture out only with a reason in the entry.
 6. Re-approve the visual baselines for the changed fixture pages (`make e2e-update-snapshots`) and say why in the pull request.
 7. Write `docs/components/<name>.md`.

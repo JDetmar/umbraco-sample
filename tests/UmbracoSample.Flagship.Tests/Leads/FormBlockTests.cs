@@ -85,7 +85,7 @@ public sealed class FormBlockTests
 
     private static IEnumerable<string?> DropdownItems(string dataTypeName)
     {
-        var dataType = Directory.EnumerateFiles(Path.Join(Root(), "src", "UmbracoSample.Flagship", "uSync", "v17", "DataTypes"), "*.config")
+        var dataType = Directory.EnumerateFiles(Path.Join(Root(), "src", "UmbracoSample.Schema", "uSync", "Root", "DataTypes"), "*.config")
             .Select(file => XDocument.Load(file).Root!)
             .Single(type => type.Element("Info")!.Element("Name")!.Value == dataTypeName);
         return JsonDocument.Parse(dataType.Element("Config")!.Value).RootElement.GetProperty("items").EnumerateArray().Select(item => item.GetString());

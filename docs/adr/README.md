@@ -28,5 +28,6 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0022](ADR-0022-map-stub-in-dev.md) | Run the MAP stub in dev and turn the lead form on there (amends 0010 and threat model 0001) | Accepted |
 | [0023](ADR-0023-observable-startup-index-rebuild.md) | Make the start-up index rebuild observable (`/health/index`) | Accepted |
 | [0024](ADR-0024-multi-site-host-and-hostnames-without-an-edge.md) | A multi-site host, and hostnames in dev without an edge (amends 0020) | Accepted |
+| [0025](ADR-0025-shared-schema-through-usync-root-folders.md) | The shared schema through uSync root folders (implements 0024) | Accepted |
 
 New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`, with the next free number; a policy test checks the name and that this index lists the file.
