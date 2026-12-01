@@ -54,7 +54,7 @@ jobs:
           requested-token-type: urn:pulumi:token-type:access_token:personal
           scope: user:${{ vars.PULUMI_ORG }}
       # The site address comes from the stack's outputs, read before the drift check, which fails on drift.
-      - uses: pulumi/actions@96c7761824268174e0d2a4e8c7d75671eebd24a7 # v7.1.0
+      - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
         id: stack
         with:
           command: output
@@ -71,7 +71,7 @@ jobs:
             echo "::error::The dev stack has no siteImage output pinned by digest; deploy dev from main once to set it."
             exit 1
           fi
-      - uses: pulumi/actions@96c7761824268174e0d2a4e8c7d75671eebd24a7 # v7.1.0
+      - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
         id: drift
         with:
           command: preview
