@@ -4,6 +4,9 @@
 const { chromium } = require('@playwright/test');
 
 const base = (process.env.E2E_BASE_URL || 'http://localhost:43835').replace(/\/$/, '');
+// The multi-site host's pages are absolute: each site on its own *.localhost hostname (docs/multi-site.md, ADR 0024).
+const multiSitePort = process.env.E2E_MULTISITE_PORT || '43836';
+const multiSitePages = ['site-a', 'site-b'].flatMap((site) => [`http://${site}.localhost:${multiSitePort}/`, `http://${site}.localhost:${multiSitePort}/news/`]);
 const allPaths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', '/fixture-articles/', '/fixture-offices/', '/fixture-expertise/manufacturing/', '/search/?q=synthetic', '/news-and-insights/'];
 
 // CI splits the pages across runners (LIGHTHOUSE_SHARD=1/2, 2/2) so the budgets run in parallel; every page is still
@@ -16,7 +19,7 @@ function shard(list, spec) {
   const [index, count] = [Number(match[1]), Number(match[2])];
   return list.filter((_, i) => i % count === index - 1);
 }
-const paths = shard(allPaths, process.env.LIGHTHOUSE_SHARD);
+const paths = shard([...allPaths, ...multiSitePages], process.env.LIGHTHOUSE_SHARD);
 
 // The assertions every page is gated on.
 const shared = {
@@ -45,12 +48,13 @@ const shared = {
 module.exports = {
   ci: {
     collect: {
-      url: paths.map((p) => base + p),
+      url: paths.map((p) => (p.startsWith('http') ? p : base + p)),
       numberOfRuns: 3,
       chromePath: chromium.executablePath(),
       settings: {
         // The container has no user namespace sandbox; the page under test is this site's own synthetic content.
-        chromeFlags: '--headless=new --no-sandbox --disable-dev-shm-usage',
+        // Where the sites run on the Docker host (macOS, scripts/e2e.sh), *.localhost is mapped to it, as in Playwright.
+        chromeFlags: `--headless=new --no-sandbox --disable-dev-shm-usage${new URL(base).hostname === 'localhost' ? '' : ` --host-resolver-rules="MAP *.localhost ${new URL(base).hostname}"`}`,
         preset: 'desktop',
         // The site is served over plain HTTP/1.1 locally and in CI; HTTPS and HTTP/2 are the edge's job (DEV-010).
         skipAudits: ['is-on-https', 'redirects-http', 'modern-http-insight'],

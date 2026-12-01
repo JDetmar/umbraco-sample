@@ -49,3 +49,21 @@ pages.push(...Object.values(sample));
 // The lead form's fixture. Locally and in CI the form is on and posts to the in-memory MAP stub.
 export const formPage = { name: 'fixture-form', path: '/fixture-form/' };
 pages.push(formPage);
+
+// The multi-site host (docs/multi-site.md, ADR 0024): each site on its own *.localhost hostname, served by its own
+// instance under `make run` (port 43836). Absolute URLs, so axe and the visual baselines cover both hosts.
+export const multiSitePort = process.env.E2E_MULTISITE_PORT ?? '43836';
+export const siteUrl = (site, path = '/') => `http://${site}.localhost:${multiSitePort}${path}`;
+export const multiSites = [
+  // Titles and articles as seeded by scripts/multisite-content.mjs.
+  { site: 'site-a', title: 'Example Garden Society', theme: 'spruce', article: '/news/planning-a-marigold-border/', articles: ['Planning a marigold border', 'Spring seed swap announced'] },
+  { site: 'site-b', title: 'Sample Cycling Club', theme: 'plain', article: '/news/riding-a-tandem-for-the-first-time/', articles: ['Riding a tandem for the first time', 'Winter route map published'] },
+];
+for (const { site, article } of multiSites) {
+  pages.push(
+    { name: `${site}-home`, path: siteUrl(site) },
+    { name: `${site}-news`, path: siteUrl(site, '/news/') },
+    { name: `${site}-article`, path: siteUrl(site, article) },
+    { name: `${site}-not-found`, path: siteUrl(site, '/this-page-does-not-exist/') },
+  );
+}

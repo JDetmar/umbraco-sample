@@ -24,8 +24,8 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Re-approve visual baselines after an intended visual change | `make e2e-update-snapshots` |
 | Lighthouse performance budgets against a running site (same image as `make e2e`) | `make lighthouse` |
 | Mutation testing of the domain (Stryker.NET; weekly in CI) | `make mutation` |
-| Build the container image | `make image` |
-| Smoke-test a running site | `make smoke URL=<base url>` |
+| Build a host's container image (`HOST=multisite` for the multi-site host) | `make image` |
+| Smoke-test a running site (`scripts/smoke-sites.sh <port>` adds the multi-site host's per-site checks) | `make smoke URL=<base url>` |
 | Run locally (Aspire: both hosts and SQL Server; the multi-site host answers on `site-a.localhost` and `site-b.localhost`) | `make run` |
 | Edit the shared schema (saves go to `src/UmbracoSample.Schema`; no seed content) | `make schema` |
 | Apply formatting | `make format` |

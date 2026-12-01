@@ -76,8 +76,12 @@ mutation: ## Mutation testing of the domain (Stryker.NET, ES-002); fails below t
 test-integration: ## Integration tests: starts the real Aspire stack (needs Docker)
 	dotnet test --project tests/UmbracoSample.Integration.Tests -c $(CONFIG) --no-build
 
-image: frontend ## Build the site container image as umbraco-sample:local
-	docker build -f src/UmbracoSample.Flagship/Dockerfile --build-arg SOURCE_REVISION="$$(git rev-parse HEAD)" -t umbraco-sample:local .
+image: frontend ## Build a host's container image: make image (the flagship, umbraco-sample:local) or make image HOST=multisite
+	@case "$(HOST)" in \
+	  ""|flagship) docker build -f src/UmbracoSample.Flagship/Dockerfile --build-arg SOURCE_REVISION="$$(git rev-parse HEAD)" -t umbraco-sample:local . ;; \
+	  multisite) docker build -f src/UmbracoSample.MultiSite/Dockerfile --build-arg SOURCE_REVISION="$$(git rev-parse HEAD)" -t umbraco-sample-multisite:local . ;; \
+	  *) echo "HOST must be flagship or multisite, not '$(HOST)'." >&2; exit 2 ;; \
+	esac
 
 e2e: ## End-to-end, accessibility and visual tests against a running site (make run first; needs Docker or Podman)
 	scripts/e2e.sh

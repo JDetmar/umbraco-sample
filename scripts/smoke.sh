@@ -196,7 +196,13 @@ check_lead_form() {
     exit 1
   fi
 }
-check_not_found
+# A multi-site host serves its sites only on their own hostnames, so its platform address has no site and no site
+# not-found page; scripts/smoke-sites.sh checks each site's own instead (SMOKE_OWN_NOT_FOUND=false, ADR 0024).
+if [[ "${SMOKE_OWN_NOT_FOUND:-true}" == true ]]; then
+  check_not_found
+else
+  echo "skip the not-found page: this address is not one of the host's sites"
+fi
 check_backoffice_signin
 if [[ "${SMOKE_LEAD_FORM:-false}" == true ]]; then
   check_lead_form

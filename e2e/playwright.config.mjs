@@ -1,6 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Runs inside the pinned Playwright image (scripts/e2e.sh), so browsers and fonts match the committed screenshots.
+// The multi-site host's pages are on *.localhost hostnames (tests/pages.mjs). Chromium resolves those to this machine;
+// where the site runs on the Docker host instead (macOS, scripts/e2e.sh), map them to it. The Host header is unchanged.
+const siteHost = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:43835').hostname;
+const launchOptions = siteHost === 'localhost' ? {} : { args: [`--host-resolver-rules=MAP *.localhost ${siteHost}`] };
+
 export default defineConfig({
   testDir: './tests',
   // The article index fills in the background after the first-boot import; every test starts once it is complete.
@@ -20,6 +25,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:43835',
     trace: 'retain-on-failure',
+    launchOptions,
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
