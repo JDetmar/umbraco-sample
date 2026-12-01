@@ -1,18 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <!--
-    Shared by every site host (ADR 0020, ADR 0024): the component, site chrome and block partial views, compiled into
-    this Razor class library. No content and no site-specific values. A host overrides a view by placing one at the same
+    Shared by every site host (ADR 0020, ADR 0024): the page templates, the layout, and the component, site chrome and
+    block partial views, compiled into this Razor class library, with the theme bundles the layout links. No content and no site-specific values. A host overrides a view by placing one at the same
     path under its own Views folder, and lists it in its view-overrides.txt (a repository policy test checks the list).
   -->
 
   <PropertyGroup>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <!-- The theme stylesheets and site.js (make frontend writes them to wwwroot/dist) are served from the site's root, at
+         /dist/..., as they were from the host, so their URLs and the content security policy do not change (ADR 0024). -->
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Umbraco.Cms.Web.Common" />
     <ProjectReference Include="..\UmbracoSample.Components\UmbracoSample.Components.csproj" />
+    <ProjectReference Include="..\UmbracoSample.Domain\UmbracoSample.Domain.csproj" />
+    <ProjectReference Include="..\UmbracoSample.Hosting\UmbracoSample.Hosting.csproj" />
   </ItemGroup>
 
 </Project>

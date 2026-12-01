@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Shouldly;
 using Umbraco.StorageProviders.AzureBlob.IO;
-using UmbracoSample.Flagship.Storage;
+using UmbracoSample.Hosting.Storage;
 
 namespace UmbracoSample.Flagship.Tests.Storage;
 

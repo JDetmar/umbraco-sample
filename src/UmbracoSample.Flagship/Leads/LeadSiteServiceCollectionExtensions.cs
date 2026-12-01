@@ -1,4 +1,4 @@
-using UmbracoSample.Flagship.Storage;
+using UmbracoSample.Hosting.Storage;
 using UmbracoSample.Leads;
 
 namespace UmbracoSample.Flagship.Leads;

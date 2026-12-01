@@ -13,10 +13,21 @@ public sealed class SharedLibraryPolicyTests
     public static TheoryData<string, string[]> SharedLibraries => new()
     {
         { "UmbracoSample.Domain", [] },
+        {
+            "UmbracoSample.ServiceDefaults",
+            [
+                "Microsoft.Extensions.Http.Resilience", "Azure.Identity", "Azure.Monitor.OpenTelemetry.Exporter", "OpenTelemetry.Exporter.OpenTelemetryProtocol",
+                "OpenTelemetry.Extensions.Hosting", "OpenTelemetry.Instrumentation.AspNetCore", "OpenTelemetry.Instrumentation.Http", "OpenTelemetry.Instrumentation.Runtime",
+            ]
+        },
         { "UmbracoSample.Security", [] },
         { "UmbracoSample.Components", ["Umbraco.Cms.Web.Common"] },
         { "UmbracoSample.Views", ["Umbraco.Cms.Web.Common"] },
         { "UmbracoSample.Governance", ["Umbraco.Cms.Core"] },
+        {
+            "UmbracoSample.Hosting",
+            ["Umbraco.Cms", "uSync", "Umbraco.StorageProviders.AzureBlob", "Azure.Extensions.AspNetCore.DataProtection.Blobs", "Azure.Extensions.AspNetCore.DataProtection.Keys"]
+        },
     };
 
     [Theory]

@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Umbraco.Cms.Core.Composing;
 
-namespace UmbracoSample.Flagship.Health;
+namespace UmbracoSample.Hosting.Health;
 
 /// <summary>Registers site-specific health checks.</summary>
 public sealed class HealthComposer : IComposer

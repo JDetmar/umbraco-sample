@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 using Shouldly;
 using UmbracoSample.Components;
 using UmbracoSample.Flagship.Leads;
-using UmbracoSample.Flagship.Storage;
+using UmbracoSample.Hosting.Storage;
 
 namespace UmbracoSample.Flagship.Tests.Leads;
 

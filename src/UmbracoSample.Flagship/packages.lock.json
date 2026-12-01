@@ -1936,6 +1936,20 @@
           "UmbracoSample.Domain": "[1.0.0, )"
         }
       },
+      "umbracosample.hosting": {
+        "type": "Project",
+        "dependencies": {
+          "Azure.Extensions.AspNetCore.DataProtection.Blobs": "[1.5.5, )",
+          "Azure.Extensions.AspNetCore.DataProtection.Keys": "[1.6.5, )",
+          "Umbraco.Cms": "[17.8.2, )",
+          "Umbraco.StorageProviders.AzureBlob": "[17.2.0, )",
+          "UmbracoSample.Components": "[1.0.0, )",
+          "UmbracoSample.Domain": "[1.0.0, )",
+          "UmbracoSample.Security": "[1.0.0, )",
+          "UmbracoSample.ServiceDefaults": "[1.0.0, )",
+          "uSync": "[17.6.4, )"
+        }
+      },
       "umbracosample.leads": {
         "type": "Project",
         "dependencies": {
@@ -1963,7 +1977,9 @@
         "type": "Project",
         "dependencies": {
           "Umbraco.Cms.Web.Common": "[17.8.2, )",
-          "UmbracoSample.Components": "[1.0.0, )"
+          "UmbracoSample.Components": "[1.0.0, )",
+          "UmbracoSample.Domain": "[1.0.0, )",
+          "UmbracoSample.Hosting": "[1.0.0, )"
         }
       },
       "Azure.Identity": {

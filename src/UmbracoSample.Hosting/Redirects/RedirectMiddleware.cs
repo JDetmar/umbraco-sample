@@ -1,7 +1,7 @@
 using UmbracoSample.Domain.Redirects;
 using UmbracoSample.Security;
 
-namespace UmbracoSample.Flagship.Redirects;
+namespace UmbracoSample.Hosting.Redirects;
 
 /// <summary>
 /// Serves the redirect map (TST-08). The maps are parsed once at startup; an invalid map stops the site from starting,

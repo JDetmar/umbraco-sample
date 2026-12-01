@@ -7,7 +7,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.Examine;
 
-namespace UmbracoSample.Flagship.Health;
+namespace UmbracoSample.Hosting.Health;
 
 /// <summary>Where this instance is in the Examine rebuild that Umbraco runs once after start-up.</summary>
 public enum StartupIndexPhase

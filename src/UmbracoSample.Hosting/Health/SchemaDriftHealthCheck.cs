@@ -6,7 +6,7 @@ using uSync.BackOffice.SyncHandlers;
 using uSync.BackOffice.SyncHandlers.Models;
 using uSync.Core;
 
-namespace UmbracoSample.Flagship.Health;
+namespace UmbracoSample.Hosting.Health;
 
 /// <summary>
 /// Reports whether this environment's schema (content types, data types, templates and other settings)

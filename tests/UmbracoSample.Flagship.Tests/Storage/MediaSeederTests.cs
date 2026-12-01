@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
-using UmbracoSample.Flagship.Storage;
+using UmbracoSample.Hosting.Storage;
 
 namespace UmbracoSample.Flagship.Tests.Storage;
 

@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
-using UmbracoSample.Flagship.Hosting;
+using UmbracoSample.Hosting.Web;
 
 namespace UmbracoSample.Flagship.Tests.Hosting;
 

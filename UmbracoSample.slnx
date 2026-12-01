@@ -4,6 +4,7 @@
     <Project Path="src/UmbracoSample.Components/UmbracoSample.Components.csproj" />
     <Project Path="src/UmbracoSample.Domain/UmbracoSample.Domain.csproj" />
     <Project Path="src/UmbracoSample.Governance/UmbracoSample.Governance.csproj" />
+    <Project Path="src/UmbracoSample.Hosting/UmbracoSample.Hosting.csproj" />
     <Project Path="src/UmbracoSample.Leads/UmbracoSample.Leads.csproj" />
     <Project Path="src/UmbracoSample.Security/UmbracoSample.Security.csproj" />
     <Project Path="src/UmbracoSample.ServiceDefaults/UmbracoSample.ServiceDefaults.csproj" />

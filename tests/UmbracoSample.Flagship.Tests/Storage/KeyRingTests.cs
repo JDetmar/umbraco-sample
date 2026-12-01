@@ -4,7 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Shouldly;
-using UmbracoSample.Flagship.Storage;
+using UmbracoSample.Hosting.Storage;
 
 namespace UmbracoSample.Flagship.Tests.Storage;
 

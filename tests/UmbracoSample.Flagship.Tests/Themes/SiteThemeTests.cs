@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Shouldly;
-using UmbracoSample.Flagship.Themes;
+using UmbracoSample.Hosting.Themes;
 
 namespace UmbracoSample.Flagship.Tests.Themes;
 

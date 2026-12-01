@@ -86,6 +86,13 @@ public sealed partial class SharedSchemaPolicyTests
             .Select(template => (string)template.Attribute("Alias")!)
             .Where(alias => !File.Exists(Path.Join(hostViews, $"{alias}.cshtml")) && !File.Exists(Path.Join(sharedViews, $"{alias}.cshtml")))
             .ShouldBeEmpty($"{host} imports these shared templates but has no view for them, so its pages would fail at runtime.");
+
+        // uSync creates a template only when its view is a file in the host, unless told the views are compiled Razor
+        // views; without this, a template whose view is in UmbracoSample.Views is never created and its pages answer 404.
+        using var json = JsonDocument.Parse(File.ReadAllText(Path.Join(Src, host, "appsettings.json")), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        json.RootElement.GetProperty("uSync").GetProperty("Sets").GetProperty("Default").GetProperty("Handlers")
+            .GetProperty("TemplateHandler").GetProperty("Settings").GetProperty("UsingRazorViews").GetString()
+            .ShouldBe("true", $"{host} must set uSync's TemplateHandler UsingRazorViews, because the shared templates' views are compiled into UmbracoSample.Views.");
     }
 
     [Theory]

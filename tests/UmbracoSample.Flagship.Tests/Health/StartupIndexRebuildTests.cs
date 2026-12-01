@@ -13,7 +13,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Sync;
 using Umbraco.Cms.Infrastructure.Examine;
 using Umbraco.Cms.Infrastructure.Models;
-using UmbracoSample.Flagship.Health;
+using UmbracoSample.Hosting.Health;
 
 namespace UmbracoSample.Flagship.Tests.Health;
 

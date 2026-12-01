@@ -66,7 +66,7 @@ The host reads `Site:Themes` from configuration:
 - With no `Default` configured at all, every such host gets `plain`. That is the only fallback; an empty `Default` is refused like an unknown name.
 - A theme name the host does not build, or a host written so it could never match, **stops the site at startup** (`SiteThemeOptionsValidator`). A typo in configuration fails fast instead of quietly rendering plain.
 
-`SiteTheme` (`src/UmbracoSample.Flagship/Themes/SiteTheme.cs`) resolves the theme, and the layout links `SiteTheme.StylesheetPathFor(host)`.
+`SiteTheme` (`src/UmbracoSample.Hosting/Themes/SiteTheme.cs`) resolves the theme, and the layout links `SiteTheme.StylesheetPathFor(host)`.
 That method is the only place that names a bundle's path.
 The shared libraries hold no theme name (ADR 0020).
 

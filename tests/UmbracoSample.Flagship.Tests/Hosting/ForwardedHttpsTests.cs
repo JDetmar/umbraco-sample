@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Shouldly;
-using UmbracoSample.Flagship.Hosting;
+using UmbracoSample.Hosting.Web;
 
 namespace UmbracoSample.Flagship.Tests.Hosting;
 

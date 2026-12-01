@@ -126,3 +126,13 @@ The infrastructure side is built in `infra/UmbracoSample.Infra`, ahead of the mu
 - **`make infra-stack-init`** gives a new dev stack a $10 budget, no MAP stub and no theme; the owner can change any of these before its first `up`.
 - **Dev only.** A stack outside dev refuses `hostnames`, as R5 is accepted for dev only.
 - **Still to prove on dev**, tracked under DEV-022: the binding order, the probe header with the host filter, and the scope of the verification ID (T12).
+
+## Revisited 2026-12-01 (shared host plumbing)
+
+Before the multi-site host is added, the flagship's code and views that are not about its own site move into shared libraries, so the second host reuses them instead of copying them:
+
+- **`src/UmbracoSample.Hosting`** (new) holds the health checks, media and key storage, the redirect middleware, themes, structured data, forwarded headers, compression and the site file endpoints. Each host still passes its own values: its allowlist, its redirect maps and its theme configuration.
+- **`src/UmbracoSample.Views`** now also holds the page templates (one per shared uSync template), the layout and the theme bundles. The bundles are static web assets served at the site root (`/dist/...`), so their URLs, the content security policy, the smoke test and the end-to-end tests do not change. `make frontend` writes them to `src/UmbracoSample.Views/wwwroot/dist`.
+- The override policy now counts a host's copy of a page template or of the layout as an override, as it already did for partials.
+- The lead form (its controller, options and view) stays in the flagship: it posts to that host's controller, and only that host offers a form so far.
+- **uSync must be told the templates' views are compiled.** uSync creates a template only when its view is a file in the host's `Views` folder. With the views in the class library, every template was skipped ("the local file is missing") and every page answered 404. Each host therefore sets the template handler's `UsingRazorViews` setting, and a policy test checks it.

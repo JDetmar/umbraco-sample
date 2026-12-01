@@ -37,7 +37,7 @@ test-results/
 # Front-end build output (make frontend)
 frontend/node_modules/
 frontend/build/
-src/UmbracoSample.Flagship/wwwroot/dist/
+src/UmbracoSample.Views/wwwroot/dist/
 
 # Mutation testing reports
 StrykerOutput/

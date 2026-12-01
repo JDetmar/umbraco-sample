@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using UmbracoSample.Domain.Redirects;
-using UmbracoSample.Flagship.Redirects;
+using UmbracoSample.Hosting.Redirects;
 
 namespace UmbracoSample.Flagship.Tests.Redirects;
 
