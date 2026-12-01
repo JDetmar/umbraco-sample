@@ -45,14 +45,26 @@ const shared = {
   'largest-contentful-paint': ['warn', { maxNumericValue: 2500 }],
 };
 
-// The font budget is per theme (docs/themes.md, "Fonts"): a theme that ships fonts may load at most 2 files and 100 KB,
-// every other theme none. site-b wears harbour, the one theme with a font (src/UmbracoSample.MultiSite/appsettings.json).
+// The font budget is per theme (docs/themes.md, "Fonts"): pages of a site whose theme ships fonts may load at most 2
+// files and 100,000 bytes, every other page none. fontSites lists those sites; frontend/test/fonts.test.mjs fails unless
+// it names exactly the sites whose theme in src/UmbracoSample.MultiSite/appsettings.json has a fonts.css.
+const fontSites = ['site-b'];
+const fontSite = `http://(?:${fontSites.join('|')})\\.localhost[:/]`;
 const withFonts = (assertions) => ({
   ...assertions,
   'resource-summary:font:count': ['error', { maxNumericValue: 2, aggregationMethod: 'pessimistic' }],
   'resource-summary:font:size': ['error', { maxNumericValue: 100000, aggregationMethod: 'pessimistic' }],
 });
-const fontThemeSites = '^http://site-b\\.localhost[:/]';
+// Search results pages are noindex by design (docs/components/search.md): Lighthouse's crawlability audit, and so its
+// SEO score, would always fail on them. Their other SEO audits still gate.
+const search = {
+  ...shared,
+  'categories:seo': 'off',
+  'document-title': 'error',
+  'http-status-code': 'error',
+  'crawlable-anchors': 'error',
+  canonical: 'error',
+};
 
 module.exports = {
   ci: {
@@ -70,23 +82,12 @@ module.exports = {
       },
     },
     assert: {
-      // Every page is gated on the same assertions, except that search results pages are noindex by design
-      // (docs/components/search.md): Lighthouse's crawlability audit, and so its SEO score, would always fail on them.
-      // Their other SEO audits still gate.
+      // Every page matches exactly one entry: search or not, and on a site with fonts or not.
       assertMatrix: [
-        { matchingUrlPattern: '^(?!.*/search/)(?!http://site-b\\.localhost[:/]).*$', assertions: shared },
-        { matchingUrlPattern: fontThemeSites, assertions: withFonts(shared) },
-        {
-          matchingUrlPattern: '/search/',
-          assertions: {
-            ...shared,
-            'categories:seo': 'off',
-            'document-title': 'error',
-            'http-status-code': 'error',
-            'crawlable-anchors': 'error',
-            canonical: 'error',
-          },
-        },
+        { matchingUrlPattern: `^(?!${fontSite})(?!.*/search/).*$`, assertions: shared },
+        { matchingUrlPattern: `^(?=${fontSite})(?!.*/search/).*$`, assertions: withFonts(shared) },
+        { matchingUrlPattern: `^(?!${fontSite}).*/search/`, assertions: search },
+        { matchingUrlPattern: `^(?=${fontSite}).*/search/`, assertions: withFonts(search) },
       ],
     },
     upload: {

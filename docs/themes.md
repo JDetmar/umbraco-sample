@@ -118,7 +118,13 @@ A theme may ship web fonts under this policy:
 - **Self-hosted only.** Font files live in the theme's own folder and the site serves them. No font CDN and no third-party host (ADR 0008).
 - **woff2 only,** with `font-display: swap`, a fallback stack whose metrics match the font, and `preload` only for the one or two faces used above the fold.
 - **A budget per theme:** at most 2 font files and 100 KB of woff2 in total. The Lighthouse font-count budget then becomes per theme instead of the blanket 0.
-- **Enforced.** `frontend/test/fonts.test.mjs` checks every theme's built stylesheet: each downloaded face is a same-origin woff2 (never a `data:` URL or another host) with `font-display: swap`, the theme stays within 2 files and 100 KB, and only the themes it lists download a font at all (today, harbour). Lighthouse allows 2 font files and 100 KB on pages of a site that wears a theme with fonts (site-b), and none elsewhere (`e2e/lighthouserc.cjs`).
+- **Enforced.** `frontend/test/fonts.test.mjs` checks every theme:
+  - each face its built stylesheet downloads is a same-origin woff2 (never a `data:` URL or another host) with `font-display: swap`, and the bundle has no `@import` left to fetch anything at run time;
+  - the theme stays within 2 files and 100 KB (100,000 bytes);
+  - only the themes the test lists download a font at all (today, harbour), and only those have a `fonts.css`, which may hold nothing but `@font-face` rules;
+  - each `site.css` imports exactly its tokens, its `fonts.css` if it has one, the shared styles and `theme.css`, so no rule reaches a bundle around the chrome-only check;
+  - Lighthouse (`e2e/lighthouserc.cjs`) allows 2 font files and 100,000 bytes on the pages of the sites listed in its `fontSites` (today, site-b), and none elsewhere; the test fails unless that list names exactly the sites whose configured theme ships fonts.
+  The content security policy (`font-src 'self'`) and the integration tests remain the backstop for anything a stylesheet test cannot see.
 - **Recorded.** A third-party font needs an entry in `docs/dependencies.md` with its licence (for example OFL), and the conformance ledger records the first one.
 
 ### How harbour's font is built
@@ -126,7 +132,7 @@ A theme may ship web fonts under this policy:
 - `frontend/src/themes/harbour/fonts.css` declares the face, and `site.css` imports it before the shared styles. It is not in `theme.css`, which may hold only chrome rules.
 - The build writes it to `dist/fonts/<name>-<hash>.woff2` and the stylesheet names it relative to itself, so it is served from `/dist/fonts/` by the site. The hash changes with the file, since the layout versions only the stylesheet.
 - Assets are never inlined (`assetsInlineLimit: 0` in `frontend/vite.config.mjs`), because a `data:` font would need the content security policy widened.
-- Until the font arrives, headings show `Barlow Condensed Fallback`: a local bold Arial (or Liberation Sans) scaled to the font's average width (`size-adjust: 89%`) with its ascent and descent, so the swap moves the page as little as it can. Nothing is downloaded for it.
+- Until the font arrives, headings show `Barlow Condensed Fallback`: a local bold Arial (or Liberation Sans) scaled by the ratio of the two faces' average glyph widths (`size-adjust: 89%`, from their OS/2 tables) and given the font's ascent and descent. It is an approximation, not a per-glyph match; the evidence that the swap moves the page little enough is Lighthouse's layout-shift budget on site-b's pages. Nothing is downloaded for it, and a device without either font uses `Arial Narrow` or the generic sans.
 - No `preload`: the layout stays the same for every theme, and with `swap` and the matched fallback the page passes the layout-shift budget without it. A theme whose first screen needs it can add one later through `SiteTheme`.
 
 ## Decisions

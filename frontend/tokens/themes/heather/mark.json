@@ -1,10 +1,14 @@
 {
   "mark": {
     "$type": "dimension",
-    "$description": "The wordmark's mark (src/themes/heather/theme.css): a moss leaf.",
+    "$description": "The wordmark's mark (src/themes/heather/theme.css): a moss leaf, and the moss rule under the header.",
     "size": {
       "$value": "1.375rem",
       "$description": "The side of the square the leaf is drawn in."
+    },
+    "rule": {
+      "$value": "3px",
+      "$description": "The moss rule under the header."
     }
   }
 }

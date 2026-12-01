@@ -4,8 +4,8 @@
 
 /** At most this many font files per theme. */
 export const maxFiles = 2;
-/** At most this many bytes of woff2 per theme. */
-export const maxBytes = 100 * 1024;
+/** At most this many bytes of woff2 per theme: 100 KB, counted as 100,000 bytes here and in Lighthouse. */
+export const maxBytes = 100_000;
 
 /** Every @font-face block in a stylesheet, with its descriptors as a lower-cased map. */
 export function fontFaces(css) {
@@ -46,3 +46,15 @@ export function fontFaceProblems(css) {
 
 /** The distinct font files a stylesheet downloads. */
 export const fontFiles = (css) => [...new Set(fontFaces(css).flatMap((face) => urlsOf(face.src)))];
+
+/** The families of the faces a stylesheet downloads, wherever url() sits in their src. */
+export const downloadedFamilies = (css) =>
+  fontFaces(css)
+    .filter((face) => urlsOf(face.src).length > 0)
+    .map((face) => (face['font-family'] ?? '').replace(/^['"]|['"]$/g, ''));
+
+/** A stylesheet that imports another at run time, which could fetch fonts from anywhere; the built bundles inline every import. */
+export const runtimeImports = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/@import\s+[^;]+;?/gi)].map((m) => m[0]);
+
+/** Whether a stylesheet holds only @font-face rules (and comments). */
+export const onlyFontFaces = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\s*\{[^}]*\}/gi, '').trim() === '';

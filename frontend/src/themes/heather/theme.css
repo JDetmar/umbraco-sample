@@ -13,7 +13,7 @@
 
 /* A moss rule under the header. */
 .c-header {
-  border-bottom: 3px solid var(--color-accent);
+  border-bottom: var(--mark-rule) solid var(--color-accent);
 }
 
 /* The notice and the footer are plum bands: white text, pale moss notice link, white footer links, muted small print,
