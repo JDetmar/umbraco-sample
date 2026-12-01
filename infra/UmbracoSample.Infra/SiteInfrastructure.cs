@@ -410,6 +410,12 @@ public sealed class SiteInfrastructure
             // gets it. Every other environment imports settings only (CLAUDE.md, ES-027).
             new EnvironmentVarArgs { Name = "uSync__Settings__ImportAtStartup", Value = UsyncImportGroup(settings.Environment) },
         };
+        // The site's theme is brand identity, chosen per stack at deploy time, never by editors (docs/themes.md).
+        if (settings.Theme is { } theme)
+        {
+            siteEnv.Add(new EnvironmentVarArgs { Name = "Site__Themes__Default", Value = theme });
+        }
+
         if (settings.MapStub)
         {
             DeclareMapStub(name, settings, group, environment, vault, identity, client, secrets, tags, siteSecrets, siteEnv);

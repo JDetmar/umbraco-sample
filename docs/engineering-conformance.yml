@@ -534,9 +534,9 @@ deviations:
     clauses: [ES-036]
     obligations:
       - Key web and software UI flows MUST have automated accessibility checks in the authoritative gate
-    summary: The site has two themes (docs/themes.md), but the seeded fixtures and the sample site share one root, which picks spruce. The axe scans, visual baselines and Lighthouse runs therefore render spruce only; the plain theme's bundle is never rendered in the gate.
+    summary: The site has two themes (docs/themes.md), but Development and CI configure spruce for every host, and the seeded fixtures and the sample site share one root. The axe scans, visual baselines and Lighthouse runs therefore render spruce only; the plain theme's bundle is never rendered in the gate.
     consequence: A plain-only regression in rendered contrast, focus visibility or layout (for example a shared rule that only breaks with plain's values) would pass CI. No deployed site uses plain today.
-    compensating_controls: Every colour pair the shared stylesheets use is contrast-tested for plain as well as spruce, the plain bundle passes the raw-colour, motion and 10 KB size checks, and SiteThemeTests proves a root with plain or no theme links site-plain.css. The markup and shared stylesheets are the same for both themes, so the keyboard, focus-order and semantics checks that run on spruce hold for plain.
+    compensating_controls: Every colour pair the shared stylesheets use is contrast-tested for plain as well as spruce, the plain bundle passes the raw-colour, motion and 10 KB size checks, SiteThemeTests proves a host configured with plain, or with no theme, gets plain, and theme-css.test.mjs keeps plain's own rules to the chrome. The markup and shared stylesheets are the same for both themes, so the keyboard, focus-order and semantics checks that run on spruce hold for plain.
     owner: repository-owner
     opened: 2026-11-30
-    disposition: Close when a second seeded site root uses plain (the planned secondary site) and the e2e suite scans, screenshots and audits its pages.
+    disposition: Close when a second host renders plain in the e2e suite (the planned secondary site, ADR 0024) and the suite scans, screenshots and audits its pages.

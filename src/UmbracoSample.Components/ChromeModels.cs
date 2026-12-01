@@ -4,11 +4,7 @@ namespace UmbracoSample.Components;
 /// Everything around a page's main content: header, footer and the site-wide notice. Built from the site's
 /// <c>siteSettings</c> node. Docs: docs/components/site-chrome.md.
 /// </summary>
-/// <param name="Theme">
-/// The theme the site's editors picked, as the back office stores it, or null when none is picked. This library knows
-/// no theme names: the host resolves it to a stylesheet and falls back to its default (docs/themes.md, ADR 0020).
-/// </param>
-public sealed record SiteChromeModel(HeaderModel Header, FooterModel Footer, NoticeModel? Notice, string? Theme = null)
+public sealed record SiteChromeModel(HeaderModel Header, FooterModel Footer, NoticeModel? Notice)
 {
     /// <summary>A site with no settings node still renders its name; it has no navigation, footer or notice.</summary>
     public static SiteChromeModel Empty(string siteName) => new(new HeaderModel(siteName, [], []), new FooterModel([], [], null), null);

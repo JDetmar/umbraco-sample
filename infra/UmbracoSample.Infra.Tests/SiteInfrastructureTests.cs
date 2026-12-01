@@ -57,6 +57,13 @@ public sealed class SiteInfrastructureTests
         ((ImmutableArray<object>)OnlyContainer(app)["env"]).Select(Map).ToDictionary(e => (string)e["name"]);
 
     [Fact]
+    public async Task The_stack_theme_reaches_the_site_and_without_one_the_site_picks_its_own()
+    {
+        Env(await Declare(Dev with { Theme = "spruce" }))["Site__Themes__Default"]["value"].ShouldBe("spruce");
+        Env(await Declare(Dev)).Keys.ShouldNotContain("Site__Themes__Default", customMessage: "the site's own default (plain) applies");
+    }
+
+    [Fact]
     public async Task Without_the_stub_setting_there_is_no_stub_and_the_form_stays_off()
     {
         var mocks = await Declare(Dev);

@@ -13,6 +13,19 @@ public sealed class SiteSettingsTests
     [Fact]
     public void Valid_dev_settings_pass() => Should.NotThrow(() => Valid().Validate());
 
+    [Theory]
+    [InlineData("spruce")]
+    [InlineData("plain")]
+    public void A_theme_name_passes(string theme) => Should.NotThrow(() => (Valid() with { Theme = theme }).Validate());
+
+    [Theory]
+    [InlineData("Spruce")]
+    [InlineData("")]
+    [InlineData("../spruce")]
+    [InlineData("spruce copper")]
+    public void A_malformed_theme_name_is_refused(string theme) =>
+        Should.Throw<ArgumentException>(() => (Valid() with { Theme = theme }).Validate()).Message.ShouldContain("theme");
+
     [Fact]
     public void The_map_stub_is_allowed_in_dev_without_an_edge() => Should.NotThrow(() => (Valid() with { MapStub = true }).Validate());
 

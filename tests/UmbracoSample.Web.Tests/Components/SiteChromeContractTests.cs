@@ -68,12 +68,9 @@ public sealed class SiteChromeContractTests
             .With("copyright", " Synthetic content. ")
             .With("noticeText", "Notice")
             .With("noticeLink", Contact)
-            .With("noticeExpires", Now.AddDays(1))
-            .With("theme", " Spruce ");
+            .With("noticeExpires", Now.AddDays(1));
 
         var chrome = SiteChromeMapper.Map(settings, SiteName, Now);
-
-        chrome.Theme.ShouldBe("Spruce", "passed on as picked, trimmed; the host decides what it means");
 
         chrome.Header.PrimaryNavigation.Count.ShouldBe(2);
         var panelItem = chrome.Header.PrimaryNavigation[0];
@@ -160,7 +157,6 @@ public sealed class SiteChromeContractTests
             Now);
 
         chrome.Notice.ShouldBeNull();
-        chrome.Theme.ShouldBeNull();
     }
 
     [Fact]

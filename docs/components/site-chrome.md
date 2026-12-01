@@ -33,7 +33,6 @@ The content governance health check counts only nodes with a template, so the se
 | Notice link | `noticeLink` | Single link | |
 | Notice expires | `noticeExpires` | Date and time with time zone | Hidden from this moment on; shown until removed when empty |
 | Default disclaimer | `defaultDisclaimer` | Textarea | Shown at the end of articles without a disclaimer of their own ([articles.md](articles.md)) |
-| Theme | `theme` | Dropdown (`Site theme`): Plain or Spruce | How every page of the site looks; plain when empty ([themes.md](../themes.md)) |
 
 Every property is optional.
 With no settings node, or an empty one, a page shows the site's name and no navigation, footer or notice.
@@ -119,7 +118,7 @@ Its navigation points at the seeded pages through document links, so a page miss
 | Maximal: two panels with intro, overview, groups and closing link, a plain link, utility, footer and social links, copyright, notice with link and expiry | `SiteChromeContractTests`; the seed has all of it except the expiry, rendered through the real stack by `SiteChromeTests` (integration) |
 | Notice expiry, dropped items, breadcrumbs without usable URLs, one settings node per site | `SiteChromeContractTests` |
 | The current item: page, section, panel group, first match only, the site root, unusable URLs, queries | `SiteChromeContractTests`; on seeded pages `SiteChromeTests` (integration), and kept through the link-to-button swap in `e2e/tests/navigation.spec.mjs` |
-| The theme picks the stylesheet; none or unknown is plain | `SiteThemeTests`, `WalkingSkeletonTests` (integration) |
+| The host's configured theme picks the stylesheet; none is plain, unknown stops startup ([themes.md](../themes.md)) | `SiteThemeTests`, `WalkingSkeletonTests` (integration) |
 | Reading Umbraco's values: dates with a time zone, plain dates, link lists with unsafe entries | `PublishedBlockSourceTests` |
 | Keyboard, pointer, small-screen and no-script journeys, focus leaving an open panel, and axe with a panel and the small-screen menu open | `e2e/tests/navigation.spec.mjs` |
 | One settings node per site on save, copy and move | `OnePerSiteRootTests` |

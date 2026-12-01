@@ -1,25 +1,99 @@
+using Microsoft.Extensions.Options;
+using UmbracoSample.Security;
+
 namespace UmbracoSample.Web.Themes;
 
 /// <summary>
-/// The themes this host builds and the one stylesheet each page links (docs/themes.md). A site root picks its theme on
-/// its <c>siteSettings</c> node; anything this host does not build, or nothing, falls back to <see cref="Default"/>.
+/// Which theme a request's site wears, and the one stylesheet its pages link (docs/themes.md). A theme is brand
+/// identity, chosen per hostname in configuration at deploy time, never by editors: <c>Site:Themes</c> holds a
+/// <see cref="SiteThemeOptions.Default"/> and a <see cref="SiteThemeOptions.Hosts"/> map. A host with no entry gets the
+/// default, and with no default configured that is <see cref="Plain"/>. A name this host does not build stops the site
+/// at startup instead of falling back (<see cref="SiteThemeOptionsValidator"/>).
 /// This is the only place that names a theme bundle's path, so moving the bundles means changing this file alone.
 /// </summary>
-public static class SiteTheme
+public sealed class SiteTheme(IOptions<SiteThemeOptions> options)
 {
-    /// <summary>The theme a site gets when it picks none, or one this host does not build.</summary>
-    public const string Default = "plain";
+    /// <summary>The theme of a site that configures none.</summary>
+    public const string Plain = "plain";
 
     /// <summary>
-    /// Every theme the front-end build emits a bundle for: one folder each under <c>frontend/tokens/themes</c>. A
-    /// repository test keeps the two lists the same, and the back office's theme dropdown offers the same names.
+    /// Every theme the front-end build emits a bundle for: one folder each under <c>frontend/tokens/themes</c>. A test
+    /// keeps the two lists the same.
     /// </summary>
-    public static IReadOnlyList<string> Known { get; } = ["plain", "spruce"];
+    public static IReadOnlyList<string> Known { get; } = [Plain, "spruce"];
 
-    /// <summary>The theme to render: the picked one when this host builds it (any case, trimmed), else the default.</summary>
-    public static string Resolve(string? picked) =>
-        Known.FirstOrDefault(theme => string.Equals(theme, picked?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? Default;
+    /// <summary>The theme for a request host: its own entry, else the configured default, else plain.</summary>
+    public string For(string? host)
+    {
+        var configured = options.Value;
+        var key = host?.Trim().ToLowerInvariant();
+        return key is not null && configured.Hosts.TryGetValue(key, out var own) ? Normalise(own)
+            : configured.Default is { Length: > 0 } fallback ? Normalise(fallback)
+            : Plain;
+    }
 
-    /// <summary>The app-relative path of the stylesheet for the picked theme, for the layout's <c>link</c>.</summary>
-    public static string StylesheetPath(string? picked) => $"~/dist/site-{Resolve(picked)}.css";
+    /// <summary>The app-relative path of the stylesheet for a request host, for the layout's <c>link</c>.</summary>
+    public string StylesheetPathFor(string? host) => $"~/dist/site-{For(host)}.css";
+
+    /// <summary>A configured name as the build spells it; the validator has already refused any other name.</summary>
+    internal static string Normalise(string theme) => theme.Trim().ToLowerInvariant();
+}
+
+/// <summary>The <c>Site:Themes</c> configuration section (docs/themes.md).</summary>
+public sealed class SiteThemeOptions
+{
+    public const string Section = "Site:Themes";
+
+    /// <summary>The theme of every host without an entry in <see cref="Hosts"/>; plain when empty.</summary>
+    public string? Default { get; set; }
+
+    /// <summary>Theme per hostname, written as browsers send it in the Host header (lower-case, punycode, no port).</summary>
+    public Dictionary<string, string> Hosts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary>
+/// Refuses a theme this host does not build, or a host written so that it would never match a request, so a typo in
+/// configuration stops the site at startup instead of quietly rendering plain (ES-021).
+/// </summary>
+public sealed class SiteThemeOptionsValidator : IValidateOptions<SiteThemeOptions>
+{
+    public ValidateOptionsResult Validate(string? name, SiteThemeOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        var failures = new List<string>();
+        if (options.Default is { } fallback && !IsKnown(fallback))
+        {
+            failures.Add($"{SiteThemeOptions.Section}:Default is '{fallback}', which this site does not build; known themes: {string.Join(", ", SiteTheme.Known)}.");
+        }
+
+        foreach (var (host, theme) in options.Hosts)
+        {
+            if (!SiteHost.IsValid(host))
+            {
+                failures.Add($"{SiteThemeOptions.Section}:Hosts has '{host}', which is not a host as browsers send it (lower-case ASCII with a dot, punycode, no port).");
+            }
+
+            if (!IsKnown(theme))
+            {
+                failures.Add($"{SiteThemeOptions.Section}:Hosts:{host} is '{theme}', which this site does not build; known themes: {string.Join(", ", SiteTheme.Known)}.");
+            }
+        }
+
+        return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
+    }
+
+    private static bool IsKnown(string theme) => SiteTheme.Known.Contains(SiteTheme.Normalise(theme));
+}
+
+public static class SiteThemeServiceCollectionExtensions
+{
+    /// <summary>Binds and validates <c>Site:Themes</c> at startup, and registers <see cref="SiteTheme"/>.</summary>
+    public static IServiceCollection AddSiteThemes(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<SiteThemeOptions>().Bind(configuration.GetSection(SiteThemeOptions.Section)).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<SiteThemeOptions>, SiteThemeOptionsValidator>();
+        services.AddSingleton<SiteTheme>();
+        return services;
+    }
 }

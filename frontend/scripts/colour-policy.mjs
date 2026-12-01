@@ -10,7 +10,6 @@ const allowedWords = new Set([
   'underline', 'overline', 'line-through', 'auto', 'thin', 'medium', 'thick',
   'linear-gradient', 'radial-gradient', 'conic-gradient', 'repeating-linear-gradient', 'repeating-radial-gradient',
   'to', 'top', 'right', 'bottom', 'left', 'deg', 'circle', 'ellipse', 'at', 'center',
-  'no-repeat', 'repeat', 'repeat-x', 'repeat-y',
 ]);
 
 /** Removes the first :root block, the one Style Dictionary generates from the tokens. Any other :root is checked. */
@@ -34,7 +33,7 @@ export function rawColourDeclarations(css) {
       .replace(/!important/gi, ' ')
       .replace(/[()]/g, ' ')
       .replace(/-?\d*\.?\d+(px|rem|em|%|ch|vw|vh)?/gi, ' ')
-      .split(/[\s,/]+/)
+      .split(/[\s,]+/)
       .filter((word) => word && !allowedWords.has(word.toLowerCase()));
 
     if (remainder.length > 0) violations.push(`${property}: ${value.trim()}`);
@@ -49,6 +48,16 @@ export function coloursInUse(css) {
   const used = new Set();
   for (const match of withoutRoot.matchAll(/(?:^|[;{\s])(color|background(?:-color)?)\s*:\s*([^;{}]+)/gi)) {
     for (const token of match[2].matchAll(/var\(--(color-[a-z0-9-]+)\)/gi)) used.add(token[1]);
+  }
+  return used;
+}
+
+/** Every colour token the stylesheet uses as text: in a color declaration. Each needs a text-contrast pair. */
+export function coloursUsedAsText(css) {
+  const withoutRoot = withoutTokenBlock(css);
+  const used = new Set();
+  for (const match of withoutRoot.matchAll(/(?:^|[;{\s])color\s*:\s*([^;{}]+)/gi)) {
+    for (const token of match[1].matchAll(/var\(--(color-[a-z0-9-]+)\)/gi)) used.add(token[1]);
   }
   return used;
 }

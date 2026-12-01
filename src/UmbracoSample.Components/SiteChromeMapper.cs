@@ -29,7 +29,7 @@ public static class SiteChromeMapper
             settings.Links("utilityLinks"));
         var footer = new FooterModel(settings.Links("footerLinks"), settings.Links("socialLinks"), Optional(settings.Text("copyright")));
 
-        return new SiteChromeModel(header, footer, Notice(settings, now), Optional(settings.Text("theme")));
+        return new SiteChromeModel(header, footer, Notice(settings, now));
     }
 
     /// <summary>

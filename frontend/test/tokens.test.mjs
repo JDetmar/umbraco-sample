@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { coloursInUse, rawColourDeclarations } from '../scripts/colour-policy.mjs';
+import { coloursInUse, coloursUsedAsText, rawColourDeclarations } from '../scripts/colour-policy.mjs';
 import { themes } from '../scripts/themes.mjs';
 
 const tokensOf = (theme) => JSON.parse(readFileSync(new URL(`../build/${theme}/tokens.json`, import.meta.url), 'utf8'));
@@ -101,6 +101,15 @@ for (const theme of themes) {
     assert.deepEqual(uncovered, [], 'add a contrast pair for each colour used as text or background');
   });
 
+  // Appearing in some pair is not enough for text: the focus colour was covered as a 3:1 outline pair and still
+  // failed axe as error text. A colour set with `color:` needs a pair at the 4.5:1 text minimum.
+  test(`${theme}: every colour the bundle uses as text has a 4.5:1 text pair`, () => {
+    const textPairs = new Set(pairs.filter(([, , minimum]) => minimum >= 4.5).map(([fg]) => fg));
+    const toTokenName = (cssName) => cssName.replace(/(^|-)([a-z])/g, (_, __, c) => c.toUpperCase());
+    const missing = [...coloursUsedAsText(css)].map(toTokenName).filter((name) => !textPairs.has(name));
+    assert.deepEqual(missing, [], 'add a 4.5:1 pair with each of these as the foreground');
+  });
+
   test(`${theme}: every transition and animation is inside prefers-reduced-motion: no-preference`, () => {
     const outside = withoutMotionBlocks(css).match(/(?:^|[;{\s])(transition|animation)(-[a-z-]+)?\s*:[^;}]+/gi) ?? [];
     assert.deepEqual(outside, [], 'wrap motion in @media (prefers-reduced-motion: no-preference)');
@@ -124,7 +133,7 @@ test('the colour policy catches every kind of raw colour', () => {
   }
   // Only the first :root (the generated tokens) is exempt; a hand-written one later is checked.
   assert.equal(rawColourDeclarations(':root{--color-text:#111}.x{color:var(--color-text)}:root{color:red}').length, 1, 'missed a second :root');
-  for (const ok of ['color:var(--color-text)', 'border:1px solid var(--color-border)', 'outline:var(--focus-width) solid var(--color-focus)', 'background:transparent', 'color:currentcolor', 'text-decoration:underline', '--gap:1rem', '--c:var(--color-text)', 'background-image:linear-gradient(to right,var(--color-surface),var(--color-background))', 'background:linear-gradient(currentColor,currentColor) 0 100%/0 2px no-repeat']) {
+  for (const ok of ['color:var(--color-text)', 'border:1px solid var(--color-border)', 'outline:var(--focus-width) solid var(--color-focus)', 'background:transparent', 'color:currentcolor', 'text-decoration:underline', '--gap:1rem', '--c:var(--color-text)', 'background-image:linear-gradient(to right,var(--color-surface),var(--color-background))']) {
     assert.deepEqual(rawColourDeclarations(`.x{${ok}}`), [], `wrongly flagged ${ok}`);
   }
 });
@@ -148,6 +157,10 @@ function withoutMotionBlocks(css) {
   }
   return out + css.slice(index);
 }
+
+test('the text-colour check reads only color declarations', () => {
+  assert.deepEqual([...coloursUsedAsText(':root{--color-a:#000}.x{color:var(--color-text);background:var(--color-surface);outline:1px solid var(--color-focus)}')], ['color-text']);
+});
 
 test('the motion check takes out exactly the no-preference blocks', () => {
   assert.equal(withoutMotionBlocks('a{color:red}@media (prefers-reduced-motion:no-preference){a{transition:color 1s}}'), 'a{color:red}');

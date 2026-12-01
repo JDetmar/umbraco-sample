@@ -62,7 +62,7 @@ A block with missing required values maps to `null` and is skipped with a warnin
 ## Styles and themes
 
 Each component has one stylesheet in `frontend/src/components`, shared by every theme and using only design-token custom properties.
-A site's theme supplies the values: see [themes.md](../themes.md) for how themes are built, picked per site root and tested.
+A site's theme supplies the values: see [themes.md](../themes.md) for how themes are built, configured per hostname and tested.
 
 ## Rules every component follows
 
