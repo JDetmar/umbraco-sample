@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using UmbracoSample.Domain.Redirects;
 using UmbracoSample.Hosting.Redirects;
+using UmbracoSample.Security;
 
 namespace UmbracoSample.Flagship.Tests.Redirects;
 
@@ -29,7 +30,7 @@ public sealed class RedirectMiddlewareTests
     {
         // The integration test follows every rule of redirects.csv on the real stack (TST-08), but sends no Host header,
         // so it cannot reach a host map. The first host map must extend that test, then remove this guard (ADR 0020).
-        RedirectMiddleware.Load(AppContext.BaseDirectory).ByHost.ShouldBeEmpty();
+        RedirectMiddleware.Load(AppContext.BaseDirectory).BySite.ShouldBeEmpty();
     }
 
     [Theory]
@@ -76,24 +77,26 @@ public sealed class RedirectMiddlewareTests
     }
 
     [Fact]
-    public void A_host_map_replaces_the_default_map_for_that_host_only()
+    public void A_site_map_replaces_the_default_map_for_that_site_only()
     {
-        // ADR 0020: one site's rules never apply to another site in a shared instance.
+        // ADR 0020, ADR 0026: one site's rules never apply to another site in a shared instance. A host that is not a
+        // configured hostname names no site, even when its first label matches one.
         WithMaps(
             new()
             {
                 [RedirectMiddleware.FileName] = "source,target,kind\n/old,/new,permanent\n",
-                ["redirects.one.example.com.csv"] = "source,target,kind\n/offer,/offers,temporary\n",
+                ["redirects.one.csv"] = "source,target,kind\n/offer,/offers,temporary\n",
             },
             folder =>
             {
                 var redirects = RedirectMiddleware.Load(folder);
 
-                redirects.ByHost.Keys.ShouldBe(["one.example.com"]);
+                redirects.BySite.Keys.ShouldBe(["one"]);
                 Invoke("GET", "/offer", string.Empty, redirects, "ONE.example.com").Response.StatusCode.ShouldBe(302);
-                Invoke("GET", "/old", string.Empty, redirects, "one.example.com").Response.StatusCode.ShouldBe(PassedThrough, "a host map replaces the default; it does not add to it");
+                Invoke("GET", "/old", string.Empty, redirects, "one.example.com").Response.StatusCode.ShouldBe(PassedThrough, "a site map replaces the default; it does not add to it");
                 Invoke("GET", "/old", string.Empty, redirects, "two.example.com").Response.StatusCode.ShouldBe(301);
                 Invoke("GET", "/offer", string.Empty, redirects, "two.example.com").Response.StatusCode.ShouldBe(PassedThrough);
+                Invoke("GET", "/offer", string.Empty, redirects, "one.attacker.example").Response.StatusCode.ShouldBe(PassedThrough);
             });
     }
 
@@ -104,18 +107,18 @@ public sealed class RedirectMiddlewareTests
             new()
             {
                 [RedirectMiddleware.FileName] = "source,target,kind\n/a,/a,gone\n",
-                ["redirects.one.example.com.csv"] = "source,target,kind\n/umbraco/x,/b,permanent\n",
-                ["redirects.Not_A_Host.csv"] = "source,target,kind\n",
-                ["redirects.backup.csv"] = "source,target,kind\n",
+                ["redirects.one.csv"] = "source,target,kind\n/umbraco/x,/b,permanent\n",
+                ["redirects.Not_A_Site.csv"] = "source,target,kind\n",
+                ["redirects.www.example.com.csv"] = "source,target,kind\n",
             },
             folder =>
             {
                 var message = Should.Throw<InvalidOperationException>(() => RedirectMiddleware.Load(folder)).Message;
 
                 message.ShouldContain("redirects.csv line 2");
-                message.ShouldContain("redirects.one.example.com.csv line 2");
-                message.ShouldContain("'Not_A_Host' is not a host");
-                message.ShouldContain("'backup' is not a host");
+                message.ShouldContain("redirects.one.csv line 2");
+                message.ShouldContain("'Not_A_Site' is not a site name");
+                message.ShouldContain("'www.example.com' is not a site name");
             });
     }
 
@@ -137,13 +140,15 @@ public sealed class RedirectMiddlewareTests
         }
     }
 
+    private static readonly SiteNames Sites = new(["one.example.com", "two.example.com"]);
+
     private static DefaultHttpContext Invoke(string method, string path, string query) =>
-        Invoke(method, path, query, SiteRedirects.ForEveryHost(Map), "localhost");
+        Invoke(method, path, query, SiteRedirects.ForEverySite(Map), "localhost");
 
     private static DefaultHttpContext Invoke(string method, string path, string query, SiteRedirects redirects, string host)
     {
         var app = new ApplicationBuilder(new ServiceCollection().BuildServiceProvider());
-        app.UseRedirectMap(redirects);
+        app.UseRedirectMap(redirects, Sites);
         app.Run(context =>
         {
             context.Response.StatusCode = PassedThrough;

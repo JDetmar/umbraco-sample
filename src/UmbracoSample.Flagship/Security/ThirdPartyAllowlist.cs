@@ -9,8 +9,8 @@ namespace UmbracoSample.Flagship.Security;
 /// </summary>
 /// <remarks>
 /// Adding an origin is a reviewed code change, never configuration: an environment variable cannot add a tracker.
-/// Each entry states what it is for and which kinds of resource it may serve, and may name the hosts it applies to
-/// (ADR 0020); with no hosts it applies to every host this site answers on. The list is empty today.
+/// Each entry states what it is for and which kinds of resource it may serve, and may name the sites it applies to by
+/// site name (ADR 0020, ADR 0026); with no sites it applies to every host this site answers on. The list is empty today.
 /// </remarks>
 public static class ThirdPartyAllowlist
 {

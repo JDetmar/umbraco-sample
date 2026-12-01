@@ -7,13 +7,14 @@ namespace UmbracoSample.Components.Themes;
 
 /// <summary>
 /// Which theme a request's site wears, and the one stylesheet its pages link (docs/themes.md). A theme is brand
-/// identity, chosen per hostname in configuration at deploy time, never by editors: <c>Site:Themes</c> holds a
-/// <see cref="SiteThemeOptions.Default"/> and a <see cref="SiteThemeOptions.Hosts"/> map. A host with no entry gets the
-/// default, and when no default is configured at all, <see cref="Plain"/>. A name this host does not build, including
+/// identity, chosen per site in configuration at deploy time, never by editors: <c>Site:Themes</c> holds a
+/// <see cref="SiteThemeOptions.Default"/> and a <see cref="SiteThemeOptions.Sites"/> map keyed by site name (the first
+/// label of the site's hostname, ADR 0026). A site with no entry gets the default, and when no default is configured at
+/// all, <see cref="Plain"/>. A name this host does not build, including
 /// an empty one, stops the site at startup instead of falling back (<see cref="SiteThemeOptionsValidator"/>).
 /// This is the only place that names a theme bundle's path, so moving the bundles means changing this file alone.
 /// </summary>
-public sealed class SiteTheme(IOptions<SiteThemeOptions> options)
+public sealed class SiteTheme(IOptions<SiteThemeOptions> options, SiteNames sites)
 {
     /// <summary>The theme of a site that configures none.</summary>
     public const string Plain = "plain";
@@ -24,12 +25,12 @@ public sealed class SiteTheme(IOptions<SiteThemeOptions> options)
     /// </summary>
     public static IReadOnlyList<string> Known { get; } = [Plain, "spruce"];
 
-    /// <summary>The theme for a request host: its own entry, else the configured default, else plain.</summary>
+    /// <summary>The theme for a request host: its site's own entry, else the configured default, else plain.</summary>
     public string For(string? host)
     {
         var configured = options.Value;
-        var key = host?.Trim().ToLowerInvariant();
-        return key is not null && configured.Hosts.TryGetValue(key, out var own) ? Normalise(own)
+        var site = sites.For(host?.Trim().ToLowerInvariant());
+        return site is not null && configured.Sites.TryGetValue(site, out var own) ? Normalise(own)
             : configured.Default is { } fallback ? Normalise(fallback)
             : Plain;
     }
@@ -47,17 +48,17 @@ public sealed class SiteThemeOptions
     public const string Section = "Site:Themes";
 
     /// <summary>
-    /// The theme of every host without an entry in <see cref="Hosts"/>. Leave it out for plain; an empty value is refused,
+    /// The theme of every site without an entry in <see cref="Sites"/>. Leave it out for plain; an empty value is refused,
     /// because it means a setting meant to name a theme names none.
     /// </summary>
     public string? Default { get; set; }
 
-    /// <summary>Theme per hostname, written as browsers send it in the Host header (lower-case, punycode, no port).</summary>
-    public Dictionary<string, string> Hosts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Theme per site, by site name: the first label of the site's hostname, such as <c>site-a</c> (ADR 0026).</summary>
+    public Dictionary<string, string> Sites { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
-/// Refuses a theme this host does not build, or a host written so that it would never match a request, so a typo in
+/// Refuses a theme this host does not build, or a site name written so that it would never match a request, so a typo in
 /// configuration stops the site at startup instead of quietly rendering plain (ES-021).
 /// </summary>
 public sealed class SiteThemeOptionsValidator : IValidateOptions<SiteThemeOptions>
@@ -72,16 +73,16 @@ public sealed class SiteThemeOptionsValidator : IValidateOptions<SiteThemeOption
             failures.Add($"{SiteThemeOptions.Section}:Default is '{fallback}', which this site does not build; known themes: {string.Join(", ", SiteTheme.Known)}.");
         }
 
-        foreach (var (host, theme) in options.Hosts)
+        foreach (var (site, theme) in options.Sites)
         {
-            if (!SiteHost.IsValid(host))
+            if (!SiteName.IsValid(site))
             {
-                failures.Add($"{SiteThemeOptions.Section}:Hosts has '{host}', which is not a host as browsers send it (lower-case ASCII with a dot, punycode, no port).");
+                failures.Add($"{SiteThemeOptions.Section}:Sites has '{site}', which is not a site name (the first label of the site's hostname, lower-case, ADR 0026).");
             }
 
             if (!IsKnown(theme))
             {
-                failures.Add($"{SiteThemeOptions.Section}:Hosts:{host} is '{theme}', which this site does not build; known themes: {string.Join(", ", SiteTheme.Known)}.");
+                failures.Add($"{SiteThemeOptions.Section}:Sites:{site} is '{theme}', which this site does not build; known themes: {string.Join(", ", SiteTheme.Known)}.");
             }
         }
 
@@ -98,6 +99,7 @@ public static class SiteThemeServiceCollectionExtensions
     {
         services.AddOptions<SiteThemeOptions>().Bind(configuration.GetSection(SiteThemeOptions.Section)).ValidateOnStart();
         services.AddSingleton<IValidateOptions<SiteThemeOptions>, SiteThemeOptionsValidator>();
+        services.AddSiteNames(configuration);
         services.AddSingleton<SiteTheme>();
         return services;
     }
