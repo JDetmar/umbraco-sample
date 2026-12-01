@@ -1,14 +1,14 @@
 /* docs/components/image.md */
 .c-image {
   margin-inline: 0;
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-image__image {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-card);
 }
 
 .c-image__caption {

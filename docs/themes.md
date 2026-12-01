@@ -20,8 +20,8 @@ There are two themes:
 | Path | Contents |
 |---|---|
 | `frontend/tokens/base/` | Tokens every theme shares: spacing, sizes, measures, radii, focus ring size, motion, the type scale and the body font |
-| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour, the heading font family, weight and h1 tracking, and any sizes only its own rules use (spruce: the wordmark mark) |
-| `frontend/src/shared.css` | The shared stylesheets: base styles, the site chrome and one file per component. They use only custom properties |
+| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour, the heading font family, weight and h1 tracking, the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark) |
+| `frontend/src/shared.css` | The shared stylesheets: base styles, the shared patterns (`patterns.css`: buttons, eyebrows, drawn link underlines, cards and bands), the site chrome and one file per component. They use only custom properties |
 | `frontend/src/themes/<name>/site.css` | The theme's bundle entry: its tokens, then `shared.css`, then its `theme.css` |
 | `frontend/src/themes/<name>/theme.css` | Rules only this theme has: site chrome only, at most 1.5 KB gzipped (see below) |
 
@@ -34,15 +34,15 @@ The names describe a role, not a hue, so each theme can fill them:
 | Token | Role | Spruce |
 |---|---|---|
 | `color.text`, `color.text-muted` | Body and secondary text | Ink, muted ink |
-| `color.background`, `color.paper`, `color.surface` | Page, alternate bands, cards and calls to action | White, paper, sand |
+| `color.background`, `color.paper`, `color.surface` | Page; the paper band (steps); the surface band (hero), cards, filters and forms | White, paper, sand |
 | `color.border` | Field and card edges, at least 3:1 | |
 | `color.line` | Decorative dividers only, never the only cue | |
 | `color.link` | Links | Teal |
-| `color.brand` | Headings, the wordmark, secondary buttons | Spruce |
-| `color.accent`, `color.on-accent` | Primary buttons and accent edges, and the text on them | Copper, white |
+| `color.brand` | Headings, the wordmark, outline buttons, the current page in pagination, and the text of the light button on the accent band | Spruce |
+| `color.accent`, `color.on-accent` | Primary buttons and the accent band (the call to action), with text, the light button and the focus ring on them in on-accent; accent rules and chevrons | Copper, white |
 | `color.accent-ink` | Eyebrow labels and navigation group headings | Copper ink |
 | `color.inverse`, `color.on-inverse`, `color.on-inverse-muted` | The header call-to-action pill, a theme's dark bands, and the text on them | Spruce, white, pale spruce |
-| `color.inverse-accent` | Links on dark bands | Brass |
+| `color.inverse-accent` | Eyebrows and the key-figure rule on inverse bands, and spruce's notice link; other links on inverse bands use `color.on-inverse` | Brass |
 | `color.inverse-line` | Dividers on dark bands | Brand-strong spruce |
 | `color.focus`, `color.focus-inverse` | Focus ring on light and on dark bands | Copper, brass |
 | `color.error` | Form error text, the error summary edge and invalid field borders | Copper ink |

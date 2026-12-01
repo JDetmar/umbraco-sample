@@ -1,0 +1,8 @@
+{
+  "shadow": {
+    "hover": {
+      "$value": "0 12px 28px color-mix(in srgb, {color.brand} 14%, transparent)",
+      "$description": "The one shadow, used only when a card is hovered; mixed from a colour token, so no raw colour leaves the tokens."
+    }
+  }
+}

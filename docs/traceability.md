@@ -11,7 +11,7 @@ How to read the status column:
 
 | Clause | Topic | Status | Evidence or ledger entry |
 |---|---|---|---|
-| ES-001 | Behavior and oracles | deviation | DEV-018: the database user tool's SQL is checked by text, not parsed by SQL Server. |
+| ES-001 | Behavior and oracles | deviation | DEV-018: the database user tool's SQL is checked by text, not parsed by SQL Server. DEV-024: the visual baselines miss light colour changes and text-weight changes. |
 | ES-002 | Evidence quality | compliant | Property tests (CsCheck) and weekly mutation testing (Stryker.NET) of the domain; see the ledger. |
 | ES-003 | Trustworthy signals | not assessed | No test is quarantined; six CI checks are required on `main` (ruleset main-2), though admins can bypass them (DEV-001). |
 | ES-004 | Boundaries and intent | not assessed | Component contract tests (`tests/UmbracoSample.Web.Tests/Components`). |

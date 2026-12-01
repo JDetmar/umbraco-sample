@@ -97,7 +97,7 @@ public sealed partial class PeopleAndOfficeTests(SiteFixture site)
         var html = await site.Web.GetStringAsync("/fixture-offices/northbridge-office/", TestContext.Current.CancellationToken);
 
         html.ShouldContain("<p class=\"c-office__region\">North</p>");
-        html.ShouldMatch("<address class=\"c-office-address\">\\s*<span class=\"c-office-address__line\">10 Example Street</span>\\s*<span class=\"c-office-address__line\">Suite 100</span>\\s*<span class=\"c-office-address__line\">Northbridge, North County NB1 2AA</span>\\s*<span class=\"c-office-address__line\">Exampleland</span>");
+        html.ShouldMatch("<address class=\"c-office-address\">\\s*<span class=\"c-office-address__line\">10 Example Street</span>\\s*<span class=\"c-office-address__line\">Suite 100</span>\\s*<span class=\"c-office-address__line\">Northbridge, North County <span class=\"c-office-address__postcode\">NB1 2AA</span></span>\\s*<span class=\"c-office-address__line\">Exampleland</span>");
         html.ShouldContain("href=\"https://example.com/directions/1\" target=\"_blank\" rel=\"noopener noreferrer\">Directions");
         html.ShouldNotContain("<iframe");
 

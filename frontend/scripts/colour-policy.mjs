@@ -10,6 +10,8 @@ const allowedWords = new Set([
   'underline', 'overline', 'line-through', 'auto', 'thin', 'medium', 'thick',
   'linear-gradient', 'radial-gradient', 'conic-gradient', 'repeating-linear-gradient', 'repeating-radial-gradient',
   'to', 'top', 'right', 'bottom', 'left', 'deg', 'circle', 'ellipse', 'at', 'center',
+  // Background position and repeat, as in the drawn link underline (src/patterns.css).
+  'no-repeat', 'repeat', 'repeat-x', 'repeat-y',
 ]);
 
 /** Removes the first :root block, the one Style Dictionary generates from the tokens. Any other :root is checked. */
@@ -33,7 +35,7 @@ export function rawColourDeclarations(css) {
       .replace(/!important/gi, ' ')
       .replace(/[()]/g, ' ')
       .replace(/-?\d*\.?\d+(px|rem|em|%|ch|vw|vh)?/gi, ' ')
-      .split(/[\s,]+/)
+      .split(/[\s,/]+/)
       .filter((word) => word && !allowedWords.has(word.toLowerCase()));
 
     if (remainder.length > 0) violations.push(`${property}: ${value.trim()}`);

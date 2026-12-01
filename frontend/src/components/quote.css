@@ -1,15 +1,18 @@
-/* docs/components/quote.md */
+/* docs/components/quote.md. A pull quote: the words in the heading serif and brand colour, set off by an accent rule. */
 .c-quote {
   max-width: var(--measure-text);
   margin-inline: 0;
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
   padding-inline-start: var(--space-l);
-  border-inline-start: var(--space-xs) solid var(--color-border);
+  border-inline-start: var(--space-xs) solid var(--color-accent);
 }
 
 .c-quote__text {
   margin: 0;
+  color: var(--color-brand);
+  font-family: var(--font-family-heading);
   font-size: var(--font-size-l);
+  line-height: var(--font-line-height-heading);
 }
 
 .c-quote__text p {
@@ -26,7 +29,7 @@
 
 .c-quote__name {
   display: block;
-  font-weight: 600;
+  font-weight: var(--font-weight-strong);
 }
 
 .c-quote__role {

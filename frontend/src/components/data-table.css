@@ -1,6 +1,6 @@
 /* docs/components/data-table.md */
 .c-table {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-table__scroll {
@@ -16,19 +16,27 @@
 
 .c-table__caption {
   padding-block-end: var(--space-s);
-  font-weight: 700;
+  color: var(--color-brand);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-l);
+  font-weight: var(--font-weight-heading);
   text-align: start;
 }
 
 .c-table__table th,
 .c-table__table td {
   padding: var(--space-s) var(--space-m);
-  border-block-end: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--color-line);
   max-width: 20rem;
   text-align: start;
   vertical-align: top;
 }
 
 .c-table__table th {
+  color: var(--color-brand);
   background: var(--color-surface);
+}
+
+.c-table__table thead th {
+  border-block-end: 2px solid var(--color-brand);
 }

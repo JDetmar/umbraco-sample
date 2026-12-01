@@ -1,10 +1,8 @@
 /* docs/components/contact-panel.md and docs/components/contact-directory.md */
+/* The panel is an inverse band (src/patterns.css). */
 .c-contact-panel {
   max-width: var(--measure-text);
-  margin-block: var(--space-l);
-  padding: var(--space-l);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
+  margin-block: var(--space-xl);
 }
 
 .c-contact-panel__heading,
@@ -30,19 +28,40 @@
   font-weight: 700;
 }
 
+.c-contact__name {
+  color: var(--color-brand);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-l);
+  font-weight: var(--font-weight-heading);
+}
+
 .c-contact__role {
   margin: 0;
   color: var(--color-text-muted);
 }
 
+.c-contact-panel .c-contact__name {
+  color: var(--color-on-inverse);
+}
+
+.c-contact-panel .c-contact__role,
+.c-contact-panel__text {
+  color: var(--color-on-inverse-muted);
+}
+
 .c-contact__methods {
-  margin: var(--space-xs) 0 0;
+  margin: var(--space-s) 0 0;
   padding: 0;
   list-style: none;
 }
 
+/* A long address may break anywhere, so "Email:" never stands alone on a line above it. */
+.c-contact__methods a {
+  overflow-wrap: anywhere;
+}
+
 .c-contact-directory {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-contact-group__heading {
@@ -51,15 +70,11 @@
 
 .c-contact-group__list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: var(--space-m);
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-l);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.c-contact-group__list .c-contact {
-  padding: var(--space-m);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-m);
-}
+/* Each person in the directory is a card (src/patterns.css). */

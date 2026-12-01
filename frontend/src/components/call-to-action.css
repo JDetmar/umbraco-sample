@@ -1,25 +1,33 @@
-/* docs/components/call-to-action.md */
+/* docs/components/call-to-action.md. An accent band: on-accent text, a light button (src/patterns.css) and a light focus
+   ring, because the accent focus colour would vanish against it. */
 .c-cta {
-  margin-block: var(--space-l);
-  padding: var(--space-l);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
-}
-
-.c-cta__heading {
-  margin-block: 0 var(--space-s);
-}
-
-.c-cta__action a {
-  display: inline-block;
-  padding: var(--space-s) var(--space-m);
-  border-radius: var(--radius-m);
+  margin-block: var(--space-xl);
+  padding: var(--space-l-plus) var(--space-l);
+  border-radius: var(--radius-band);
   background: var(--color-accent);
-  color: var(--color-background);
-  font-weight: 600;
-  text-decoration: none;
+  color: var(--color-on-accent);
 }
 
-.c-cta__action a:hover {
-  text-decoration: underline;
+.c-cta .c-cta__heading {
+  margin-block: 0 var(--space-s);
+  color: var(--color-on-accent);
+}
+
+.c-cta__text {
+  max-width: var(--measure-text);
+  margin-block: 0 var(--space-l);
+  font-size: var(--font-size-lead);
+}
+
+.c-cta__action {
+  margin: 0;
+}
+
+/* Without supporting text, the button keeps the same distance from the heading. */
+.c-cta__heading + .c-cta__action {
+  margin-block-start: var(--space-l);
+}
+
+.c-cta :focus-visible {
+  outline-color: var(--color-on-accent);
 }

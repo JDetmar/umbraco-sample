@@ -1,25 +1,28 @@
-/* docs/components/downloads.md */
+/* docs/components/downloads.md. Rows under a brand rule; each file is an ordinary underlined link. */
 .c-downloads {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-downloads__heading {
-  margin-block: 0 var(--space-m);
+  margin-block: 0 var(--space-l);
 }
 
 .c-downloads__list {
   max-width: var(--measure-text);
   margin: 0;
   padding: 0;
+  border-block-start: 3px solid var(--color-brand);
   list-style: none;
 }
 
 .c-download {
-  padding-block: var(--space-s);
-  border-block-end: 1px solid var(--color-border);
+  padding-block: var(--space-m);
+  border-block-end: 1px solid var(--color-line);
+  font-weight: var(--font-weight-heading);
 }
 
 .c-download__details {
   color: var(--color-text-muted);
   font-size: var(--font-size-s);
+  font-weight: normal;
 }

@@ -1,22 +1,19 @@
-/* docs/components/card-grid.md */
+/* docs/components/card-grid.md. The card itself (surface, radius, whole-card link, lift) is in src/patterns.css. */
 .c-card-grid {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
+}
+
+.c-card-grid__heading {
+  margin-block: 0 var(--space-l);
 }
 
 .c-card-grid__list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: var(--space-m);
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-l);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.c-card {
-  padding: var(--space-m);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
 }
 
 .c-card__title {
@@ -26,4 +23,5 @@
 
 .c-card__text {
   margin: 0;
+  color: var(--color-text-muted);
 }

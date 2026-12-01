@@ -1,15 +1,21 @@
 /* docs/components/feature-list.md */
 .c-feature-list {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-feature-list__heading {
-  margin-block: 0 var(--space-s);
+  margin-block: 0 var(--space-l);
+}
+
+.c-feature-list__heading:has(+ .c-feature-list__intro) {
+  margin-block-end: var(--space-s);
 }
 
 .c-feature-list__intro {
   max-width: var(--measure-text);
-  margin-block: 0 var(--space-m);
+  margin-block: 0 var(--space-l);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-lead);
 }
 
 .c-feature-list__items {
@@ -40,13 +46,21 @@
 
 /* The tile grid: the same items as cards. */
 .c-feature-list--grid .c-feature-list__items {
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: var(--space-m);
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-l);
 }
 
 .c-feature-list--grid .c-feature {
-  padding: var(--space-m);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-m);
+  padding: var(--space-l);
+  border-block-start: 3px solid var(--color-accent);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
   background: var(--color-surface);
+}
+
+.c-feature__text {
+  color: var(--color-text-muted);
+}
+
+.c-feature__link {
+  font-weight: var(--font-weight-heading);
 }

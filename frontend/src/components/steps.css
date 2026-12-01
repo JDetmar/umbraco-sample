@@ -1,33 +1,41 @@
-/* docs/components/steps.md. The list keeps its own markers, so the numbers stay part of the list. */
+/* docs/components/steps.md. A paper band (src/patterns.css) of white step cards. The list keeps its own markers, so the
+   numbers stay part of the list; they are only restyled. */
 .c-steps {
-  margin-block: var(--space-l);
+  margin-block: var(--space-xl);
 }
 
 .c-steps__heading {
-  margin-block: 0 var(--space-m);
+  margin-block: 0 var(--space-l);
 }
 
 .c-steps__list {
-  max-width: var(--measure-text);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-l);
   margin: 0;
-  padding-inline-start: var(--space-l);
+  padding: 0;
+  list-style: decimal-leading-zero inside;
 }
 
 .c-step {
-  margin-block-end: var(--space-m);
-  padding-inline-start: var(--space-s);
+  padding: var(--space-l);
+  border-radius: var(--radius-card);
+  background: var(--color-background);
 }
 
 .c-step::marker {
-  font-size: var(--font-size-l);
-  font-weight: 700;
+  color: var(--color-accent-ink);
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-heading);
 }
 
 .c-step__title {
-  margin-block: 0 var(--space-xs);
+  margin-block: var(--space-s) var(--space-xs);
   font-size: var(--font-size-l);
 }
 
 .c-step__text {
   margin: 0;
+  color: var(--color-text-muted);
 }

@@ -1,34 +1,25 @@
-/* docs/components/page-header.md */
+/* docs/components/page-header.md. An inverse band (src/patterns.css): eyebrow, title, a lead and an optional link. */
 .c-page-header {
-  margin-block: var(--space-l);
-  padding: var(--space-l);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
+  margin-block: var(--space-m) 0;
 }
 
 .c-page-header__titles {
   margin: 0;
 }
 
-.c-page-header__eyebrow {
-  margin: 0 0 var(--space-xs);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-s);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 .c-page-header__title {
   margin: 0;
+  max-width: 18em;
 }
 
 .c-page-header__intro {
   max-width: var(--measure-text);
   margin-block: var(--space-m) 0;
-  font-size: var(--font-size-l);
+  color: var(--color-on-inverse-muted);
+  font-size: var(--font-size-lead);
 }
 
 .c-page-header__link {
-  margin-block: var(--space-m) 0;
+  margin-block: var(--space-l) 0;
+  font-weight: var(--font-weight-heading);
 }
