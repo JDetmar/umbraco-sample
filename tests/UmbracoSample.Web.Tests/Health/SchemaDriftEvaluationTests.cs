@@ -33,6 +33,20 @@ public sealed class SchemaDriftEvaluationTests
 
         result.Status.ShouldBe(HealthStatus.Unhealthy);
         result.Data["items"].ShouldBeOfType<List<string>>().ShouldHaveSingleItem().ShouldBe("ContentTypeHandler:item1");
+        result.Description.ShouldNotBeNull().ShouldEndWith(": ContentTypeHandler:item1.", Case.Sensitive, "the log line must name what to fix");
+    }
+
+    [Fact]
+    public void A_long_drift_list_names_the_first_items_and_counts_the_rest()
+    {
+        var changes = Enumerable.Repeat(ChangeType.Update, SchemaDriftHealthCheck.NamedInDescription + 3).ToArray();
+
+        var result = SchemaDriftHealthCheck.Evaluate([Report("DataTypeHandler", changes)]);
+
+        result.Description.ShouldNotBeNull().ShouldContain("DataTypeHandler:item0");
+        result.Description.ShouldNotContain($"DataTypeHandler:item{SchemaDriftHealthCheck.NamedInDescription}");
+        result.Description.ShouldEndWith(" and 3 more.");
+        result.Data["items"].ShouldBeOfType<List<string>>().Count.ShouldBe(SchemaDriftHealthCheck.NamedInDescription + 3);
     }
 
     [Theory]
@@ -44,6 +58,7 @@ public sealed class SchemaDriftEvaluationTests
 
         result.Status.ShouldBe(HealthStatus.Unhealthy);
         result.Description.ShouldNotBeNull().ShouldContain("could not be compared");
+        result.Description.ShouldContain("ContentTypeHandler:item0");
     }
 
     [Fact]

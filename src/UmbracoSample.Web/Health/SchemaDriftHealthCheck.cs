@@ -79,7 +79,7 @@ public sealed class SchemaDriftHealthCheck(
         if (failed.Count > 0)
         {
             return HealthCheckResult.Unhealthy(
-                $"{failed.Count} schema item(s) could not be compared with the uSync files in this build.",
+                $"{failed.Count} schema item(s) could not be compared with the uSync files in this build: {Names(failed)}.",
                 data: new Dictionary<string, object> { ["items"] = failed });
         }
 
@@ -87,9 +87,20 @@ public sealed class SchemaDriftHealthCheck(
         return drifted.Count == 0
             ? HealthCheckResult.Healthy($"Schema matches the uSync files in this build ({reports.Count} handlers checked).")
             : HealthCheckResult.Unhealthy(
-                $"{drifted.Count} schema item(s) differ from the uSync files in this build.",
+                $"{drifted.Count} schema item(s) differ from the uSync files in this build: {Names(drifted)}.",
                 data: new Dictionary<string, object> { ["items"] = drifted });
     }
+
+    /// <summary>The most items a description names; the rest are counted. Every item stays in the result's data.</summary>
+    public const int NamedInDescription = 10;
+
+    // The description is what the health check log line carries (and so what CI and the dev logs show), so it names
+    // the drifted items: they are handler and schema aliases, not content or secrets. The public endpoint still answers
+    // with the status alone.
+    private static string Names(List<string> items) =>
+        items.Count <= NamedInDescription
+            ? string.Join(", ", items)
+            : $"{string.Join(", ", items.Take(NamedInDescription))} and {items.Count - NamedInDescription} more";
 
     private static List<string> Items(IEnumerable<HandlerReport> reports, IReadOnlySet<ChangeType> changes) =>
         [.. reports.SelectMany(report => report.Items
