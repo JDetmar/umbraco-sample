@@ -20,8 +20,9 @@ updates:
       - dependency-name: "uSync*"
         update-types: ["version-update:semver-major"]
     groups:
-      # Aspire packages and the aspire.cli local tool move together at every update type (a policy test keeps them
-      # equal); so do the OpenTelemetry packages.
+      # Aspire packages and the aspire.cli local tool move together at every update type; so do the OpenTelemetry
+      # packages. A policy test also checks AspireCliVersion in the AppHost project, which Dependabot does not
+      # update, so an Aspire pull request needs that property edited on the same branch.
       aspire:
         patterns: ["Aspire.*", "aspire.cli"]
       opentelemetry:
@@ -78,8 +79,10 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "dotnet/aspnet"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    # Only the .NET images are grouped. A Playwright image bump stays on its own, because it cannot pass until the
+    # npm /e2e pull request moves @playwright/test to the same version; grouping it would hold the .NET patches back.
     groups:
-      docker-minor-patch:
-        patterns: ["*"]
+      dotnet-images:
+        patterns: ["dotnet/*"]
         update-types: ["minor", "patch"]
     open-pull-requests-limit: 5
