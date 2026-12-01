@@ -24,7 +24,7 @@ A public reference repository that shows a corporate CMS site built inside engin
 | `docs/engineering-conformance.yml` from the ledger template; every clause starts `unknown` | ES-038 |
 | `CLAUDE.md` / `AGENTS.md`: canonical commands, repo rules, and the agent's delegated envelope (may push branches and open PRs; may not merge, deploy or change settings) | ES-052, ES-053, ES-054, ES-040 |
 | Canonical command interface (`./build.sh` or `just`): bootstrap, build, test, validate (fast), run; CI calls the same commands | ES-052 |
-| Aspire AppHost (`dotnet run --project src/AppHost`) as the canonical local run, plus a seed step with synthetic content only | ES-053, ES-027, ES-006 |
+| Aspire AppHost (`dotnet run --project src/UmbracoSample.AppHost`) as the canonical local run, plus a seed step with synthetic content only | ES-053, ES-027, ES-006 |
 | `global.json` SDK pin, NuGet lock files, `package-lock.json` | ES-013 |
 | ADR-0001 platform (Umbraco), ADR-0002 local orchestration (Aspire), ADR-0003 IaC (Pulumi, state backend, secrets), ADR-0004 hosting (Container Apps vs App Service), ADR-0005 test stack, ADR-0006 dependency policy | ES-019, GOV-04 |
 | `docs/dependencies.md`: justification per dependency (health, footprint, licence, security, exit cost) for owner approval | ES-015 |

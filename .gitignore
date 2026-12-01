@@ -16,6 +16,8 @@ src/UmbracoSample.Flagship/umbraco/mediacache/
 src/UmbracoSample.Flagship/umbraco/models/
 src/UmbracoSample.Flagship/wwwroot/media/
 src/UmbracoSample.Flagship/wwwroot/umbraco/
+# The site's folder before the rename to Flagship (ADR 0024): ignored so an old clone's leftovers are never committed. Remove after 2027-01-31.
+src/UmbracoSample.Web/
 **/appsettings-schema.*.json
 **/appsettings-schema.json
 **/umbraco-package-schema.json

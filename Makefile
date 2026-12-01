@@ -46,7 +46,7 @@ format-check: ## Fail if formatting or code style would change
 FAST_TEST_PROJECTS := $(filter-out %Integration.Tests,$(wildcard tests/*.Tests))
 
 COVERAGE_DIR := artifacts/coverage
-WEB_TESTED_LIBRARIES := UmbracoSample.Components UmbracoSample.Governance UmbracoSample.Security
+FLAGSHIP_TESTED_LIBRARIES := UmbracoSample.Components UmbracoSample.Governance UmbracoSample.Security
 
 # A test project that references coverlet.MTP reports the coverage of the assembly it is named after, and only that
 # one, so a floor measures that assembly's own tests. The Flagship tests also report the shared libraries moved out of the
@@ -60,7 +60,7 @@ test: ## Fast tests: unit and policy tests, no containers; reports coverage (flo
 		if grep -q '"coverlet.MTP"' "$$project"/*.csproj; then \
 			include="--coverlet-include [$${name%.Tests}]*"; \
 			if [ "$$name" = UmbracoSample.Flagship.Tests ]; then \
-				include="$$include $(foreach lib,$(WEB_TESTED_LIBRARIES),--coverlet-include [$(lib)]*)"; \
+				include="$$include $(foreach lib,$(FLAGSHIP_TESTED_LIBRARIES),--coverlet-include [$(lib)]*)"; \
 			fi; \
 			coverage="--coverlet --coverlet-output-format cobertura $$include --coverlet-file-prefix $$name --results-directory $(COVERAGE_DIR)"; \
 		fi; \
