@@ -272,7 +272,13 @@ export function sampleFiles(root) {
   // ---- Media ----
   const heroAlt = 'Abstract arcs, dots and a copper wave on dark green';
   ['home', 'enterprise', 'workforce', 'sustainability'].forEach((name, i) => mediaItem(sample(`hero-${name}.png`), `Sample hero ${name}`, heroAlt, 10 + i));
-  [1, 2, 3, 4, 5, 6].forEach((n) => mediaItem(sample(`card-${n}.png`), `Sample card ${n}`, 'Abstract shapes in green, copper and gold', 20 + n));
+  // The three card compositions in turn (scripts/seed-images.mjs), each described as it is drawn.
+  const cardAlt = [
+    'Abstract rising lines in dark green and copper on sand',
+    'Abstract gold disc, copper quarter circle and pale dots on dark green',
+    'Abstract copper disc and teal ring over a dark green band',
+  ];
+  [1, 2, 3, 4, 5, 6].forEach((n) => mediaItem(sample(`card-${n}.png`), `Sample card ${n}`, cardAlt[(n - 1) % 3], 20 + n));
   PEOPLE_DATA.forEach(([name], i) => NO_PHOTO.includes(i) || mediaItem(sample(`portrait-${String(i + 1).padStart(2, '0')}.png`), `Portrait ${name}`, `Abstract geometric tile in place of a portrait of ${name}`, 30 + i));
   [1, 2, 3, 4].forEach((n) => mediaItem(sample(`award-${n}.png`), `Sample award ${n}`, `Fictional award badge ${n}`, 50 + n));
   const sizes = Object.fromEntries(seedFiles.map((seed) => [seed.path, seed.make().length]));

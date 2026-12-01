@@ -114,8 +114,8 @@ for (const theme of themes) {
     assert.deepEqual(missing, [], 'add a 4.5:1 pair with each of these as the foreground');
   });
 
-  test(`${theme}: every transition and animation is inside prefers-reduced-motion: no-preference`, () => {
-    const outside = withoutMotionBlocks(css).match(/(?:^|[;{\s])(transition|animation)(-[a-z-]+)?\s*:[^;}]+/gi) ?? [];
+  test(`${theme}: every transition, animation and view transition is inside prefers-reduced-motion: no-preference`, () => {
+    const outside = motionOutsideNoPreference(css);
     assert.deepEqual(outside, [], 'wrap motion in @media (prefers-reduced-motion: no-preference)');
   });
 
@@ -141,6 +141,18 @@ test('the colour policy catches every kind of raw colour', () => {
     assert.deepEqual(rawColourDeclarations(`.x{${ok}}`), [], `wrongly flagged ${ok}`);
   }
 });
+
+/**
+ * Motion left once every prefers-reduced-motion: no-preference block is taken out: transition and animation
+ * declarations, @view-transition rules and ::view-transition-* pseudo-element rules.
+ */
+function motionOutsideNoPreference(css) {
+  const rest = withoutMotionBlocks(css);
+  return [
+    ...(rest.match(/(?:^|[;{\s])(transition|animation)(-[a-z-]+)?\s*:[^;}]+/gi) ?? []),
+    ...(rest.match(/@view-transition\b|::view-transition[a-z-]*/gi) ?? []),
+  ];
+}
 
 /** The stylesheet with every prefers-reduced-motion: no-preference block taken out, braces balanced. */
 function withoutMotionBlocks(css) {
@@ -168,4 +180,8 @@ test('the text-colour check reads only color declarations', () => {
 
 test('the motion check takes out exactly the no-preference blocks', () => {
   assert.equal(withoutMotionBlocks('a{color:red}@media (prefers-reduced-motion:no-preference){a{transition:color 1s}}'), 'a{color:red}');
+  assert.deepEqual(motionOutsideNoPreference('@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-old(root){animation-duration:1s}}'), []);
+  const caught = motionOutsideNoPreference('@view-transition{navigation:auto}::view-transition-new(root){animation-duration:1s}');
+  assert.ok(caught.includes('@view-transition') && caught.includes('::view-transition-new'), JSON.stringify(caught));
+  assert.ok(caught.some((m) => m.includes('animation-duration')), JSON.stringify(caught));
 });

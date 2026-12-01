@@ -215,12 +215,14 @@ export function drawSample(kind, name, width, height, p) {
     }
     if (variant === 1) {
       // Deep spruce with a brass disc, a copper quarter and a mist bar.
+      // Deep spruce with a brass disc, a copper quarter disc rising from the foot and a block of pale dots.
       const flip = next() < 0.5;
       const at = (x) => (flip ? w - x : x);
+      const dotsLeft = flip ? w * 0.1 : w * 0.62;
       return render(w, h, p.deep, [
-        disc(at(w * (0.2 + next() * 0.15)), h * (0.35 + next() * 0.3), m * (0.26 + next() * 0.1), p.brass),
-        quarter(at(w * 0.72), h, m * 0.55, flip ? 3 : 2, p.copper),
-        box(at(w * 0.46) - (flip ? w * 0.4 : 0), h * (0.25 + next() * 0.3), w * 0.4, h * 0.07, p.mist),
+        disc(at(w * (0.22 + next() * 0.1)), h * (0.4 + next() * 0.2), m * (0.26 + next() * 0.08), p.brass),
+        quarter(at(w * 0.62), h, m * 0.5, flip ? 3 : 2, p.copper),
+        dots(dotsLeft, h * 0.1, w * 0.26, h * 0.22, m * 0.06, m * 0.012, p.mist),
       ]);
     }
     // Paper with overlapping rings and a spruce band.
@@ -250,7 +252,9 @@ export function drawSample(kind, name, width, height, p) {
 
   // An award: a badge with a scalloped rim, an inner ring and a star, on sand. No lettering.
   const [cx, cy, r] = [w * 0.5, h * 0.5, h * 0.42];
-  const [rim, face] = pick([[p.brass, p.spruce], [p.copper, p.deep], [p.spruce, p.brass], [p.teal, p.paper]]);
+  // Each award its own colourway, by its number, so no two badges are the same.
+  const colourways = [[p.brass, p.spruce], [p.copper, p.deep], [p.spruce, p.brass], [p.teal, p.paper]];
+  const [rim, face] = colourways[(Number(/(\d+)\.png$/.exec(name)?.[1] ?? 1) - 1) % colourways.length];
   const scallops = Array.from({ length: 12 }, (_, i) => disc(cx + r * 0.88 * Math.cos((i * Math.PI) / 6), cy + r * 0.88 * Math.sin((i * Math.PI) / 6), r * 0.2, rim));
   return render(w, h, p.sand, [
     ...scallops,
