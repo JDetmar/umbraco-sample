@@ -30,6 +30,7 @@ COPY src/UmbracoSample.Views/ src/UmbracoSample.Views/
 COPY src/UmbracoSample.Governance/ src/UmbracoSample.Governance/
 COPY src/UmbracoSample.Security/ src/UmbracoSample.Security/
 COPY src/UmbracoSample.Leads/ src/UmbracoSample.Leads/
+COPY src/UmbracoSample.Schema/ src/UmbracoSample.Schema/
 COPY src/UmbracoSample.Flagship/ src/UmbracoSample.Flagship/
 # The stylesheet and module are built before the image (make frontend, or the CI step), so this image needs no Node toolchain.
 RUN ls src/UmbracoSample.Flagship/wwwroot/dist/*.css >/dev/null && test -f src/UmbracoSample.Flagship/wwwroot/dist/site.js || { echo 'Run make frontend before building the image.' >&2; exit 1; }

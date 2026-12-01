@@ -5,8 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-
-const root = new URL('../../src/UmbracoSample.Flagship/uSync/v17/', import.meta.url).pathname;
+import { SCHEMA_USYNC as root } from '../sample-content.mjs';
 const read = (dir) => readdirSync(join(root, dir))
   .filter((f) => f.endsWith('.config'))
   .map((f) => ({ file: `${dir}/${f}`, text: readFileSync(join(root, dir, f), 'utf8') }));
