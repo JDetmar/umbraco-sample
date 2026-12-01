@@ -28,6 +28,11 @@ public sealed class SiteThemeTests
             ("Site:Themes:Sites:sample", "spruce")).For(host).ShouldBe(expected);
 
     [Fact]
+    public void A_theme_for_a_site_no_hostname_names_stops_startup() =>
+        Should.Throw<OptionsValidationException>(() => Theme(("Site:Hostnames:0", "new.example.test"), ("Site:Themes:Sites:old", "spruce")).For("new.example.test"))
+            .Message.ShouldContain("'old'");
+
+    [Fact]
     public void With_nothing_configured_every_host_is_plain() =>
         Theme().For("sample.example.test").ShouldBe(SiteTheme.Plain);
 

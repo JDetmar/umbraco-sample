@@ -26,11 +26,31 @@ public sealed class RedirectMiddlewareTests
     }
 
     [Fact]
-    public void No_host_map_is_committed_until_the_integration_tests_follow_it()
+    public void No_site_map_is_committed_until_the_integration_tests_follow_it()
     {
-        // The integration test follows every rule of redirects.csv on the real stack (TST-08), but sends no Host header,
-        // so it cannot reach a host map. The first host map must extend that test, then remove this guard (ADR 0020).
+        // The integration test follows every rule of redirects.csv on the real stack (TST-08), but configures no hostname
+        // and sends none, so it cannot reach a site map. The first site map must extend that test to configure the site's
+        // hostname and send it, then remove this guard (ADR 0020, ADR 0026).
         RedirectMiddleware.Load(AppContext.BaseDirectory).BySite.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_site_map_for_a_site_no_hostname_names_stops_startup()
+    {
+        // ADR 0026: a map left behind after a subdomain was renamed would otherwise silently never apply (ES-021).
+        WithMaps(
+            new()
+            {
+                [RedirectMiddleware.FileName] = "source,target,kind\n",
+                ["redirects.old.csv"] = "source,target,kind\n/offer,/offers,temporary\n",
+            },
+            folder =>
+            {
+                var redirects = RedirectMiddleware.Load(folder);
+                var app = new ApplicationBuilder(new ServiceCollection().BuildServiceProvider());
+
+                Should.Throw<InvalidOperationException>(() => app.UseRedirectMap(redirects, new SiteNames(["new.example.com"]))).Message.ShouldContain("'old'");
+            });
     }
 
     [Theory]

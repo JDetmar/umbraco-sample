@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using UmbracoSample.Components;
 using UmbracoSample.Flagship.Security;
 using UmbracoSample.Security;
 
@@ -102,10 +104,42 @@ public sealed class SecurityHeadersTests
         PolicyServed(allowlist, SiteNames.None, "one.example.com").ShouldNotContain("tag.example.com");
     }
 
+    [Fact]
+    public void An_allowlist_entry_for_a_site_no_hostname_names_stops_startup()
+    {
+        // ADR 0026: a renamed subdomain would otherwise leave its entry silently unused (ES-021).
+        var allowlist = new[] { new ThirdPartyOrigin("https://tag.example.com", "Test", ScriptOnly, new HashSet<string> { "old" }) };
+
+        Should.Throw<InvalidOperationException>(() => PolicyServed(allowlist, new SiteNames(["new.example.com"]), "new.example.com"))
+            .Message.ShouldContain("'old'");
+        PolicyServed(allowlist, SiteNames.None, "new.example.com").ShouldNotContain("tag.example.com", customMessage: "with no hostnames there is nothing to check against");
+    }
+
+    [Fact]
+    public void Hostnames_set_as_one_value_stop_startup()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection([new KeyValuePair<string, string?>("Site:Hostnames", "a.example.com,b.example.com")])
+            .Build();
+
+        Should.Throw<InvalidOperationException>(() => SiteNamesConfiguration.From(configuration)).Message.ShouldContain("single value");
+    }
+
+    [Fact]
+    public void Hostnames_set_as_a_list_name_their_sites()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection([new("Site:Hostnames:0", "a.example.com"), new KeyValuePair<string, string?>("Site:Hostnames:1", "b.example.com")])
+            .Build();
+
+        SiteNamesConfiguration.From(configuration).Hostnames.Values.ShouldBe(["a", "b"], ignoreOrder: true);
+    }
+
     [Theory]
     [InlineData("site-a")]
     [InlineData("www")]
     [InlineData("a1")]
+    [InlineData("a23456789012345678901234567890123456789012345678901234567890123")]
     public void A_site_name_is_a_lower_case_dns_label(string name) => SiteName.IsValid(name).ShouldBeTrue();
 
     [Theory]
@@ -115,6 +149,7 @@ public sealed class SecurityHeadersTests
     [InlineData("site-")]
     [InlineData("")]
     [InlineData("sité")]
+    [InlineData("a234567890123456789012345678901234567890123456789012345678901234")]
     public void A_site_name_that_is_not_a_lower_case_dns_label_is_rejected(string name)
     {
         SiteName.IsValid(name).ShouldBeFalse();
@@ -142,6 +177,10 @@ public sealed class SecurityHeadersTests
     [InlineData("Site-A.example.com", null, "not a hostname")]
     [InlineData("site-a.example.com:443", null, "not a hostname")]
     [InlineData("localhost", null, "not a hostname")]
+    [InlineData("bücher.example.com", null, "not a hostname")]
+    [InlineData("site-a.example.com.", null, "not a hostname")]
+    [InlineData("", null, "not a hostname")]
+    [InlineData("site-a.example.com", "site-a.example.com", "listed twice")]
     public void An_invalid_hostname_list_stops_startup(string first, string? second, string message)
     {
         string[] hostnames = second is null ? [first] : [first, second];

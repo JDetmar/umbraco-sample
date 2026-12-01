@@ -57,6 +57,7 @@ public static class RedirectMiddleware
     {
         ArgumentNullException.ThrowIfNull(redirects);
         ArgumentNullException.ThrowIfNull(sites);
+        sites.RequireKnown(redirects.BySite.Keys, "A redirects.<site>.csv file");
 
         return app.Use((context, next) =>
         {

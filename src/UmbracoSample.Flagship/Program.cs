@@ -34,8 +34,7 @@ builder.Services.AddKeyRing(builder.Configuration);
 builder.Services.AddLeadSite(builder.Configuration, builder.Environment);
 
 // The hostnames this site serves and the site each names (ADR 0026); an invalid list stops the site here.
-var sites = SiteNamesConfiguration.From(builder.Configuration);
-builder.Services.AddSingleton(sites);
+var sites = builder.Services.AddSiteNames(builder.Configuration);
 
 // Each site's theme comes from configuration; an unknown theme stops the site here (docs/themes.md).
 builder.Services.AddSiteThemes(builder.Configuration);

@@ -122,7 +122,7 @@ A theme may ship web fonts under this policy:
 The owner made these three decisions on 2026-12-01, following an outside review of the first themes pull request.
 They are plan-level choices within ADR 0020, so they are recorded here instead of in new ADRs.
 
-### The theme comes from the host's configuration, per hostname
+### The theme comes from the host's configuration, per site
 
 **Context.** The first version let editors pick a theme with a dropdown on each site's `siteSettings` node.
 A theme is brand identity: the colours, type and mark a site is known by.
@@ -131,7 +131,7 @@ It changes when a brand changes, which is a deploy-time event, not an editorial 
 **Alternatives considered.**
 1. *An editor setting now* (the first version). Every site's look sits one save away from any editor, and a mistyped or removed value silently falls back to plain.
 2. *An editor setting now, moving to configuration later.* This ships a content property only to delete it later. Its uSync deletion would then have to reach every environment that imported it.
-3. *Configuration now (chosen).* The theme sits beside the hostnames that ADR 0024 already reads from configuration, so one place decides which site a host is and how it looks.
+3. *Configuration now (chosen).* The theme sits in the host's configuration, keyed by site name, beside the hostnames that ADR 0024 reads from configuration (ADR 0026).
 
 **Decision.** The host reads `Site:Themes`, as described above.
 
@@ -140,7 +140,7 @@ It changes when a brand changes, which is a deploy-time event, not an editorial 
 - An edge that rewrites `Host` to the origin's own name, as some CDNs do, needs entries for that origin hostname too, or the site renders the default.
 - Editors can no longer reskin a site. Changing a site's look is a reviewed configuration change, deployed like code.
 - A typo in a theme name or a host fails startup instead of rendering plain. A deploy with a bad value never becomes ready, and the previous revision keeps serving.
-- Per-host entries arrive with the hostnames, which stay out of committed files (ADR 0024). Until then, each environment sets `Default`.
+- Per-site entries are keyed by site name, so they are committed without naming the domain (ADR 0026). A host without hostnames configured uses `Default`.
 
 ### Web fonts: self-hosted, within a per-theme budget
 

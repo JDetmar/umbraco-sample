@@ -15,6 +15,7 @@ public static class SecurityHeadersMiddleware
     {
         ArgumentNullException.ThrowIfNull(sites);
         var policies = SitePolicies.From(allowlist);
+        sites.RequireKnown(allowlist.SelectMany(entry => entry.Sites ?? Enumerable.Empty<string>()), "The third-party allowlist");
 
         return app.Use((context, next) =>
         {

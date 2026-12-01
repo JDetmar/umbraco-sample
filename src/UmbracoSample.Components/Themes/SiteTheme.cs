@@ -61,7 +61,7 @@ public sealed class SiteThemeOptions
 /// Refuses a theme this host does not build, or a site name written so that it would never match a request, so a typo in
 /// configuration stops the site at startup instead of quietly rendering plain (ES-021).
 /// </summary>
-public sealed class SiteThemeOptionsValidator : IValidateOptions<SiteThemeOptions>
+public sealed class SiteThemeOptionsValidator(SiteNames sites) : IValidateOptions<SiteThemeOptions>
 {
     public ValidateOptionsResult Validate(string? name, SiteThemeOptions options)
     {
@@ -84,6 +84,15 @@ public sealed class SiteThemeOptionsValidator : IValidateOptions<SiteThemeOption
             {
                 failures.Add($"{SiteThemeOptions.Section}:Sites:{site} is '{theme}', which this site does not build; known themes: {string.Join(", ", SiteTheme.Known)}.");
             }
+        }
+
+        try
+        {
+            sites.RequireKnown(options.Sites.Keys, $"{SiteThemeOptions.Section}:Sites");
+        }
+        catch (InvalidOperationException exception)
+        {
+            failures.Add(exception.Message);
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
