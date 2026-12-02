@@ -39,6 +39,13 @@ public sealed class ComponentContractTests
         ComponentMapper.Map(new FakeBlockSource(alias)).ShouldBeNull();
 
     [Fact]
+    public void Mapping_without_a_block_or_reading_without_markup_is_a_programming_error()
+    {
+        Should.Throw<ArgumentNullException>(() => ComponentMapper.Map(null!)).ParamName.ShouldBe("block");
+        Should.Throw<ArgumentNullException>(() => ComponentMapper.PlainText(null!)).ParamName.ShouldBe("html");
+    }
+
+    [Fact]
     public void Unknown_block_type_is_not_rendered() =>
         ComponentMapper.Map(new FakeBlockSource("somethingNew").With("heading", "Hello")).ShouldBeNull();
 

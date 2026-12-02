@@ -50,6 +50,11 @@ public sealed class ContentComponentContractTests
             .ShouldBeOfType<MediaTextModel>().ImageOnRight.ShouldBe(onRight);
 
     [Fact]
+    public void Media_and_text_keeps_its_link() =>
+        Map(ComponentMapper.MediaTextAlias, ("image", SomeImage), ("heading", "Heading"), ("text", Markup), ("link", SomeLink))
+            .ShouldBeOfType<MediaTextModel>().Link.ShouldBe(SomeLink);
+
+    [Fact]
     public void Media_and_text_without_a_usable_image_still_renders_its_text() =>
         Map(ComponentMapper.MediaTextAlias, ("heading", "Heading"), ("text", Markup)).ShouldBeOfType<MediaTextModel>().Image.ShouldBeNull();
 

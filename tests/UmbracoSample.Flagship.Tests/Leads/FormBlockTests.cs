@@ -26,6 +26,11 @@ public sealed class FormBlockTests
         form.ShouldBe(new FormModel(BlockKey, "Contact us", Intro: null, "general-enquiry", "2026-11", "Thanks, we will be in touch."));
     }
 
+    [Fact]
+    public void An_intro_is_kept_trimmed() =>
+        ComponentMapper.Map(Minimal().With("intro", " Tell us what you need. ").Build()).ShouldBeOfType<FormModel>()
+            .Intro.ShouldBe("Tell us what you need.");
+
     [Theory]
     [InlineData("heading")]
     [InlineData("list")]
@@ -111,6 +116,12 @@ public sealed class FormBlockTests
             ["consentVersion"] = "2026-11",
             ["thankYou"] = "Thanks, we will be in touch.",
         };
+
+        public FakeBlockSourceBuilder With(string alias, string value)
+        {
+            _values[alias] = value;
+            return this;
+        }
 
         public FakeBlockSourceBuilder Without(string alias)
         {

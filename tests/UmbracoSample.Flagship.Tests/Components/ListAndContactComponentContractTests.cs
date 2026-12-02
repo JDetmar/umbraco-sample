@@ -189,6 +189,17 @@ public sealed class ListAndContactComponentContractTests
     }
 
     [Fact]
+    public void Contact_directory_cards_keep_their_email_address_and_number()
+    {
+        var model = Map(ComponentMapper.ContactDirectoryAlias, ("heading", "People"), ("groups", Blocks(
+                Group("Team", Card("Riley").With("email", " riley@example.com ").With("phone", "555-0101")))))
+            .ShouldBeOfType<ContactDirectoryModel>();
+
+        model.Groups.ShouldHaveSingleItem().Contacts.ShouldHaveSingleItem().ShouldBe(
+            new ContactModel("Riley", null, ContactModel.EmailLink("riley@example.com"), ContactModel.PhoneLink("555-0101")));
+    }
+
+    [Fact]
     public void Contact_directory_with_no_usable_group_is_not_rendered() =>
         Map(ComponentMapper.ContactDirectoryAlias, ("heading", "People"), ("groups", Blocks(Group("Team", Card(" "))))).ShouldBeNull();
 
