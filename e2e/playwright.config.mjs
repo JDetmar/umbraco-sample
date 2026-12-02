@@ -18,8 +18,10 @@ export default defineConfig({
   timeout: 30_000,
   expect: {
     timeout: 5_000,
-    // An absolute budget: a ratio over a full page lets a whole recoloured link row through.
-    toHaveScreenshot: { maxDiffPixels: 50, animations: 'disabled' },
+    // An absolute budget: a ratio over a full page lets a whole recoloured link row through. The per-pixel colour
+    // threshold is 0.05, not Playwright's 0.2, which treats light colours such as sand (#f1ece1) and white as equal
+    // (DEV-024).
+    toHaveScreenshot: { maxDiffPixels: 50, threshold: 0.05, animations: 'disabled' },
   },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
