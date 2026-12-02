@@ -8,7 +8,7 @@ SLN := UmbracoSample.slnx
 CONFIG ?= Release
 GITLEAKS ?= gitleaks
 
-.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln run schema clean infra-test infra-preview infra-dns-records infra-stack-init
+.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln run schema clean infra-test infra-preview infra-dns-records infra-stack-init
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -69,9 +69,15 @@ test: ## Fast tests: unit and policy tests, no containers; reports coverage (flo
 	node --test "scripts/test/*.test.mjs"
 	node scripts/coverage-report.mjs $(COVERAGE_DIR) tests/coverage-floors.json
 
-mutation: ## Mutation testing of the domain (Stryker.NET, ES-002); fails below the break threshold in stryker-config.json
+mutation: mutation-domain mutation-components ## Mutation testing (Stryker.NET, ES-002) of the domain and the component mapping; each fails below its break threshold
+
+mutation-domain: ## Mutation testing of the domain; fails below the break threshold in its stryker-config.json
 	dotnet tool restore
-	cd tests/UmbracoSample.Domain.Tests && dotnet stryker --config-file stryker-config.json --output ../../artifacts/mutation
+	cd tests/UmbracoSample.Domain.Tests && dotnet stryker --config-file stryker-config.json --output ../../artifacts/mutation/domain
+
+mutation-components: ## Mutation testing of the component mapper and table text; fails below the break threshold in stryker-components.json
+	dotnet tool restore
+	cd tests/UmbracoSample.Flagship.Tests && dotnet stryker --config-file stryker-components.json --output ../../artifacts/mutation/components
 
 INTEGRATION_COVERAGE_DIR := artifacts/coverage-integration
 # Run with `dotnet tool exec` at this exact version rather than from .config/dotnet-tools.json: with the pinned SDK,

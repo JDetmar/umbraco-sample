@@ -1,5 +1,6 @@
-# Scheduled mutation testing of the domain (ES-002). Weekly rather than per pull request, because it takes minutes;
-# a failure is visible on the Actions tab and owned like any red build (ES-007 allows scheduled execution).
+# Scheduled mutation testing (ES-002) of the domain and of the component mapping (ComponentMapper, TableText), one
+# job each. Weekly rather than per pull request, because each takes minutes; a failure is visible on the Actions tab
+# and owned like any red build (ES-007 allows scheduled execution).
 name: mutation
 
 on:
@@ -15,10 +16,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  domain:
-    name: mutation (Stryker.NET on UmbracoSample.Domain)
+  mutation:
+    name: mutation (Stryker.NET on ${{ matrix.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [domain, components]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -27,8 +32,8 @@ jobs:
           global-json-file: global.json
 
       - run: make restore
-      - run: make mutation
+      - run: make mutation-${{ matrix.target }}
 
       - name: Mutation report summary
         if: always()
-        run: cat artifacts/mutation/reports/mutation-report.md >> "${GITHUB_STEP_SUMMARY}" || true
+        run: cat "artifacts/mutation/${{ matrix.target }}/reports/mutation-report.md" >> "${GITHUB_STEP_SUMMARY}" || true

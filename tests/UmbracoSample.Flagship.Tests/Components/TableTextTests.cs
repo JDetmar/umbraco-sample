@@ -63,6 +63,23 @@ public sealed class TableTextTests
         table.Rows[1].ShouldBe(["---", "---"]);
     }
 
+    [Theory]
+    [InlineData("-- | --", "--", "--")]
+    [InlineData("::: | :::", ":::", ":::")]
+    [InlineData("-a- | -b-", "-a-", "-b-")]
+    [InlineData("--- | abc", "---", "abc")]
+    [InlineData("abc | def", "abc", "def")]
+    public void After_the_header_only_a_line_of_three_or_more_dashes_per_cell_is_a_separator(string line, string first, string second) =>
+        TableText.Parse($"A | B\n{line}").ShouldNotBeNull().Rows.ShouldHaveSingleItem().ShouldBe([first, second]);
+
+    [Fact]
+    public void A_bar_alone_after_the_header_is_an_empty_row_not_a_separator() =>
+        TableText.Parse("A | B\n|\n1 | 2").ShouldNotBeNull().Rows.ShouldBe([["", ""], ["1", "2"]]);
+
+    [Fact]
+    public void A_backslash_at_the_end_of_a_line_is_kept() =>
+        TableText.Parse("A | B\n1 | 2\\").ShouldNotBeNull().Rows.ShouldHaveSingleItem().ShouldBe(["1", "2\\"]);
+
     [Fact]
     public void A_lone_backslash_is_kept() =>
         TableText.Parse("A | B\nC:\\path | 2").ShouldNotBeNull().Rows.ShouldHaveSingleItem().ShouldBe(["C:\\path", "2"]);

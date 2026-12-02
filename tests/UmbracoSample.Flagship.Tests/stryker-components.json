@@ -1,0 +1,24 @@
+{
+  "stryker-config": {
+    "project": "UmbracoSample.Components.csproj",
+    "test-projects": [
+      "UmbracoSample.Flagship.Tests.csproj"
+    ],
+    "mutate": [
+      "**/ComponentMapper.cs",
+      "**/TableText.cs"
+    ],
+    "reporters": [
+      "progress",
+      "html",
+      "markdown"
+    ],
+    "thresholds": {
+      "high": 90,
+      "low": 80,
+      "break": 85
+    },
+    "concurrency": 4,
+    "test-runner": "mtp"
+  }
+}

@@ -23,7 +23,7 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes) | `make e2e` |
 | Re-approve visual baselines after an intended visual change | `make e2e-update-snapshots` |
 | Lighthouse performance budgets against a running site (same image as `make e2e`) | `make lighthouse` |
-| Mutation testing of the domain (Stryker.NET; weekly in CI) | `make mutation` |
+| Mutation testing of the domain and the component mapping (Stryker.NET; weekly in CI; `make mutation-domain` or `make mutation-components` runs one) | `make mutation` |
 | Build a host's container image (`HOST=multisite` for the multi-site host) | `make image` |
 | Smoke-test a running site (`scripts/smoke-sites.sh <port>` adds the multi-site host's per-site checks) | `make smoke URL=<base url>` |
 | Run locally (Aspire: both hosts and SQL Server; the multi-site host answers on `site-a.localhost` and `site-b.localhost`) | `make run` |

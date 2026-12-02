@@ -13,6 +13,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\UmbracoSample.Flagship\UmbracoSample.Flagship.csproj" />
+    <!-- Also reached through the site; referenced directly so Stryker can mutate it (stryker-components.json). -->
+    <ProjectReference Include="..\..\src\UmbracoSample.Components\UmbracoSample.Components.csproj" />
   </ItemGroup>
 
   <ItemGroup>
