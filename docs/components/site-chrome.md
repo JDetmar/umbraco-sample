@@ -123,3 +123,4 @@ Its navigation points at the seeded pages through document links, so a page miss
 | Keyboard, pointer, small-screen and no-script journeys, focus leaving an open panel, and axe with a panel and the small-screen menu open | `e2e/tests/navigation.spec.mjs` |
 | One settings node per site on save, copy and move | `OnePerSiteRootTests` |
 | Accessibility and visual baselines on every seeded page | `e2e/tests/accessibility.spec.mjs`, `e2e/tests/visual.spec.mjs` |
+| Visual baselines of the open navigation panel (wide screens) and the open small-screen menu | `e2e/tests/visual-states.spec.mjs` |

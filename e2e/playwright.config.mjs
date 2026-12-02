@@ -12,14 +12,16 @@ export default defineConfig({
   globalSetup: './global-setup.mjs',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  // ES-007: no automatic retries; a flaky test is a defect to fix, not to retry away.
+  // ES-003, ES-005: no automatic retries; a flaky test is a defect to fix, not to retry away.
   retries: 0,
   // ES-043: bounded waits everywhere.
   timeout: 30_000,
   expect: {
     timeout: 5_000,
-    // An absolute budget: a ratio over a full page lets a whole recoloured link row through.
-    toHaveScreenshot: { maxDiffPixels: 50, animations: 'disabled' },
+    // An absolute budget: a ratio over a full page lets a whole recoloured link row through. The per-pixel colour
+    // threshold is 0.02, not Playwright's 0.2, which treats light colours such as sand (#f1ece1) and white as equal;
+    // 0.02 tells apart every pair of colours the rendered themes use (DEV-024).
+    toHaveScreenshot: { maxDiffPixels: 50, threshold: 0.02, animations: 'disabled' },
   },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
