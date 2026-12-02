@@ -9,7 +9,7 @@
 standard_version: "6.2"
 repository: umbraco-sample
 owner: repository-owner
-updated: 2026-12-01
+updated: 2026-12-02
 
 clauses:
   ES-001:
@@ -564,12 +564,12 @@ deviations:
     clauses: [ES-001]
     obligations:
       - Tests MUST verify owned behavior or contracts and contain a meaningful failure oracle
-    summary: "The visual baselines (e2e/tests/visual.spec.mjs, e2e/tests/visual-states.spec.mjs) miss one kind of visible change: the pinned e2e image's fallback for the body sans has no bold face, so weights 600 and 700 render as regular and no baseline can show a weight change. A second gap, Playwright's default per-pixel colour threshold (0.2) treating light colours such as sand (#f1ece1) and white as equal, was closed on 2026-12-02 (see the disposition)."
-    consequence: A regression that only changes a text weight passes the visual gate. Contrast and colour use are still tested from the tokens, and axe runs on every page; the gap is in what the screenshots show.
-    compensating_controls: Contrast pairs and the raw-colour policy are tested per theme (frontend/test/tokens.test.mjs); axe runs on every seeded page; baselines are regenerated with --update-snapshots=all after an intended visual change and inspected image by image (PR #94).
+    summary: "The visual baselines (e2e/tests/visual.spec.mjs, e2e/tests/visual-states.spec.mjs) miss two narrower kinds of visible change than before. First, the pinned e2e image's fallback for the body sans has no bold face, so weights 600 and 700 render as regular and no baseline can show a weight change. Second, a per-pixel colour threshold still treats very close colours as equal: at 0.02 the limit is a pixelmatch colour delta of about 14, which every pair of colours in the spruce, heather and harbour themes exceeds (the closest, harbour's paper against white, is about 21.5), but the plain theme's paper against white (about 12) and surface against paper (about 14) fall under it. Until 2026-12-02 the threshold was Playwright's default 0.2 (a limit of about 1,409), which let sand (#f1ece1) against white (about 192) and every paper or surface band change through."
+    consequence: A regression that only changes a text weight passes the visual gate, and so would a swap between two of plain's light backgrounds. Plain is not rendered by the e2e suite (DEV-023), so today that second case cannot occur in what the suite screenshots.
+    compensating_controls: Contrast pairs and the raw-colour policy are tested per theme (frontend/test/tokens.test.mjs); axe runs on every seeded page; baselines are regenerated with `make e2e-update-snapshots` after an intended visual change and inspected image by image (PR #94).
     owner: repository-owner
     opened: 2026-12-01
-    disposition: "Two follow-ups. (1) Done on 2026-12-02: toHaveScreenshot uses a per-pixel threshold of 0.05 (e2e/playwright.config.mjs). Sand against white measures a colour delta of about 192 against a limit of 88 at 0.05 (1,409 at 0.2), so that change now fails. All 72 existing baselines still matched at 0.05, so none was stale and none needed re-approval. The same change added baselines of open and selected states (e2e/tests/visual-states.spec.mjs). (2) Still open: add a font package with bold faces to the e2e image (e2e/Dockerfile), so weights render as on devices. A new package is a dependency and needs owner approval (ES-015). Close when it is in and the baselines are re-approved."
+    disposition: "Two follow-ups. (1) Done on 2026-12-02 for the rendered themes: toHaveScreenshot compares at a per-pixel threshold of 0.02 (e2e/playwright.config.mjs). Rendering in the pinned image is exact: with the budget set to 0 differing pixels at 0.02, all 79 baselines (the 72 page baselines and 7 new state baselines) matched in 3 repeated runs, so the lower threshold adds no flakiness and no existing baseline was stale. The same change added baselines of open and selected states (e2e/tests/visual-states.spec.mjs). Plain's two closest pairs stay under the limit; they matter once plain is rendered (DEV-023), when the threshold or plain's tokens should be revisited. (2) Still open: add a font package with bold faces to the e2e image (e2e/Dockerfile), so weights render as on devices. A new package is a dependency and needs owner approval (ES-015). Close when it is in, the baselines are re-approved, and plain is either rendered with a threshold that tells its pairs apart or retired."
 
   - id: DEV-026
     kind: gap

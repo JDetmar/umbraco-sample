@@ -1,11 +1,17 @@
 // Visual regression of the states a reader opens (TST-11): the page baselines (visual.spec.mjs) show every block as it
 // first renders, so an open accordion item, a selected tab, an open navigation panel or menu, and a form with errors
 // were never compared. Each baseline is the component in that state, not the whole page, so a change elsewhere does
-// not move it. The pointer is parked away from the component first, so no hover style is captured.
+// not move it; the wide navigation panel overlays the page, so its baseline is the header and the panel together. The
+// pointer is parked away from the component first, so no hover style is captured.
 import { expect, test } from './fixtures.mjs';
+import { submit } from './form-post.mjs';
 import { formPage } from './pages.mjs';
 
 const maximal = '/fixture-maximal/';
+
+// Opening a panel or item has a short transition when motion is allowed; with reduced motion, each state is final as
+// soon as it opens, so sizes measured for a clip are too.
+test.use({ reducedMotion: 'reduce' });
 
 async function parkPointer(page) {
   await page.mouse.move(0, 0);
@@ -45,11 +51,18 @@ test('an open navigation panel looks as approved', async ({ page, isMobile }) =>
   const button = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Enterprise advisory' });
 
   await button.click();
-  await expect(page.locator('#nav-panel-1')).toBeVisible();
+  const panel = page.locator('#nav-panel-1');
+  await expect(panel).toBeVisible();
+  // Focus stays on the button: moving it out of the navigation would close the panel.
   await parkPointer(page);
 
-  // The panel overlays the page, outside the header's box, so the baseline is the visible window.
-  await expect(page).toHaveScreenshot('state-nav-panel-open.png');
+  // The panel overlays the page outside the header's box, so the baseline is clipped to the two together.
+  const header = await page.locator('[data-site-header]').boundingBox();
+  const open = await panel.boundingBox();
+  const top = Math.floor(Math.min(header.y, open.y));
+  const bottom = Math.ceil(Math.max(header.y + header.height, open.y + open.height));
+  const clip = { x: 0, y: top, width: page.viewportSize().width, height: bottom - top };
+  await expect(page).toHaveScreenshot('state-nav-panel-open.png', { clip });
 });
 
 test('the open small-screen menu with a panel open looks as approved', async ({ page, isMobile }) => {
@@ -74,13 +87,12 @@ test('a form with a mistake looks as approved', async ({ page }, testInfo) => {
   await form.getByLabel('Name', { exact: true }).fill('Mistaken Visitor');
   await form.getByLabel('Email', { exact: true }).fill('not-an-email');
 
-  // The site refuses a post sooner than 3 seconds after rendering the form (SubmissionScreen.MinimumAge).
-  await page.waitForTimeout(3_200);
-  await Promise.all([
-    page.waitForResponse((response) => response.request().method() === 'POST'),
-    form.getByRole('button', { name: 'Send' }).click(),
-  ]);
-  await expect(page.getByRole('alert')).toBeFocused();
+  await submit(page, () => form.getByRole('button', { name: 'Send' }).click());
+  // A refused or screened post also shows a focused alert, so check this one is the validation summary.
+  const summary = page.getByRole('alert');
+  await expect(summary).toContainText('Please check the form');
+  await expect(summary).toBeFocused();
+  await expect(form.getByLabel('Email', { exact: true })).toHaveAttribute('aria-invalid', 'true');
   await parkPointer(page);
 
   // Focus stays on the error summary, as a keyboard or screen-reader user finds it.

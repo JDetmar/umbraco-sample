@@ -1,31 +1,19 @@
 // The lead form's critical journeys (TST-12, threat model 0001): a keyboard user can send a lead, and a mistake is
 // explained next to the field and in a summary that passes the accessibility rules. Deployed sites allow 3 posts per
 // client per 10 minutes; the AppHost raises that for local runs and CI so reruns against one `make run` are not refused,
-// and the integration tests prove the real limit. Only the desktop project posts (2 posts per run).
+// and the integration tests prove the real limit. Only the desktop project posts (form-post.mjs counts the posts per run).
 // Phone width gets the static axe scan and the visual baseline (pages.mjs), not these posting journeys.
 // That a lead reaches the MAP is asserted by the integration tests (LeadFormTests), not here.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures.mjs';
+import { submit } from './form-post.mjs';
 import { formPage } from './pages.mjs';
-
-// The site refuses a post sooner than SubmissionScreen.MinimumAge (3 s) after the page was rendered; keep this above it.
-const humanPause = 3_200;
 
 test.describe.configure({ mode: 'serial' });
 
 test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'posts count against one shared rate limit; desktop only');
 });
-
-// Submits the form and fails with the reason if the rate limit refused the post.
-async function submit(page, action) {
-  await page.waitForTimeout(humanPause);
-  const [response] = await Promise.all([
-    page.waitForResponse((r) => r.request().method() === 'POST'),
-    action(),
-  ]);
-  expect(response.status(), 'rate-limited: check Leads__Form__PermitLimit in the AppHost').not.toBe(429);
-}
 
 test('a keyboard user can send a lead and sees the thank-you message', async ({ page }) => {
   await page.goto(formPage.path);
