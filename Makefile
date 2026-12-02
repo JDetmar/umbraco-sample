@@ -69,7 +69,9 @@ test: ## Fast tests: unit and policy tests, no containers; reports coverage (flo
 	node --test "scripts/test/*.test.mjs"
 	node scripts/coverage-report.mjs $(COVERAGE_DIR) tests/coverage-floors.json
 
-mutation: mutation-domain mutation-components ## Mutation testing (Stryker.NET, ES-002) of the domain and the component mapping; each fails below its break threshold
+mutation: ## Mutation testing (Stryker.NET, ES-002) of the domain, then the component mapping; each fails below its break threshold
+	$(MAKE) mutation-domain
+	$(MAKE) mutation-components
 
 mutation-domain: ## Mutation testing of the domain; fails below the break threshold in its stryker-config.json
 	dotnet tool restore

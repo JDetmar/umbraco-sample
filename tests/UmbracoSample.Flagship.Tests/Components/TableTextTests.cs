@@ -64,12 +64,19 @@ public sealed class TableTextTests
     }
 
     [Theory]
+    [InlineData("--- | ---")]
+    [InlineData(":-: | ---")]
+    [InlineData("|:---|---:|")]
+    [InlineData("::-:: | ---------")]
+    public void After_the_header_a_line_of_dashes_and_colons_at_least_three_long_per_cell_is_a_separator(string line) =>
+        TableText.Parse($"A | B\n{line}\n1 | 2").ShouldNotBeNull().Rows.ShouldHaveSingleItem().ShouldBe(["1", "2"]);
+
+    [Theory]
     [InlineData("-- | --", "--", "--")]
     [InlineData("::: | :::", ":::", ":::")]
     [InlineData("-a- | -b-", "-a-", "-b-")]
     [InlineData("--- | abc", "---", "abc")]
-    [InlineData("abc | def", "abc", "def")]
-    public void After_the_header_only_a_line_of_three_or_more_dashes_per_cell_is_a_separator(string line, string first, string second) =>
+    public void After_the_header_a_line_with_any_other_cell_is_data(string line, string first, string second) =>
         TableText.Parse($"A | B\n{line}").ShouldNotBeNull().Rows.ShouldHaveSingleItem().ShouldBe([first, second]);
 
     [Fact]
