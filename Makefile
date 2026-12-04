@@ -107,7 +107,7 @@ image: frontend ## Build a host's container image: make image (the flagship, umb
 e2e: ## End-to-end, accessibility and visual tests against a running site (make run first; needs Docker or Podman)
 	scripts/e2e.sh
 
-e2e-update-snapshots: ## Re-approve visual baselines after an intended visual change
+e2e-update-snapshots: ## Re-approve visual baselines and type records after an intended visual change
 	scripts/e2e.sh --update-snapshots -g 'looks as approved'
 
 lighthouse: ## Lighthouse CI budgets (TST-14) against a running site, in the same pinned image (make run first)

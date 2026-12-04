@@ -26,7 +26,7 @@ Host and configuration
 Tests in every theme
 
 - [ ] The name in `otherThemes` in `src/UmbracoSample.AppHost/AppHost.cs` and in `e2e/tests/pages.mjs` (`SiteThemeTests.Every_theme_is_rendered_by_the_e2e_suite` fails until both match)
-- [ ] `make run`, then `make e2e-update-snapshots`: the new `<name>-*` baselines are written; every one has been looked at, and no other baseline changed (manual)
+- [ ] `make run`, then `make e2e-update-snapshots`: the new `<name>-*` baselines and the `type-<name>-*` records are written; every one has been looked at, and no other baseline changed (manual)
 - [ ] `make e2e` passes: axe, focus rings and reflow in the new theme as in the others
 - [ ] `make validate` passes
 
@@ -36,7 +36,7 @@ Docs
 
 ## Baselines
 
-<!-- List the new baselines and what you checked in them: colours, the wordmark mark, heading font and weight, focus rings, error colours. Say why if any existing baseline changed. -->
+<!-- List the new baselines and what you checked in them: colours, the wordmark mark, heading font and weight, focus rings, error colours. Check the new type records name the theme's heading stack and weights. Say why if any existing baseline or record changed. -->
 
 ## Standard and framework
 
@@ -44,6 +44,7 @@ Docs
 |---|---|
 | ES-036, TST-13 | axe, focus rings and reflow run in the new theme (`e2e/tests/pages.mjs`, `journeys.spec.mjs`, `reflow.spec.mjs`) |
 | ES-001, TST-11 | Visual baselines of every page block, the form and the open states in the new theme |
+| ES-001, TST-11 | The type record of every template in the new theme (`e2e/tests/type-styles.spec.mjs`) |
 | CMP-01 | Contrast pairs for the theme in `frontend/test/tokens.test.mjs` |
 | TST-03 | The theme's bundle within the 10 KB size check (`frontend/scripts/check-bundle-size.mjs`) |
 
