@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -89,6 +91,34 @@ public sealed class SiteThemeTests
         var built = Directory.GetDirectories(Path.Join(RepositoryRoot(), "frontend", "tokens", "themes")).Select(Path.GetFileName).Order().ToList();
 
         SiteTheme.Known.Order().ToList().ShouldBe(built!, customMessage: "a bundle for every theme the host links, and no other");
+    }
+
+    [Fact]
+    public void Every_theme_is_rendered_by_the_e2e_suite()
+    {
+        // The flagship wears its development default on localhost, and the AppHost serves it in every other theme on that
+        // theme's *.localhost hostname, so axe and the visual baselines see every component in every theme
+        // (e2e/tests/pages.mjs). A theme added to the host without a hostname and an e2e entry would go unrendered.
+        var root = RepositoryRoot();
+        var appHost = File.ReadAllText(Path.Join(root, "src", "UmbracoSample.AppHost", "AppHost.cs"));
+        var pages = File.ReadAllText(Path.Join(root, "e2e", "tests", "pages.mjs"));
+        var development = JsonNode.Parse(File.ReadAllText(Path.Join(root, "src", "UmbracoSample.Flagship", "appsettings.Development.json")));
+
+        var hosted = Names(Regex.Match(appHost, @"string\[\] otherThemes = \[(?<names>[^\]]*)\];"), "AppHost.cs declares otherThemes");
+        var scanned = Names(Regex.Match(pages, @"export const otherThemes = \[(?<names>[^\]]*)\];"), "pages.mjs declares otherThemes");
+        var flagship = Regex.Match(pages, @"export const flagshipTheme = '(?<name>[a-z]+)';").Groups["name"].Value;
+        var configured = development?["Site"]?["Themes"]?["Default"]?.GetValue<string>();
+
+        flagship.ShouldBe(configured, customMessage: "pages.mjs's flagshipTheme is the theme the flagship wears on localhost");
+        hosted.ShouldBe(scanned, customMessage: "the AppHost serves each theme the e2e suite visits, in the same order");
+        scanned.ShouldNotContain(flagship);
+        scanned.Append(flagship).Order().ToList().ShouldBe(SiteTheme.Known.Order().ToList(), customMessage: "every theme the host builds is rendered, once");
+    }
+
+    private static List<string> Names(Match declaration, string what)
+    {
+        declaration.Success.ShouldBeTrue(customMessage: what);
+        return Regex.Matches(declaration.Groups["names"].Value, "[\"'](?<name>[^\"']+)[\"']").Select(m => m.Groups["name"].Value).ToList();
     }
 
     private static SiteTheme Theme(params (string Key, string Value)[] settings)

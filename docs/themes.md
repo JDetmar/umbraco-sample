@@ -77,7 +77,7 @@ Where each environment sets it:
 
 | Environment | Setting |
 |---|---|
-| Development (`make run`) and the integration tests | The flagship's `appsettings.Development.json`: `Site:Themes:Default` is `spruce`. The multi-site host's `appsettings.json`: `site-a` is `heather` and `site-b` is `harbour`, in every environment |
+| Development (`make run`) and the integration tests | The flagship's `appsettings.Development.json`: `Site:Themes:Default` is `spruce`; the AppHost adds one `*.localhost` hostname per other theme (see "Every component in every theme"). The multi-site host's `appsettings.json`: `site-a` is `heather` and `site-b` is `harbour`, in every environment |
 | The dev Container App | The stack's `theme` setting (`infra/UmbracoSample.Infra/Pulumi.dev.yaml`: `spruce`), passed as `Site__Themes__Default` |
 | Anything else, including the CI container smoke test | Nothing configured: `plain` |
 
@@ -90,8 +90,9 @@ Per-site entries are keyed by site name, not hostname (ADR 0026), so they can be
 3. Add the theme's own contrast pairs to `themePairs` in `frontend/test/tokens.test.mjs`.
 4. Add the name to `SiteTheme.Known`.
 5. Set it for a site in configuration.
+6. Add it to `otherThemes` in `src/UmbracoSample.AppHost/AppHost.cs` and `e2e/tests/pages.mjs`, and approve its baselines with `make e2e-update-snapshots` (see "Every component in every theme").
 
-`SiteThemeTests` fails until the host and the token folders name the same themes.
+`SiteThemeTests` fails until the host, the token folders, the AppHost and the e2e suite name the same themes.
 
 ## What theme.css may contain
 
@@ -199,7 +200,25 @@ The chrome is where brands legitimately differ in shape, such as the wordmark's 
 | Selection | A host's theme links its bundle; a site without one, or an unconfigured host, gets the default, then plain; an unknown theme or malformed site name stops startup | `SiteThemeTests`; Development links spruce in `WalkingSkeletonTests` (integration); the dev stack's theme reaches the app (`infra` mock tests) |
 | theme.css | Chrome selectors only, at most 1.5 KB gzipped | `frontend/test/theme-css.test.mjs` |
 | Look | Visual baselines, axe and Lighthouse on every seeded page | `e2e/` |
+| Every component in every theme | axe and a visual baseline of the fixture with every component and of the form fixture, and baselines of the states a reader opens (an open accordion item, a selected tab, the open navigation panel and small-screen menu, a form with errors), in each theme | `e2e/tests/pages.mjs`, `e2e/tests/visual-states.spec.mjs`, `e2e/tests/themes.spec.mjs` |
+| Rendered themes | The AppHost, the e2e suite and `SiteTheme.Known` name the same themes | `SiteThemeTests.Every_theme_is_rendered_by_the_e2e_suite` |
 
-Development and CI configure spruce for the flagship, heather for site-a and harbour for site-b, so the visual baselines, axe scans and Lighthouse runs cover those three.
-`plain` is covered by its contrast, colour-policy, size and selection tests, but not by screenshots, axe or Lighthouse.
-That gap is recorded in the conformance ledger (DEV-023) and closes when a host renders `plain` in the e2e suite.
+### Every component in every theme
+
+The flagship wears spruce on `localhost`.
+Under `make run`, and in CI, which starts the same AppHost, the flagship also answers on one `*.localhost` hostname per other theme: `plain.localhost`, `heather.localhost` and `harbour.localhost`.
+Each hostname names a site of the same name in `Site:Hostnames`, and `Site:Themes:Sites` gives that site its theme, so the page comes through the same theme selection as a real site.
+Browsers resolve `*.localhost` to this machine, so there is nothing to set up.
+The hostnames exist only in the AppHost (`src/UmbracoSample.AppHost/AppHost.cs`); deployed sites set their own hostnames in `infra/`.
+
+The e2e suite visits `/fixture-maximal/`, which holds every page block, and `/fixture-form/` on each of those hostnames, and axe scans and screenshots them at both viewport sizes.
+`visual-states.spec.mjs` repeats each state baseline in every theme, because a theme changes the colours of open items, focus rings and errors.
+Spruce keeps the original baseline names; another theme's baselines start with its name, such as `harbour-fixture-maximal-desktop-linux.png`.
+`themes.spec.mjs` checks that each hostname links its own theme's stylesheet, so a hostname the AppHost did not map cannot fall back to spruce and have its baselines approved under another theme's name.
+Every other page is rendered in the theme its host gives it: spruce on the flagship, heather on site-a and harbour on site-b.
+A theme varies components only through tokens and chrome rules, so the page layouts need no copy per theme.
+Lighthouse runs only on the themes real sites wear: what differs between bundles is their size, which the build checks for every theme, and harbour's web font, which site-b's pages audit.
+
+The screenshot comparison's per-pixel threshold, 0.015, is below the closest pair of colours any theme uses, plain's paper against white, so swapping any two of a theme's colours changes a baseline.
+
+Adding a theme adds it here too (step 6 of "Adding a theme").

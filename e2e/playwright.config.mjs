@@ -19,9 +19,10 @@ export default defineConfig({
   expect: {
     timeout: 5_000,
     // An absolute budget: a ratio over a full page lets a whole recoloured link row through. The per-pixel colour
-    // threshold is 0.02, not Playwright's 0.2, which treats light colours such as sand (#f1ece1) and white as equal;
-    // 0.02 tells apart every pair of colours the rendered themes use (DEV-024).
-    toHaveScreenshot: { maxDiffPixels: 50, threshold: 0.02, animations: 'disabled' },
+    // threshold is 0.015, not Playwright's 0.2, which treats light colours such as sand (#f1ece1) and white as equal.
+    // It allows a pixelmatch colour delta of about 7.9, under the closest pair of colours any theme uses (plain's paper
+    // against white, about 12), so every pair is told apart (docs/themes.md, DEV-024).
+    toHaveScreenshot: { maxDiffPixels: 50, threshold: 0.015, animations: 'disabled' },
   },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {

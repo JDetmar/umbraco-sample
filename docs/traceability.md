@@ -11,7 +11,7 @@ How to read the status column:
 
 | Clause | Topic | Status | Evidence or ledger entry |
 |---|---|---|---|
-| ES-001 | Behavior and oracles | deviation | DEV-018: the database user tool's SQL is checked by text, not parsed by SQL Server. DEV-024: the visual baselines miss text-weight changes, and two of the unrendered plain theme's light colour pairs. |
+| ES-001 | Behavior and oracles | deviation | DEV-018: the database user tool's SQL is checked by text, not parsed by SQL Server. DEV-024: the visual baselines miss text-weight changes. |
 | ES-002 | Evidence quality | compliant | Property tests (CsCheck) and weekly mutation testing (Stryker.NET) of the domain and of the component mapping (ComponentMapper, TableText); see the ledger. |
 | ES-003 | Trustworthy signals | not assessed | No test is quarantined; six CI checks are required on `main` (ruleset main-2), though admins can bypass them (DEV-001). |
 | ES-004 | Boundaries and intent | not assessed | Component contract tests (`tests/UmbracoSample.Flagship.Tests/Components`). |
@@ -46,7 +46,7 @@ How to read the status column:
 | ES-033 | Reader and contract | not assessed | One page per component in [docs/components](components/README.md). |
 | ES-034 | Failure semantics | not assessed | The site refuses to start on an invalid redirect map (ADR 0009). |
 | ES-035 | Accessible behavior | deviation | DEV-007. axe scans of every seeded page and keyboard journeys in `e2e/`. |
-| ES-036 | Verification | deviation | DEV-008: no periodic manual assistive-technology check yet. DEV-023: the axe, visual and Lighthouse runs render spruce, heather and harbour, but not the plain fallback ([themes.md](themes.md)). |
+| ES-036 | Verification | deviation | DEV-008: no periodic manual assistive-technology check yet. axe and the visual baselines cover every component in every theme, plain included ([themes.md](themes.md), "Every component in every theme"). |
 | ES-037 | Applicable completion | compliant | See the ledger. |
 | ES-038 | Honest conformance | not assessed | The [ledger](engineering-conformance.yml) and this page. |
 | ES-039 | Shared quality bar | not assessed | `CLAUDE.md` applies to human and agent contributors alike. |
@@ -101,7 +101,7 @@ How to read the status column:
 | TST-08 | Every legacy URL resolves to a live page | met | `redirects.csv` parsed at startup, property and corpus tests, and `RedirectTests` following every rule. |
 | TST-09 | Security headers and content security policy checks | met | `SecurityHeadersTests` and `SecurityTests` (integration); the deploy smoke test checks the policy. |
 | TST-10 | Tracker allowlist; unapproved tags fail the build | met | `ThirdPartyAllowlist.cs` (ADR 0008) and `Pages_load_nothing_the_policy_does_not_allow`. |
-| TST-11 | Visual regression | partly | Visual baselines of the fixture pages (`e2e/tests/visual.spec.mjs`), and of the states a reader opens: an open accordion item, a selected tab, an open navigation panel and small-screen menu, and a form with errors (`e2e/tests/visual-states.spec.mjs`). Compared at a per-pixel threshold of 0.02 (DEV-024 records what is still missed). There are no real pages yet, only synthetic ones. |
+| TST-11 | Visual regression | partly | Visual baselines of the fixture pages (`e2e/tests/visual.spec.mjs`), and of the states a reader opens: an open accordion item, a selected tab, an open navigation panel and small-screen menu, and a form with errors (`e2e/tests/visual-states.spec.mjs`); the fixture with every component, the form fixture and each state in every theme ([themes.md](themes.md)). Compared at a per-pixel threshold of 0.015 (DEV-024 records what is still missed). There are no real pages yet, only synthetic ones. |
 | TST-12 | End-to-end tests on critical paths | partly | Navigation, skip link, links and 404 journeys (`e2e/tests/journeys.spec.mjs`); the mega-menu by keyboard, pointer, small screen and without script, and breadcrumbs (`e2e/tests/navigation.spec.mjs`); the accordion, tabs and in-page navigation by keyboard and without script (`e2e/tests/interactive.spec.mjs`); article filters, paging and the no-script filter form (`e2e/tests/articles.spec.mjs`); leadership tabs and the office finder with and without script (`e2e/tests/people-offices.spec.mjs`); landing to industry to related service to related article (`e2e/tests/offerings.spec.mjs`); site search from the header on wide and small screens, without script, paging and no results (`e2e/tests/search.spec.mjs`); the lead form by keyboard and its error journey (`e2e/tests/form.spec.mjs`). |
 | TST-13 | Automated accessibility scans against WCAG 2.2 AA | met | axe on every seeded page (`e2e/tests/accessibility.spec.mjs`), a required check. |
 | TST-14 | Performance budgets | met | Lighthouse CI with byte and request budgets (`e2e/lighthouserc.cjs`). |

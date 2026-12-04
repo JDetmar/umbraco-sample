@@ -68,6 +68,7 @@ Patterns that several components share live in `frontend/src/patterns.css`: the 
 Each pattern lists the component selectors that use it, so no markup carries a utility class and nothing ships unused.
 Motion is CSS only and sits inside `prefers-reduced-motion: no-preference`: cards lift 4px with the hover shadow, buttons rise 1px, link underlines draw in, the accordion chevron turns, and where the browser supports cross-document view transitions one page fades into the next (`frontend/src/base.css`).
 A site's theme supplies the values: see [themes.md](../themes.md) for how themes are built, configured per site and tested.
+`/fixture-maximal/` and `/fixture-form/` are scanned by axe and compared with visual baselines in every theme, so a new block is checked in every theme once it is on the fixture (themes.md, "Every component in every theme").
 
 ## Rules every component follows
 
@@ -112,7 +113,7 @@ The list in `tests/Shared/PageComponents.cs` is keyed to this host's `Page block
 4. Restart under `make run`, add the block to `/fixture-minimal/` (required fields only) and `/fixture-maximal/` (every field) in the back office, and commit the uSync export.
 5. Add an entry to `tests/Shared/PageComponents.cs` with the element type alias, the view name, the class on the view's root element and its fixture pages. Leave a default fixture out only with a reason in the entry.
 6. Add integration checks for what the minimal and maximal blocks show, read inside the component (see Tests above).
-7. Re-approve the visual baselines for the changed fixture pages (`make e2e-update-snapshots`) and say why in the pull request.
+7. Re-approve the visual baselines for the changed fixture pages, in every theme (`make e2e-update-snapshots`), and say why in the pull request.
 8. Write `docs/components/<name>.md`.
 
 `make test` fails at steps 4 and 5 if either is skipped (`ComponentFixtureCoverageTests`), so a new block cannot reach `main` without fixtures that the integration, axe and visual suites render.

@@ -50,6 +50,25 @@ pages.push(...Object.values(sample));
 export const formPage = { name: 'fixture-form', path: '/fixture-form/' };
 pages.push(formPage);
 
+// Every theme (docs/themes.md). The flagship's own pages above wear spruce. Under `make run` and in CI the AppHost also
+// serves the flagship on one *.localhost hostname per other theme, such as harbour.localhost, so the page with every
+// component and the form are scanned and compared in every theme too; visual-states.spec.mjs does the same for the
+// states a reader opens. A fast test (SiteThemeTests) keeps these lists, the AppHost's and the host's themes the same.
+export const flagshipTheme = 'spruce';
+export const otherThemes = ['plain', 'heather', 'harbour'];
+export const themes = [flagshipTheme, ...otherThemes];
+const flagshipPort = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:43835').port || '80';
+/** A flagship page in a theme: the page itself for spruce, else the same page on that theme's hostname. */
+export const themeUrl = (theme, path = '/') => (theme === flagshipTheme ? path : `http://${theme}.localhost:${flagshipPort}${path}`);
+/** A baseline's name in a theme: spruce keeps the original names. */
+export const themedName = (theme, name) => (theme === flagshipTheme ? name : `${theme}-${name}`);
+for (const theme of otherThemes) {
+  pages.push(
+    { name: themedName(theme, 'fixture-maximal'), path: themeUrl(theme, '/fixture-maximal/') },
+    { name: themedName(theme, 'fixture-form'), path: themeUrl(theme, formPage.path) },
+  );
+}
+
 // The multi-site host (docs/multi-site.md, ADR 0024): each site on its own *.localhost hostname, served by its own
 // instance under `make run` (port 43836). Absolute URLs, so axe and the visual baselines cover both hosts.
 export const multiSitePort = process.env.E2E_MULTISITE_PORT ?? '43836';
