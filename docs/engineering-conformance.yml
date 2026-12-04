@@ -19,10 +19,11 @@ clauses:
         status: deviation
         deviation: DEV-018
         evidence:
-          - "Not about DEV-018 or DEV-024, which stay open: the component fixture tests (tests/UmbracoSample.Integration.Tests/*ComponentFixtureTests.cs) parse each rendered page with AngleSharp (RenderedPage.cs). A positive check reads inside one component, found by its root class and a heading inside it, so it cannot pass on a neighbouring block's markup and does not depend on attribute order or white space. Checks that something must not appear (an alert role, a script, text an editor's invalid input would show) stay page-wide on purpose, as do the image-size, new-tab-link and heading-level checks. HTML encoding is still checked on the raw response, where it is visible."
+          - "Not about DEV-018, which stays open: the component fixture tests (tests/UmbracoSample.Integration.Tests/*ComponentFixtureTests.cs) parse each rendered page with AngleSharp (RenderedPage.cs). A positive check reads inside one component, found by its root class and a heading inside it, so it cannot pass on a neighbouring block's markup and does not depend on attribute order or white space. Checks that something must not appear (an alert role, a script, text an editor's invalid input would show) stay page-wide on purpose, as do the image-size, new-tab-link and heading-level checks. HTML encoding is still checked on the raw response, where it is visible."
       - obligation: Visual baselines fail on every visible change they guard
-        status: deviation
-        deviation: DEV-024
+        status: compliant
+        evidence:
+          - "Since 2026-12-04 (DEV-024 closed). Colour: the per-pixel threshold 0.015 is a pixelmatch colour delta of about 7.9, below the closest pair of colours in any theme (plain's paper against white, about 12), and every theme is rendered (e2e/playwright.config.mjs, docs/themes.md). Weight: the pinned Playwright image already ships Liberation Sans and Liberation Serif with bold faces, but its fontconfig preferred WenQuanYi Zen Hei, which has none, for the generic families, so body-sans weights rendered as regular. scripts/e2e.sh now sets FONTCONFIG_FILE to e2e/fonts.conf, which puts the Liberation families first for system-ui, sans-serif and serif only, so named families in the stacks fall through as before; no package was added. The 'render bold as bold' test in e2e/tests/visual.spec.mjs fails when a generic family measures the same at 400 and 700, and did fail with the old font order. All 112 baselines were re-approved and inspected; with a budget of 0 differing pixels they matched in 3 repeated runs."
   ES-002:
     status: compliant
     obligations:
@@ -548,18 +549,6 @@ deviations:
     opened: 2026-11-30
     disposition: "Before the edge or any environment beyond dev: set the root's Umbraco domain to the public host name, and AllowedHosts to that name and the container app's own, per environment through the infrastructure, with a test that a request for another host is refused. Revisit threat model 0002 T11 with the edge. Before relying on dev hostnames (ADR 0024), also prove on dev the binding order, that probes sending the app's own address as Host are admitted, and the scope of the verification ID (T12), and add the integration test that a probe-style host is served while an unknown host is refused."
 
-
-  - id: DEV-024
-    kind: gap
-    clauses: [ES-001]
-    obligations:
-      - Tests MUST verify owned behavior or contracts and contain a meaningful failure oracle
-    summary: "The visual baselines (e2e/tests/visual.spec.mjs, e2e/tests/visual-states.spec.mjs) cannot show a change of text weight: the pinned e2e image's fallback for the body sans has no bold face, so weights 600 and 700 render as regular. Colour is no longer part of this gap: since 2026-12-04 the per-pixel threshold is 0.015, a pixelmatch colour delta of about 7.9, below the closest pair of colours in any theme (plain's paper against white, about 12; then surface against paper, about 14; the closest in spruce, heather and harbour is about 21.5), and every theme is rendered (docs/themes.md). Until 2026-12-02 the threshold was Playwright's default 0.2 (a limit of about 1,409), and from then until 2026-12-04 it was 0.02 (about 14), which let plain's two closest pairs through."
-    consequence: A regression that only changes a text weight passes the visual gate.
-    compensating_controls: Contrast pairs and the raw-colour policy are tested per theme (frontend/test/tokens.test.mjs); axe runs on every seeded page; baselines are regenerated with `make e2e-update-snapshots` after an intended visual change and inspected image by image (PR #94).
-    owner: repository-owner
-    opened: 2026-12-01
-    disposition: "Two follow-ups. (1) Done: on 2026-12-02 the threshold went from 0.2 to 0.02 and state baselines were added; rendering in the pinned image is exact (with a budget of 0 differing pixels, all 79 baselines then matched in 3 repeated runs). On 2026-12-04, when plain began to be rendered, it went to 0.015 so plain's pairs are told apart too; with a budget of 0 differing pixels at 0.015, all 112 baselines (the 79 before and 33 new per-theme ones) matched in 3 repeated runs. (2) Still open: add a font package with bold faces to the e2e image (e2e/Dockerfile), so weights render as on devices. A new package is a dependency and needs owner approval (ES-015). Close when it is in and the baselines are re-approved."
 
   - id: DEV-026
     kind: gap

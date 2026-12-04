@@ -3,6 +3,25 @@
 import { expect, expectTheme, test } from './fixtures.mjs';
 import { pages } from './pages.mjs';
 
+// The baselines can show a change of text weight only if the fonts the page falls back to have bold faces in the
+// pinned image. e2e/fonts.conf puts the image's Liberation fonts first for the generic families; if an image update or a
+// change there brings back a family without bold, bold and regular text measure the same and this fails (DEV-024,
+// closed 2026-12-04).
+test('the generic families the stylesheets fall back to render bold as bold', async ({ page }) => {
+  await page.goto('/fixture-empty/');
+  const widths = await page.evaluate(() => {
+    const context = document.createElement('canvas').getContext('2d');
+    const measure = (font) => {
+      context.font = font;
+      return context.measureText('Weights render as on devices').width;
+    };
+    return Object.fromEntries(['system-ui', 'sans-serif', 'serif'].map((family) => [family, [measure(`400 20px ${family}`), measure(`700 20px ${family}`)]]));
+  });
+  for (const [family, [regular, bold]] of Object.entries(widths)) {
+    expect(bold, `${family}: bold is wider than regular`).toBeGreaterThan(regular * 1.02);
+  }
+});
+
 for (const { name, path, theme } of pages) {
   test(`${name} looks as approved`, async ({ page }) => {
     await page.goto(path);
