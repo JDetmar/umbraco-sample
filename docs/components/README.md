@@ -68,7 +68,7 @@ Patterns that several components share live in `frontend/src/patterns.css`: the 
 Each pattern lists the component selectors that use it, so no markup carries a utility class and nothing ships unused.
 Motion is CSS only and sits inside `prefers-reduced-motion: no-preference`: cards lift 4px with the hover shadow, buttons rise 1px, link underlines draw in, the accordion chevron turns, and where the browser supports cross-document view transitions one page fades into the next (`frontend/src/base.css`).
 A site's theme supplies the values: see [themes.md](../themes.md) for how themes are built, configured per site and tested.
-`/fixture-maximal/` and `/fixture-form/` are scanned by axe and compared with visual baselines in every theme, so a new block is checked in every theme once it is on the fixture (themes.md, "Every component in every theme").
+`/fixture-maximal/` and `/fixture-form/` are scanned by axe and compared with visual baselines in every theme, and one page of every other template is scanned by axe in every theme, so a new block is checked in every theme once it is on the fixture (themes.md, "Every component in every theme").
 
 ## Rules every component follows
 

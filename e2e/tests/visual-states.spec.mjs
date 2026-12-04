@@ -5,7 +5,7 @@
 // pointer is parked away from the component first, so no hover style is captured. Each state is compared in every theme
 // (pages.mjs), because a theme changes the colours of open states, focus rings and errors; spruce keeps the original
 // baseline names.
-import { expect, test } from './fixtures.mjs';
+import { expect, expectTheme, test } from './fixtures.mjs';
 import { submit } from './form-post.mjs';
 import { formPage, themedName, themes, themeUrl } from './pages.mjs';
 
@@ -20,6 +20,7 @@ async function parkPointer(page) {
 for (const theme of themes) {
   test(`an open accordion item looks as approved (${theme})`, async ({ page }) => {
     await page.goto(themeUrl(theme, '/fixture-maximal/'));
+    await expectTheme(page, theme);
     const faq = page.locator('.c-accordion').filter({ hasText: 'Frequently asked questions' });
     const item = faq.locator('details').nth(2);
 
@@ -33,6 +34,7 @@ for (const theme of themes) {
 
   test(`a selected second tab looks as approved (${theme})`, async ({ page }) => {
     await page.goto(themeUrl(theme, '/fixture-maximal/'));
+    await expectTheme(page, theme);
     const block = page.locator('.c-tabs');
     const details = block.getByRole('tab', { name: 'Details' });
 
@@ -48,6 +50,7 @@ for (const theme of themes) {
     test.skip(isMobile, 'on small screens the panel opens inside the menu, shown by the next test');
     // The empty fixture has no image under the panel, so nothing needs masking where the panel is.
     await page.goto(themeUrl(theme, '/fixture-empty/'));
+    await expectTheme(page, theme);
     await expect(page.locator('[data-site-header][data-enhanced]')).toHaveCount(1);
     const button = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Enterprise advisory' });
 
@@ -69,6 +72,7 @@ for (const theme of themes) {
   test(`the open small-screen menu with a panel open looks as approved (${theme})`, async ({ page, isMobile }) => {
     test.skip(!isMobile, 'the menu button shows only on small screens');
     await page.goto(themeUrl(theme, '/'));
+    await expectTheme(page, theme);
     await expect(page.locator('[data-site-header][data-enhanced]')).toHaveCount(1);
 
     await page.getByRole('button', { name: 'Menu' }).click();
@@ -84,6 +88,7 @@ for (const theme of themes) {
     // Posts count against one rate limit (form.spec.mjs), so only the desktop project posts.
     test.skip(testInfo.project.name !== 'desktop', 'posts count against one shared rate limit; desktop only');
     await page.goto(themeUrl(theme, formPage.path));
+    await expectTheme(page, theme);
     const form = page.getByRole('region', { name: 'Contact us' });
     await form.getByLabel('Name', { exact: true }).fill('Mistaken Visitor');
     await form.getByLabel('Email', { exact: true }).fill('not-an-email');

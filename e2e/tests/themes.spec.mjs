@@ -1,6 +1,6 @@
-// Every theme is rendered (docs/themes.md): each theme's hostname serves the flagship in that theme, so the axe scans
-// and baselines named after a theme (pages.mjs, visual-states.spec.mjs) really show it. Without this, a hostname the
-// AppHost does not map would fall back to spruce, and its baselines would be approved as spruce under another name.
+// Every theme is rendered (docs/themes.md): each theme's hostname serves the flagship in that theme. Every test that
+// renders a page in a theme also checks this first (expectTheme in fixtures.mjs); this test says it on its own, so a
+// hostname the AppHost does not map fails here by name.
 import { expect, test } from './fixtures.mjs';
 import { themes, themeUrl } from './pages.mjs';
 

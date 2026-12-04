@@ -28,3 +28,12 @@ export const test = base.extend({
 });
 
 export { expect };
+
+/**
+ * Fails unless the page links the stylesheet of `theme` (docs/themes.md). Every test that renders a page in a theme
+ * other than spruce calls it first, so a theme hostname the running AppHost does not map, which falls back to spruce,
+ * fails the test instead of being scanned, or approved as a baseline, under another theme's name.
+ */
+export async function expectTheme(page, theme) {
+  await expect(page.locator('link[rel="stylesheet"]')).toHaveAttribute('href', new RegExp(`^/dist/site-${theme}\\.css`));
+}

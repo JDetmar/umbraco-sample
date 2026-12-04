@@ -53,7 +53,8 @@ var web = builder.AddDotnetProject("web", "../UmbracoSample.Flagship/UmbracoSamp
 // Every other theme (docs/themes.md) on a *.localhost hostname of its own, such as harbour.localhost, so the e2e suite
 // renders every component in every theme (e2e/tests/pages.mjs). Each hostname names a site whose theme is the one it is
 // named after; localhost keeps the flagship's own theme. Local runs and CI only: deployed sites set their hostnames in
-// infra. A fast test (SiteThemeTests) keeps this list, the e2e suite's and SiteTheme.Known the same.
+// infra. A fast test (SiteThemeTests) keeps this list, the e2e suite's and SiteTheme.Known the same. With these, the
+// flagship runs here with Site:Hostnames set, so a per-site setting it gains must name one of these sites (ADR 0026).
 string[] otherThemes = ["plain", "heather", "harbour"];
 for (var i = 0; i < otherThemes.Length; i++)
 {
