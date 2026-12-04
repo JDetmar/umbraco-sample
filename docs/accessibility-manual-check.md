@@ -27,7 +27,8 @@ Put the mouse aside. In Safari, first turn on Safari > Settings > Advanced > "Pr
 6. On the maximal fixture: Enter or Space opens and closes an accordion item, and in "Frequently asked questions" opening one item closes the other (also in a browser without native exclusive details, such as an older Firefox, where the site module does it). In the tabs, arrow keys, Home and End move between tabs and show their panels, and Tab then moves into the panel. Following an "On this page" link moves focus to its heading.
 7. On the form: submit it empty. Focus moves to the error summary, and each error links to its field (or to its message, for consent). Fill it in and submit. Focus moves to the thank-you message.
 8. Zoom to 200% (Cmd or Ctrl and +). Nothing overlaps and no text is cut off (text resize).
-9. Zoom to 400% in a 1280-pixel-wide window, or make the window 320 pixels wide. Content reflows into one column with no sideways scrolling (reflow).
+9. Zoom to 400% in a 1280-pixel-wide window, or make the window 320 pixels wide. Content reflows into one column with no sideways scrolling (reflow). `e2e/tests/reflow.spec.mjs` checks the home page, the maximal fixture and the form at 320 pixels in every theme; check the other pages here.
+10. Apply the WCAG text spacing values (line height 1.5, paragraph spacing 2 times the font size, letter spacing 0.12 and word spacing 0.16 times the font size), for example with a text spacing bookmarklet. No text is cut off or overlaps (text spacing). No automated test checks this.
 
 ## 2. Screen reader
 
