@@ -17,7 +17,8 @@ pages.push(listingPage, { name: 'article-listing-filtered', path: '/fixture-arti
 export const leadershipPage = { name: 'leadership', path: '/fixture-leadership/' };
 export const bioPage = { name: 'bio', path: '/people/alex-example/' };
 export const finderPage = { name: 'office-finder', path: '/fixture-offices/' };
-pages.push(leadershipPage, bioPage, finderPage);
+export const officePage = { name: 'office', path: '/fixture-offices/northbridge-office/' };
+pages.push(leadershipPage, bioPage, finderPage, officePage);
 
 // Landing, service and industry pages (docs/components/landing.md, service-and-industry.md).
 export const landingPage = { name: 'landing', path: '/fixture-expertise/' };
@@ -73,11 +74,11 @@ for (const theme of otherThemes) {
 }
 
 // And an axe scan, without a baseline, of one page of every other template the flagship has, so the components that
-// are not page blocks (listing filters and paging, article, people, office finder, search, landing, service and
-// industry, and the site's own not-found page) are scanned in every theme too, as are the empty and minimal fixtures.
+// are not page blocks (listing filters and paging, article, people, office finder and office, search, landing, service
+// and industry, and the site's own not-found page) are scanned in every theme too, as are the empty and minimal fixtures.
 // The sample site's pages use the same templates. Their layout varies by theme only through the same tokens, so they
 // need no baseline per theme.
-const templatePages = [
+export const templatePages = [
   { name: 'home', path: '/' },
   { name: 'fixture-empty', path: '/fixture-empty/' },
   { name: 'fixture-minimal', path: '/fixture-minimal/' },
@@ -88,6 +89,7 @@ const templatePages = [
   leadershipPage,
   bioPage,
   finderPage,
+  officePage,
   landingPage,
   servicePage,
   industryPage,

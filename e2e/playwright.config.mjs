@@ -22,7 +22,8 @@ export default defineConfig({
     // threshold is 0.015, not Playwright's 0.2, which treats light colours such as sand (#f1ece1) and white as equal.
     // It allows a pixelmatch colour delta of about 7.9, under the closest pair of colours any theme uses (plain's paper
     // against white, about 12), so every pair is told apart (docs/themes.md). Text weights show because scripts/e2e.sh
-    // makes the image's fonts with bold faces the generic families (e2e/fonts.conf).
+    // makes the image's fonts with bold faces the generic families (e2e/fonts.conf); a weight within regular or bold,
+    // which those fonts cannot show, fails the type record instead (tests/type-styles.spec.mjs).
     toHaveScreenshot: { maxDiffPixels: 50, threshold: 0.015, animations: 'disabled' },
   },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],

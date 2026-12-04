@@ -42,7 +42,7 @@ var web = builder.AddDotnetProject("web", "../UmbracoSample.Flagship/UmbracoSamp
     .WithEnvironment("Umbraco__CMS__Imaging__HMACSecretKey", imagingKey)
     .WaitFor(mapStub)
     .WithEnvironment("Leads__Enabled", "true")
-    // Local runs only: e2e posts the form six times per run (e2e/tests/form-post.mjs), and the decided 3 posts per client per 10 minutes would refuse a
+    // Local runs only: e2e posts the form ten times per run (e2e/tests/form-post.mjs), and the decided 3 posts per client per 10 minutes would refuse a
     // second run against the same `make run`. Deployed environments keep the default (LeadFormOptions); the integration
     // tests set it back to 3 to prove the limit.
     .WithEnvironment("Leads__Form__PermitLimit", "100")
