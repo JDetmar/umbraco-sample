@@ -42,13 +42,25 @@ var web = builder.AddDotnetProject("web", "../UmbracoSample.Flagship/UmbracoSamp
     .WithEnvironment("Umbraco__CMS__Imaging__HMACSecretKey", imagingKey)
     .WaitFor(mapStub)
     .WithEnvironment("Leads__Enabled", "true")
-    // Local runs only: e2e posts the form three times per run (e2e/tests/form-post.mjs), and the decided 3 posts per client per 10 minutes would refuse a
+    // Local runs only: e2e posts the form six times per run (e2e/tests/form-post.mjs), and the decided 3 posts per client per 10 minutes would refuse a
     // second run against the same `make run`. Deployed environments keep the default (LeadFormOptions); the integration
     // tests set it back to 3 to prove the limit.
     .WithEnvironment("Leads__Form__PermitLimit", "100")
     .WithEnvironment("Leads__Map__BaseAddress", mapStub.GetEndpoint("http"))
     .WithEnvironment("Leads__Map__ApiKey", mapApiKey)
     .WithHttpHealthCheck("/health/ready");
+
+// Every other theme (docs/themes.md) on a *.localhost hostname of its own, such as harbour.localhost, so the e2e suite
+// renders every component in every theme (e2e/tests/pages.mjs). Each hostname names a site whose theme is the one it is
+// named after; localhost keeps the flagship's own theme. Local runs and CI only: deployed sites set their hostnames in
+// infra. A fast test (SiteThemeTests) keeps this list, the e2e suite's and SiteTheme.Known the same. With these, the
+// flagship runs here with Site:Hostnames set, so a per-site setting it gains must name one of these sites (ADR 0026).
+string[] otherThemes = ["plain", "heather", "harbour"];
+for (var i = 0; i < otherThemes.Length; i++)
+{
+    web.WithEnvironment($"Site__Hostnames__{i}", $"{otherThemes[i]}.localhost")
+        .WithEnvironment($"Site__Themes__Sites__{otherThemes[i]}", otherThemes[i]);
+}
 
 // The multi-site host (ADR 0024): site-a and site-b in one Umbraco instance, with its own database on the same server.
 // Each site answers on a *.localhost hostname, which browsers resolve to this machine; Site:Hostnames binds each to its

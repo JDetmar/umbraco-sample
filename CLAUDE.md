@@ -26,7 +26,7 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Mutation testing of the domain and the component mapping (Stryker.NET; weekly in CI; `make mutation-domain` or `make mutation-components` runs one) | `make mutation` |
 | Build a host's container image (`HOST=multisite` for the multi-site host) | `make image` |
 | Smoke-test a running site (`scripts/smoke-sites.sh <port>` adds the multi-site host's per-site checks) | `make smoke URL=<base url>` |
-| Run locally (Aspire: both hosts and SQL Server; the multi-site host answers on `site-a.localhost` and `site-b.localhost`) | `make run` |
+| Run locally (Aspire: both hosts and SQL Server; the multi-site host answers on `site-a.localhost` and `site-b.localhost`, and the flagship also on `plain.localhost`, `heather.localhost` and `harbour.localhost` in those themes, docs/themes.md) | `make run` |
 | Edit the shared schema (saves go to `src/UmbracoSample.Schema`; no seed content) | `make schema` |
 | Apply formatting | `make format` |
 | Infrastructure build and Pulumi mock tests (no cloud account) | `make infra-test` |

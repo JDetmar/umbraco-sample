@@ -50,6 +50,52 @@ pages.push(...Object.values(sample));
 export const formPage = { name: 'fixture-form', path: '/fixture-form/' };
 pages.push(formPage);
 
+// Every theme (docs/themes.md). The flagship's own pages above wear spruce. Under `make run` and in CI the AppHost also
+// serves the flagship on one *.localhost hostname per other theme, such as harbour.localhost. A fast test
+// (SiteThemeTests) keeps these lists, the AppHost's and the host's themes the same.
+export const flagshipTheme = 'spruce';
+export const otherThemes = ['plain', 'heather', 'harbour'];
+export const themes = [flagshipTheme, ...otherThemes];
+const flagshipBase = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:43835');
+/** A flagship page in a theme: the page itself for spruce, else the same page on that theme's hostname. */
+export const themeUrl = (theme, path = '/') =>
+  theme === flagshipTheme ? path : `${flagshipBase.protocol}//${theme}.localhost${flagshipBase.port ? `:${flagshipBase.port}` : ''}${path}`;
+/** A baseline's name in a theme: spruce keeps the original names. */
+export const themedName = (theme, name) => (theme === flagshipTheme ? name : `${theme}-${name}`);
+
+// In every other theme: a visual baseline and an axe scan of the page with every page block and of the form
+// (visual.spec.mjs, accessibility.spec.mjs); visual-states.spec.mjs adds the states a reader opens.
+for (const theme of otherThemes) {
+  pages.push(
+    { name: themedName(theme, 'fixture-maximal'), path: themeUrl(theme, '/fixture-maximal/'), theme },
+    { name: themedName(theme, 'fixture-form'), path: themeUrl(theme, formPage.path), theme },
+  );
+}
+
+// And an axe scan, without a baseline, of one page of every other template the flagship has, so the components that
+// are not page blocks (listing filters and paging, article, people, office finder, search, landing, service and
+// industry, and the site's own not-found page) are scanned in every theme too. The sample site's pages use the same
+// templates. Their layout varies by theme only through the same tokens, so they need no baseline per theme.
+const templatePages = [
+  { name: 'home', path: '/' },
+  { name: 'fixture-minimal', path: '/fixture-minimal/' },
+  { name: 'not-found', path: '/this-page-does-not-exist/' },
+  listingPage,
+  { name: 'article-listing-filtered', path: '/fixture-articles/?type=insight&topic=content-design' },
+  articlePage,
+  leadershipPage,
+  bioPage,
+  finderPage,
+  landingPage,
+  servicePage,
+  industryPage,
+  searchResultsPage,
+  searchNoResultsPage,
+];
+export const themedScanPages = otherThemes.flatMap((theme) =>
+  templatePages.map(({ name, path }) => ({ name: themedName(theme, name), path: themeUrl(theme, path), theme })),
+);
+
 // The multi-site host (docs/multi-site.md, ADR 0024): each site on its own *.localhost hostname, served by its own
 // instance under `make run` (port 43836). Absolute URLs, so axe and the visual baselines cover both hosts.
 export const multiSitePort = process.env.E2E_MULTISITE_PORT ?? '43836';

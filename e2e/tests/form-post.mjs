@@ -1,6 +1,6 @@
 // Posting the lead form from an end-to-end test. Deployed sites allow 3 posts per client per 10 minutes; the AppHost
-// raises that for local runs and CI, so only the desktop project posts (3 posts per run: two in form.spec.mjs, one in
-// visual-states.spec.mjs).
+// raises that for local runs and CI, and only the desktop project posts (6 posts per run: two in form.spec.mjs, and
+// one per theme in visual-states.spec.mjs).
 import { expect } from './fixtures.mjs';
 
 // The site refuses a post sooner than SubmissionScreen.MinimumAge (3 s) after the page was rendered; keep this above it.

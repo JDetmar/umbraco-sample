@@ -9,7 +9,7 @@
 standard_version: "6.2"
 repository: umbraco-sample
 owner: repository-owner
-updated: 2026-12-02
+updated: 2026-12-04
 
 clauses:
   ES-001:
@@ -227,8 +227,9 @@ clauses:
           - The e2e CI job runs axe (WCAG 2.0, 2.1 and 2.2 A and AA rules, plus best-practice landmark and heading rules) on every seeded page at desktop and mobile sizes, inside the pinned Playwright image; any violation fails the job (e2e/tests/accessibility.spec.mjs).
           - Keyboard journeys (skip link, token focus outline) and heading, alt-text and contrast rules are tested (e2e/tests/journeys.spec.mjs, ComponentFixtureTests, frontend/test/tokens.test.mjs).
       - obligation: Automated accessibility checks cover every theme a site can pick
-        status: deviation
-        deviation: DEV-023
+        status: compliant
+        evidence:
+          - "Since 2026-12-04 (DEV-023 closed): the AppHost serves the flagship on one *.localhost hostname per theme other than spruce (plain, heather, harbour). In each of them the e2e suite, at desktop and mobile sizes, runs axe and a visual baseline on the fixture with every page block and on the form fixture, runs axe on one page of every other template (home, minimal fixture, not-found, article listing plain and filtered, article, leadership, bio, office finder, landing, service, industry, search with and without results), and compares the state baselines (open accordion item, selected tab, open navigation panel and small-screen menu, form with errors) (e2e/tests/pages.mjs, e2e/tests/accessibility.spec.mjs, e2e/tests/visual-states.spec.mjs). Each themed test first checks the page links its theme's stylesheet (expectTheme), and SiteThemeTests.Every_theme_is_rendered_by_the_e2e_suite fails when SiteTheme.Known, the AppHost and the e2e suite name different themes. DEV-023's closing condition also named audits: Lighthouse still runs only on spruce, heather and harbour, because its accessibility category is axe, which now runs in every theme, and what else differs per theme is bundle size (checked at build for every theme) and harbour's font (audited on site-b). Other templates have no per-theme visual baseline, since they vary by theme only through the tokens the per-theme baselines show (docs/themes.md, \"Every component in every theme\")."
       - obligation: Periodic real keyboard and screen-reader assessment (SHOULD)
         status: deviation
         deviation: DEV-008
@@ -548,29 +549,17 @@ deviations:
     disposition: "Before the edge or any environment beyond dev: set the root's Umbraco domain to the public host name, and AllowedHosts to that name and the container app's own, per environment through the infrastructure, with a test that a request for another host is refused. Revisit threat model 0002 T11 with the edge. Before relying on dev hostnames (ADR 0024), also prove on dev the binding order, that probes sending the app's own address as Host are admitted, and the scope of the verification ID (T12), and add the integration test that a probe-style host is served while an unknown host is refused."
 
 
-  - id: DEV-023
-    kind: gap
-    clauses: [ES-036]
-    obligations:
-      - Key web and software UI flows MUST have automated accessibility checks in the authoritative gate
-    summary: There are four themes (docs/themes.md). Development and CI configure spruce for the flagship, and heather and harbour for the multi-site host's site-a and site-b (since 2026-12-01; site-b wore plain briefly before that), so the axe scans, visual baselines and Lighthouse runs render those three. The plain theme, the fallback for a host with no theme configured, is never rendered in the gate.
-    consequence: A plain-only regression in rendered contrast, focus visibility or layout (for example a shared rule that only breaks with plain's values) would pass CI. No deployed site uses plain today; it is what an unconfigured host would show.
-    compensating_controls: Every colour pair the shared stylesheets use is contrast-tested for plain as well as spruce, the plain bundle passes the raw-colour, motion and 10 KB size checks, SiteThemeTests proves a host configured with plain, or with no theme, gets plain, and theme-css.test.mjs keeps plain's own rules to the chrome. The markup and shared stylesheets are the same for every theme, so the keyboard, focus-order and semantics checks that run on the other three hold for plain.
-    owner: repository-owner
-    opened: 2026-11-30
-    disposition: Close when a host renders plain in the e2e suite and the suite scans, screenshots and audits its pages, or when plain is retired as the fallback.
-
   - id: DEV-024
     kind: gap
     clauses: [ES-001]
     obligations:
       - Tests MUST verify owned behavior or contracts and contain a meaningful failure oracle
-    summary: "The visual baselines (e2e/tests/visual.spec.mjs, e2e/tests/visual-states.spec.mjs) miss two narrower kinds of visible change than before. First, the pinned e2e image's fallback for the body sans has no bold face, so weights 600 and 700 render as regular and no baseline can show a weight change. Second, a per-pixel colour threshold still treats very close colours as equal: at 0.02 the limit is a pixelmatch colour delta of about 14, which every pair of colours in the spruce, heather and harbour themes exceeds (the closest, harbour's paper against white, is about 21.5), but the plain theme's paper against white (about 12) and surface against paper (about 14) fall under it. Until 2026-12-02 the threshold was Playwright's default 0.2 (a limit of about 1,409), which let sand (#f1ece1) against white (about 192) and every paper or surface band change through."
-    consequence: A regression that only changes a text weight passes the visual gate, and so would a swap between two of plain's light backgrounds. Plain is not rendered by the e2e suite (DEV-023), so today that second case cannot occur in what the suite screenshots.
+    summary: "The visual baselines (e2e/tests/visual.spec.mjs, e2e/tests/visual-states.spec.mjs) cannot show a change of text weight: the pinned e2e image's fallback for the body sans has no bold face, so weights 600 and 700 render as regular. Colour is no longer part of this gap: since 2026-12-04 the per-pixel threshold is 0.015, a pixelmatch colour delta of about 7.9, below the closest pair of colours in any theme (plain's paper against white, about 12; then surface against paper, about 14; the closest in spruce, heather and harbour is about 21.5), and every theme is rendered (docs/themes.md). Until 2026-12-02 the threshold was Playwright's default 0.2 (a limit of about 1,409), and from then until 2026-12-04 it was 0.02 (about 14), which let plain's two closest pairs through."
+    consequence: A regression that only changes a text weight passes the visual gate.
     compensating_controls: Contrast pairs and the raw-colour policy are tested per theme (frontend/test/tokens.test.mjs); axe runs on every seeded page; baselines are regenerated with `make e2e-update-snapshots` after an intended visual change and inspected image by image (PR #94).
     owner: repository-owner
     opened: 2026-12-01
-    disposition: "Two follow-ups. (1) Done on 2026-12-02 for the rendered themes: toHaveScreenshot compares at a per-pixel threshold of 0.02 (e2e/playwright.config.mjs). Rendering in the pinned image is exact: with the budget set to 0 differing pixels at 0.02, all 79 baselines (the 72 page baselines and 7 new state baselines) matched in 3 repeated runs, so the lower threshold adds no flakiness and no existing baseline was stale. The same change added baselines of open and selected states (e2e/tests/visual-states.spec.mjs). Plain's two closest pairs stay under the limit; they matter once plain is rendered (DEV-023), when the threshold or plain's tokens should be revisited. (2) Still open: add a font package with bold faces to the e2e image (e2e/Dockerfile), so weights render as on devices. A new package is a dependency and needs owner approval (ES-015). Close when it is in, the baselines are re-approved, and plain is either rendered with a threshold that tells its pairs apart or retired."
+    disposition: "Two follow-ups. (1) Done: on 2026-12-02 the threshold went from 0.2 to 0.02 and state baselines were added; rendering in the pinned image is exact (with a budget of 0 differing pixels, all 79 baselines then matched in 3 repeated runs). On 2026-12-04, when plain began to be rendered, it went to 0.015 so plain's pairs are told apart too; with a budget of 0 differing pixels at 0.015, all 112 baselines (the 79 before and 33 new per-theme ones) matched in 3 repeated runs. (2) Still open: add a font package with bold faces to the e2e image (e2e/Dockerfile), so weights render as on devices. A new package is a dependency and needs owner approval (ES-015). Close when it is in and the baselines are re-approved."
 
   - id: DEV-026
     kind: gap
