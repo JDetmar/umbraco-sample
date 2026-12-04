@@ -93,7 +93,7 @@ Per-site entries are keyed by site name, not hostname (ADR 0026), so they can be
 6. Add it to `otherThemes` in `src/UmbracoSample.AppHost/AppHost.cs` and `e2e/tests/pages.mjs`, and approve its baselines with `make e2e-update-snapshots` (see "Every component in every theme").
 
 `SiteThemeTests` fails until the host, the token folders, the AppHost and the e2e suite name the same themes.
-The pull request template `.github/PULL_REQUEST_TEMPLATE/new-theme.md` lists every step with the test that enforces it; open it by adding `?template=new-theme.md` to the compare URL.
+The pull request template `.github/PULL_REQUEST_TEMPLATE/new-theme.md` lists every step, with the test that enforces it where there is one and the manual steps marked; open it by adding `?quick_pull=1&template=new-theme.md` to the compare URL.
 
 ## What theme.css may contain
 
@@ -203,7 +203,7 @@ The chrome is where brands legitimately differ in shape, such as the wordmark's 
 | Look | Visual baselines, axe and Lighthouse on every seeded page | `e2e/` |
 | Every component in every theme | axe on one page of every template and on the form in each theme; a visual baseline of the fixture with every page block and of the form, and of the states a reader opens (an open accordion item, a selected tab, the open navigation panel and small-screen menu, a form with errors), in each theme | `e2e/tests/pages.mjs`, `e2e/tests/accessibility.spec.mjs`, `e2e/tests/visual.spec.mjs`, `e2e/tests/visual-states.spec.mjs` |
 | Focus rings | By keyboard, a link shows the theme's focus outline, a heading on a dark band the inverse one, and a card the ring round the whole card, in each theme | `e2e/tests/journeys.spec.mjs` |
-| Reflow | At 320 pixels wide the home page, the fixture with every page block and the form do not scroll sideways (WCAG 1.4.10), in each theme; a theme's heading font, tracking and chrome rules change how wide a line is | `e2e/tests/reflow.spec.mjs` |
+| Reflow | At 320 pixels wide the home page, the fixture with every page block and the form do not scroll sideways (WCAG 1.4.10), in each theme; a theme's heading font, tracking and chrome rules change how wide a line is. Checked with the seeded content and the image's fonts, which are fallbacks for every theme but harbour; headings break a long word (`overflow-wrap`) so a wider device font cannot push the page sideways | `e2e/tests/reflow.spec.mjs` |
 | Rendered themes | The AppHost, the e2e suite and `SiteTheme.Known` name the same themes; each themed page links its theme's stylesheet | `SiteThemeTests.Every_theme_is_rendered_by_the_e2e_suite`; `expectTheme` in `e2e/tests/fixtures.mjs`, `e2e/tests/themes.spec.mjs` |
 
 ### Every component in every theme
@@ -228,6 +228,6 @@ Page layouts vary by theme only through the same tokens and chrome rules that th
 Lighthouse runs only on the themes real sites wear. Its accessibility category is axe, which runs in every theme above; what else differs between bundles is their size, which the build checks for every theme, and harbour's web font, which site-b's pages audit.
 
 The screenshot comparison's per-pixel threshold, 0.015, is below the closest pair of colours any theme uses, plain's paper against white, so the comparison tells any two of a theme's colours apart. A change still has to touch more than 50 pixels of a baseline to fail it.
-The e2e image renders the generic families (`system-ui`, `sans-serif`, `serif`) in its own Liberation fonts, which have bold faces (`e2e/fonts.conf`), so a change of text weight changes a baseline too; a test in `visual.spec.mjs` fails if bold and regular ever measure the same.
+The e2e image renders the generic families (`system-ui`, `sans`, `sans-serif`, `serif`) in its own Liberation fonts (`e2e/fonts.conf`), which have a regular and a bold face, so a change of weight across the line between 500 and 600 changes a baseline; a test in `visual.spec.mjs` fails if bold and regular ever measure the same. A change within either side, such as 500 to 400, does not show, and the named fonts in the theme stacks (Charter, Georgia and the like) are not in the image, so the baselines show their fallbacks (DEV-024).
 
 Adding a theme adds it here too (step 6 of "Adding a theme").

@@ -2,16 +2,18 @@
 // content fits without scrolling sideways. axe does not check this, and a theme can break it: its heading font, its
 // tracking and its chrome rules change how wide a line or a header is. So it is checked in every theme, on the page
 // with every page block, the form and the home page with its full header. A table may scroll inside its own box (a
-// two-dimensional layout is exempt), but the page itself may not.
+// two-dimensional layout is exempt), but the page itself may not. It runs with the seeded content and the e2e image's
+// fonts, which stand in for every theme's named fonts but harbour's; headings break long words (base.css), so a wider
+// font on a device does not push the page sideways either.
 import { expect, expectTheme, test } from './fixtures.mjs';
 import { formPage, themes, themeUrl } from './pages.mjs';
 
 test.use({ viewport: { width: 320, height: 640 } });
+test.skip(({ isMobile }) => isMobile, 'the viewport is set here, so the desktop project alone runs it');
 
 for (const theme of themes) {
   for (const path of ['/', '/fixture-maximal/', formPage.path]) {
-    test(`${path} reflows at 320 pixels wide without scrolling sideways (${theme})`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'the viewport is set here, so one project is enough');
+    test(`${path} reflows at 320 pixels wide without scrolling sideways (${theme})`, async ({ page }) => {
       await page.goto(themeUrl(theme, path));
       await expectTheme(page, theme);
 

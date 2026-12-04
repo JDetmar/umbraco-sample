@@ -52,7 +52,7 @@ export LIGHTHOUSE_SHARD="${LIGHTHOUSE_SHARD:-}"
 export E2E_MULTISITE_PORT="${E2E_MULTISITE_PORT:-43836}"
 
 # FONTCONFIG_FILE puts the image's own Liberation fonts, which have bold faces, first for sans-serif and serif
-# (e2e/fonts.conf), so text weights render as on devices.
+# (e2e/fonts.conf), so bold text renders as bold.
 status=0
 "$runtime" run --rm --platform linux/amd64 --ipc host \
   ${network[@]+"${network[@]}"} \

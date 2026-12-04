@@ -74,9 +74,9 @@ for (const theme of otherThemes) {
 
 // And an axe scan, without a baseline, of one page of every other template the flagship has, so the components that
 // are not page blocks (listing filters and paging, article, people, office finder, search, landing, service and
-// industry, and the site's own not-found page) are scanned in every theme too, as are the empty and minimal fixtures
-// (TST-05). The sample site's pages use the same templates. Their layout varies by theme only through the same tokens,
-// so they need no baseline per theme.
+// industry, and the site's own not-found page) are scanned in every theme too, as are the empty and minimal fixtures.
+// The sample site's pages use the same templates. Their layout varies by theme only through the same tokens, so they
+// need no baseline per theme.
 const templatePages = [
   { name: 'home', path: '/' },
   { name: 'fixture-empty', path: '/fixture-empty/' },

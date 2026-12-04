@@ -5,8 +5,9 @@ import { pages } from './pages.mjs';
 
 // The baselines can show a change of text weight only if the fonts the page falls back to have bold faces in the
 // pinned image. e2e/fonts.conf puts the image's Liberation fonts first for the generic families; if an image update or a
-// change there brings back a family without bold, bold and regular text measure the same and this fails (DEV-024,
-// closed 2026-12-04).
+// change there brings back a family without bold, bold and regular text measure the same and this fails. Those fonts
+// have no faces between regular and bold, so weights within 500 or less, or within 600 or more, still look alike
+// (DEV-024).
 test('the generic families the stylesheets fall back to render bold as bold', async ({ page }) => {
   await page.goto('/fixture-empty/');
   const widths = await page.evaluate(() => {
