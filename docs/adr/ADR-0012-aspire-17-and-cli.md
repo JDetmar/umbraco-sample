@@ -28,3 +28,7 @@ Aspire 17.0.0 for the AppHost SDK, the hosting packages and the CLI tool, all at
 - Dependabot updates the tool manifest and `global.json` but not the AppHost's `Sdk` attribute or `AspireCliVersion`, so an Aspire update pull request is finished by hand; the policy test keeps it red until then.
 - `dotnet run` on the AppHost goes through the Aspire CLI, which builds and runs the Debug configuration and ignores `-c Release --no-build`. CI starts the stack for end-to-end tests with plain `dotnet run`, like `make run`.
 - The SDK warns (ASPIRE012) that `Aspire.AppHost.Sdk` is obsolete in favour of `Microsoft.NET.Sdk` with explicit `Aspire.Hosting.AppHost` references. That migration is a follow-up; it would also remove one of the version locations above.
+
+## Amended by ADR 0028 (accepted, 2026-12-06)
+
+[ADR 0028](ADR-0028-apphost-on-microsoft-net-sdk.md) completes the ASPIRE012 follow-up above: the AppHost is a `Microsoft.NET.Sdk` project with an explicit `Aspire.Hosting.AppHost` reference, so Aspire versions live in three places (the tool manifest, `AspireCliVersion` and the packages), not five. The CLI stays a pinned local tool, as decided here.

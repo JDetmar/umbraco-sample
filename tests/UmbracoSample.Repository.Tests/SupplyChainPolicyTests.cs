@@ -236,6 +236,33 @@ public sealed partial class SupplyChainPolicyTests
     }
 
     [Fact]
+    public void The_sql_server_image_is_pinned_to_a_fixed_tag_and_digest_shared_by_the_apphost_and_ci()
+    {
+        var root = RepositoryRoot.Find().FullName;
+        var appHost = File.ReadAllText(Path.Join(root, "src", "UmbracoSample.AppHost", "AppHost.cs"));
+        var ci = File.ReadAllText(Path.Join(root, ".github", "workflows", "ci.yml"));
+
+        var appHostImage = AppHostSqlImage().Match(appHost);
+        var ciImage = CiSqlImage().Match(ci);
+        appHostImage.Success.ShouldBeTrue("ES-013: the AppHost's AddSqlServer(\"sql\") chain pins the image with WithImageTag and WithImageSHA256.");
+        ciImage.Success.ShouldBeTrue("ES-013: ci.yml pins SQL_IMAGE as mcr.microsoft.com/mssql/server:<tag>@sha256:<digest>.");
+
+        CumulativeUpdateTag().IsMatch(appHostImage.Groups["tag"].Value)
+            .ShouldBeTrue("MCR re-points floating tags such as 2022-latest and drops the old digests; pin a cumulative-update tag (ADR 0028).");
+        ciImage.Groups["tag"].Value.ShouldBe(appHostImage.Groups["tag"].Value, "CI and the AppHost run the same SQL Server image.");
+        ciImage.Groups["digest"].Value.ShouldBe(appHostImage.Groups["digest"].Value, "CI and the AppHost run the same SQL Server image.");
+    }
+
+    [GeneratedRegex(@"AddSqlServer\(""sql""\)\s*\.WithImageTag\(""(?<tag>[^""]+)""\)\s*\.WithImageSHA256\(""(?<digest>[0-9a-f]{64})""\)")]
+    private static partial Regex AppHostSqlImage();
+
+    [GeneratedRegex(@"^\d{4}-CU\d+(-GDR\d+)?-ubuntu-\d+\.\d+$")]
+    private static partial Regex CumulativeUpdateTag();
+
+    [GeneratedRegex(@"SQL_IMAGE:\s*mcr\.microsoft\.com/mssql/server:(?<tag>[^@\s]+)@sha256:(?<digest>[0-9a-f]{64})\s*$", RegexOptions.Multiline)]
+    private static partial Regex CiSqlImage();
+
+    [Fact]
     public void Npm_never_runs_install_scripts_and_enforces_the_node_version()
     {
         var root = RepositoryRoot.Find().FullName;
