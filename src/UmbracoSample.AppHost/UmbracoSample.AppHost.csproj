@@ -1,4 +1,6 @@
-<Project Sdk="Aspire.AppHost.Sdk/17.0.0">
+<!-- A plain .NET project with an explicit Aspire.Hosting.AppHost reference; the Aspire.AppHost.Sdk is obsolete (ASPIRE012,
+     ADR 0028). The sites run through AddDotnetProject, which builds them itself, so the AppHost has no project references. -->
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -20,6 +22,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.SqlServer" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
@@ -33,10 +36,5 @@
   <Target Name="CheckAspireCliRestored" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('$(AspireCliPath)')" Text="Aspire CLI not found at $(AspireCliPath). Run 'make bootstrap' (dotnet tool restore) first (ADR 0012)." />
   </Target>
-
-  <ItemGroup>
-    <ProjectReference Include="..\UmbracoSample.Flagship\UmbracoSample.Flagship.csproj" />
-    <ProjectReference Include="..\UmbracoSample.MultiSite\UmbracoSample.MultiSite.csproj" />
-  </ItemGroup>
 
 </Project>

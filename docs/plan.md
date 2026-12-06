@@ -127,7 +127,7 @@ Every open ledger entry, ADR follow-up, threat-model item and unproved plan item
 | 5 | Staging and prod stacks, promotion path and PR preview environments (deferred by the owner, 2026-11-25) | Phase 5 above |
 | 6 | Implement the accepted ADR 0018 revision: inherited owner and review cycle, default cycle per document type, CSV export (threat model 0002 extended first, ES-023), scheduled flagging, enforcement at publish | ADR 0018; traceability GOV-02, GOV-03 |
 | 6 | Back-office audit events to an append-only store | DEV-020 |
-| Any | Migrate the AppHost off the obsolete Aspire SDK (ASPIRE012); optionally require pull requests for everyone | ADR 0012, ADR 0016 |
+| Any | Optionally require pull requests for everyone | ADR 0016 |
 | Any | Owner decisions: Umbraco upgrade migrations (DEV-003), server-side rich-text sanitizer package (DEV-007), copying public content to staging (DEV-002, parked) | Ledger |
 
 ## Where the framework and standard differ
