@@ -32,5 +32,6 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0026](ADR-0026-per-site-settings-keyed-by-site-name.md) | Per-site settings keyed by site name (amends 0020) | Accepted |
 | [0027](ADR-0027-per-site-editor-groups-from-configuration.md) | Per-site editor groups from configuration (implements 0024) | Accepted |
 | [0028](ADR-0028-apphost-on-microsoft-net-sdk.md) | The AppHost on Microsoft.NET.Sdk, and the SQL Server image on a fixed tag (amends 0012) | Accepted |
+| [0029](ADR-0029-spec-kit-for-feature-specs.md) | Spec Kit as the per-feature spec workflow, under the standard and the framework | Proposed |
 
 New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`, with the next free number; a policy test checks the name and that this index lists the file.

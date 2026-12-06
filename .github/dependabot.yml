@@ -86,3 +86,15 @@ updates:
         patterns: ["dotnet/*"]
         update-types: ["minor", "patch"]
     open-pull-requests-limit: 5
+
+  # The Spec Kit CLI lock (ADR 0029). The CLI only generates the files under .specify/ and .claude/skills/speckit-*;
+  # a bump here cannot pass until `make spec-kit-refresh` regenerates them on the same branch (a policy test
+  # compares the versions). Spec Kit releases often, so discovery is monthly and grouped into one pull request.
+  - package-ecosystem: uv
+    directory: /tools/spec-kit
+    schedule:
+      interval: monthly
+    groups:
+      spec-kit:
+        patterns: ["*"]
+    open-pull-requests-limit: 1

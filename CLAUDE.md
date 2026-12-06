@@ -33,8 +33,9 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Preview a stack (owner sign-in to Pulumi Cloud and Azure; never `up`) | `make infra-preview STACK=dev` |
 | Print the DNS records to add by hand for a stack's custom hostnames (ADR 0024) | `make infra-dns-records STACK=dev` |
 | Create another dev stack for a second host (owner sign-in to Pulumi Cloud; never `up`) | `make infra-stack-init STACK=sites-dev` |
+| Regenerate the Spec Kit files from the locked CLI after a version change in `tools/spec-kit/pyproject.toml` (needs `uv`; `make spec-kit-lock` re-resolves the lock first, and `make spec-kit-audit`, which this runs, fails on a known advisory; ADR 0029) | `make spec-kit-refresh` |
 
-Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` restores the pinned local tools, including the Aspire CLI that the AppHost build needs), Node.js 26 LTS (for `make frontend`; any 26.x works locally, CI uses the exact version in `.nvmrc`), Docker or Podman, and gitleaks 8.30.1 (for `make secrets` and `make validate`).
+Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` restores the pinned local tools, including the Aspire CLI that the AppHost build needs), Node.js 26 LTS (for `make frontend`; any 26.x works locally, CI uses the exact version in `.nvmrc`), Docker or Podman, and gitleaks 8.30.1 (for `make secrets` and `make validate`). The three `spec-kit-*` targets alone also need `uv`; nothing else does.
 
 `make run` needs one local secret, the admin password for the unattended install:
 
@@ -74,6 +75,10 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `e2e/` | Playwright journeys, axe scans and visual baselines; run by `scripts/e2e.sh` inside the image pinned in `e2e/Dockerfile` |
 | `infra/` | Pulumi (C#) project and its mock tests (ADR 0010); owner setup in `docs/infra-setup.md` |
 | `scripts/` | Operational scripts, such as the post-deployment smoke test |
+| `specs/` | One folder per feature above the spec threshold: `spec.md`, `plan.md`, `tasks.md` (ADR 0029). A record of a change, not edited after the merge |
+| `.specify/` | Spec Kit: the constitution (`memory/constitution.md`), our three template overrides (`templates/overrides/`), and generated scripts and templates that are never edited by hand |
+| `.claude/skills/speckit-*` | The generated Spec Kit commands (`/speckit-specify`, `/speckit-plan` and the rest); never edited by hand |
+| `tools/spec-kit/` | The Spec Kit CLI version that generates those files, locked with hashes in `uv.lock` |
 | `docs/components/` | One page per component: fields, rules, fixtures and tests |
 | `docs/architecture.md` | Architecture diagrams (Mermaid) of the deployed site and the delivery path; updated with any `infra/` change that alters them |
 | `docs/adr/` | Architecture decision records (ES-019) |
@@ -99,6 +104,26 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 - Development and CI use synthetic content only; production data never enters them (ES-027).
 - Significant decisions get an ADR in `docs/adr/` with context, alternatives, decision and consequences (ES-019). Supersede accepted ADRs rather than rewriting them.
 - A known gap is recorded in the ledger, never implied away (ES-038). Agents never approve their own exception or accepted risk.
+
+## Spec-driven features (ADR 0029)
+
+A feature above the threshold gets a spec before any code, written with the Spec Kit commands. The standard stays the bar and the framework stays the list of what a CMS site must have; a spec never waives either.
+
+| Needs a spec | Does not |
+|---|---|
+| A new page type, component family, integration or site capability | A bug fix or a dependency update |
+| A change to a trust boundary, or to what personal data is collected | One component that follows the existing pattern: its page in `docs/components/` is written first and serves as its spec |
+| Work that needs a new ADR | Documentation, formatting and small infrastructure changes |
+| Work expected to take more than one pull request | Closing a ledger gap whose fix is already described |
+
+The flow, in order: `/speckit-specify`, `/speckit-clarify` (questions go to the owner), the owner's approval, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, then implementation.
+
+- The owner approves the spec before implementation starts. An agent never approves a spec, its own or another's.
+- The plan's gate is the standard's "plan a change" workflow. A rule that cannot be met goes to the ledger for the owner; a plan never justifies it (ES-038).
+- Every pull request for the feature links the spec, and its review also checks the change against the spec's acceptance scenarios; the reviewer is given the spec with the diff.
+- Each pull request updates the lasting documents it affects (component pages, ADRs, `docs/traceability.md`, the ledger). The one that completes the feature sets the spec to Implemented, and the spec is not edited after that.
+- `.specify/memory/constitution.md` cites rules and never restates them. A rule is changed in its source: the standard, the framework, an ADR or this file. Never run `/speckit-constitution`: it rewrites that file from Spec Kit's default outline.
+- Tailoring goes in `.specify/templates/overrides/` only. The generated files change only through `make spec-kit-refresh` after a lock change, and no Spec Kit extension or preset is added without an ADR; policy tests check all three.
 
 ## Agent delegation envelope (ES-040, ES-054)
 

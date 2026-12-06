@@ -2,6 +2,10 @@
 
 <!-- The behaviour this change adds or alters, and the reason. -->
 
+## Spec
+
+<!-- Link the feature's spec under specs/, or write "Below the threshold" with the reason (CLAUDE.md, "Spec-driven features"). -->
+
 ## Standard and framework
 
 <!-- List each ES clause and framework ID this change touches, with the evidence that it is met, or the ledger entry that records the gap. -->
