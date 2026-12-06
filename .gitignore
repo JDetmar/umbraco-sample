@@ -29,6 +29,9 @@ src/UmbracoSample.Web/
 **/umbraco-package-schema.json
 appsettings.Local.json
 
+# The environment uv builds for the Spec Kit CLI (make spec-kit-refresh)
+tools/spec-kit/.venv/
+
 # Node
 node_modules/
 playwright-report/

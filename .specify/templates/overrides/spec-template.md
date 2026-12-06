@@ -14,7 +14,7 @@
 
 **Input**: User description: "$ARGUMENTS"
 
-**Tests**: Requested for every user story with new or changed logic (constitution, principle IV).
+**Tests**: Requested for every user story (constitution, principle IV).
 
 <!--
   This spec says what the feature does for editors, visitors and operators, and why.
@@ -86,7 +86,8 @@
 
 <!--
   Answer each heading in a sentence or two, in editor and visitor terms.
-  Write "Not affected" with the reason where the feature does not touch it. Do not delete a heading.
+  Write "Not affected" with the reason where the feature does not touch it. Keep all seven headings:
+  this replaces the general instruction to remove sections that do not apply.
   The IDs are the framework requirements each question comes from (docs/engineering-rigor-framework.md).
 -->
 
@@ -102,11 +103,11 @@
 
 [Keyboard path, heading level, alt text, focus and contrast, in every theme]
 
-### Sites and Themes
+### Sites and Themes (ARC-05)
 
 [Which hosts and sites get the feature, what is set per site, and how it looks in each theme]
 
-### Scale (GOV-02, GOV-03, TST-14)
+### Scale (TST-14)
 
 [How it behaves on a site of 1,500 pages, and on an instance with many sites: lists the editor scans, searches, reports]
 
@@ -143,6 +144,6 @@
 
 ## Owner Approval
 
-<!-- Filled in when the owner approves: the date and a link to the approval (pull request review or message). -->
+<!-- Filled in when the owner approves, as: 2026-01-31, [approval](link to the pull request review or message). -->
 
 - **Approved**: [not yet]

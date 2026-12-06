@@ -9,7 +9,7 @@ description: "Task list template for feature implementation"
 
 **Prerequisites**: spec.md approved by the owner, plan.md (required), research.md, data-model.md, contracts/ (where the plan lists them)
 
-**Tests**: Required. Every user story with new or changed logic has test tasks, and a story with none records why testing gives no useful signal (constitution, principle IV).
+**Tests**: Required. Every user story has the test tasks ES-037 requires, and a story with none records the reason ES-037 accepts (constitution, principle IV).
 
 **Organization**: Tasks are grouped by user story, so each story can be built, tested and reviewed on its own.
 
@@ -29,7 +29,7 @@ description: "Task list template for feature implementation"
   ============================================================================
   IMPORTANT: The tasks below are SAMPLE TASKS for illustration purposes only.
 
-  The __SPECKIT_COMMAND_TASKS__ command MUST replace these with actual tasks based on:
+  The /speckit-tasks command MUST replace these with actual tasks based on:
   - User stories from spec.md (with their priorities P1, P2, P3...)
   - The gate tables and the placement table in plan.md
   - The content model in data-model.md, where there is one
@@ -38,7 +38,7 @@ description: "Task list template for feature implementation"
   ============================================================================
 -->
 
-## Phase 1: Before Implementation
+## Phase 1: Setup (Before Implementation)
 
 **Purpose**: Everything plan.md marks "comes first" or "needs the owner" (constitution, principle V)
 
@@ -46,7 +46,7 @@ description: "Task list template for feature implementation"
 
 - [ ] T001 Confirm spec.md is Approved, with the owner's approval linked
 - [ ] T002 [P] Write ADR NNNN in docs/adr/ and add it to docs/adr/README.md (only if plan.md names a significant decision)
-- [ ] T003 [P] Update the threat model in docs/threat-models/ (only if plan.md names a trust boundary, external input or personal data)
+- [ ] T003 [P] Update the threat model in docs/threat-models/ (only if plan.md names an ES-023 trigger)
 - [ ] T004 Propose any new dependency in docs/dependencies.md and stop for the owner's approval (only if plan.md names one)
 
 ---
@@ -106,7 +106,7 @@ description: "Task list template for feature implementation"
 
 ---
 
-## Phase N: Evidence and Handoff
+## Phase N: Polish (Evidence and Handoff)
 
 **Purpose**: The lasting documents and the definition of done (ES-037)
 
@@ -115,7 +115,7 @@ description: "Task list template for feature implementation"
 - [ ] TXXX Re-approve visual baselines with `make e2e-update-snapshots` only where the change is intended, and say why
 - [ ] TXXX Run `make validate`, and `make test-integration` and `make e2e` where the story touches them
 - [ ] TXXX Open the pull request: link the spec, list clauses and framework IDs with evidence, and request review in a separate context
-- [ ] TXXX Set spec.md to Implemented with the pull request numbers
+- [ ] TXXX Set spec.md to Implemented with the pull request numbers (only in the pull request that completes the feature)
 
 ---
 
@@ -123,14 +123,14 @@ description: "Task list template for feature implementation"
 
 ### Phase Dependencies
 
-- **Before Implementation (Phase 1)**: No dependencies. Blocks everything else
+- **Setup (Phase 1)**: No dependencies. Blocks everything else
 - **Foundational (Phase 2)**: Depends on Phase 1. Blocks all user stories
 - **User Stories (Phase 3+)**: Depend on Phase 2, then proceed in priority order (P1 → P2 → P3)
-- **Evidence and Handoff (Final Phase)**: Depends on the user stories being delivered in that pull request
+- **Polish (Final Phase)**: Depends on the user stories being delivered in that pull request
 
 ### Within Each User Story
 
-- Tests are written with the story, and seen to fail first where the design is unclear (ES-008)
+- Tests are written with the story; where the story is built test-first, the failure is seen before the implementation (ES-008)
 - Schema before models, models before views, views before seed content
 - A story is complete, with its tests green, before the next priority starts
 
@@ -146,7 +146,7 @@ description: "Task list template for feature implementation"
 1. Complete Phase 1 and Phase 2
 2. Deliver User Story 1 with its tests, then stop and validate it on its own
 3. Add each further story the same way; a story may be its own pull request
-4. Finish with Evidence and Handoff in every pull request that delivers a story
+4. Finish with the Polish phase in every pull request that delivers a story
 
 ---
 

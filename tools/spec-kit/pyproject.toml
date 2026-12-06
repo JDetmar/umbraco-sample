@@ -1,0 +1,12 @@
+# Locks the Spec Kit CLI, which is used only to generate or upgrade the files under .specify/ and
+# .claude/skills/speckit-* (ADR 0029). Nothing in the build, CI or the site installs it.
+# After changing the version: make spec-kit-lock, then make spec-kit-refresh, and review the diff.
+[project]
+name = "umbraco-sample-spec-kit"
+version = "0.0.0"
+description = "Lock for the Spec Kit CLI; not a package"
+requires-python = ">=3.11"
+dependencies = ["specify-cli==1.4.3"]
+
+[tool.uv]
+package = false

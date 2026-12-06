@@ -8,7 +8,7 @@ SLN := UmbracoSample.slnx
 CONFIG ?= Release
 GITLEAKS ?= gitleaks
 
-.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln run schema spec-kit-lock spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
+.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -152,11 +152,14 @@ run: frontend ## Run the whole stack locally through Aspire (site and SQL Server
 schema: frontend ## Run the stack to edit the shared schema: saves go to src/UmbracoSample.Schema; no seed content (ADR 0025)
 	UMBRACO_SAMPLE_SCHEMA_MODE=edit dotnet run --project src/UmbracoSample.AppHost
 
-spec-kit-lock: ## Re-resolve the Spec Kit CLI lock from tools/spec-kit/requirements.in (needs uv; ADR 0029)
-	uv pip compile tools/spec-kit/requirements.in --generate-hashes --universal --python-version 3.11 --no-header -o tools/spec-kit/requirements.txt
+spec-kit-lock: ## Re-resolve the Spec Kit CLI lock after a version change in tools/spec-kit/pyproject.toml (needs uv; ADR 0029)
+	uv lock --project tools/spec-kit
 
-spec-kit-refresh: ## Regenerate the Spec Kit files from the locked CLI version, keeping the constitution and template overrides (needs uv; ADR 0029)
-	uv run --no-project --isolated --with-requirements tools/spec-kit/requirements.txt -- \
+spec-kit-audit: ## Fail on a known advisory in the locked Spec Kit CLI or its packages (needs uv; ES-016)
+	uv audit --project tools/spec-kit --locked
+
+spec-kit-refresh: spec-kit-audit ## Regenerate the Spec Kit files from the locked CLI, keeping the constitution and template overrides (needs uv; ADR 0029)
+	uv run --project tools/spec-kit --locked -- \
 		specify init --here --force --non-interactive --integration claude --script sh --ignore-agent-tools
 
 clean: ## Remove build output

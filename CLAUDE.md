@@ -33,9 +33,9 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Preview a stack (owner sign-in to Pulumi Cloud and Azure; never `up`) | `make infra-preview STACK=dev` |
 | Print the DNS records to add by hand for a stack's custom hostnames (ADR 0024) | `make infra-dns-records STACK=dev` |
 | Create another dev stack for a second host (owner sign-in to Pulumi Cloud; never `up`) | `make infra-stack-init STACK=sites-dev` |
-| Regenerate the Spec Kit files from the locked version after a lock change (needs `uv`; `make spec-kit-lock` re-resolves the lock; ADR 0029) | `make spec-kit-refresh` |
+| Regenerate the Spec Kit files from the locked CLI after a version change in `tools/spec-kit/pyproject.toml` (needs `uv`; `make spec-kit-lock` re-resolves the lock first, and `make spec-kit-audit`, which this runs, fails on a known advisory; ADR 0029) | `make spec-kit-refresh` |
 
-Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` restores the pinned local tools, including the Aspire CLI that the AppHost build needs), Node.js 26 LTS (for `make frontend`; any 26.x works locally, CI uses the exact version in `.nvmrc`), Docker or Podman, and gitleaks 8.30.1 (for `make secrets` and `make validate`).
+Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` restores the pinned local tools, including the Aspire CLI that the AppHost build needs), Node.js 26 LTS (for `make frontend`; any 26.x works locally, CI uses the exact version in `.nvmrc`), Docker or Podman, and gitleaks 8.30.1 (for `make secrets` and `make validate`). The three `spec-kit-*` targets alone also need `uv`; nothing else does.
 
 `make run` needs one local secret, the admin password for the unattended install:
 
@@ -78,7 +78,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `specs/` | One folder per feature above the spec threshold: `spec.md`, `plan.md`, `tasks.md` (ADR 0029). A record of a change, not edited after the merge |
 | `.specify/` | Spec Kit: the constitution (`memory/constitution.md`), our three template overrides (`templates/overrides/`), and generated scripts and templates that are never edited by hand |
 | `.claude/skills/speckit-*` | The generated Spec Kit commands (`/speckit-specify`, `/speckit-plan` and the rest); never edited by hand |
-| `tools/spec-kit/` | The hash-locked Spec Kit CLI version that generates those files |
+| `tools/spec-kit/` | The Spec Kit CLI version that generates those files, locked with hashes in `uv.lock` |
 | `docs/components/` | One page per component: fields, rules, fixtures and tests |
 | `docs/architecture.md` | Architecture diagrams (Mermaid) of the deployed site and the delivery path; updated with any `infra/` change that alters them |
 | `docs/adr/` | Architecture decision records (ES-019) |
@@ -120,9 +120,9 @@ The flow, in order: `/speckit-specify`, `/speckit-clarify` (questions go to the 
 
 - The owner approves the spec before implementation starts. An agent never approves a spec, its own or another's.
 - The plan's gate is the standard's "plan a change" workflow. A rule that cannot be met goes to the ledger for the owner; a plan never justifies it (ES-038).
-- The pull request links the spec, and the reviewer checks the change against its acceptance scenarios.
-- The same pull request updates the lasting documents (component pages, ADRs, `docs/traceability.md`, the ledger) and sets the spec to Implemented. The spec is not edited after that.
-- `.specify/memory/constitution.md` cites rules and never restates them. A rule is changed in its source: the standard, the framework, an ADR or this file.
+- Every pull request for the feature links the spec, and its review also checks the change against the spec's acceptance scenarios; the reviewer is given the spec with the diff.
+- Each pull request updates the lasting documents it affects (component pages, ADRs, `docs/traceability.md`, the ledger). The one that completes the feature sets the spec to Implemented, and the spec is not edited after that.
+- `.specify/memory/constitution.md` cites rules and never restates them. A rule is changed in its source: the standard, the framework, an ADR or this file. Never run `/speckit-constitution`: it rewrites that file from Spec Kit's default outline.
 - Tailoring goes in `.specify/templates/overrides/` only. The generated files change only through `make spec-kit-refresh` after a lock change, and no Spec Kit extension or preset is added without an ADR; policy tests check all three.
 
 ## Agent delegation envelope (ES-040, ES-054)

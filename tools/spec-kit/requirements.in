@@ -1,3 +1,0 @@
-# Spec Kit CLI, used only to generate or upgrade the files under .specify/ and .claude/skills/speckit-* (ADR 0029).
-# Regenerate the lock with: make spec-kit-lock. Regenerate the Spec Kit files with: make spec-kit-refresh.
-specify-cli==1.4.3

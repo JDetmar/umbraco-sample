@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `specs/[timestamp-feature-name]/spec.md`, approved by the owner.
 
-**Note**: This template is filled in by the `__SPECKIT_COMMAND_PLAN__` command; its definition describes the execution workflow.
+**Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
 
 ## Summary
 
@@ -13,9 +13,10 @@
 ## Technical Context
 
 <!--
-  The stack is fixed and is not restated here. It is in CLAUDE.md (commands, layout, rules)
-  and the ADR index (docs/adr/README.md). List only what this feature adds or changes.
+  The stack is fixed and is not restated here. List only what this feature adds or changes.
 -->
+
+**Language, framework, storage, testing and target platform**: As in CLAUDE.md (commands, layout, rules) and the ADR index (docs/adr/README.md); read them before writing tasks
 
 **New or changed dependencies**: [None, or each one. A new one needs an entry in docs/dependencies.md and the owner's approval first (ES-015)]
 
@@ -32,9 +33,10 @@
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
 <!--
-  Fill these tables by following the standard's "plan a change" workflow: name what the change
-  touches, read each clause in full, and write the obligation and its evidence.
-  A gate fails when a row has no evidence planned and no ledger entry under "Deviations".
+  Fill these tables by following the planning workflow that accompanies the standard: name what
+  the change touches, read each clause in full, and write the obligation and its evidence.
+  A gate passes when every row has its evidence planned. A row without evidence is listed under
+  "Deviations", and the gate then passes only as that section allows.
 -->
 
 ### Clauses and Evidence (principle I)
@@ -52,7 +54,7 @@
 ### Before Implementation (principle V)
 
 - **ADR**: [The significant decision and its ADR number, or "No significant decision", with the reason]
-- **Threat model**: [The model to update and what changes, or "No trust boundary, authorization, external input or personal data is touched"]
+- **Threat model**: [The model to update and what changes, or "No ES-023 trigger applies", after reading the clause's full list]
 - **Dependency**: [The proposal in docs/dependencies.md, or "None"]
 
 ## Project Structure
@@ -65,7 +67,7 @@
 specs/[timestamp-feature-name]/
 ├── spec.md              # Always. Approved by the owner
 ├── plan.md              # Always. This file
-├── tasks.md             # Always. Written by __SPECKIT_COMMAND_TASKS__
+├── tasks.md             # Always. Written by /speckit-tasks
 ├── research.md          # Only if there were unknowns. Minor choices only: a significant one is an ADR
 ├── data-model.md        # Only if the content model changes: types, aliases, validation
 ├── contracts/           # Only for a new external interface (an API, a webhook)
@@ -86,9 +88,10 @@ specs/[timestamp-feature-name]/
 ## Deviations
 
 > **Fill ONLY if a rule in the standard, the framework or CLAUDE.md cannot be met.**
-> A plan never justifies or approves a deviation (ES-038). It records the ledger entry and stops for the owner
-> where the entry is an exception or an accepted risk.
+> A plan never justifies or approves a deviation, and new work does not open a new gap to pass its own gate (ES-038).
 
-| Rule | Ledger entry | Kind | Owner approval |
+| Rule | Kind | Ledger entry or record | Gate |
 |---|---|---|---|
-| [e.g. ES-NNN, obligation] | [DEV-NNN in docs/engineering-conformance.yml] | [gap / exception / accepted_risk] | [Not needed for a gap / link] |
+| [ES-NNN, the MUST that an open ledger entry already covers] | Existing gap | [DEV-NNN, and why this feature does not worsen it] | Passes |
+| [ES-NNN, a MUST this feature cannot meet] | Exception or accepted risk | [Proposed DEV-NNN, with approver left for the owner] | Stops until the owner approves it in the ledger |
+| [ES-NNN, a SHOULD this feature departs from] | SHOULD departure | [The consequence and reason, here or in an ADR] | Passes |

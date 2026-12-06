@@ -33,12 +33,14 @@ public sealed partial class SpecKitPolicyTests
     [Fact]
     public void Generated_files_are_what_the_locked_version_generates()
     {
-        var pin = PinnedVersion().Match(Read("tools", "spec-kit", "requirements.in"));
-        pin.Success.ShouldBeTrue("tools/spec-kit/requirements.in pins specify-cli to one exact version.");
+        var pin = PinnedVersion().Match(Read("tools", "spec-kit", "pyproject.toml"));
+        pin.Success.ShouldBeTrue("tools/spec-kit/pyproject.toml pins specify-cli to one exact version.");
         var version = pin.Groups[1].Value;
 
-        Read("tools", "spec-kit", "requirements.txt").ShouldContain($"specify-cli=={version} \\", customMessage: "The lock is resolved from requirements.in (make spec-kit-lock).");
-        Read("tools", "spec-kit", "requirements.txt").ShouldContain("--hash=sha256:", customMessage: "The lock carries hashes (ES-013, ES-017).");
+        var locked = LockedPackage().Match(Read("tools", "spec-kit", "uv.lock"));
+        locked.Success.ShouldBeTrue("uv.lock holds specify-cli.");
+        locked.Groups[1].Value.ShouldBe(version, "The lock is resolved from pyproject.toml (make spec-kit-lock).");
+        locked.Groups[2].Value.ShouldContain("hash = \"sha256:", customMessage: "The lock carries hashes (ES-013, ES-017).");
         Read("docs", "dependencies.md").ShouldContain($"`specify-cli` {version}", customMessage: "The dependency register names the locked version (ES-015).");
 
         JsonString(Path.Join(".specify", "init-options.json"), "speckit_version").ShouldBe(version, "Run make spec-kit-refresh after a lock change.");
@@ -66,11 +68,16 @@ public sealed partial class SpecKitPolicyTests
 
         changed.ShouldBeEmpty("Generated Spec Kit files are never edited by hand: tailor in .specify/templates/overrides/ (ADR 0029).");
 
-        var skills = Directory.GetDirectories(Path.Join(Root, ".claude", "skills"), "speckit-*")
-            .Select(folder => $".claude/skills/{Path.GetFileName(folder)}/SKILL.md")
+        // The other direction: nothing sits beside the generated commands, scripts and shipped templates
+        // that the generator did not list, so a hand-added file cannot pass as generated.
+        var present = Directory.GetDirectories(Path.Join(Root, ".claude", "skills"), "speckit-*")
+            .SelectMany(folder => Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
+            .Concat(Directory.GetFiles(Path.Join(Root, ".specify", "scripts"), "*", SearchOption.AllDirectories))
+            .Concat(Directory.GetFiles(Path.Join(Root, ".specify", "templates"), "*", SearchOption.TopDirectoryOnly))
+            .Select(path => Path.GetRelativePath(Root, path).Replace(Path.DirectorySeparatorChar, '/'))
             .ToList();
-        skills.ShouldNotBeEmpty();
-        skills.Where(skill => !listed.Contains(skill)).ShouldBeEmpty("Every speckit-* command comes from the generator.");
+        present.Count.ShouldBeGreaterThan(9);
+        present.Where(path => !listed.Contains(path)).ShouldBeEmpty("Every command, script and shipped template comes from the generator.");
     }
 
     [Fact]
@@ -98,7 +105,7 @@ public sealed partial class SpecKitPolicyTests
 
         var tasks = Read(".specify", "templates", "overrides", "tasks-template.md");
         tasks.ShouldContain("**Tests**: Required.");
-        tasks.ShouldNotContain("OPTIONAL", customMessage: "ES-037: tests are not optional.");
+        tasks.ShouldNotContain("optional", Case.Insensitive, "ES-037: tests are not optional.");
 
         var spec = Read(".specify", "templates", "overrides", "spec-template.md");
         spec.ShouldContain("**Tests**: Requested for every user story", customMessage: "The tasks command writes test tasks only when the spec asks for them.");
@@ -159,8 +166,18 @@ public sealed partial class SpecKitPolicyTests
                 problems.Add($"{name}: the CMS and framework sections are missing");
             }
 
+            if (!text.Contains("**Tests**: Requested for every user story", StringComparison.Ordinal))
+            {
+                problems.Add($"{name}: the spec asks for tests for every story, or the tasks command leaves them out");
+            }
+
             if (status.Groups[1].Value == "Draft")
             {
+                if (File.Exists(Path.Join(feature, "plan.md")) || File.Exists(Path.Join(feature, "tasks.md")))
+                {
+                    problems.Add($"{name}: a plan or task list is written only after the owner approves the spec");
+                }
+
                 continue;
             }
 
@@ -171,7 +188,7 @@ public sealed partial class SpecKitPolicyTests
 
             if (!OwnerApproval().IsMatch(text))
             {
-                problems.Add($"{name}: an approved spec records the owner's approval with its date");
+                problems.Add($"{name}: an approved spec records the owner's approval as a date and a link");
             }
         }
 
@@ -188,8 +205,11 @@ public sealed partial class SpecKitPolicyTests
 
     private static string Sha256(string path) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
 
-    [GeneratedRegex(@"^specify-cli==(\d+\.\d+\.\d+)\s*$", RegexOptions.Multiline)]
+    [GeneratedRegex(@"""specify-cli==(\d+\.\d+\.\d+)""")]
     private static partial Regex PinnedVersion();
+
+    [GeneratedRegex(@"\[\[package\]\]\nname = ""specify-cli""\nversion = ""([^""]+)""\n(.*?)(?=\n\[\[package\]\]|\z)", RegexOptions.Singleline)]
+    private static partial Regex LockedPackage();
 
     [GeneratedRegex(@"\]\((\.[^)#]+)\)")]
     private static partial Regex RelativeLink();
@@ -200,6 +220,6 @@ public sealed partial class SpecKitPolicyTests
     [GeneratedRegex(@"^\*\*Status\*\*: (\w+)\s*$", RegexOptions.Multiline)]
     private static partial Regex SpecStatus();
 
-    [GeneratedRegex(@"^- \*\*Approved\*\*: \d{4}-\d{2}-\d{2}", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^- \*\*Approved\*\*: \d{4}-\d{2}-\d{2}, \[[^\]]+\]\(https://[^)]+\)", RegexOptions.Multiline)]
     private static partial Regex OwnerApproval();
 }
