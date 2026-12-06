@@ -49,7 +49,7 @@ How to read the status column:
 | ES-036 | Verification | deviation | DEV-008: no periodic manual assistive-technology check yet. axe runs on one page of every template in every theme, plain included, as do the keyboard focus-ring and reflow checks, and visual baselines cover every page block, the form and the open states in every theme ([themes.md](themes.md), "Every component in every theme"). |
 | ES-037 | Applicable completion | compliant | See the ledger. |
 | ES-038 | Honest conformance | not assessed | The [ledger](engineering-conformance.yml) and this page. |
-| ES-039 | Shared quality bar | not assessed | `CLAUDE.md` applies to human and agent contributors alike. |
+| ES-039 | Shared quality bar | not assessed | `CLAUDE.md` applies to human and agent contributors alike. A spec flow for non-trivial features is set up (ADR 0029, Proposed); no feature has gone through it yet. |
 | ES-040 | Accountable delegation | not assessed | Delegation envelope in `CLAUDE.md`. DEV-017: the deploy identity is broader than its job (accepted for dev, with conditions). |
 | ES-041 | Production AI configuration and evals | not assessed | The site has no AI features. |
 | ES-042 | Untrusted context and development access | not assessed | |

@@ -75,6 +75,12 @@ Status key: **Approved** (owner approved 2026-11-24), **Rejected**. New dependen
 | actions/upload-artifact, download-artifact | Hand the smoke-tested image to the separate publish job, so only that job holds a registry write token (ES-017, ES-049) | MIT | GitHub-maintained | Approved by the owner on 2026-11-24 (decision in the project thread, recorded in pull request 28) |
 | Dependabot | Update discovery (ES-016) | GitHub built-in | | Approved |
 
+## Agent tooling (vetted and pinned as a dependency, ES-017)
+
+| Dependency | Purpose | Licence | Health | Footprint | Security | Exit cost | Status |
+|---|---|---|---|---|---|---|---|
+| Spec Kit, `specify-cli` 1.4.3 (PyPI wheel sha256 `62d56f777092d53e17ce4c8bfa0ed09afb5dc6bf0c756278d811399c3e2c8045`; locked with hashes in `tools/spec-kit/requirements.txt`) | The per-feature spec workflow: generates nine agent commands under `.claude/skills/speckit-*`, and scripts and templates under `.specify/` (ADR 0029, ES-039) | MIT | Maintained by GitHub (`github/spec-kit`); very active, with several releases a month, so most are skipped | In the repository: about 250 KB of generated Markdown, seven Bash scripts and one Python helper, all committed and reviewed. They run with Bash and `python3` or `jq`. The CLI itself (Python 3.11 or later, 45 packages in the lock, run through `uv`) is needed only for `make spec-kit-refresh`, never by the build, CI or the site | The scripts were read at 1.4.3: no network call, no Git write, no credential use; they create and read files under `specs/` and `.specify/`. The commands are prompts an agent follows under the delegation envelope. No extension, preset or hook is installed, and Spec Kit does not edit `CLAUDE.md`. A policy test checks every generated file against Spec Kit's manifest hash, the version against the lock, and that no extension or preset is present. Dependabot watches the lock monthly (ES-016) | Low: delete the generated folders, the lock and two Makefile targets; specs stay plain Markdown | Proposed (pull request that adds ADR 0029) |
+
 ## Deliberately not used
 
 | Candidate | Why not |
