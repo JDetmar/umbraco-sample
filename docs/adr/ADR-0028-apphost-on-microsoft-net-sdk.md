@@ -1,6 +1,6 @@
 # 0028. The AppHost on Microsoft.NET.Sdk, and the SQL Server image on a fixed tag (amends 0012)
 
-- Status: Accepted. The owner asked for both changes in the project thread on 2026-12-06; this record says how
+- Status: Accepted by the owner on 2026-12-06 (project thread: the owner asked for the AppHost migration and the SQL Server re-pin in one pull request). This record says how they were done.
 - Date: 2026-12-06
 - Decider: owner
 - Clauses: ES-013, ES-015, ES-019, ES-052

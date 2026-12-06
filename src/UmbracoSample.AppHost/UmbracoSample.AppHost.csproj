@@ -4,7 +4,6 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
     <!-- Aspire 17 needs the Aspire CLI (ADR 0012). It is a pinned local tool in .config/dotnet-tools.json, restored by
          `dotnet tool restore` (make bootstrap), so no global install is needed (ES-013, ES-052). The version here must
          match the manifest; a policy test checks it. -->

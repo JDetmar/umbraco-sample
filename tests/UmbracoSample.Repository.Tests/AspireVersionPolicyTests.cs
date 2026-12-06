@@ -12,7 +12,7 @@ namespace UmbracoSample.Repository.Tests;
 public sealed class AspireVersionPolicyTests
 {
     [Fact]
-    public void Aspire_cli_tool_sdk_and_packages_share_one_version()
+    public void Aspire_cli_tool_and_packages_share_one_version_on_the_plain_sdk()
     {
         var root = RepositoryRoot.Find().FullName;
 

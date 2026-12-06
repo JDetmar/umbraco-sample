@@ -242,23 +242,22 @@ public sealed partial class SupplyChainPolicyTests
         var appHost = File.ReadAllText(Path.Join(root, "src", "UmbracoSample.AppHost", "AppHost.cs"));
         var ci = File.ReadAllText(Path.Join(root, ".github", "workflows", "ci.yml"));
 
-        var tag = AppHostSqlTag().Match(appHost);
-        var digest = AppHostSqlDigest().Match(appHost);
+        var appHostImage = AppHostSqlImage().Match(appHost);
         var ciImage = CiSqlImage().Match(ci);
-        tag.Success.ShouldBeTrue("ES-013: the AppHost pins the SQL Server image tag with WithImageTag.");
-        digest.Success.ShouldBeTrue("ES-013: the AppHost pins the SQL Server image digest with WithImageSHA256.");
+        appHostImage.Success.ShouldBeTrue("ES-013: the AppHost's AddSqlServer(\"sql\") chain pins the image with WithImageTag and WithImageSHA256.");
         ciImage.Success.ShouldBeTrue("ES-013: ci.yml pins SQL_IMAGE as mcr.microsoft.com/mssql/server:<tag>@sha256:<digest>.");
 
-        tag.Groups["tag"].Value.ShouldNotContain("latest", Case.Insensitive, "MCR re-points latest tags and drops the old digests; pin a cumulative-update tag.");
-        ciImage.Groups["tag"].Value.ShouldBe(tag.Groups["tag"].Value, "CI and the AppHost run the same SQL Server image.");
-        ciImage.Groups["digest"].Value.ShouldBe(digest.Groups["digest"].Value, "CI and the AppHost run the same SQL Server image.");
+        CumulativeUpdateTag().IsMatch(appHostImage.Groups["tag"].Value)
+            .ShouldBeTrue("MCR re-points floating tags such as 2022-latest and drops the old digests; pin a cumulative-update tag (ADR 0028).");
+        ciImage.Groups["tag"].Value.ShouldBe(appHostImage.Groups["tag"].Value, "CI and the AppHost run the same SQL Server image.");
+        ciImage.Groups["digest"].Value.ShouldBe(appHostImage.Groups["digest"].Value, "CI and the AppHost run the same SQL Server image.");
     }
 
-    [GeneratedRegex(@"\.WithImageTag\(""(?<tag>[^""]+)""\)")]
-    private static partial Regex AppHostSqlTag();
+    [GeneratedRegex(@"AddSqlServer\(""sql""\)\s*\.WithImageTag\(""(?<tag>[^""]+)""\)\s*\.WithImageSHA256\(""(?<digest>[0-9a-f]{64})""\)")]
+    private static partial Regex AppHostSqlImage();
 
-    [GeneratedRegex(@"\.WithImageSHA256\(""(?<digest>[0-9a-f]{64})""\)")]
-    private static partial Regex AppHostSqlDigest();
+    [GeneratedRegex(@"^\d{4}-CU\d+(-GDR\d+)?-ubuntu-\d+\.\d+$")]
+    private static partial Regex CumulativeUpdateTag();
 
     [GeneratedRegex(@"SQL_IMAGE:\s*mcr\.microsoft\.com/mssql/server:(?<tag>[^@\s]+)@sha256:(?<digest>[0-9a-f]{64})\s*$", RegexOptions.Multiline)]
     private static partial Regex CiSqlImage();
