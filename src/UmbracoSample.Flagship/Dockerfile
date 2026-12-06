@@ -46,7 +46,7 @@ RUN dotnet publish infra/UmbracoSample.Infra.DatabaseUser/UmbracoSample.Infra.Da
 COPY tests/UmbracoSample.MapStub/ tests/UmbracoSample.MapStub/
 RUN dotnet publish tests/UmbracoSample.MapStub/UmbracoSample.MapStub.csproj -c Release --no-restore -o /app/tools/map-stub /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:446dbac5f41166b69462c29c109999b5bfc893993c4fe112cfe4a25e953272c5 AS final
 WORKDIR /app
 COPY --from=build /app .
 
