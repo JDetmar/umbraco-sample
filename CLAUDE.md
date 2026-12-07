@@ -133,7 +133,7 @@ Agents MAY, without asking:
 - Create branches, push commits and open pull requests.
 - Merge their own pull request into `main` when all of these hold:
   1. Every required CI check is green.
-  2. A reviewer in a separate agent context, given only the diff, this file and the standard, has reviewed the change, and every finding is fixed or answered in the PR (ES-028: the same agent context is never the sole author and reviewer).
+  2. A reviewer in a separate agent context, given only the diff, this file, the standard and, for a feature that has one, its spec, has reviewed the change, and every finding is fixed or answered in the PR (ES-028: the same agent context is never the sole author and reviewer).
   3. The PR body lists the ES clauses and framework IDs the change touches, with the evidence for each.
 
 Bounds on delegated work (ES-048, ES-054):
