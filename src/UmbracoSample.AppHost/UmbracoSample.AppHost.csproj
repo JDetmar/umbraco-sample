@@ -7,7 +7,7 @@
     <!-- Aspire 17 needs the Aspire CLI (ADR 0012). It is a pinned local tool in .config/dotnet-tools.json, restored by
          `dotnet tool restore` (make bootstrap), so no global install is needed (ES-013, ES-052). The version here must
          match the manifest; a policy test checks it. -->
-    <AspireCliVersion>17.0.0</AspireCliVersion>
+    <AspireCliVersion>17.0.1</AspireCliVersion>
     <_AspireCliRid Condition="$([MSBuild]::IsOSPlatform('OSX')) and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">osx-arm64</_AspireCliRid>
     <_AspireCliRid Condition="$([MSBuild]::IsOSPlatform('OSX')) and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' != 'Arm64'">osx-x64</_AspireCliRid>
     <_AspireCliRid Condition="$([MSBuild]::IsOSPlatform('Linux')) and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">linux-arm64</_AspireCliRid>
