@@ -1,6 +1,6 @@
 # 0029. Spec Kit as the per-feature spec workflow
 
-- Status: Proposed
+- Status: Accepted by the owner on 2026-12-06 (the owner merged pull request 131)
 - Date: 2026-12-06
 - Decider: owner
 - Clauses: ES-015, ES-016, ES-017, ES-019, ES-037, ES-038, ES-039, ES-040, ES-053
