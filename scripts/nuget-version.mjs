@@ -5,13 +5,15 @@ const versionPattern = /^(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-
 /**
  * Parses a NuGet version (1 to 4 numeric parts, optional prerelease and build metadata).
  * @param {string} text
- * @returns {{parts: number[], prerelease: string[], text: string}}
+ * @returns {{parts: number[], given: number, prerelease: string[], text: string}}
  */
 export function parseVersion(text) {
   const match = versionPattern.exec(String(text).trim());
   if (!match) throw new Error(`Not a version: "${text}"`);
   return {
     parts: [1, 2, 3, 4].map((group) => Number(match[group] ?? 0)),
+    // How many numeric parts were written: "17.8" names every 17.8.x where a range treats it as a wildcard.
+    given: [1, 2, 3, 4].filter((group) => match[group] !== undefined).length,
     prerelease: match[5] ? match[5].split('.') : [],
     text: String(text).trim(),
   };

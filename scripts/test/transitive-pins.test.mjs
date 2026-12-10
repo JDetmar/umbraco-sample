@@ -59,12 +59,22 @@ test('project references do not count as parents, and a pin with no package pare
   assert.deepEqual(removablePins(files), []);
 });
 
+test('a pin kept on purpose, with its ledger entry, is not reported', () => {
+  const files = [lock('a', { P: pin('2.0.0'), Q: parent('1.0.0', { P: '2.0.0' }) })];
+  assert.equal(removablePins(files).length, 1);
+  assert.deepEqual(removablePins(files, { p: 'DEV-999' }), []);
+});
+
+// Pins that restore still needs although a parent requests their version (nearest-wins, NU1605), by package name, each
+// with the ledger entry that says why. There are none.
+const kept = {};
+
 test('no committed transitive pin is already requested by the packages that bring it in', () => {
   const paths = execFileSync('git', ['ls-files', '--', '*packages.lock.json'], { encoding: 'utf8' }).split('\n').filter(Boolean);
   assert.ok(paths.length > 0);
-  const removable = removablePins(paths.map((path) => ({ path, json: JSON.parse(readFileSync(path, 'utf8')) })));
+  const removable = removablePins(paths.map((path) => ({ path, json: JSON.parse(readFileSync(path, 'utf8')) })), kept);
   assert.deepEqual(
-    removable.map((entry) => `${entry.name} ${entry.version} is requested by ${entry.requestedBy.join(', ')} in ${entry.files.join(', ')}: remove its PackageVersion and restore`),
+    removable.map((entry) => `${entry.name} ${entry.version} is requested by ${entry.requestedBy.join(', ')} in ${entry.files.join(', ')}: remove its PackageVersion and restore; if the resolved version changes or restore fails, put it back and list it in kept with a ledger entry`),
     [],
   );
 });

@@ -11,10 +11,12 @@ import { evaluateAdvisories, resolvedPackages } from './vendor-advisories-policy
 
 // Vendors that publish GitHub repository advisories for packages we pin. Add one with any new vendor dependency whose
 // vendor does (docs/dependencies.md). `defaultPackage` is assumed where an advisory names no package; `aliases` map
-// package names a vendor writes by hand to the NuGet ID.
+// package names a vendor writes by hand to the NuGet ID; `notPinned` lists the vendor's packages this repository does
+// not use. Any other name fails the check, so a vendor's typo cannot pass silently.
 const sources = [
   // Umbraco CMS. Its advisories are repository advisories; GitHub reviews some into the global database later.
-  { repository: 'umbraco/Umbraco-CMS', defaultPackage: 'Umbraco.Cms', aliases: { Umbraco: 'Umbraco.Cms' } },
+  // Umbraco.Cms.Web.Backoffice is the back office of Umbraco 13 and earlier; 14 and later have no such package.
+  { repository: 'umbraco/Umbraco-CMS', defaultPackage: 'Umbraco.Cms', aliases: { Umbraco: 'Umbraco.Cms' }, notPinned: ['Umbraco.Cms.Web.Backoffice'] },
   // uSync. Private vulnerability reporting is on and its SECURITY.md says fixes are announced as GitHub security
   // advisories; none were published on 2026-12-10.
   { repository: 'Jumoo/uSync', defaultPackage: 'uSync' },

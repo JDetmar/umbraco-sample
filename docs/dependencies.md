@@ -4,7 +4,7 @@ Each dependency records the ES-015 justification: maintenance health, transitive
 
 Health and licence notes are from current knowledge and are re-verified when each package is pinned (ES-013). Versions are pinned in lock files, `global.json` and SHA-pinned Actions (ES-017). Dependabot and vulnerability scanning cover all of them (ES-016).
 
-Vendor advisories: some vendors publish security advisories only on their own GitHub repository, which NuGet audit, `make vuln` and Dependabot do not read. `make vendor-advisories` checks the lock files against the repository advisories of every vendor listed in `scripts/vendor-advisories.mjs`, in CI and daily (ES-016, DEV-027). A new dependency whose vendor publishes repository advisories (check `gh api repos/<owner>/<repo>/security-advisories` and its SECURITY.md) is added there in the same pull request.
+Vendor advisories: some vendors publish security advisories only on their own GitHub repository, which NuGet audit, `make vuln` and Dependabot do not read. `make vendor-advisories` checks the lock files against the repository advisories of every vendor listed in `scripts/vendor-advisories.mjs`, in CI and daily (ES-016, DEV-027). A new dependency whose vendor publishes repository advisories (check `gh api repos/<owner>/<repo>/security-advisories` and its SECURITY.md) is added there in the same pull request. A red run of `advisories.yml` is answered by an upgrade pull request, or by an assessment in the ledger with an expiry; GitHub emails a scheduled run's failure to whoever last changed its schedule.
 
 Status key: **Approved** (owner approved 2026-11-24), **Rejected**. New dependencies are added as **Proposed** until approved.
 

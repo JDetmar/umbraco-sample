@@ -72,6 +72,8 @@ jobs:
       - run: make vuln
       # Vendors' GitHub repository advisories, which the global database behind `make vuln` may not have (ES-016).
       - run: make vendor-advisories
+        # Also after a `make vuln` failure, so both results show.
+        if: success() || failure()
         env:
           GITHUB_TOKEN: ${{ github.token }}
 

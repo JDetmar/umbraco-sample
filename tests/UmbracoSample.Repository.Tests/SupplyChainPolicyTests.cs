@@ -250,11 +250,11 @@ public sealed partial class SupplyChainPolicyTests
         baseImages.Values.Distinct(StringComparer.Ordinal).Count()
             .ShouldBe(1, $"every host builds on the same digests; update them together: {string.Join("; ", baseImages.Select(entry => $"{entry.Key}: {entry.Value}"))}");
 
-        var dependabot = File.ReadAllText(Path.Join(root, ".github", "dependabot.yml"));
-        foreach (var path in dockerfiles)
-        {
-            dependabot.ShouldContain($"\"/{Path.GetDirectoryName(path)!.Replace('\\', '/')}\"", customMessage: $"Dependabot updates {path}");
-        }
+        var watched = DependabotDirectories("docker");
+        RepositoryRoot.TrackedFiles().Where(path => path.EndsWith("Dockerfile", StringComparison.Ordinal))
+            .Select(path => "/" + Path.GetDirectoryName(path)!.Replace('\\', '/'))
+            .Where(directory => !watched.Contains(directory))
+            .ShouldBeEmpty("Dependabot's docker entries list every folder with a Dockerfile");
     }
 
     [Fact]
@@ -347,13 +347,7 @@ public sealed partial class SupplyChainPolicyTests
     public void Dependabot_discovers_nuget_updates_for_every_solution()
     {
         // Dependabot's NuGet entry for / never reached infra/, which UmbracoSample.slnx does not include (ES-016, DEV-027).
-        var root = RepositoryRoot.Find().FullName;
-        var dependabot = File.ReadAllLines(Path.Join(root, ".github", "dependabot.yml")).Select(line => line.Trim()).ToList();
-        var nugetDirectories = dependabot
-            .Select((line, index) => (line, index))
-            .Where(entry => entry.line == "- package-ecosystem: nuget")
-            .Select(entry => dependabot.Skip(entry.index + 1).First(line => line.StartsWith("directory:", StringComparison.Ordinal))["directory:".Length..].Trim())
-            .ToHashSet(StringComparer.Ordinal);
+        var nugetDirectories = DependabotDirectories("nuget");
 
         var solutions = RepositoryRoot.TrackedFiles().Where(path => path.EndsWith(".slnx", StringComparison.Ordinal) || path.EndsWith(".sln", StringComparison.Ordinal)).ToList();
         solutions.Count.ShouldBeGreaterThan(1);
@@ -460,6 +454,31 @@ public sealed partial class SupplyChainPolicyTests
 
     [GeneratedRegex(@"\$\{\{\s*secrets(?:\.[A-Z_]*(?:TENANT|SUBSCRIPTION)_ID|\[\s*'[A-Z_]*(?:TENANT|SUBSCRIPTION)_ID'\s*\])\s*\}\}\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex FromSecrets();
+
+    // The directories of every Dependabot entry for an ecosystem, from `directory:` or `directories: [...]`.
+    private static HashSet<string> DependabotDirectories(string ecosystem)
+    {
+        var lines = File.ReadAllLines(Path.Join(RepositoryRoot.Find().FullName, ".github", "dependabot.yml")).Select(line => line.Trim()).ToList();
+        var directories = new HashSet<string>(StringComparer.Ordinal);
+        string? current = null;
+        foreach (var line in lines)
+        {
+            if (line.StartsWith("- package-ecosystem:", StringComparison.Ordinal))
+            {
+                current = line["- package-ecosystem:".Length..].Trim();
+            }
+            else if (current == ecosystem && line.StartsWith("directory:", StringComparison.Ordinal))
+            {
+                directories.Add(line["directory:".Length..].Trim().Trim('"'));
+            }
+            else if (current == ecosystem && line.StartsWith("directories:", StringComparison.Ordinal))
+            {
+                directories.UnionWith(line["directories:".Length..].Trim().Trim('[', ']').Split(',').Select(entry => entry.Trim().Trim('"')));
+            }
+        }
+
+        return directories;
+    }
 
     private static IEnumerable<FileInfo> WorkflowFiles() =>
         new DirectoryInfo(Path.Join(RepositoryRoot.Find().FullName, ".github", "workflows"))
