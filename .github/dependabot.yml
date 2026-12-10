@@ -43,12 +43,16 @@ updates:
 
   # The infrastructure solution (infra/, ADR 0010) is not part of UmbracoSample.slnx, so the entry above never reaches
   # it. Its Microsoft.Data.SqlClient runs in the database user job with the deployer's token; a policy test requires
-  # an entry for every solution. infra/Directory.Packages.props imports the root one, so a package pinned there can
-  # also be proposed from here.
+  # an entry for every solution. infra/Directory.Packages.props imports the root one; only the packages it pins itself
+  # are allowed here, so this entry never bumps a root version while regenerating only the infra lock files.
   - package-ecosystem: nuget
     directory: /infra
     schedule:
       interval: daily
+    allow:
+      - dependency-name: "Pulumi*"
+      - dependency-name: "Microsoft.Data.SqlClient"
+      - dependency-name: "System.Security.Cryptography.Pkcs"
     ignore:
       - dependency-name: "Microsoft.AspNetCore.*"
         update-types: ["version-update:semver-major"]

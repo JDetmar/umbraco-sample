@@ -354,6 +354,20 @@ public sealed partial class SupplyChainPolicyTests
         solutions.Select(path => "/" + (Path.GetDirectoryName(path) ?? string.Empty).Replace('\\', '/'))
             .Where(directory => !nugetDirectories.Contains(directory))
             .ShouldBeEmpty("every solution needs a Dependabot nuget entry for its directory");
+
+        // The /infra entry allows only the packages infra pins itself, so each of them must be allowed.
+        var root = RepositoryRoot.Find().FullName;
+        var lines = File.ReadAllLines(Path.Join(root, ".github", "dependabot.yml")).Select(line => line.Trim()).ToList();
+        var entry = lines.IndexOf("directory: /infra");
+        entry.ShouldBeGreaterThan(0);
+        var allowed = lines.Skip(lines.IndexOf("allow:", entry) + 1)
+            .TakeWhile(line => line.StartsWith("- dependency-name:", StringComparison.Ordinal))
+            .Select(line => line["- dependency-name:".Length..].Trim().Trim('"'))
+            .ToList();
+        var pinned = InfraPackageVersion().Matches(File.ReadAllText(Path.Join(root, "infra", "Directory.Packages.props"))).Select(match => match.Groups["name"].Value).ToList();
+        pinned.ShouldNotBeEmpty();
+        pinned.Where(name => !allowed.Any(pattern => pattern.EndsWith('*') ? name.StartsWith(pattern.TrimEnd('*'), StringComparison.Ordinal) : name == pattern))
+            .ShouldBeEmpty("add each package infra/Directory.Packages.props pins to the allow list of Dependabot's /infra entry");
     }
 
     [Fact]
@@ -529,6 +543,9 @@ public sealed partial class SupplyChainPolicyTests
 
     [GeneratedRegex(@"^- cron:\s*""\d{1,2} \d{1,2} \* \* \*""$")]
     private static partial Regex DailyCron();
+
+    [GeneratedRegex(@"<PackageVersion Include=""(?<name>[^""]+)""")]
+    private static partial Regex InfraPackageVersion();
 
     [GeneratedRegex(@"^src/[^/]+/Dockerfile$")]
     private static partial Regex SiteDockerfile();

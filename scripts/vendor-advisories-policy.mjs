@@ -13,11 +13,11 @@ const releaseToken = String.raw`\d+(?:\.\d+){1,3}`;
 // Separators vendors use between constraints that all hold: commas, "&&", "AND", or only spaces.
 const separator = /^(?:\s*,\s*|\s*&&\s*|\s+and\s+|\s+)$/i;
 
-// A prerelease label that is itself a dotted version ("14.0.0-14.2.0") is a range written without spaces, not a
-// prerelease; reading it as one version would let every other version pass.
+// A prerelease label that starts with a number ("14.0.0-14.2.0", "17.0.0-18") may be a range written without spaces,
+// not a prerelease; reading it as one version would let every other version pass, so it is assessed by hand.
 const readVersion = (text, context) => {
   const version = parseVersion(text);
-  if (/^\d+\.\d+/.test(version.prerelease.join('.'))) throw new Error(`Cannot read ${context}: "${text}" looks like a range`);
+  if (/^\d/.test(version.prerelease[0] ?? '')) throw new Error(`Cannot read ${context}: "${text}" may be a range`);
   return version;
 };
 

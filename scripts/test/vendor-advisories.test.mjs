@@ -67,7 +67,11 @@ test('a range it cannot read is an error, never a pass', () => {
   assert.throws(() => parseRange('<17.4.0 || >=18.0.0'), /Cannot read the range/);
   assert.throws(() => parseRange('>= 14.0.0, <= 17.x'), /Cannot read the range/);
   assert.throws(() => parseRange('17.8.2, < 18.0.0'), /mixes exact versions/);
-  assert.throws(() => parseRange('= 14.0.0-14.2.0-rc'), /looks like a range/);
+  assert.throws(() => parseRange('= 14.0.0-14.2.0-rc'), /may be a range/);
+  assert.throws(() => parseRange('17.0.0-18'), /may be a range/);
+  assert.throws(() => parseRange('17-18'), /may be a range/);
+  assert.throws(() => parseRange('>= 17.0.0-1'), /may be a range/);
+  assert.deepEqual(parseRange('<= 17.9.0-rc.1').uppers.map((bound) => bound.version.text), ['17.9.0-rc.1']);
 });
 
 test('each patched list vendors write is read', () => {
