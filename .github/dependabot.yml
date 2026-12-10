@@ -61,6 +61,11 @@ updates:
       # Security pins in infra/Directory.Packages.props: a .NET 11 package would leave the 10.0 line.
       - dependency-name: "System.Security.Cryptography.*"
         update-types: ["version-update:semver-major"]
+      # The database user tool stays on the site's SqlClient line (docs/dependencies.md). Umbraco 17 reaches SqlClient
+      # through EF Core 10, which ships on 6.x; 7.0 moved Entra sign-in (the site's "Active Directory Managed Identity")
+      # into a separate package. Move both together when Umbraco moves to EF Core 11.
+      - dependency-name: "Microsoft.Data.SqlClient"
+        update-types: ["version-update:semver-major"]
     groups:
       infra-minor-patch:
         patterns: ["*"]
