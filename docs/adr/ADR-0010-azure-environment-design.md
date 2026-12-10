@@ -64,5 +64,5 @@ Settings are parsed and validated before any resource is declared (`SiteSettings
 ## Amended by ADR 0030 (accepted, 2026-12-10)
 
 [ADR 0030](ADR-0030-dev-databases-bill-past-the-free-allowance.md) changes what a dev database does when its free monthly allowance runs out.
-It bills compute past the allowance instead of pausing until the next month, because a paused database stopped sites-dev for the rest of December.
+It bills compute past the allowance instead of pausing until the next month, because a paused database stopped sites-dev from 2026-12-07.
 Dev still uses the free allowance first, so "dev close to zero when idle" above holds only while a month stays inside it.

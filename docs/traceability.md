@@ -57,7 +57,7 @@ How to read the status column:
 | ES-044 | Safe retries | not assessed | Built with the lead form: one retry with the same idempotency key, the key kept across re-renders, and a double submit stores one lead (`LeadFormTests`); awaiting assessment in the ledger. |
 | ES-045 | Overload | not assessed | DEV-021 (no per-client rate limit on site search; each search is bounded in size and work) |
 | ES-046 | Lifecycle and failure testing | not assessed | Built with the lead form: outage, timeout and disconnect paths are tested (`MapClientContractTests`, `LeadFormTests`); awaiting assessment in the ledger. |
-| ES-047 | Bounded execution | not assessed | DEV-015 (single replica, accepted for dev) applies. Azure budget with alerts in the stack (`infra/UmbracoSample.Infra/SiteInfrastructure.cs`); dev SQL compute past the free allowance is billed, bounded only by those alerts (ADR 0030); Lighthouse byte and request budgets. |
+| ES-047 | Bounded execution | not assessed | DEV-015 (single replica, accepted for dev) applies. Azure budget with alerts in the stack (`infra/UmbracoSample.Infra/SiteInfrastructure.cs`); dev SQL compute past the free allowance is billed, bounded by the database's 1 vCore maximum, and the alerts only notify (ADR 0030); Lighthouse byte and request budgets. |
 | ES-048 | AI and telemetry budgets | not assessed | Log Analytics with a 30-day retention cap. |
 | ES-049 | Inventory and immutable promotion | unknown | DEV-014 (image not signed or attested). One image built per commit and promoted by digest. |
 | ES-050 | Attestations and verification | deviation | DEV-014: the published image is not signed or attested. |
