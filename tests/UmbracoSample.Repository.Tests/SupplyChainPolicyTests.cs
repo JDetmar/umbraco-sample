@@ -250,7 +250,7 @@ public sealed partial class SupplyChainPolicyTests
             .ToHashSet(StringComparer.Ordinal);
 
         var unwatched = RepositoryRoot.TrackedFiles()
-            .Where(file => Path.GetFileName(file) == "Dockerfile")
+            .Where(file => IsContainerBuildFile(Path.GetFileName(file)))
             .Select(file => "/" + Path.GetDirectoryName(file)!.Replace('\\', '/'))
             .Where(directory => !watched.Contains(directory))
             .ToList();
@@ -433,6 +433,11 @@ public sealed partial class SupplyChainPolicyTests
         File.ReadAllLines(file.FullName)
             .Select(line => line.Trim().TrimStart('-').Trim())
             .Where(line => line.StartsWith("uses:", StringComparison.Ordinal));
+
+    // Dockerfile, Dockerfile.ci, web.dockerfile and Containerfile all hold FROM lines that Dependabot updates.
+    private static bool IsContainerBuildFile(string name) =>
+        name.Contains("dockerfile", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("containerfile", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsLocalAction(string usesLine) => usesLine.Contains("uses: ./", StringComparison.Ordinal);
 
