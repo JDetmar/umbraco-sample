@@ -344,6 +344,25 @@ public sealed partial class SupplyChainPolicyTests
     }
 
     [Fact]
+    public void Dependabot_discovers_nuget_updates_for_every_solution()
+    {
+        // Dependabot's NuGet entry for / never reached infra/, which UmbracoSample.slnx does not include (ES-016, DEV-027).
+        var root = RepositoryRoot.Find().FullName;
+        var dependabot = File.ReadAllLines(Path.Join(root, ".github", "dependabot.yml")).Select(line => line.Trim()).ToList();
+        var nugetDirectories = dependabot
+            .Select((line, index) => (line, index))
+            .Where(entry => entry.line == "- package-ecosystem: nuget")
+            .Select(entry => dependabot.Skip(entry.index + 1).First(line => line.StartsWith("directory:", StringComparison.Ordinal))["directory:".Length..].Trim())
+            .ToHashSet(StringComparer.Ordinal);
+
+        var solutions = RepositoryRoot.TrackedFiles().Where(path => path.EndsWith(".slnx", StringComparison.Ordinal) || path.EndsWith(".sln", StringComparison.Ordinal)).ToList();
+        solutions.Count.ShouldBeGreaterThan(1);
+        solutions.Select(path => "/" + (Path.GetDirectoryName(path) ?? string.Empty).Replace('\\', '/'))
+            .Where(directory => !nugetDirectories.Contains(directory))
+            .ShouldBeEmpty("every solution needs a Dependabot nuget entry for its directory");
+    }
+
+    [Fact]
     public void Package_versions_are_only_set_centrally()
     {
         var violations = RepositoryRoot.Files("*.csproj")
