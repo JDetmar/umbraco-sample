@@ -84,6 +84,8 @@ var multiSite = builder.AddDotnetProject("multisite", "../UmbracoSample.MultiSit
     .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserPassword", adminPassword)
     .WithEnvironment("Umbraco__CMS__Imaging__HMACSecretKey", imagingKey)
     .WithEnvironment("AllowedHosts", string.Join(';', [.. multiSites.Select(LocalHostname), "localhost"]))
+    // This callback changes every URL on the http endpoint when it runs, so it is registered before BindLocalSites adds
+    // the site links, which must stay in the resource list.
     .WithUrlForEndpoint("http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
     .WithHttpHealthCheck("/health/ready");
 BindLocalSites(multiSite, multiSites, site => site);

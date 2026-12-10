@@ -33,9 +33,15 @@ public sealed class DashboardLinkTests(SiteFixture site)
     }
 
     [Fact]
-    public void The_multisite_resource_list_has_no_localhost_link() =>
-        SummaryLinks(Snapshot("multisite")).Select(link => link.Uri.Host).ShouldNotContain("localhost",
-            customMessage: "localhost names no site, so the multi-site host keeps that link in its details only");
+    public void The_multisite_localhost_link_is_kept_to_the_details_page()
+    {
+        var snapshot = Snapshot("multisite");
+
+        SummaryLinks(snapshot).Select(link => link.Uri.Host).ShouldNotContain("localhost",
+            customMessage: "localhost names no site, so the multi-site host keeps that link out of the resource list");
+        snapshot.Urls.ShouldContain(url => url.IsInternal && !url.IsInactive && new Uri(url.Url).Host == "localhost",
+            customMessage: "the details page still links localhost, which reaches the back office");
+    }
 
     /// <summary>Each link's label, the site name its home page shows, and the theme bundle it links.</summary>
     public static TheoryData<string, string, string, string> Links => new()
@@ -63,7 +69,7 @@ public sealed class DashboardLinkTests(SiteFixture site)
 
     [Theory]
     [MemberData(nameof(Links))]
-    public async Task Each_link_opens_its_site_in_its_theme(string resource, string label, string content, string bundle)
+    public async Task Each_link_opens_its_site_in_its_theme(string resource, string label, string siteName, string bundle)
     {
         var labelled = SummaryLinks(Snapshot(resource)).Where(link => link.Label == label).ToList();
         labelled.Count.ShouldBe(1, $"{resource} has one dashboard link labelled {label}");
@@ -76,7 +82,7 @@ public sealed class DashboardLinkTests(SiteFixture site)
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK, $"{link.Uri} answers");
-        html.ShouldContain(content);
+        html.ShouldContain(siteName);
         html.ShouldContain(bundle);
     }
 
