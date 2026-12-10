@@ -76,12 +76,12 @@ test('an image compressed differently still shows the same picture', () => {
   for (const [options, other] of variants) assert.equal(pngDifference(other, drawn), null, JSON.stringify(options));
 });
 
-test('a Paeth tie takes the pixel on the left, then the one above, as PNG defines', () => {
-  // Worked by hand, not by the encoder: the second row is Paeth-filtered. Its first pixel predicts from the one above;
-  // in its second, red is a tie between left and upper-left (a 0, b 15, c 10: left wins) and green a tie between above
-  // and upper-left (a 15, b 0, c 10: above wins).
-  const rows = Buffer.from([0, 10, 10, 0, 15, 0, 0, 4, 246, 5, 0, 7, 7, 7]);
-  assert.deepEqual([...readPng(pngOf(2, 2, deflateSync(rows))).pixels], [10, 10, 0, 15, 0, 0, 0, 15, 0, 7, 7, 7]);
+test('Paeth predicts from the nearest of left, above and upper-left, a tie going to left, then above, as PNG defines', () => {
+  // Worked by hand, not by the encoder: the second row is Paeth-filtered. Its first pixel predicts from the one above.
+  // In its second, red is a tie between left and upper-left (a 0, b 15, c 10: left wins), green a tie between above
+  // and upper-left (a 15, b 0, c 10: above wins), and blue has upper-left nearest (a 10, b 20, c 15: upper-left wins).
+  const rows = Buffer.from([0, 10, 10, 15, 15, 0, 20, 4, 246, 5, 251, 7, 7, 248]);
+  assert.deepEqual([...readPng(pngOf(2, 2, deflateSync(rows))).pixels], [10, 10, 15, 15, 0, 20, 0, 15, 10, 7, 7, 7]);
 });
 
 test('the pixels are read the same whichever row filter the encoder chose, and so is the comparison', () => {
@@ -106,10 +106,12 @@ test('a different size is reported as a different header, not as pixels', () => 
   assert.equal(pngDifference(encodePng(3, 2, rgb), encodePng(2, 3, rgb)), 'the header differs: 3×2, bit depth 8, colour type 2, methods 0/0/0 instead of 2×3, bit depth 8, colour type 2, methods 0/0/0');
 });
 
-test('an extra chunk is reported as different chunks, but pixel data split over several IDAT chunks is not', () => {
+test('an extra or changed chunk is reported as such, but pixel data split over several IDAT chunks is not', () => {
   const rows = filterRows(1, 1, [1, 2, 3], 0);
   const png = pngOf(1, 1, deflateSync(rows));
-  assert.equal(pngDifference(pngOf(1, 1, deflateSync(rows), chunk('tEXt', Buffer.from('a\0b', 'latin1'))), png), 'the chunks differ: IHDR, IDAT, tEXt, IEND instead of IHDR, IDAT, IEND');
+  const withGamma = (value) => pngOf(1, 1, deflateSync(rows), chunk('gAMA', Buffer.from(value)));
+  assert.equal(pngDifference(withGamma([0, 0, 0xb1, 0x8f]), png), 'the chunks differ: IHDR, IDAT, gAMA, IEND instead of IHDR, IDAT, IEND');
+  assert.equal(pngDifference(withGamma([0, 0, 0xb1, 0x8f]), withGamma([0, 1, 0x86, 0xa0])), "the gAMA chunk's data differs");
   const stream = deflateSync(rows);
   const split = Buffer.concat([SIGNATURE, ihdr(1, 1), chunk('IDAT', stream.subarray(0, 4)), chunk('IDAT', stream.subarray(4)), IEND]);
   assert.equal(pngDifference(split, png), null);
@@ -129,6 +131,7 @@ test('a damaged file fails loudly instead of comparing equal', () => {
   assert.throws(() => readPng(pngOf(2, 1, Buffer.concat([deflateSync(rows), Buffer.from('junk')]))), /4 bytes after the end of its zlib stream/);
   assert.throws(() => readPng(Buffer.concat([SIGNATURE, ihdr(2, 1), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.from('hello'))])), /IEND chunk at byte \d+ carries 5 bytes/);
   assert.throws(() => readPng(pngOf(3, 1, deflateSync(rows))), /the pixel data is 7 bytes, the header needs 10/);
+  assert.throws(() => readPng(pngOf(0, 1, deflateSync(Buffer.from([0])))), /the header gives an empty image, 0×1/);
   const badFilter = Buffer.from(rows);
   badFilter[0] = 5;
   assert.throws(() => readPng(pngOf(2, 1, deflateSync(badFilter))), /row 1 has filter type 5/);
@@ -152,7 +155,8 @@ test('the script keeps a committed image that shows the same picture, and writes
   const [width, height] = [5, 4];
   const rgb = sampleRgb(width, height);
   const drawn = encodePng(width, height, rgb);
-  const recompressed = pngOf(width, height, deflateSync(inflateSync(idatOf(drawn)), { level: 1 }));
+  const recompressed = pngOf(width, height, deflateSync(inflateSync(idatOf(drawn)), { level: 0 }));
+  assert.ok(!recompressed.equals(drawn), 'the stored copy must differ in bytes, or keeping it proves nothing');
   assert.deepEqual(chooseSeedImage(recompressed, drawn), { bytes: recompressed, kept: true, note: 'unchanged' });
   assert.deepEqual(chooseSeedImage(null, drawn), { bytes: drawn, kept: false, note: 'written' });
   assert.deepEqual(chooseSeedImage(Buffer.from('version https://git-lfs.github.com/spec/v1\n'), drawn), { bytes: drawn, kept: false, note: 'replaced a file that does not read as a PNG (not a PNG: the signature is missing)' });

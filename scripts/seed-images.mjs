@@ -77,15 +77,18 @@ function unfilter(filtered, width, height) {
 
 /**
  * Reads a PNG of the kind encodePng writes (8-bit truecolour, not interlaced) into what it shows, apart from how it was
- * compressed and filtered: its chunk types in order (a run of IDAT chunks counts as one), the IHDR fields, and the RGB
- * pixels, row after row. Any other kind of PNG throws, rather than being compared by rules this file does not test.
- * It also throws on a missing signature, a truncated chunk, a wrong CRC, an IEND that carries data, a zlib stream that
- * fails its checksum or has bytes after its end, and pixel data of the wrong size for the header. The CRCs are checked
- * with zlib's crc32, not this file's, so a fault in one does not hide in the other.
+ * compressed and filtered: its chunk types in order (a run of IDAT chunks counts as one), the data of every chunk but
+ * IDAT, the IHDR fields, and the RGB pixels, row after row. Any other kind of PNG throws, rather than being compared by
+ * rules this file does not test. It also throws on a missing signature, a truncated chunk, a wrong CRC, an IEND that
+ * carries data, an empty image, a zlib stream that fails its checksum or has bytes after its end, and pixel data of the
+ * wrong size for the header. The CRCs are checked with zlib's crc32, not this file's, so a fault in one does not hide
+ * in the other.
  */
 export function readPng(bytes) {
   if (bytes.length < SIGNATURE.length || !bytes.subarray(0, SIGNATURE.length).equals(SIGNATURE)) throw new Error('not a PNG: the signature is missing');
   const types = [];
+  // Every chunk but IDAT, whose bytes depend on the compressor: an ancillary chunk such as gAMA changes what is shown.
+  const others = [];
   const idat = [];
   let header;
   for (let offset = SIGNATURE.length; offset < bytes.length;) {
@@ -100,6 +103,7 @@ export function readPng(bytes) {
     if (!(type === 'IDAT' && types.at(-1) === 'IDAT')) types.push(type);
     if (type === 'IHDR') header = data;
     if (type === 'IDAT') idat.push(data);
+    else others.push({ type, data });
     offset = end;
   }
   if (!header || header.length !== 13) throw new Error('no 13-byte IHDR chunk');
@@ -111,18 +115,22 @@ export function readPng(bytes) {
   const stream = Buffer.concat(idat);
   const { buffer: filtered, engine } = inflateSync(stream, { info: true });
   if (engine.bytesWritten !== stream.length) throw new Error(`the IDAT data has ${stream.length - engine.bytesWritten} bytes after the end of its zlib stream`);
-  return { types, width, height, format, pixels: unfilter(filtered, width, height) };
+  return { types, others, width, height, format, pixels: unfilter(filtered, width, height) };
 }
 
 /**
  * How two PNGs differ in what they show, or null when they show the same picture however each was compressed. The
- * answer names the part that differs: the chunks, the header or the pixels, with the first changed row counted from 1.
+ * answer names the part that differs: the chunks, the header, another chunk's data or the pixels, with the first
+ * changed row counted from 1.
  */
 export function pngDifference(actual, expected) {
   const [a, e] = [readPng(actual), readPng(expected)];
   if (a.types.join() !== e.types.join()) return `the chunks differ: ${a.types.join(', ')} instead of ${e.types.join(', ')}`;
   const describe = (png) => `${png.width}×${png.height}, bit depth ${png.format[0]}, colour type ${png.format[1]}, methods ${png.format.slice(2).join('/')}`;
   if (describe(a) !== describe(e)) return `the header differs: ${describe(a)} instead of ${describe(e)}`;
+  // Equal chunk types put the other chunks in the same order on both sides.
+  const otherDiffers = a.others.find(({ data }, i) => !data.equals(e.others[i].data));
+  if (otherDiffers) return `the ${otherDiffers.type} chunk's data differs`;
   if (a.pixels.equals(e.pixels)) return null;
   // Equal headers give equal sizes, so both hold the same number of bytes per row.
   const stride = a.pixels.length / a.height;
