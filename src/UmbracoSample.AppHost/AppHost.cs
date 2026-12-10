@@ -56,19 +56,25 @@ var web = builder.AddDotnetProject("web", "../UmbracoSample.Flagship/UmbracoSamp
 // named after; localhost keeps the flagship's own theme. Local runs and CI only: deployed sites set their hostnames in
 // infra. A fast test (SiteThemeTests) keeps this list, the e2e suite's and SiteTheme.Known the same. With these, the
 // flagship runs here with Site:Hostnames set, so a per-site setting it gains must name one of these sites (ADR 0026).
+// The dashboard links each of them as "<theme> theme" next to the flagship's own localhost link, which wears its default
+// theme; the label says it is the flagship in another theme, not another site (site-a and site-b also wear heather and
+// harbour).
 string[] otherThemes = ["plain", "heather", "harbour"];
-for (var i = 0; i < otherThemes.Length; i++)
+BindLocalSites(web, otherThemes, theme => $"{theme} theme");
+foreach (var theme in otherThemes)
 {
-    web.WithEnvironment($"Site__Hostnames__{i}", $"{otherThemes[i]}.localhost")
-        .WithEnvironment($"Site__Themes__Sites__{otherThemes[i]}", otherThemes[i]);
+    web.WithEnvironment($"Site__Themes__Sites__{theme}", theme);
 }
 
 // The multi-site host (ADR 0024): site-a and site-b in one Umbraco instance, with its own database on the same server.
 // Each site answers on a *.localhost hostname, which browsers resolve to this machine; Site:Hostnames binds each to its
 // root (by its first label, ADR 0026) and AllowedHosts refuses any other host, as in dev. localhost stays allowed for the
-// health checks and the dashboard's link.
+// health checks, which Aspire sends to the endpoint's own address. localhost names no site, so it shows site-a's pages
+// without site-a's theme; the dashboard lists a link per site instead and keeps the localhost one, which still reaches
+// the back office, in the resource's details only.
+string[] multiSites = ["site-a", "site-b"];
 var multiSiteDb = sql.AddDatabase("multisite-db", "multisite");
-builder.AddDotnetProject("multisite", "../UmbracoSample.MultiSite/UmbracoSample.MultiSite.csproj")
+var multiSite = builder.AddDotnetProject("multisite", "../UmbracoSample.MultiSite/UmbracoSample.MultiSite.csproj")
     .WithReference(multiSiteDb, "umbracoDbDSN")
     .WaitFor(multiSiteDb)
     .WithEnvironment("ConnectionStrings__umbracoDbDSN_ProviderName", "Microsoft.Data.SqlClient")
@@ -77,10 +83,10 @@ builder.AddDotnetProject("multisite", "../UmbracoSample.MultiSite/UmbracoSample.
     .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserEmail", "admin@example.com")
     .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserPassword", adminPassword)
     .WithEnvironment("Umbraco__CMS__Imaging__HMACSecretKey", imagingKey)
-    .WithEnvironment("Site__Hostnames__0", "site-a.localhost")
-    .WithEnvironment("Site__Hostnames__1", "site-b.localhost")
-    .WithEnvironment("AllowedHosts", "site-a.localhost;site-b.localhost;localhost")
+    .WithEnvironment("AllowedHosts", string.Join(';', [.. multiSites.Select(LocalHostname), "localhost"]))
+    .WithUrlForEndpoint("http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
     .WithHttpHealthCheck("/health/ready");
+BindLocalSites(multiSite, multiSites, site => site);
 
 // `make schema` edits the shared schema (ADR 0025). uSync's Root folder mode reads and writes only the first folder,
 // src/UmbracoSample.Schema, with the lock on shared items lifted, so a back-office save rewrites the shared file instead
@@ -94,3 +100,19 @@ if (string.Equals(builder.Configuration["UMBRACO_SAMPLE_SCHEMA_MODE"], "edit", S
 }
 
 builder.Build().Run();
+
+// Binds each site to its own *.localhost hostname (Site:Hostnames, by its first label, ADR 0026) and links that hostname
+// in the dashboard, with the label given for the site, on the resource's allocated http port. One list drives both, so the
+// hostnames a host answers on and the links the dashboard shows cannot drift apart.
+static void BindLocalSites<T>(IResourceBuilder<T> resource, string[] sites, Func<string, string> label)
+    where T : IResourceWithEnvironment, IResourceWithEndpoints
+{
+    for (var i = 0; i < sites.Length; i++)
+    {
+        var site = sites[i];
+        resource.WithEnvironment($"Site__Hostnames__{i}", LocalHostname(site))
+            .WithUrlForEndpoint("http", http => new() { Url = $"http://{LocalHostname(site)}:{http.Port}", DisplayText = label(site) });
+    }
+}
+
+static string LocalHostname(string site) => $"{site}.localhost";
