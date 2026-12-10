@@ -26,7 +26,7 @@ How to read the status column:
 | ES-013 | Pinned builds | compliant | Central package versions, committed lock files, SDK and Actions pinned; see the ledger. |
 | ES-014 | Compatibility and recovery | deviation | DEV-003 (Umbraco upgrade migrations), DEV-005 (uSync property removal). |
 | ES-015 | Ownership tradeoff | compliant | [Dependency register](dependencies.md) with owner approvals. |
-| ES-016 | Vulnerability response | compliant | `make vuln`, `make frontend-audit`, Dependabot and CodeQL; see the ledger. |
+| ES-016 | Vulnerability response | deviation | DEV-027 (until 2026-12-10 scans ran only on pushes and pull requests, and none read vendors' repository advisories; open until the daily run is seen passing on main). `make vuln`, `make vendor-advisories`, `make frontend-audit`, Dependabot and CodeQL in CI, and the first three daily on main (`advisories.yml`); see the ledger. |
 | ES-017 | Build and tool privileges | compliant | SHA-pinned Actions and least-privilege workflow permissions; see the ledger. |
 | ES-018 | Executable boundaries | compliant | NetArchTest rule that keeps the domain framework-free. |
 | ES-019 | Durable decisions | compliant | [ADRs](adr/README.md). |
@@ -94,7 +94,7 @@ How to read the status column:
 | TST-01 | Lint, format and type checks on every commit | met | `make format-check`, warnings as errors, analyzers, stylesheet rules (`make frontend-test`). |
 | TST-02 | Unit tests with a coverage bar | partly | Unit tests on every commit; weekly mutation testing fails below 75% for the domain and 85% for the component mapping. Line and branch coverage of the fast tests is reported on every CI run (coverlet.MTP, `scripts/coverage-report.mjs`), with a floor only on the domain (`tests/coverage-floors.json`: 95% lines, 90% branches). The integration job also reports the sites' coverage under the integration tests, Razor views included (dotnet-coverage), and the e2e job the site module's coverage under Playwright, both with no floor. The plan reads TST-02 under ES-002: coverage as a diagnostic with a floor only on critical modules ([plan](plan.md), "Where the framework and standard differ"). |
 | TST-03 | Bundle size and image optimization limits | partly | Stylesheet and script size limits (`frontend/scripts/check-bundle-size.mjs`) and Lighthouse byte budgets, including 300 KB of images per page. Budgets are transfer sizes: CSS and JS are sent compressed (Brotli or gzip), pages never, to keep BREACH out (`Hosting/StaticAssetCompression.cs`). No image format or responsive-image check. |
-| TST-04 | Dependency, static code and secret scanning | met | `make vuln`, `make frontend-audit`, CodeQL, gitleaks (`make secrets`), Dependabot. As every gate, bypassable by admins (DEV-001). |
+| TST-04 | Dependency, static code and secret scanning | met | `make vuln`, `make vendor-advisories` (vendors' GitHub repository advisories), `make frontend-audit`, CodeQL, gitleaks (`make secrets`), Dependabot; the dependency scans also run daily on main (`advisories.yml`, DEV-027). As every gate, bypassable by admins (DEV-001). |
 | TST-05 | Contract tests: every component with empty, minimal and maximal content | met | `ComponentContractTests` and the integration fixture pages, whose checks read inside each component (`RenderedPage`). |
 | TST-06 | Schema drift detection | met | As ENV-06. |
 | TST-07 | Form contract tests against a sandbox | planned | Phase 4: a WireMock stub with documented fidelity limits. |

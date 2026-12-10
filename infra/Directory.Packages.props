@@ -2,7 +2,8 @@
   <!-- Infrastructure packages are pinned here, separate from the site, so the site's build never restores the large Azure provider. -->
   <Import Project="..\Directory.Packages.props" />
   <PropertyGroup>
-    <!-- Pulumi 3.118.0 references OpenTelemetry 1.9.0, which has moderate advisories (NU1902). Pin the transitive packages to the patched versions the site already uses. -->
+    <!-- Pulumi 3.118.0 references OpenTelemetry 1.9.0, which has moderate advisories (NU1902). Pin the transitive packages to the patched versions the site already uses.
+         A pin for a package no project references directly is removed once the packages that bring it in request that version; scripts/test/transitive-pins.test.mjs fails until it is. -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup Label="Infrastructure">
@@ -13,6 +14,5 @@
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.6" />
     <!-- SqlClient 6.1.6 references System.Security.Cryptography.Pkcs 9.0.11 (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7); pin the version the site already resolves. -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
-    <PackageVersion Include="OpenTelemetry.Api" Version="1.21.0" />
   </ItemGroup>
 </Project>

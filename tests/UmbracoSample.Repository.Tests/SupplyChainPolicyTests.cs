@@ -236,6 +236,28 @@ public sealed partial class SupplyChainPolicyTests
     }
 
     [Fact]
+    public void Every_host_image_builds_on_the_same_base_images_and_dependabot_updates_each()
+    {
+        // Dependabot updates only the Dockerfiles it lists. The multi-site host's was not listed, so its base images,
+        // and the .NET runtime patches in them, fell behind the flagship's unseen (ES-016, ADR 0024).
+        var root = RepositoryRoot.Find().FullName;
+        var dockerfiles = RepositoryRoot.TrackedFiles().Where(path => SiteDockerfile().IsMatch(path)).Order(StringComparer.Ordinal).ToList();
+        dockerfiles.Count.ShouldBeGreaterThan(1);
+
+        var baseImages = dockerfiles.ToDictionary(
+            path => path,
+            path => string.Join('\n', File.ReadAllLines(Path.Join(root, path)).Where(line => line.StartsWith("FROM ", StringComparison.Ordinal))));
+        baseImages.Values.Distinct(StringComparer.Ordinal).Count()
+            .ShouldBe(1, $"every host builds on the same digests; update them together: {string.Join("; ", baseImages.Select(entry => $"{entry.Key}: {entry.Value}"))}");
+
+        var dependabot = File.ReadAllText(Path.Join(root, ".github", "dependabot.yml"));
+        foreach (var path in dockerfiles)
+        {
+            dependabot.ShouldContain($"\"/{Path.GetDirectoryName(path)!.Replace('\\', '/')}\"", customMessage: $"Dependabot updates {path}");
+        }
+    }
+
+    [Fact]
     public void The_sql_server_image_is_pinned_to_a_fixed_tag_and_digest_shared_by_the_apphost_and_ci()
     {
         var root = RepositoryRoot.Find().FullName;
@@ -301,6 +323,24 @@ public sealed partial class SupplyChainPolicyTests
         var readNvmrc = WorkflowFiles().SelectMany(file => File.ReadAllLines(file.FullName)).Count(line => line.Trim() == "node-version-file: .nvmrc");
         setupNodeSteps.ShouldBeGreaterThan(0);
         readNvmrc.ShouldBe(setupNodeSteps, "every CI setup-node step installs the exact version in .nvmrc.");
+    }
+
+    [Fact]
+    public void Vulnerability_scans_run_daily_on_main_and_vendor_advisories_on_every_change()
+    {
+        // A scan that runs only on pushes misses an advisory published on a quiet day, and some vendors publish only as
+        // GitHub repository advisories, which `make vuln` cannot see (ES-016, DEV-027).
+        var workflows = Path.Join(RepositoryRoot.Find().FullName, ".github", "workflows");
+        var daily = File.ReadAllLines(Path.Join(workflows, "advisories.yml")).Select(line => line.Trim()).ToList();
+
+        daily.ShouldContain(line => DailyCron().IsMatch(line), "advisories.yml runs every day.");
+        daily.ShouldContain("workflow_dispatch:");
+        daily.Where(line => line.StartsWith("- run:", StringComparison.Ordinal))
+            .ShouldBe(["- run: make vuln", "- run: make vendor-advisories", "- run: make frontend-audit"], ignoreOrder: true);
+
+        var ci = File.ReadAllLines(Path.Join(workflows, "ci.yml")).Select(line => line.Trim()).ToList();
+        ci.ShouldContain("- run: make vuln");
+        ci.ShouldContain("- run: make vendor-advisories");
     }
 
     [Fact]
@@ -443,6 +483,12 @@ public sealed partial class SupplyChainPolicyTests
 
     [GeneratedRegex(@"^\s+([a-z-]+):\s*write\s*(#.*)?$")]
     private static partial Regex WriteGrant();
+
+    [GeneratedRegex(@"^- cron:\s*""\d{1,2} \d{1,2} \* \* \*""$")]
+    private static partial Regex DailyCron();
+
+    [GeneratedRegex(@"^src/[^/]+/Dockerfile$")]
+    private static partial Regex SiteDockerfile();
 
     [GeneratedRegex(@"permissions:\s*(write-all|read-all)")]
     private static partial Regex BroadPermissions();

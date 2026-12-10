@@ -9,7 +9,7 @@
 standard_version: "6.2"
 repository: umbraco-sample
 owner: repository-owner
-updated: 2026-12-06
+updated: 2026-12-10
 
 clauses:
   ES-001:
@@ -100,14 +100,29 @@ clauses:
       - docs/dependencies.md records health, footprint, licence, security and exit cost for each dependency; owner approved on 2026-11-24.
       - "The first web font, Barlow Condensed Bold (SIL OFL 1.1) for the harbour theme, was approved by the owner on 2026-12-01 and is recorded in docs/dependencies.md with its licence; it is one committed, self-hosted woff2 file, and frontend/test/fonts.test.mjs holds every theme to the font policy in docs/themes.md."
       - "The Spec Kit CLI and the agent commands it generates (ADR 0029) were approved by the owner on 2026-12-06, by merging pull request 131, and are recorded in docs/dependencies.md under agent tooling."
+      - "Pruning transitive pins: a `PackageVersion` for a package no project references directly only lifts a transitive package to a patched release. scripts/test/transitive-pins.test.mjs (in `make test`) fails when the packages that bring such a pin in already request its version or later in every committed lock file, so the pin is removed when it stops doing anything. Seen failing on 2026-12-10 on the infrastructure's OpenTelemetry.Api pin, which OpenTelemetry.Api.ProviderBuilderExtensions 1.21.0 already requested; removing it left the resolved version and content hash unchanged. npm `overrides` have no such check; their removal conditions are written in docs/dependencies.md."
   ES-016:
-    status: compliant
-    evidence:
-      - .github/dependabot.yml discovers updates weekly for NuGet, npm (frontend/ and e2e/), GitHub Actions and Docker base images.
-      - "The Spec Kit CLI lock (tools/spec-kit/uv.lock, ADR 0029): Dependabot (uv) discovers updates monthly. The CLI is never installed by the build, CI or the site; it runs only under `make spec-kit-refresh`, which first runs `make spec-kit-audit` (`uv audit`, experimental) and stops on a known advisory. Between refreshes no gate in this repository scans that lock. GitHub's dependency alerts are on for the repository: `gh api repos/{owner}/{repo}/dependabot/alerts` answers (on 2026-12-06 it listed two open low-severity npm alerts, GHSA-3924-r96c-gp9w in the development dependencies of frontend/ and e2e/, below the `make frontend-audit` gate), and the owner confirmed the setting that day. The repository's dependency graph lists the lock's 45 packages (`gh api repos/{owner}/{repo}/dependency-graph/sbom`), so an advisory against one of them should raise an alert; none has been raised for that lock yet, so that path has not been seen working. Dependabot's first run on the lock opened pull request 137 on 2026-12-06."
-      - "`make vuln` fails CI on any known-vulnerable NuGet package, including transitive ones; `make frontend-audit` fails on npm advisories of moderate or above unless the advisory is assessed with a ledger reference and an expiry (frontend/scripts/audit-policy.mjs, tested in frontend/test/audit-policy.test.mjs)."
-      - CodeQL runs on every pull request and weekly (.github/workflows/codeql.yml). Its alerts are fixed in code; an alert dismissed instead is recorded in this ledger with its reason. All nine open on 2026-12-01 (code-quality notes and warnings, none security) were fixed in code.
-      - Triage: a NuGet finding fails the build and is resolved by an upgrade before merge, since `make vuln` has no suppression path; an npm finding is either fixed or assessed with a ledger reference and an expiry. Dependabot pull requests are reviewed like any other change.
+    status: deviation
+    obligations:
+      - obligation: Dependency update discovery and vulnerability scanning are automated
+        status: deviation
+        deviation: DEV-027
+        evidence:
+            - .github/dependabot.yml discovers updates weekly for NuGet, npm (frontend/ and e2e/), GitHub Actions and Docker base images.
+            - "The Spec Kit CLI lock (tools/spec-kit/uv.lock, ADR 0029): Dependabot (uv) discovers updates monthly. The CLI is never installed by the build, CI or the site; it runs only under `make spec-kit-refresh`, which first runs `make spec-kit-audit` (`uv audit`, experimental) and stops on a known advisory. Between refreshes no gate in this repository scans that lock. GitHub's dependency alerts are on for the repository: `gh api repos/{owner}/{repo}/dependabot/alerts` answers (on 2026-12-06 it listed two open low-severity npm alerts, GHSA-3924-r96c-gp9w in the development dependencies of frontend/ and e2e/, below the `make frontend-audit` gate), and the owner confirmed the setting that day. The repository's dependency graph lists the lock's 45 packages (`gh api repos/{owner}/{repo}/dependency-graph/sbom`), so an advisory against one of them should raise an alert; none has been raised for that lock yet, so that path has not been seen working. Dependabot's first run on the lock opened pull request 137 on 2026-12-06."
+            - "`make vuln` fails CI on any known-vulnerable NuGet package, including transitive ones; `make frontend-audit` fails on npm advisories of moderate or above unless the advisory is assessed with a ledger reference and an expiry (frontend/scripts/audit-policy.mjs, tested in frontend/test/audit-policy.test.mjs)."
+            - CodeQL runs on every pull request and weekly (.github/workflows/codeql.yml). Its alerts are fixed in code; an alert dismissed instead is recorded in this ledger with its reason. All nine open on 2026-12-01 (code-quality notes and warnings, none security) were fixed in code.
+            - "Since 2026-12-10: .github/workflows/advisories.yml runs `make vuln` (NuGet audit at restore, then `dotnet list package --vulnerable` for the site and infrastructure solutions), `make vendor-advisories` and `make frontend-audit` on main every day and on demand, without a push. `make vendor-advisories` (scripts/vendor-advisories.mjs) checks every NuGet version in the committed lock files against the GitHub repository advisories of umbraco/Umbraco-CMS, Jumoo/uSync and umbraco/Umbraco.StorageProviders, which the global advisory database may not carry; it also runs in CI on every push and pull request. Its reading of the vendors' hand-written ranges is tested in scripts/test/vendor-advisories.test.mjs, and it fails closed on a range it cannot read or an API error. Seen working on 2026-12-10: against main's lock files it failed on exactly GHSA-mh26-8rwf-43rv, GHSA-25pj-q9w9-69px and GHSA-hc7g-c67f-wc4c, of 58 published Umbraco advisories, and passed on the lock files of pull request 145."
+            - "Dependabot checks NuGet and the site images' .NET base images daily (both hosts' Dockerfiles, which a policy test keeps on the same digests and listed); build and test tooling weekly."
+      - obligation: Material findings are triaged and owned with a risk-based disposition
+        status: compliant
+        evidence:
+            - Triage: a NuGet finding fails the build and is resolved by an upgrade before merge, since `make vuln` has no suppression path; an npm finding is either fixed or assessed with a ledger reference and an expiry. Dependabot pull requests are reviewed like any other change.
+            - "A vendor advisory fails `make vendor-advisories` until the pinned version is upgraded, or the advisory is assessed in this ledger with an expiry in the script's `assessed` list (none today)."
+      - obligation: Suppression retains rationale and a review or expiry condition
+        status: compliant
+        evidence:
+            - "`make vuln` has no suppression path. `make frontend-audit` and `make vendor-advisories` allow an advisory only with a ledger reference and an expiry date, after which it fails again (frontend/scripts/audit-policy.mjs, scripts/vendor-advisories-policy.mjs, both tested)."
   ES-017:
     status: compliant
     evidence:
@@ -576,3 +591,16 @@ deviations:
     owner: repository-owner
     opened: 2026-12-01
     disposition: "Extend restore-test.yml to run for each dev stack (a matrix over the stack names) once sites-dev has had its first up. Close when a run passes for sites-dev."
+
+  - id: DEV-027
+    kind: gap
+    clauses: [ES-016]
+    obligations:
+      - Dependency update discovery and vulnerability scanning are automated
+    summary: "Until 2026-12-10, vulnerability scans ran only on pushes and pull requests, and none read vendors' GitHub repository advisories. On 2026-12-08 Umbraco published CMS 17.8.3, fixing GHSA-mh26-8rwf-43rv (high), GHSA-hc7g-c67f-wc4c (high) and GHSA-25pj-q9w9-69px (medium) in the pinned 17.8.2, as repository advisories on umbraco/Umbraco-CMS that are not in the global advisory database (`gh api /advisories/GHSA-mh26-8rwf-43rv` answers 404), so NuGet audit, `make vuln` and Dependabot alerts could not see them. The same day .NET 10.0.16 fixed GHSA-jhxf-6qff-p2jg and GHSA-47j5-f64q-w7xc, which reach the transitive Microsoft.Bcl.Cryptography and Microsoft.Extensions.Identity.Core; those were in the global database, but CI on main had last run on 2026-12-07, so main stayed green while a fresh restore failed. Dependabot's weekly NuGet run on 2026-12-08 ran 53 minutes before 17.8.3 was published. Pull request 145 applies the fixes."
+    consequence: "Known high-severity vulnerabilities in what ships in the site image went unflagged for two days, and would have stayed unflagged until the next push or the next weekly Dependabot run. Dev holds only synthetic content and nothing beyond dev is deployed."
+    compensating_controls: "Every push and pull request runs `make vuln` and `make frontend-audit`; restore fails on a known NuGet advisory (TreatWarningsAsErrors); Dependabot alerts and security updates are on for advisories in the global database."
+    owner: repository-owner
+    opened: 2026-12-10
+    disposition: "The daily advisories workflow, the vendor advisory check (also in CI) and daily Dependabot discovery for NuGet and the site's base images, added on 2026-12-10. Close when the first scheduled run of advisories.yml on main passes all three jobs after pull request 145 is merged. Limits that stay after closing, to be recorded with the evidence: only the listed vendor repositories are read, so a vendor dependency added later needs its repository added to scripts/vendor-advisories.mjs (docs/dependencies.md says so); GitHub disables a public repository's scheduled workflows after 60 days without activity; and a failure reaches the owner as GitHub's email to whoever last changed the schedule."
+

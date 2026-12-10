@@ -70,6 +70,10 @@ jobs:
       - run: make infra-test
       - run: make secrets
       - run: make vuln
+      # Vendors' GitHub repository advisories, which the global database behind `make vuln` may not have (ES-016).
+      - run: make vendor-advisories
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   integration:
     name: integration (Aspire stack with SQL Server)
