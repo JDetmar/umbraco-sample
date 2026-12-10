@@ -22,6 +22,9 @@ A site's name is the first label of its hostname (ADR 0026).
 
 1. `AllowedHosts` refuses any host that is not one of the sites' hostnames or the app's own address (400). Outside Development the host refuses to start without it, or with `*` (`HostFiltering`).
 2. `Site:Hostnames` lists the hostnames. In dev the stack sets them from its config secret; under `make run` the AppHost sets `site-a.localhost` and `site-b.localhost`.
+   The Aspire dashboard links each site on the `multisite` row, labelled `site-a` and `site-b`.
+   `localhost` names no site, so it shows site-a's pages without site-a's theme; the dashboard keeps that link, which still reaches the back office, on the resource's details page only.
+   The integration tests (`DashboardLinkTests`) check that every hostname the AppHost configures has a link and that each link opens its site in its theme.
 3. `Site:Roots` in `appsettings.json` maps each site name to the keys of its root, media folder and page-not-found page. It names no hostname, so it is committed.
 4. Once Umbraco has started, `SiteBinding` binds each site's hostnames to its root as Umbraco domains, and Umbraco routes by them. It changes only what differs, so every start converges on configuration. Nobody sets a hostname by hand in the back office, and uSync's domain handler is off for this host, so no hostname is ever exported into its folder.
 
