@@ -570,14 +570,14 @@ public sealed class SiteInfrastructureTests
     }
 
     [Fact]
-    public async Task Dev_uses_the_free_database_allowance_and_pauses_instead_of_billing()
+    public async Task Dev_uses_the_free_database_allowance_and_bills_past_it_instead_of_stopping()
     {
         var database = Single(await Declare(Dev), "azure-native:sql:Database");
 
         database["useFreeLimit"].ShouldBe(true);
-        database["freeLimitExhaustionBehavior"].ShouldBe("AutoPause");
+        database["freeLimitExhaustionBehavior"].ShouldBe("BillOverUsage", "a paused database stops dev until the next month (ADR 0030)");
         database["autoPauseDelay"].ShouldBe(60);
-        // Azure accepts only the default max size on a free-limit, auto-pausing database.
+        // A free-limit database keeps Azure's default max size, 32 GB, which the free offer covers.
         database.ContainsKey("maxSizeBytes").ShouldBeFalse();
     }
 

@@ -22,7 +22,7 @@ How to read the status column:
 | ES-009 | Safety net | not assessed | |
 | ES-010 | Scope | not assessed | |
 | ES-011 | Mainline and release identity | deviation | DEV-001: admins can bypass required checks. |
-| ES-012 | Authoritative gate | deviation | DEV-001. `make` targets are the gate CI runs (`.github/workflows/ci.yml`). |
+| ES-012 | Authoritative gate | deviation | DEV-001; DEV-028 (a failed scheduled check reaches nobody but GitHub's email, and names no owner or response time). `make` targets are the gate CI runs (`.github/workflows/ci.yml`). |
 | ES-013 | Pinned builds | compliant | Central package versions, committed lock files, SDK and Actions pinned; see the ledger. |
 | ES-014 | Compatibility and recovery | deviation | DEV-003 (Umbraco upgrade migrations), DEV-005 (uSync property removal). |
 | ES-015 | Ownership tradeoff | compliant | [Dependency register](dependencies.md) with owner approvals. |
@@ -57,7 +57,7 @@ How to read the status column:
 | ES-044 | Safe retries | not assessed | Built with the lead form: one retry with the same idempotency key, the key kept across re-renders, and a double submit stores one lead (`LeadFormTests`); awaiting assessment in the ledger. |
 | ES-045 | Overload | not assessed | DEV-021 (no per-client rate limit on site search; each search is bounded in size and work) |
 | ES-046 | Lifecycle and failure testing | not assessed | Built with the lead form: outage, timeout and disconnect paths are tested (`MapClientContractTests`, `LeadFormTests`); awaiting assessment in the ledger. |
-| ES-047 | Bounded execution | not assessed | DEV-015 (single replica, accepted for dev) applies. Azure budget with alerts in the stack (`infra/UmbracoSample.Infra/SiteInfrastructure.cs`); Lighthouse byte and request budgets. |
+| ES-047 | Bounded execution | not assessed | DEV-015 (single replica, accepted for dev) applies. Azure budget with alerts in the stack (`infra/UmbracoSample.Infra/SiteInfrastructure.cs`); dev SQL compute past the free allowance is billed, bounded by the database's 1 vCore maximum, and the alerts only notify (ADR 0030); Lighthouse byte and request budgets. |
 | ES-048 | AI and telemetry budgets | not assessed | Log Analytics with a 30-day retention cap. |
 | ES-049 | Inventory and immutable promotion | unknown | DEV-014 (image not signed or attested). One image built per commit and promoted by digest. |
 | ES-050 | Attestations and verification | deviation | DEV-014: the published image is not signed or attested. |
