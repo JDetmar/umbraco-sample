@@ -1,7 +1,10 @@
 // Seed media for the media store (docs/seed-media.md): abstract images in the themes' token colours, written as PNG
-// with Node's own zlib, and the small PDF, text and spreadsheet downloads, so no dependency is added. Pure and deterministic: the same name always gives the same
-// bytes, and scripts/test/seed-images.test.mjs checks the committed files against a fresh run.
-import { deflateSync } from 'node:zlib';
+// with Node's own zlib, and the small PDF, text and spreadsheet downloads, so no dependency is added. Pure and deterministic:
+// the same name always gives the same picture, and scripts/test/seed-images.test.mjs checks the committed files against a
+// fresh run. The compressed bytes of a PNG are not stable: they depend on the zlib that Node links (its own, or the
+// system's, as Homebrew's Node uses), so images are compared by chunks, header and pixels (pngDifference), never byte
+// for byte.
+import { crc32 as zlibCrc32, deflateSync, inflateSync } from 'node:zlib';
 
 // CRC-32 as PNG defines it.
 const crcTable = Array.from({ length: 256 }, (_, n) => {
@@ -46,6 +49,102 @@ export function encodePng(width, height, rgb) {
     chunk('IDAT', deflateSync(raw, { level: 9 })),
     chunk('IEND', Buffer.alloc(0)),
   ]);
+}
+
+const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/** Reverses the PNG row filters (None, Sub, Up, Average, Paeth) of 8-bit truecolour rows, giving the RGB samples. */
+function unfilter(filtered, width, height) {
+  const step = 3; // Bytes from a sample to the same sample of the pixel on its left.
+  const stride = width * step;
+  if (filtered.length !== height * (stride + 1)) throw new Error(`the pixel data is ${filtered.length} bytes, the header needs ${height * (stride + 1)}`);
+  const pixels = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y += 1) {
+    const type = filtered[y * (stride + 1)];
+    for (let x = 0; x < stride; x += 1) {
+      const a = x >= step ? pixels[y * stride + x - step] : 0;
+      const b = y > 0 ? pixels[(y - 1) * stride + x] : 0;
+      const c = x >= step && y > 0 ? pixels[(y - 1) * stride + x - step] : 0;
+      const p = a + b - c;
+      const paeth = Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c) ? a : Math.abs(p - b) <= Math.abs(p - c) ? b : c;
+      const predictor = [0, a, b, (a + b) >> 1, paeth][type];
+      if (predictor === undefined) throw new Error(`row ${y + 1} has filter type ${type}, which PNG does not define`);
+      pixels[y * stride + x] = (filtered[y * (stride + 1) + 1 + x] + predictor) & 0xff;
+    }
+  }
+  return pixels;
+}
+
+/**
+ * Reads a PNG of the kind encodePng writes (8-bit truecolour, not interlaced) into what it shows, apart from how it was
+ * compressed and filtered: its chunk types in order (a run of IDAT chunks counts as one), the IHDR fields, and the RGB
+ * pixels, row after row. Any other kind of PNG throws, rather than being compared by rules this file does not test.
+ * It also throws on a missing signature, a truncated chunk, a wrong CRC, an IEND that carries data, a zlib stream that
+ * fails its checksum or has bytes after its end, and pixel data of the wrong size for the header. The CRCs are checked
+ * with zlib's crc32, not this file's, so a fault in one does not hide in the other.
+ */
+export function readPng(bytes) {
+  if (bytes.length < SIGNATURE.length || !bytes.subarray(0, SIGNATURE.length).equals(SIGNATURE)) throw new Error('not a PNG: the signature is missing');
+  const types = [];
+  const idat = [];
+  let header;
+  for (let offset = SIGNATURE.length; offset < bytes.length;) {
+    if (offset + 12 > bytes.length) throw new Error(`truncated chunk at byte ${offset}`);
+    const length = bytes.readUInt32BE(offset);
+    const end = offset + 12 + length;
+    if (end > bytes.length) throw new Error(`truncated chunk at byte ${offset}`);
+    const type = bytes.toString('latin1', offset + 4, offset + 8);
+    if (zlibCrc32(bytes.subarray(offset + 4, end - 4)) !== bytes.readUInt32BE(end - 4)) throw new Error(`the ${type} chunk at byte ${offset} fails its CRC`);
+    if (type === 'IEND' && length !== 0) throw new Error(`the IEND chunk at byte ${offset} carries ${length} bytes of data`);
+    const data = bytes.subarray(offset + 8, end - 4);
+    if (!(type === 'IDAT' && types.at(-1) === 'IDAT')) types.push(type);
+    if (type === 'IHDR') header = data;
+    if (type === 'IDAT') idat.push(data);
+    offset = end;
+  }
+  if (!header || header.length !== 13) throw new Error('no 13-byte IHDR chunk');
+  const [width, height] = [header.readUInt32BE(0), header.readUInt32BE(4)];
+  // Bit depth, colour type, compression, filter and interlace methods, in IHDR order.
+  const format = [...header.subarray(8, 13)];
+  if (width === 0 || height === 0) throw new Error(`the header gives an empty image, ${width}×${height}`);
+  if (format.join() !== '8,2,0,0,0') throw new Error(`only 8-bit truecolour PNGs that are not interlaced are read: bit depth ${format[0]}, colour type ${format[1]}, methods ${format.slice(2).join('/')}`);
+  const stream = Buffer.concat(idat);
+  const { buffer: filtered, engine } = inflateSync(stream, { info: true });
+  if (engine.bytesWritten !== stream.length) throw new Error(`the IDAT data has ${stream.length - engine.bytesWritten} bytes after the end of its zlib stream`);
+  return { types, width, height, format, pixels: unfilter(filtered, width, height) };
+}
+
+/**
+ * How two PNGs differ in what they show, or null when they show the same picture however each was compressed. The
+ * answer names the part that differs: the chunks, the header or the pixels, with the first changed row counted from 1.
+ */
+export function pngDifference(actual, expected) {
+  const [a, e] = [readPng(actual), readPng(expected)];
+  if (a.types.join() !== e.types.join()) return `the chunks differ: ${a.types.join(', ')} instead of ${e.types.join(', ')}`;
+  const describe = (png) => `${png.width}×${png.height}, bit depth ${png.format[0]}, colour type ${png.format[1]}, methods ${png.format.slice(2).join('/')}`;
+  if (describe(a) !== describe(e)) return `the header differs: ${describe(a)} instead of ${describe(e)}`;
+  if (a.pixels.equals(e.pixels)) return null;
+  // Equal headers give equal sizes, so both hold the same number of bytes per row.
+  const stride = a.pixels.length / a.height;
+  const row = (png, y) => png.pixels.subarray(y * stride, (y + 1) * stride);
+  const changed = Array.from({ length: a.height }, (_, y) => y).filter((y) => !row(a, y).equals(row(e, y)));
+  return `the pixels differ in ${changed.length} of ${a.height} rows, first in row ${changed[0] + 1} from the top`;
+}
+
+/**
+ * What to commit for a seed image, given the file already there (or null) and a fresh drawing: the file as it is when
+ * it shows the same picture, since another zlib compresses the same pixels into other bytes and rewriting them would
+ * change the repository with nothing to see; otherwise the drawing. The note says which, and why.
+ */
+export function chooseSeedImage(existing, drawn) {
+  if (!existing) return { bytes: drawn, kept: false, note: 'written' };
+  try {
+    readPng(existing);
+  } catch (error) {
+    return { bytes: drawn, kept: false, note: `replaced a file that does not read as a PNG (${error.message})` };
+  }
+  const difference = pngDifference(existing, drawn);
+  return difference === null ? { bytes: existing, kept: true, note: 'unchanged' } : { bytes: drawn, kept: false, note: `redrawn: ${difference}` };
 }
 
 // A small seeded generator (mulberry32), so each image's shapes follow from its name alone.
@@ -379,7 +478,7 @@ export const files = [
 
 // Run directly: node scripts/seed-images.mjs, to write the images under the Flagship project's SeedMedia folder.
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync } = await import('node:fs');
+  const { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync } = await import('node:fs');
   const { dirname, join } = await import('node:path');
   const root = join(dirname(new URL(import.meta.url).pathname), '..');
   const themes = Object.fromEntries(['plain', 'spruce'].map((theme) => [theme, JSON.parse(readFileSync(join(root, `frontend/tokens/themes/${theme}/color.json`), 'utf8'))]));
@@ -394,10 +493,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const image of images) {
     const file = join(root, 'src/UmbracoSample.Flagship/SeedMedia', image.path);
     mkdirSync(dirname(file), { recursive: true });
-    const png = drawImage(image, themes);
-    writeFileSync(file, png);
-    total += png.length;
-    console.log(`${image.path}: ${png.length} bytes`);
+    const { bytes, kept, note } = chooseSeedImage(existsSync(file) ? readFileSync(file) : null, drawImage(image, themes));
+    if (!kept) writeFileSync(file, bytes);
+    total += bytes.length;
+    console.log(`${image.path}: ${bytes.length} bytes, ${note}`);
   }
   for (const file of files) {
     const path = join(root, 'src/UmbracoSample.Flagship/SeedMedia', file.path);
