@@ -6,6 +6,8 @@ Health and licence notes are from current knowledge and are re-verified when eac
 
 Vendor advisories: some vendors publish security advisories only on their own GitHub repository, which NuGet audit, `make vuln` and Dependabot do not read. `make vendor-advisories` checks the lock files against the repository advisories of every vendor listed in `scripts/vendor-advisories.mjs`, in CI and daily (ES-016, DEV-027). A new dependency whose vendor publishes repository advisories (check `gh api repos/<owner>/<repo>/security-advisories` and its SECURITY.md) is added there in the same pull request. A red run of `advisories.yml` is answered by an upgrade pull request, or by an assessment in the ledger with an expiry; GitHub emails a scheduled run's failure to whoever last changed its schedule.
 
+Security pins: when a dependency still references a vulnerable release of a package it brings in, `Directory.Packages.props` pins that package to the patched release, under "Security pins", with the advisory and the package that brings it in. Central transitive pinning applies the pin wherever the package arrives. A pin adds no package to the graph, so it needs no row here; remove it once every package that brings it in references the patched release; `scripts/test/transitive-pins.test.mjs` fails until it is removed, or kept with a ledger entry. Dependabot ignores majors of `Microsoft.Bcl.*` as well as the families ADR 0011 names, because a pinned package's major follows .NET.
+
 Status key: **Approved** (owner approved 2026-11-24), **Rejected**. New dependencies are added as **Proposed** until approved.
 
 ## Runtime (ships in the site image)

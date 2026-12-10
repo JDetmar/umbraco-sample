@@ -251,10 +251,10 @@ public sealed partial class SupplyChainPolicyTests
             .ShouldBe(1, $"every host builds on the same digests; update them together: {string.Join("; ", baseImages.Select(entry => $"{entry.Key}: {entry.Value}"))}");
 
         var watched = DependabotDirectories("docker");
-        RepositoryRoot.TrackedFiles().Where(path => path.EndsWith("Dockerfile", StringComparison.Ordinal))
+        RepositoryRoot.TrackedFiles().Where(path => IsContainerBuildFile(Path.GetFileName(path)))
             .Select(path => "/" + Path.GetDirectoryName(path)!.Replace('\\', '/'))
             .Where(directory => !watched.Contains(directory))
-            .ShouldBeEmpty("Dependabot's docker entries list every folder with a Dockerfile");
+            .ShouldBeEmpty("ES-016: Dependabot proposes base image updates for every Dockerfile; add its folder to a docker entry.");
     }
 
     [Fact]
@@ -488,6 +488,11 @@ public sealed partial class SupplyChainPolicyTests
         File.ReadAllLines(file.FullName)
             .Select(line => line.Trim().TrimStart('-').Trim())
             .Where(line => line.StartsWith("uses:", StringComparison.Ordinal));
+
+    // Dockerfile, Dockerfile.ci, web.dockerfile and Containerfile all hold FROM lines that Dependabot updates.
+    private static bool IsContainerBuildFile(string name) =>
+        name.Contains("dockerfile", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("containerfile", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsLocalAction(string usesLine) => usesLine.Contains("uses: ./", StringComparison.Ordinal);
 

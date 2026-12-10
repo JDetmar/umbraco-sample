@@ -4,9 +4,9 @@
     "net10.0": {
       "Umbraco.Cms.Web.Common": {
         "type": "Direct",
-        "requested": "[17.8.2, )",
-        "resolved": "17.8.2",
-        "contentHash": "z4vgAcU+YcKU0yMkKowRQvCKIr5udDpxTGNn+pGTL4OEBK2gBcBW8z33ZGlonWDd1Cuh1g6Ra5/vGQRj40CVxw==",
+        "requested": "[17.8.3, )",
+        "resolved": "17.8.3",
+        "contentHash": "o3NKpXHF7+6PzNM1dh1DOWTmFZe2wCq8TeFQVLYGP1HL7TAIyA52jj8ReHcSKLAdMs0JKx8xVa1RHOGDd+1L9Q==",
         "dependencies": {
           "Asp.Versioning.Mvc": "8.1.1",
           "Asp.Versioning.Mvc.ApiExplorer": "8.1.1",
@@ -39,8 +39,8 @@
           "Serilog.Sinks.Map": "2.0.0",
           "System.Linq.Async": "7.0.1",
           "System.Security.Cryptography.Pkcs": "10.0.13",
-          "Umbraco.Cms.Examine.Lucene": "[17.8.2, 18.0.0)",
-          "Umbraco.Cms.PublishedCache.HybridCache": "[17.8.2, 18.0.0)",
+          "Umbraco.Cms.Examine.Lucene": "[17.8.3, 18.0.0)",
+          "Umbraco.Cms.PublishedCache.HybridCache": "[17.8.3, 18.0.0)",
           "ncrontab": "3.4.0"
         }
       },
@@ -247,11 +247,6 @@
         "type": "Transitive",
         "resolved": "3.1.11",
         "contentHash": "C8dO8dqEkjxwSz8pM6pr1nIRZ6fm6LWtagEOVz/tzJgG8JWNKcUGSSy5tQM+0ALWsh6fFhS8bhzLpnsrPUmSkw=="
-      },
-      "Microsoft.Bcl.Cryptography": {
-        "type": "Transitive",
-        "resolved": "10.0.2",
-        "contentHash": "LG9Yll3B5aNpxv0+D47g6LiOiKBIlodhcHdQwcYzo8VeexFLGqx5ymetmA2aBRyo9cCcWsQWrFsdbsr8LvmWDw=="
       },
       "Microsoft.Extensions.Caching.Hybrid": {
         "type": "Transitive",
@@ -515,8 +510,8 @@
       },
       "Umbraco.Cms.Examine.Lucene": {
         "type": "Transitive",
-        "resolved": "17.8.2",
-        "contentHash": "4qhOCthT8dx+RkAM22pLZG2TkCgVEvlq3vQ+2Nwx0d+L2p7UPtodNFE0+NyWJM3+sBWZBQ9LCS8GxSgYNR523g==",
+        "resolved": "17.8.3",
+        "contentHash": "1XZkoEsIRbCtX96B5TBO4JyAnmbKM+75Ns7Ub6f6djawscRN9bCFE9/pTIuVHjgDAebDkKLrJpM/o1AYdC6+NA==",
         "dependencies": {
           "Examine": "3.10.0",
           "Examine.Core": "3.10.0",
@@ -541,14 +536,14 @@
           "Serilog.Sinks.Map": "2.0.0",
           "System.Linq.Async": "7.0.1",
           "System.Security.Cryptography.Pkcs": "10.0.13",
-          "Umbraco.Cms.Infrastructure": "[17.8.2, 18.0.0)",
+          "Umbraco.Cms.Infrastructure": "[17.8.3, 18.0.0)",
           "ncrontab": "3.4.0"
         }
       },
       "Umbraco.Cms.Infrastructure": {
         "type": "Transitive",
-        "resolved": "17.8.2",
-        "contentHash": "husOA5wZbAFa7gCqDmMpRhWZHqRhL8Lec362HBhYuO6x0GmCiwCdV/9BpByR5MaS1DSkeZsDH3FU7uaWFRsXVw==",
+        "resolved": "17.8.3",
+        "contentHash": "uMjxaN28/ADDt93nezDC9KzQDHBSGhFGG8qM6Ilv6GJm3EHlT9ze2T7fdzw/mfDRGlQqbHomcDpb2qqubpNrfA==",
         "dependencies": {
           "Examine.Core": "3.10.0",
           "HtmlAgilityPack": "1.13.0",
@@ -572,14 +567,14 @@
           "Serilog.Sinks.Map": "2.0.0",
           "System.Linq.Async": "7.0.1",
           "System.Security.Cryptography.Pkcs": "10.0.13",
-          "Umbraco.Cms.Core": "[17.8.2, 18.0.0)",
+          "Umbraco.Cms.Core": "[17.8.3, 18.0.0)",
           "ncrontab": "3.4.0"
         }
       },
       "Umbraco.Cms.PublishedCache.HybridCache": {
         "type": "Transitive",
-        "resolved": "17.8.2",
-        "contentHash": "iQTJW6AGSbDT52vwh4EaVq+eyqhIMcaGlkxpHxHj6HCuA8tV+U+aPwzo0EClwH5E7szz7uFKOncnK9QgEQJNlQ==",
+        "resolved": "17.8.3",
+        "contentHash": "RN4438y61JaRhteKsozLv31ZtR6ygKfP+AIHtEQRED17yHHKhqFOReA5TPUAMZ2O7XyKxX2ef0VMnDbgrP0rcg==",
         "dependencies": {
           "Examine.Core": "3.10.0",
           "HtmlAgilityPack": "1.13.0",
@@ -606,8 +601,8 @@
           "Serilog.Sinks.Map": "2.0.0",
           "System.Linq.Async": "7.0.1",
           "System.Security.Cryptography.Pkcs": "10.0.13",
-          "Umbraco.Cms.Core": "[17.8.2, 18.0.0)",
-          "Umbraco.Cms.Infrastructure": "[17.8.2, 18.0.0)",
+          "Umbraco.Cms.Core": "[17.8.3, 18.0.0)",
+          "Umbraco.Cms.Infrastructure": "[17.8.3, 18.0.0)",
           "ncrontab": "3.4.0"
         }
       },
@@ -617,11 +612,17 @@
       "umbracosample.security": {
         "type": "Project"
       },
+      "Microsoft.Bcl.Cryptography": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "RwBTKBhOWE9vu8iX9RQPoEooRSaBwGdQMK+fRRjzan21cmjstnitC5d31xmxzdtXnpxXSFVhw1GZFOIo7NTHkA=="
+      },
       "Umbraco.Cms.Core": {
         "type": "CentralTransitive",
-        "requested": "[17.8.2, )",
-        "resolved": "17.8.2",
-        "contentHash": "dLt18JDglokMl7xwU8t/+/SkbbiVRmHmhSiRheG5xkA7OqPEp/LxJBezortjz3GlivDOUkuS2QO3KFN21oOFfg==",
+        "requested": "[17.8.3, )",
+        "resolved": "17.8.3",
+        "contentHash": "lYW4kOJaqn2DiS1gMXLUNxFVR18wn13pGSMVbcVgN8n/RzyIZLBsbgP0R4/d/AGQAyaMW5NrQSadrKw2qNG6xA==",
         "dependencies": {
           "Microsoft.Extensions.FileProviders.Embedded": "10.0.12"
         }

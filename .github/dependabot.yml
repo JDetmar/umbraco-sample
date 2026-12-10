@@ -18,6 +18,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
+      # Security pins in Directory.Packages.props: a .NET 11 package would leave the 10.0 line.
+      - dependency-name: "Microsoft.Bcl.*"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "Umbraco.*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "uSync*"
@@ -50,6 +53,9 @@ updates:
       - dependency-name: "Microsoft.AspNetCore.*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      # Security pins in infra/Directory.Packages.props: a .NET 11 package would leave the 10.0 line.
+      - dependency-name: "System.Security.Cryptography.*"
         update-types: ["version-update:semver-major"]
     groups:
       infra-minor-patch:
