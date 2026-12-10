@@ -76,6 +76,9 @@ clauses:
       - obligation: Immediate material-risk checks block the merge event
         status: deviation
         deviation: DEV-001
+      - obligation: Non-blocking lanes expose failures, an owner, and a response expectation
+        status: deviation
+        deviation: DEV-028
   ES-013:
     status: compliant
     evidence:
@@ -603,3 +606,14 @@ deviations:
     opened: 2026-12-10
     disposition: "The daily advisories workflow, the vendor advisory check (also in CI) and daily Dependabot discovery for NuGet and the site's base images, added on 2026-12-10, with `make vuln` scanning the infrastructure solution too, a Dependabot NuGet entry for infra/ and the multi-site Dockerfile in the docker entry. A red daily run is the owner's to answer, by an upgrade pull request or an assessment in the ledger with an expiry; times by severity are proposed as framework requirement OPS-07 (pull request 147). Close when the first scheduled run of advisories.yml on main passes all three jobs after pull request 145 is merged. Limits that stay after closing, to be recorded with the evidence: only the listed vendor repositories are read, so a vendor dependency added later needs its repository added to scripts/vendor-advisories.mjs (docs/dependencies.md says so); GitHub disables a public repository's scheduled workflows after 60 days without activity; and a failure reaches the owner as GitHub's email to whoever last changed the schedule."
 
+  - id: DEV-028
+    kind: gap
+    clauses: [ES-012]
+    obligations:
+      - Non-blocking lanes expose failures, an owner, and a response expectation
+    summary: "The scheduled checks (dev-check.yml, advisories.yml, restore-test.yml, mutation.yml) report a failure only as a red run in Actions and GitHub's email to whoever last changed the schedule. None names an owner or a response time. The sites-dev smoke test in the daily dev check failed on 2026-12-08, 2026-12-09 and 2026-12-10 and nobody acted: the sites-dev database had used its free monthly allowance on 2026-12-07 and paused until January (ADR 0030). It was found only when the CD deploys of 2026-12-10 failed, and the deploy step said only that the new revision did not become ready, not why."
+    consequence: "A dev environment can be down for days before anyone knows, and the first sign can be a red main that blocks every merge's deploy. The same gap would hide a failed advisory scan or restore test."
+    compensating_controls: "A red scheduled run is visible in Actions; CD runs the same smoke test after every deploy, so a broken environment turns main red at the next merge."
+    owner: repository-owner
+    opened: 2026-12-10
+    disposition: "Route every scheduled check's failure to something the owner watches (for example an issue the workflow opens or updates, assigned to the owner), and record a response expectation per check. When a revision does not become ready, have the deploy step print the revision's latest system events and console lines, so the cause is in the run log. Close when a deliberately failed scheduled run raises the alert."
