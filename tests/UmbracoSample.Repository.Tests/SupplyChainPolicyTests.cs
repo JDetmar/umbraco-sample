@@ -236,26 +236,25 @@ public sealed partial class SupplyChainPolicyTests
     }
 
     [Fact]
-    public void Dependabot_watches_the_base_images_of_every_dockerfile()
+    public void Every_host_image_builds_on_the_same_base_images_and_dependabot_updates_each()
     {
+        // Dependabot updates only the Dockerfiles it lists. The multi-site host's was not listed, so its base images,
+        // and the .NET runtime patches in them, fell behind the flagship's unseen (ES-016, ADR 0024).
         var root = RepositoryRoot.Find().FullName;
-        var dependabot = File.ReadAllLines(Path.Join(root, ".github", "dependabot.yml"));
-        var dockerEntry = Array.FindIndex(dependabot, line => line.Trim() == "- package-ecosystem: docker");
-        dockerEntry.ShouldBeGreaterThanOrEqualTo(0, "ES-016: Dependabot has a docker entry.");
-        var directories = DependabotDirectories().Match(dependabot[dockerEntry + 1]);
-        directories.Success.ShouldBeTrue("the docker entry's next line lists its directories: [\"/a\", \"/b\"].");
-        var watched = directories.Groups["list"].Value
-            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Select(directory => directory.Trim('"'))
-            .ToHashSet(StringComparer.Ordinal);
+        var dockerfiles = RepositoryRoot.TrackedFiles().Where(path => SiteDockerfile().IsMatch(path)).Order(StringComparer.Ordinal).ToList();
+        dockerfiles.Count.ShouldBeGreaterThan(1);
 
-        var unwatched = RepositoryRoot.TrackedFiles()
-            .Where(file => IsContainerBuildFile(Path.GetFileName(file)))
-            .Select(file => "/" + Path.GetDirectoryName(file)!.Replace('\\', '/'))
+        var baseImages = dockerfiles.ToDictionary(
+            path => path,
+            path => string.Join('\n', File.ReadAllLines(Path.Join(root, path)).Where(line => line.StartsWith("FROM ", StringComparison.Ordinal))));
+        baseImages.Values.Distinct(StringComparer.Ordinal).Count()
+            .ShouldBe(1, $"every host builds on the same digests; update them together: {string.Join("; ", baseImages.Select(entry => $"{entry.Key}: {entry.Value}"))}");
+
+        var watched = DependabotDirectories("docker");
+        RepositoryRoot.TrackedFiles().Where(path => IsContainerBuildFile(Path.GetFileName(path)))
+            .Select(path => "/" + Path.GetDirectoryName(path)!.Replace('\\', '/'))
             .Where(directory => !watched.Contains(directory))
-            .ToList();
-
-        unwatched.ShouldBeEmpty("ES-016: Dependabot proposes base image updates for every Dockerfile; add its folder to the docker entry.");
+            .ShouldBeEmpty("ES-016: Dependabot proposes base image updates for every Dockerfile; add its folder to a docker entry.");
     }
 
     [Fact]
@@ -324,6 +323,51 @@ public sealed partial class SupplyChainPolicyTests
         var readNvmrc = WorkflowFiles().SelectMany(file => File.ReadAllLines(file.FullName)).Count(line => line.Trim() == "node-version-file: .nvmrc");
         setupNodeSteps.ShouldBeGreaterThan(0);
         readNvmrc.ShouldBe(setupNodeSteps, "every CI setup-node step installs the exact version in .nvmrc.");
+    }
+
+    [Fact]
+    public void Vulnerability_scans_run_daily_on_main_and_vendor_advisories_on_every_change()
+    {
+        // A scan that runs only on pushes misses an advisory published on a quiet day, and some vendors publish only as
+        // GitHub repository advisories, which `make vuln` cannot see (ES-016, DEV-027).
+        var workflows = Path.Join(RepositoryRoot.Find().FullName, ".github", "workflows");
+        var daily = File.ReadAllLines(Path.Join(workflows, "advisories.yml")).Select(line => line.Trim()).ToList();
+
+        daily.ShouldContain(line => DailyCron().IsMatch(line), "advisories.yml runs every day.");
+        daily.ShouldContain("workflow_dispatch:");
+        daily.Where(line => line.StartsWith("- run:", StringComparison.Ordinal))
+            .ShouldBe(["- run: make vuln", "- run: make vendor-advisories", "- run: make frontend-audit"], ignoreOrder: true);
+
+        var ci = File.ReadAllLines(Path.Join(workflows, "ci.yml")).Select(line => line.Trim()).ToList();
+        ci.ShouldContain("- run: make vuln");
+        ci.ShouldContain("- run: make vendor-advisories");
+    }
+
+    [Fact]
+    public void Dependabot_discovers_nuget_updates_for_every_solution()
+    {
+        // Dependabot's NuGet entry for / never reached infra/, which UmbracoSample.slnx does not include (ES-016, DEV-027).
+        var nugetDirectories = DependabotDirectories("nuget");
+
+        var solutions = RepositoryRoot.TrackedFiles().Where(path => path.EndsWith(".slnx", StringComparison.Ordinal) || path.EndsWith(".sln", StringComparison.Ordinal)).ToList();
+        solutions.Count.ShouldBeGreaterThan(1);
+        solutions.Select(path => "/" + (Path.GetDirectoryName(path) ?? string.Empty).Replace('\\', '/'))
+            .Where(directory => !nugetDirectories.Contains(directory))
+            .ShouldBeEmpty("every solution needs a Dependabot nuget entry for its directory");
+
+        // The /infra entry allows only the packages infra pins itself, so each of them must be allowed.
+        var root = RepositoryRoot.Find().FullName;
+        var lines = File.ReadAllLines(Path.Join(root, ".github", "dependabot.yml")).Select(line => line.Trim()).ToList();
+        var entry = lines.IndexOf("directory: /infra");
+        entry.ShouldBeGreaterThan(0);
+        var allowed = lines.Skip(lines.IndexOf("allow:", entry) + 1)
+            .TakeWhile(line => line.StartsWith("- dependency-name:", StringComparison.Ordinal))
+            .Select(line => line["- dependency-name:".Length..].Trim().Trim('"'))
+            .ToList();
+        var pinned = InfraPackageVersion().Matches(File.ReadAllText(Path.Join(root, "infra", "Directory.Packages.props"))).Select(match => match.Groups["name"].Value).ToList();
+        pinned.ShouldNotBeEmpty();
+        pinned.Where(name => !allowed.Any(pattern => pattern.EndsWith('*') ? name.StartsWith(pattern.TrimEnd('*'), StringComparison.Ordinal) : name == pattern))
+            .ShouldBeEmpty("add each package infra/Directory.Packages.props pins to the allow list of Dependabot's /infra entry");
     }
 
     [Fact]
@@ -425,6 +469,31 @@ public sealed partial class SupplyChainPolicyTests
     [GeneratedRegex(@"\$\{\{\s*secrets(?:\.[A-Z_]*(?:TENANT|SUBSCRIPTION)_ID|\[\s*'[A-Z_]*(?:TENANT|SUBSCRIPTION)_ID'\s*\])\s*\}\}\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex FromSecrets();
 
+    // The directories of every Dependabot entry for an ecosystem, from `directory:` or `directories: [...]`.
+    private static HashSet<string> DependabotDirectories(string ecosystem)
+    {
+        var lines = File.ReadAllLines(Path.Join(RepositoryRoot.Find().FullName, ".github", "dependabot.yml")).Select(line => line.Trim()).ToList();
+        var directories = new HashSet<string>(StringComparer.Ordinal);
+        string? current = null;
+        foreach (var line in lines)
+        {
+            if (line.StartsWith("- package-ecosystem:", StringComparison.Ordinal))
+            {
+                current = line["- package-ecosystem:".Length..].Trim();
+            }
+            else if (current == ecosystem && line.StartsWith("directory:", StringComparison.Ordinal))
+            {
+                directories.Add(line["directory:".Length..].Trim().Trim('"'));
+            }
+            else if (current == ecosystem && line.StartsWith("directories:", StringComparison.Ordinal))
+            {
+                directories.UnionWith(line["directories:".Length..].Trim().Trim('[', ']').Split(',').Select(entry => entry.Trim().Trim('"')));
+            }
+        }
+
+        return directories;
+    }
+
     private static IEnumerable<FileInfo> WorkflowFiles() =>
         new DirectoryInfo(Path.Join(RepositoryRoot.Find().FullName, ".github", "workflows"))
             .EnumerateFiles("*.y*ml");
@@ -463,9 +532,6 @@ public sealed partial class SupplyChainPolicyTests
     [GeneratedRegex(@"^>=(?<lower>\d+\.\d+\.\d+) <(?<upper>\d+)\.0\.0$")]
     private static partial Regex NodeEngineRange();
 
-    [GeneratedRegex(@"^\s+directories:\s*\[(?<list>[^\]]*)\]\s*$")]
-    private static partial Regex DependabotDirectories();
-
     [GeneratedRegex(@"^FROM mcr\.microsoft\.com/playwright:v(?<version>\d+\.\d+\.\d+)-noble@sha256:[0-9a-f]{64}$")]
     private static partial Regex PlaywrightImage();
 
@@ -474,6 +540,15 @@ public sealed partial class SupplyChainPolicyTests
 
     [GeneratedRegex(@"^\s+([a-z-]+):\s*write\s*(#.*)?$")]
     private static partial Regex WriteGrant();
+
+    [GeneratedRegex(@"^- cron:\s*""\d{1,2} \d{1,2} \* \* \*""$")]
+    private static partial Regex DailyCron();
+
+    [GeneratedRegex(@"<PackageVersion Include=""(?<name>[^""]+)""")]
+    private static partial Regex InfraPackageVersion();
+
+    [GeneratedRegex(@"^src/[^/]+/Dockerfile$")]
+    private static partial Regex SiteDockerfile();
 
     [GeneratedRegex(@"permissions:\s*(write-all|read-all)")]
     private static partial Regex BroadPermissions();
