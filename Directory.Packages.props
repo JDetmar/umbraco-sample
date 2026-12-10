@@ -1,12 +1,23 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- A version set here also pins the package where it arrives transitively, so a patched release can replace a vulnerable one
+         that a dependency still references (ES-016). The infrastructure solution imports this file and pins the same way. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
+  <ItemGroup Label="Security pins">
+    <!-- Transitive only. Each pin raises a package to the release that fixes an advisory, until the packages that bring it in
+         reference that release themselves; then remove the pin. The .NET 10.0.16 release (2026-12-08) fixes both. -->
+    <!-- Umbraco.Cms 17.8.3 references 10.0.12 (GHSA-47j5-f64q-w7xc, CVE-2026-136581). -->
+    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
+    <!-- Microsoft.IdentityModel.Tokens references 10.0.2 and Aspire.Hosting.SqlServer 10.0.15 (GHSA-jhxf-6qff-p2jg, CVE-2026-128145). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
   <ItemGroup Label="Umbraco">
-    <PackageVersion Include="Umbraco.Cms" Version="17.8.2" />
+    <PackageVersion Include="Umbraco.Cms" Version="17.8.3" />
     <!-- Parts of Umbraco.Cms, at its version, for the shared libraries that need Umbraco but not the web host (ADR 0020). -->
-    <PackageVersion Include="Umbraco.Cms.Core" Version="17.8.2" />
-    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="17.8.2" />
+    <PackageVersion Include="Umbraco.Cms.Core" Version="17.8.3" />
+    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="17.8.3" />
     <PackageVersion Include="uSync" Version="17.6.4" />
   </ItemGroup>
   <ItemGroup Label="Azure">
