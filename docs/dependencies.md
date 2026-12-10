@@ -4,6 +4,8 @@ Each dependency records the ES-015 justification: maintenance health, transitive
 
 Health and licence notes are from current knowledge and are re-verified when each package is pinned (ES-013). Versions are pinned in lock files, `global.json` and SHA-pinned Actions (ES-017). Dependabot and vulnerability scanning cover all of them (ES-016).
 
+Security pins: when a dependency still references a vulnerable release of a package it brings in, `Directory.Packages.props` pins that package to the patched release, under "Security pins", with the advisory and the package that brings it in. Central transitive pinning applies the pin wherever the package arrives. A pin adds no package to the graph, so it needs no row here; remove it once every package that brings it in references the patched release. Dependabot ignores majors of `Microsoft.Bcl.*` as well as the families ADR 0011 names, because a pinned package's major follows .NET.
+
 Status key: **Approved** (owner approved 2026-11-24), **Rejected**. New dependencies are added as **Proposed** until approved.
 
 ## Runtime (ships in the site image)

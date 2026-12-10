@@ -15,6 +15,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
+      # Security pins in Directory.Packages.props: a .NET 11 package would leave the 10.0 line.
+      - dependency-name: "Microsoft.Bcl.*"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "Umbraco.*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "uSync*"
@@ -66,10 +69,10 @@ updates:
         patterns: ["*"]
     open-pull-requests-limit: 5
 
-  # Base images: the site image, and the Playwright image that e2e runs in. A Playwright image bump must land
+  # Base images: the site images (flagship and multi-site host), and the Playwright image that e2e runs in. A Playwright image bump must land
   # with the matching @playwright/test bump (a policy test fails until both agree).
   - package-ecosystem: docker
-    directories: ["/e2e", "/src/UmbracoSample.Flagship"]
+    directories: ["/e2e", "/src/UmbracoSample.Flagship", "/src/UmbracoSample.MultiSite"]
     schedule:
       interval: weekly
     # The .NET base images follow the LTS line too (ADR 0011): 10.0.x patches arrive, 11.0 does not.

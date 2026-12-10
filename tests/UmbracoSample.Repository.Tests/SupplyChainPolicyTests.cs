@@ -236,6 +236,29 @@ public sealed partial class SupplyChainPolicyTests
     }
 
     [Fact]
+    public void Dependabot_watches_the_base_images_of_every_dockerfile()
+    {
+        var root = RepositoryRoot.Find().FullName;
+        var dependabot = File.ReadAllLines(Path.Join(root, ".github", "dependabot.yml"));
+        var dockerEntry = Array.FindIndex(dependabot, line => line.Trim() == "- package-ecosystem: docker");
+        dockerEntry.ShouldBeGreaterThanOrEqualTo(0, "ES-016: Dependabot has a docker entry.");
+        var directories = DependabotDirectories().Match(dependabot[dockerEntry + 1]);
+        directories.Success.ShouldBeTrue("the docker entry's next line lists its directories: [\"/a\", \"/b\"].");
+        var watched = directories.Groups["list"].Value
+            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(directory => directory.Trim('"'))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var unwatched = RepositoryRoot.TrackedFiles()
+            .Where(file => IsContainerBuildFile(Path.GetFileName(file)))
+            .Select(file => "/" + Path.GetDirectoryName(file)!.Replace('\\', '/'))
+            .Where(directory => !watched.Contains(directory))
+            .ToList();
+
+        unwatched.ShouldBeEmpty("ES-016: Dependabot proposes base image updates for every Dockerfile; add its folder to the docker entry.");
+    }
+
+    [Fact]
     public void The_sql_server_image_is_pinned_to_a_fixed_tag_and_digest_shared_by_the_apphost_and_ci()
     {
         var root = RepositoryRoot.Find().FullName;
@@ -411,6 +434,11 @@ public sealed partial class SupplyChainPolicyTests
             .Select(line => line.Trim().TrimStart('-').Trim())
             .Where(line => line.StartsWith("uses:", StringComparison.Ordinal));
 
+    // Dockerfile, Dockerfile.ci, web.dockerfile and Containerfile all hold FROM lines that Dependabot updates.
+    private static bool IsContainerBuildFile(string name) =>
+        name.Contains("dockerfile", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("containerfile", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsLocalAction(string usesLine) => usesLine.Contains("uses: ./", StringComparison.Ordinal);
 
     [GeneratedRegex(@"^\s*command:\s*(\S+)")]
@@ -434,6 +462,9 @@ public sealed partial class SupplyChainPolicyTests
 
     [GeneratedRegex(@"^>=(?<lower>\d+\.\d+\.\d+) <(?<upper>\d+)\.0\.0$")]
     private static partial Regex NodeEngineRange();
+
+    [GeneratedRegex(@"^\s+directories:\s*\[(?<list>[^\]]*)\]\s*$")]
+    private static partial Regex DependabotDirectories();
 
     [GeneratedRegex(@"^FROM mcr\.microsoft\.com/playwright:v(?<version>\d+\.\d+\.\d+)-noble@sha256:[0-9a-f]{64}$")]
     private static partial Regex PlaywrightImage();
