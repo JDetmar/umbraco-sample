@@ -63,8 +63,9 @@ Things that catch people out:
 
 - **Schema changes happen only under `make schema`.**
   Under `make run`, shared types are locked, and a type you create there belongs to that host alone.
-- **Seed content comes from scripts.**
-  A sample page saved in your local back office is overwritten by the generator, and a test fails until the committed file matches the script, so change the script instead.
+- **Most seed content comes from scripts.**
+  Saving a sample page in your local back office exports it over the generated file, and a test fails until the file matches the script again, so change the script instead.
+  Fixtures and a few hand-kept items are the exceptions; the [workflow table](docs/content-flow.md#which-workflow-do-i-use) lists them.
 - **Styles use design tokens only.**
   No raw colours, and every colour pair a component uses is contrast-tested.
 - **Markup carries no inline code.**
@@ -74,7 +75,7 @@ Things that catch people out:
   Component and chrome views live in `src/UmbracoSample.Views`.
   A host may override at most five of them, listed in its `view-overrides.txt`.
 - **Visual baselines change only on purpose.**
-  After an intended visual change, run `make e2e-update-snapshots`, look at every changed image, and say why in the pull request.
+  After an intended visual change, run `make e2e-update-snapshots`, look at every changed image and type record, and say why in the pull request.
 
 Tests run at three speeds: `make test` (fast, no containers), `make test-integration` (the real stack, needs Docker) and `make e2e` (journeys, accessibility and visual baselines against a running site).
 
@@ -108,7 +109,7 @@ Things that catch people out:
   They are pinned in `Directory.Packages.props`, lock files are committed, and CI restores in locked mode.
 - **Workflows are pinned and least-privilege.**
   Third-party GitHub Actions are pinned to a full commit SHA, and every workflow declares least-privilege `permissions`.
-- **Redirects live in `redirects.csv`.**
+- **Redirects live in `redirects.csv`**, or in a `redirects.<site>.csv` that replaces it for one site.
   Each rule goes straight to the final page; the site refuses to start on a chain, loop, duplicate or unsafe target.
 - **Deployment is the owner's.**
   Nobody but the owner runs `pulumi up` or deploys to Azure.

@@ -6,6 +6,7 @@ It is part of the [contributor guide](../CONTRIBUTING.md).
 
 What you write in a deployed back office stays in that site's database.
 It never goes back into this repository, and the repository's synthetic sample content never reaches production.
+The dev environment is the exception to keeping your edits: it reloads the sample pages at every deploy, so changes you make to them there are lost, while pages you create there stay.
 
 ## How a page is built
 
@@ -16,7 +17,7 @@ Other page types, such as a person or an office, have fixed fields instead.
 You choose the components and their order, and each component decides its own layout.
 There is no grid to arrange, so a page looks right in every theme and on every screen size without extra work.
 
-The [component list](components/README.md) names every component and page type, with a page for each.
+The [component list](components/README.md) names every component and most page types, with a page for each.
 Those pages are written for developers, but their tables of fields say what each field does and which fields are required.
 
 Some parts of the site are not on any page:
@@ -37,7 +38,7 @@ It leaves out what it cannot show safely, so a missing value usually means somet
 |---|---|
 | Leave a required field empty | The back office will not publish the page. Content saved before a field became required leaves its component off the page |
 | Use an image whose media item has no **alt text** | The image is not shown. Add alt text on the media item in the Media section |
-| Add a link that is not a web address, email address, phone number or page on this site | The link is left out |
+| Add a link that is not a web address, email address, phone number, or page or file on this site | The link is left out |
 | Tick "open in a new tab" on a link | Screen readers are told that it opens a new tab |
 | Type HTML into a text field | It is shown as text, not as formatting |
 
@@ -63,14 +64,15 @@ To place an image, use the **Image** or **Media and text** component; to highlig
 Every page has a **Content owner** and a **Review date** (ADR 0018).
 The owner is the person accountable for the page being accurate, and the review date is when they next check it.
 
-Pages with no owner, or with a review date that has passed or falls within 30 days, are listed in the back office under **Settings**, **Health Check**, **Content**.
-The **Site settings** item is not a page and needs neither field.
+Published pages with no owner, with no review date, or with a review date that has passed or falls within 30 days are listed in the back office under **Settings**, **Health Check**, **Content**.
+That list is in the Settings section, so if you cannot open it, ask an administrator.
+Items that are not pages, such as **Site settings** and the taxonomy and people folders, need neither field.
 
 ## Search engines and site search
 
 - **Meta description**, on most page types, is the text search engines show under the page title.
   Aim for under 160 characters.
-  Articles use their **Summary** instead.
+  When it is empty, a page's **Summary** is used, or a person's **Short bio**; articles have only the summary.
 - **Hide from site search** leaves the page out of this site's own search results.
   Search engines still find it.
 - **Leave out of the sitemap** leaves the page out of the list of pages that search engines read.
@@ -89,7 +91,7 @@ Do the same before you delete a page that other sites link to, because deleting 
 The **Form** component collects a visitor's name, email address, and optionally a company and message, and sends them to the marketing platform ([form](components/form.md)).
 You choose the list the enquiry goes to and the version of the consent wording, and write the heading, introduction and thank-you message.
 
-- The visitor's fields and the consent wording are fixed in the site's configuration, so they cannot be changed in the back office.
+- The visitor's fields are fixed in the site's code and the consent wording in its configuration, so neither can be changed in the back office.
   New wording is added as a new version by a developer, and then you choose it.
 - The thank-you message appears only after the marketing platform confirms that it received the enquiry.
 - If a form does not appear on the site, the form may be switched off for that environment; ask a developer.
@@ -104,7 +106,7 @@ A group's access is set in the site's configuration and put back at every restar
 
 - **Fields and page types.**
   The document types, their fields and the data types are kept with the site's code.
-  A change made in a deployed back office's **Settings** section is flagged as a fault and undone at the next restart ([how schema and content flow](content-flow.md#changes-made-in-a-deployed-back-office)).
+  A change made in a deployed back office's **Settings** section is treated as a fault and is expected to be undone at the next restart ([how schema and content flow](content-flow.md#changes-made-in-a-deployed-back-office)).
   Ask a developer to make it.
 - **The theme**: colours, fonts and the look of the header and footer ([themes](themes.md)).
 - **Redirects** from addresses this site never had.
