@@ -101,6 +101,7 @@ The Umbraco 17.9.0 update arrives through the usual dependency update and is a p
 ## R7. What editors and pages see for changes the guard lets through
 
 **Decision**: Narrowings stay CI-only, as the spec assumes, and the documentation says what editors see.
+A removed list option and a removed allowed child type are narrowings, not removals: stored values and existing pages stay, so neither is held back at start-up.
 
 **Evidence** (verified unless marked):
 
@@ -126,19 +127,44 @@ The repository tests use it on the files, and the guard uses it on the incoming 
 
 - Each schema folder has a committed surface record, generated from its files; a fast test fails when the record and the files differ, so every schema change shows a readable diff of the record.
 - A second fast test compares the files with the record as it was at the merge base with `origin/main` (on a pull request) or the first parent (on `main`), read with git.
-  Every removal, rename or narrowing in that comparison must have a contraction entry added in the same change.
+  Every removal, rename, reshape or narrowing in that comparison must have a declaration of the matching kind added in the same change (R10).
 - Regenerating the record therefore cannot hide a removal.
 - CI already checks out the full history (`fetch-depth: 0`), so tags and the merge base are available.
 - Locally, `make validate` uses the same comparison; without `origin/main` the test fails with a message rather than passing.
 
 **Alternatives considered**: comparing with the latest production tag (no production yet, and dev deploys every merge); a hand-maintained record (drifts).
 
-## R10. Contraction declarations
+## R10. Schema declarations
 
-**Decision**: Each schema folder has a contraction list next to its surface record, shipped in the image and read by the guard at start-up.
-Entries are never deleted: they are the history that lets the fast checks fail when a contracted alias is used again (FR-010).
-A missing or unreadable list means nothing is declared, so the guard holds every removal back (fail closed).
-Host-only types are declared in the host's own list, because the shared folder holds nothing site-specific (ADR 0020).
+**Decision**:
+
+- Each schema folder has a declaration list (`schema-declarations.json`) next to its surface record, shipped in the image and read by the guard at start-up.
+- Entries are kept as history.
+  They are never deleted, so the fast checks can still fail when a removed alias is used again (FR-010).
+- A missing or unreadable list means nothing is declared, so the guard holds back every guarded change (fail closed).
+- Host-only types are declared in the host's own list, because the shared folder holds nothing site-specific (ADR 0020).
+
+**Rules differ by kind** (data model, "Rules by kind"):
+
+- A removal or rename is a contraction. It needs an earlier production release, no remaining reference to the old alias, and a contraction-only release.
+- A reshape (R17) is also a contraction, but the item stays in use, so references are allowed.
+- A narrowing applies to a field that is still used. It needs only a reviewed declaration with its reason and what editors must do. It needs no production release and no absence of references, and it ships in any release.
+  Applying the contraction rules to narrowings would make them impossible to declare (independent review, 2026-12-11).
+
+**Recovery supersedes an entry.**
+When a release re-adds a removed item (R14), it sets the entry's *recovered in*.
+From then on the entry no longer authorizes the removal, and no longer blocks references to the alias.
+The history stays.
+
+**Before production exists (proposed, needs the owner).**
+No `prod/*` tag exists yet, so a rule that every contraction names one would block every removal, rename and reshape from merging, even though only dev, with synthetic content, is deployed.
+The proposed rule has three parts:
+- While no `prod/*` tag exists, *after release* may be `pre-production`.
+- The release-level rules (contraction-only release and restore point) start with the first production release.
+- Once a `prod/*` tag exists, a new entry must name a real tag.
+
+This needs FR-010 amended, so ADR 0031 presents it for the owner.
+The alternative is to freeze schema removals until the first production release.
 
 ## R11. `uSync.FolderChecks` against our layout
 
@@ -155,6 +181,7 @@ The merge step fails on a file name present in both folders, rather than letting
 ## R12. Start-up allowance and cost of a contraction
 
 **Decision**: FR-018's allowance is the startup probe's 300 seconds (30 failures, 10 seconds apart, `SiteInfrastructure.cs`); the contraction test must finish its import well inside it on about 1,500 synthetic pages with several versions each, and the test records the time.
+Whether `/health/live` answers while the import runs is **unverified**; the scale test also records when `/health/live` first answers, so the allowance it states is the one it measured.
 
 **Evidence** (source, not measured):
 
@@ -180,6 +207,7 @@ If it does not, the collection runs the built host directly against an Aspire-ma
 - The step runs as a command of the existing database job (`UmbracoSample.Infra.DatabaseUser`), which already runs the restore check inside the network, so production content never leaves the environment (ES-027).
 - The field must exist again first: recovery starts with a release that re-adds it with its old key.
 - The dev drill restores two copies (the restore point and now), removes the field's values in the second copy with the same statement a contraction issues, records an unrelated edit, recovers, and compares; it never touches the live dev database.
+- **Scope limit**: recovery restores a document, media or member type property's rows in `umbracoPropertyData`. It does not restore a removed element-type property, whose values live inside Block List or Block Grid JSON. Those values stay in the JSON until an editor saves the page (R7), so re-adding the property brings back any page not saved since; pages saved since need a manual restore of that page's block value from the copy.
 - **Unverified**: Azure SQL has no cross-database queries, so the job reads from the copy and writes to the target in batches; the database cache must be rebuilt afterwards, and the runbook says how.
 
 ## R15. Production release tags (FR-013, FR-014, FR-020)
@@ -187,10 +215,13 @@ If it does not, the collection runs the built host directly against an Aspire-ma
 **Decision**:
 
 - `scripts/tag-prod-release.sh` creates the annotated tag `prod/YYYY-MM-DD.N` on the commit being deployed.
-- It refuses when the release adds contraction entries and changes any path other than the schema folders, the surface records and the contraction lists.
+- It refuses when the release adds contraction entries and changes any path other than the schema folders, the surface records and the declaration lists.
+- It also compares the surface at the previous tag with the surface at this commit, using the Domain comparison, and refuses any schema change other than the declared contractions, so an addition cannot ship inside a contraction release (FR-013).
 - It writes the restore point into the tag message: the environment, the database and the UTC time just before the deploy.
 - A CI job on every `prod/*` tag push checks the same rule again and fails visibly if a tag broke it.
 - Only the owner may create `prod/*` tags, through a repository tag rule that the owner sets (agents do not change repository settings).
+  While agents push with the owner's account (DEV-001), the rule cannot tell them apart from the owner; CLAUDE.md forbids agents to run the script, and the tag workflow records every tag.
+- One tag marks a release of both hosts, which share the schema; this assumes they go to production together. If the multi-site host is released on its own schedule, the tags become per host (`prod/<host>/YYYY-MM-DD.N`), which ADR 0031 lists as a revisit trigger.
 
 ## R16. Point-in-time backup retention (FR-021)
 
@@ -198,3 +229,17 @@ If it does not, the collection runs the built host directly against an Aspire-ma
 **Unverified**: the exact Pulumi Azure Native resource (expected `Sql.BackupShortTermRetentionPolicy`), checked against the provider's documentation when the task is done.
 
 **Retention note (ES-059)**: a contracted field's values stay in backups for 14 days; they re-enter active use only through the recovery runbook, never through a routine restore.
+
+## R17. Changes that reshape stored values
+
+**Decision**: A change to a property's data type, a change of variation on a property or type, and a change to a data type's editor alias are reshapes. The guard holds them back unless declared, like removals; they need no absence of references, because the item stays in use.
+
+**Evidence** (source; not run):
+
+- A variation change moves values: enabling culture copies invariant values to the default language, and disabling it copies the default language's values to invariant (`ContentTypeRepositoryBase.cs:924-958`, `CopyPropertyData` at `:1207`). Values in other languages stay in rows the new shape does not read, so they are hidden, and a rollback reverses the move with the same loss.
+- A property's storage column follows its data type (`ContentTypeRepositoryBase.cs:356`); no code was found that moves existing values to a new column, so a data type change of another storage type probably hides them. **Unverified.**
+- An editor alias change on a data type changes how every property using it reads its stored value. **Unverified.**
+
+**Rationale**: The spec's assumption that only tightened validation and removed options are safe to leave to CI does not cover these; holding them back fails closed and costs nothing on an additive release.
+The spec does not list reshapes in FR-001; holding back more than FR-001 lists is allowed by it, and ADR 0031 records the extension.
+

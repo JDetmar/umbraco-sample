@@ -15,7 +15,7 @@ These checks are the ones no automated test can do, because they need the owner,
 
 1. On the commit to deploy, run `scripts/tag-prod-release.sh --dry-run`.
 2. Expected for a normal release: it prints the previous release, `kind: normal`, and the tag it would create.
-3. Expected for a release that adds a contraction entry and also changes a view: it refuses and lists the paths that are not allowed.
+3. Expected for a release that adds a contraction declaration and also changes a view or adds a schema item: it refuses and lists what is not allowed.
 4. Expected for a contraction-only release: it asks for the environment and database, prints the restore point it will record, and creates the tag only without `--dry-run`.
 5. After the push, the tag workflow's run is green.
 
