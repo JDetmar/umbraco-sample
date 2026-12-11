@@ -80,6 +80,9 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `.specify/` | Spec Kit: the constitution (`memory/constitution.md`), our three template overrides (`templates/overrides/`), and generated scripts and templates that are never edited by hand |
 | `.claude/skills/speckit-*` | The generated Spec Kit commands (`/speckit-specify`, `/speckit-plan` and the rest); never edited by hand |
 | `tools/spec-kit/` | The Spec Kit CLI version that generates those files, locked with hashes in `uv.lock` |
+| `CONTRIBUTING.md` | Where to start for each kind of contributor: editors, component developers and platform contributors |
+| `docs/content-flow.md` | How uSync moves the schema and content between your machine, CI, dev and production, and which workflow each kind of change uses |
+| `docs/editors.md` | The editor's guide: how pages are built and what the site does with what editors enter |
 | `docs/components/` | One page per component: fields, rules, fixtures and tests |
 | `docs/architecture.md` | Architecture diagrams (Mermaid) of the deployed site and the delivery path; updated with any `infra/` change that alters them |
 | `docs/adr/` | Architecture decision records (ES-019) |
