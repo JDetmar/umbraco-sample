@@ -73,7 +73,7 @@ Mistakes that are easy to make:
   Delete that file and edit the shared view instead.
 - **A file you did not mean to change** in `git status` means the back office exported it.
   Restore it with `git restore` unless you meant the change.
-- **Removing or renaming a property deletes its content** wherever the next import runs, production included.
+- **Removing a property, or renaming one on an element type, loses its content** wherever the next import runs, production included.
   Stop using it in one release and remove it in a later one ([below](#schema-changes-reach-into-content)).
 
 ## What lives where
@@ -139,6 +139,7 @@ The settings are in each host's `appsettings.json` (deployed environments) and `
 
 ## What uSync manages in production
 
+There is no production stack yet; this is what its configuration sets.
 Production imports the `Settings` group at every start (`UsyncImportGroup` in `infra/UmbracoSample.Infra/SiteInfrastructure.cs`).
 For every item that has a file, Git wins: a change made to it in production's back office shows as drift and is expected to be put back at the next start.
 
@@ -152,36 +153,46 @@ It manages:
 
 It never touches:
 
-- **Content and media items.** The image carries the sample content, but production does not import it, so editors' pages are never overwritten.
-- **Media files.** No seed images are written.
-- **Anything without a file.** The import does not remove an item that has no file, such as a type created by hand in production.
-- **Dictionary items, domains and content templates.** They are outside the `Settings` group, and the repository has no files for them.
-- **The repository.** Production exports nothing.
-
-Whether the one relation type in the shared schema is imported under `Settings` is not yet verified: uSync's own documentation lists relation types in both groups.
+- **Content and media items.**
+  The image carries the sample content, but production does not import it, so editors' pages are never overwritten.
+- **Media files.**
+  No seed images are written.
+- **Anything without a file.**
+  The import does not remove an item that has no file, such as a type created by hand in production.
+  Deleting a type's file from Git does not delete the type either.
+- **Dictionary items, domains, content templates and relation types.**
+  uSync puts them in its `Content` group, not `Settings`.
+  The shared schema's one relation type file is Umbraco's built-in member relation, so nothing depends on importing it.
+- **The repository.**
+  Production exports nothing.
 
 Some things that look like uSync's job are handled elsewhere:
 
 | What | Managed by |
 |---|---|
-| Editor groups | The site's own startup code, which puts each site's groups back from configuration at every start (ADR 0027) |
-| Hostnames | Configuration, `Site:Hostnames` (ADR 0026) |
+| Editor groups' access | The multi-site host's startup code, which puts each site's group's access back from configuration at every start; who is in a group is a back-office record (ADR 0027) |
+| Hostnames | Configuration, `Site:Hostnames`; the multi-site host's startup code binds them to each site's root as Umbraco domains (ADR 0024, ADR 0026) |
 | Redirects | `redirects.csv` in code for addresses the site never had (ADR 0009), and Umbraco's URL tracker in the database for moved and renamed pages |
-| The not-found page | Configured by content key, but the page is content, so production gets it only when editors create it there and the key points at it (ledger DEV-012) |
+| The flagship's not-found page | Configured by content key, but the page is content, so production needs either that page's file imported there or the key set to a page created in its back office (ledger DEV-012) |
 
 ### Schema changes reach into content
 
 uSync never imports content in production, but the schema changes it imports can change or delete content data:
 
-- **Removing a property** deletes its stored values on every page at the next start.
-- **Renaming a property's alias** is a removal and an addition, so the old values are lost the same way.
-- **Deleting a document type** may delete every page of that type, if the delete reaches the import.
+- **Removing a property from a document type** deletes its stored values on every page at the next start.
+  uSync removes a property that is missing from the type's file unless deletes are turned off, and they are not.
+- **Removing or renaming a property of an element type** leaves its values in each page's block data under the old alias, where nothing reads them.
+  Whether Umbraco later cleans that data up is not verified.
+  Renaming a document type's property keeps its values, because uSync matches properties by key, not alias.
+- **Deleting a type** in the back office makes uSync write a delete marker in place of the type's file.
+  If that marker is committed, the import deletes the type in production, and deleting a document type in Umbraco deletes every page of that type.
 - **Narrowing a data type**, such as removing a dropdown option, can leave existing values that the type no longer allows.
 - **Starting an older image** imports its older schema (ADR 0015), with the same effects.
 
-Rolling back the image cannot bring the data back; only a database restore can, and it loses every edit made since.
+Rolling back the image does not bring a deleted document-type property's values back; only a database restore can, and it loses every edit made since.
 Nothing yet stops one pull request from removing a property in the same release that stops using it (ledger DEV-005).
-Until that is closed, remove a property in a later release than the one that stops using it, and call out every removal, alias change or narrowed data type in the pull request.
+Until that is closed, remove a property in a later release than the one that stops using it.
+It also helps the reviewer to name, in the pull request, every removed property or type, renamed element-type property and narrowed data type.
 
 ## Changing the schema
 
@@ -217,8 +228,7 @@ sequenceDiagram
 Under `make run` a save of a shared type is refused ("root level items are locked").
 A new type you create there becomes that host's own type, in the host's folder; to share it, make it under `make schema` instead.
 
-Removing a property is expected to delete its content wherever the next import runs, production included (ledger DEV-005).
-Until expand and contract is enforced (ledger DEV-005), remove a property in a later release than the one that stops using it.
+Removing a property loses its content wherever the next import runs, production included; see [Schema changes reach into content](#schema-changes-reach-into-content) before you remove, rename or narrow anything.
 
 ## Changing seed content
 
