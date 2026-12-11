@@ -75,6 +75,26 @@ public sealed class MultiSiteTests(SiteFixture site)
         (await StatusAsync(client, $"media/{otherRow.Item3}")).ShouldBe(HttpStatusCode.Forbidden, $"{own}'s editor is refused {other}'s media folder");
     }
 
+    [Fact]
+    public async Task The_back_office_links_a_page_on_its_sites_hostname_with_the_port_the_host_answers_on()
+    {
+        // docs/multi-site.md, Links: the back office runs on the app's own address, so it links a page absolutely, on its
+        // site's bound domain, which has no port; the host gives it the port it answers on. Site-a's About us page
+        // (scripts/multisite-content.mjs).
+        const string aboutUs = "485402a0-961e-5391-a6ce-11b014be6459";
+        using var client = new HttpClient { BaseAddress = site.MultiSite.BaseAddress, Timeout = TimeSpan.FromSeconds(60) };
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", await TokenAsync(client, "site-a"));
+
+        using var response = await client.GetAsync(new Uri($"/umbraco/management/api/v1/document/urls?id={aboutUs}", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, body);
+        using var json = System.Text.Json.JsonDocument.Parse(body);
+        var urls = json.RootElement.EnumerateArray().ShouldHaveSingleItem().GetProperty("urlInfos").EnumerateArray()
+            .Select(info => info.GetProperty("url").GetString()).OfType<string>().ToList();
+        urls.ShouldBe([$"http://{SiteA}:{site.MultiSite.BaseAddress!.Port}/about-us/"], body);
+    }
+
     private async Task<string> TokenAsync(HttpClient client, string own)
     {
         using var form = new FormUrlEncodedContent(new Dictionary<string, string>
