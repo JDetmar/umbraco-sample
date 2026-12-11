@@ -272,6 +272,16 @@ public sealed class SiteInfrastructureTests
         Env(await Declare(Dev))["Umbraco__CMS__WebRouting__UmbracoApplicationUrl"]["value"].ShouldBe("https://umbraco-sample-dev-web.env.region.example/");
     }
 
+    [Theory]
+    [InlineData("dev")]
+    [InlineData("staging")]
+    public async Task Every_stack_runs_the_site_as_Production(string environment)
+    {
+        // Development-only behaviour must never reach a deployed stack: host filtering may be off, the integration tests'
+        // editor secret is accepted, and an address on a bound domain takes the request's port (docs/multi-site.md, Links).
+        Env(await Declare(Dev with { Environment = environment }))["ASPNETCORE_ENVIRONMENT"]["value"].ShouldBe("Production");
+    }
+
     [Fact]
     public async Task Dev_imports_the_synthetic_seed_content_at_startup() =>
         Env(await Declare(Dev))["uSync__Settings__ImportAtStartup"]["value"].ShouldBe("All");

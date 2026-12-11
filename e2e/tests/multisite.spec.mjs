@@ -29,4 +29,24 @@ for (const { site, title, theme, articles } of multiSites) {
     const hosts = await page.locator('a[href]').evaluateAll((anchors) => anchors.map((a) => new URL(a.href).hostname));
     expect(hosts.filter((host) => host.endsWith('.localhost') && host !== `${site}.localhost`)).toEqual([]);
   });
+
+  // What a visitor does: follow the site's own links and stay on the address they came in on, port included. A link
+  // built from the site's bound domain, which has no port, would leave for port 80 (docs/multi-site.md).
+  test(`${site}'s main navigation and footer links open its pages on the same host and port`, async ({ page, isMobile }) => {
+    const origin = new URL(siteUrl(site)).origin;
+
+    await page.goto(siteUrl(site));
+    if (isMobile) {
+      await page.getByRole('button', { name: 'Menu' }).click();
+    }
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'News', exact: true }).click();
+    await expect(page).toHaveURL(`${origin}/news/`);
+    await expect(page.locator('h1')).toHaveText('News');
+    // The navigation marks the page it holds; it compares site paths, so an absolute link was never marked.
+    await expect(page.locator('nav[aria-label="Main"] a[aria-current="page"]')).toHaveText('News');
+
+    await page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'About us', exact: true }).click();
+    await expect(page).toHaveURL(`${origin}/about-us/`);
+    await expect(page.locator('h1')).toHaveText('About us');
+  });
 }
