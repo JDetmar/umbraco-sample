@@ -1,137 +1,117 @@
 # Contributing
 
-This guide explains how the schema and content move between your machine, CI, the dev environment and production, and where they deliberately do not move.
-Every command and repository rule is in [CLAUDE.md](CLAUDE.md), which applies to people and agents alike; the decisions behind this flow are ADR [0025](docs/adr/ADR-0025-shared-schema-through-usync-root-folders.md) (the shared schema), [0013](docs/adr/ADR-0013-continuous-deployment-to-dev.md) (deploying dev) and [0015](docs/adr/ADR-0015-single-server-role-and-one-active-revision.md) (one server imports at startup).
+This guide tells you where to start, depending on what you are here to do.
+It points into the rest of the documentation and does not repeat it: every command and repository rule is in [CLAUDE.md](CLAUDE.md), which applies to people and agents alike.
 
-## The short version
+## Which guide is yours
 
-- **Git is the only source of the schema.** Document, element, media and data types, templates and languages live in `src/UmbracoSample.Schema/uSync/Root`. You change them only under `make schema` and commit the files uSync writes.
-- **Seed content is throwaway.** The content in the hosts' uSync folders exists only to prove components, styles and markup. It is regenerated and overwritten as the site develops; nothing in it is kept for its own sake.
-- **Production never imports seed content**, and it never writes anything back. The image it runs carries the sample content, as dev's does, but production imports only the schema at every start, never seeds media and exports nothing.
-- **Nothing flows back from a deployed site into Git.** A schema change made in a deployed back office is not exported. If the repository has a file for that item, the change shows as drift on `/health/schema` and is expected to be undone at the next start, when uSync imports the files again (ADR 0015). To keep it, make it again under `make schema` and ship it through a pull request.
-- **Production content never enters dev, CI or your machine** (ES-027).
+| You are here to | Start with |
+|---|---|
+| Write and publish pages in the back office | [The editor's guide](docs/editors.md). You do not need Git or a local copy of the site. |
+| Build or change components, page types, site chrome, styles, themes or seed content | [Component developers](#component-developers), below |
+| Work on the platform: hosting, shared libraries, security, redirects, multi-site, infrastructure, CI and delivery | [Platform contributors](#platform-contributors), below |
 
-## What lives where
+The two developer paths overlap, and one change can cross both.
+Read [Everyone who changes the repository](#everyone-who-changes-the-repository) first in either case.
 
-| What | Where it lives | How it is changed | Where it is imported |
-|---|---|---|---|
-| Shared schema | `src/UmbracoSample.Schema/uSync/Root` | Back office under `make schema`; uSync writes the files on save | Everywhere, first |
-| A host's own types | `src/<host>/uSync/v17` | Back office under `make run` (never a shared item; a policy test checks it) | Everywhere, after the shared schema |
-| Sample site content and media items | `src/UmbracoSample.Flagship/uSync/v17/{Content,Media}/sample-*`, plus `Content/home.config` and `Content/site-settings.config` | Edit `scripts/sample-content.mjs`, run it, commit both ([sample-site.md](docs/sample-site.md)) | Local, CI and dev |
-| Multi-site seed content | `src/UmbracoSample.MultiSite/uSync/v17/{Content,Media}` | Edit `scripts/multisite-content.mjs`, run it, commit both ([multi-site.md](docs/multi-site.md)) | Local, CI and dev |
-| Component fixtures | `src/UmbracoSample.Flagship/uSync/v17/{Content,Media}/fixture-*` | Back office under `make run`; commit the export ([components](docs/components/README.md#fixtures)) | Local and CI only; kept out of the image |
-| Seed images and downloads | `src/UmbracoSample.Flagship/SeedMedia` | Edit `scripts/seed-images.mjs`, run it, commit ([seed-media.md](docs/seed-media.md)) | Written into the media store wherever `FirstBootGroup` or `ImportAtStartup` is `All` (your machine, `make schema` included, CI and dev); never overwrites a file |
-| Editors' content | The production database and media store | Editors, in production's back office | Production only; never copied anywhere |
+## Everyone who changes the repository
 
-The generators' tests (`scripts/test/*-content.test.mjs`) fail when a committed file differs from what the script writes.
-So a sample page, the home page or the site settings saved in your local back office, which uSync exports over the generated file, cannot be merged: change the script instead.
+1. **Set up once.**
+   Follow [Getting started](README.md#getting-started) in the README: `make bootstrap`, one local secret, then `make run`.
+   The prerequisites are listed there and in [CLAUDE.md](CLAUDE.md#commands).
+   If your change touches anything you would do in the Umbraco back office, read [uSync in brief](docs/content-flow.md#usync-in-brief) before you start.
+2. **Check whether your change needs a spec.**
+   A new page type, component family, integration or site capability, a change to a trust boundary or to the personal data collected, anything that needs an ADR, and anything longer than one pull request gets a spec before any code.
+   The table and the flow are in [CLAUDE.md, "Spec-driven features"](CLAUDE.md#spec-driven-features-adr-0029).
+3. **Work on a branch and open a pull request.**
+   The [pull request template](.github/PULL_REQUEST_TEMPLATE.md) asks for the spec (or why there is none), the ES clauses and framework IDs the change touches with their evidence, and the definition of done.
+4. **Run `make validate` before you hand off.**
+   CI runs the same targets, so a change that passes locally should not fail there for a reason you could have seen.
+5. **Get it reviewed.**
+   The owner reviews every change, or a separate agent context does under the delegation envelope in [CLAUDE.md](CLAUDE.md#agent-delegation-envelope-es-040-es-054).
+   The author's own context is never the only reviewer.
 
-## How each environment treats uSync
+These rules apply to every change:
 
-```mermaid
-flowchart LR
-    subgraph git["Git"]
-        schema["Shared schema"]
-        sample["Sample content<br/>(generated)"]
-        fixtures["Fixtures"]
-    end
+- **Record decisions and gaps.**
+  A significant decision gets an ADR from [the template](docs/adr/template.md); an accepted ADR is superseded, never rewritten.
+  A known gap goes in the [conformance ledger](docs/engineering-conformance.yml), never implied away.
+- **Approve dependencies first.**
+  A new dependency needs an entry in [the dependency register](docs/dependencies.md) and the owner's approval before it is merged.
+- **Use synthetic data only.**
+  Development and CI use synthetic content; production content never reaches your machine, CI or dev.
+- **Keep secrets out of the repository.**
+  Local secrets go in user secrets, never in source, configuration or CI definitions.
 
-    subgraph local["Your machine and CI: new database each start"]
-        mschema["make schema<br/>schema only"]
-        mrun["make run and CI<br/>schema, sample content, fixtures"]
-    end
+## Component developers
 
-    image[["Site image<br/>schema + sample content"]]
-    dev["dev<br/>imports schema and sample content<br/>at every start, exports nothing"]
-    prod["production (no stack yet)<br/>imports the schema only<br/>at every start, exports nothing"]
+You add and change what editors build pages from: blocks, page types, the site chrome, styles, themes and the seed content that shows them.
+Read these in order:
 
-    schema --> mschema
-    schema --> mrun
-    sample --> mrun
-    fixtures --> mrun
-    schema --> image
-    sample --> image
-    image -->|"CD after CI on main"| dev
-    image -.->|"owner's release"| prod
-```
+1. **[Components](docs/components/README.md).**
+   The content model, how a block becomes HTML, the rules every component follows, the fixtures, the tests, and the step-by-step "Adding a component" checklist.
+2. **The page in [docs/components](docs/components/) for the component you are changing.**
+   For a new component that follows the existing pattern, write its page first: it serves as the spec.
+3. **[How schema and content flow](docs/content-flow.md), starting with "uSync in brief" and "Which workflow do I use?".**
+   uSync is how the back office's types and content become files in Git.
+   The table there says, for each kind of change, whether to run `make schema`, `make run` or a generator script, and which files to commit.
+4. **[Themes](docs/themes.md)**, when you touch styles.
+   Design tokens, how a site gets its theme, and "Adding a theme", which has its own [pull request template](.github/PULL_REQUEST_TEMPLATE/new-theme.md).
+5. **[The sample site](docs/sample-site.md) and [seed media](docs/seed-media.md)**, when you change seed content or images.
 
-Every arrow points away from Git. The only back-office saves that write files are on your machine: under `make schema` they rewrite the shared schema, and under `make run` they write fixtures and the host's own types into the host's folder. You commit those files like any other change.
+Things that catch people out:
 
-| | `make schema` | `make run` | CI | dev | production |
-|---|---|---|---|---|---|
-| Database | New every start | New every start | New every run | Kept between deploys | Kept |
-| Imports | Shared schema only (Root mode) | Shared schema, then the host's folder (`FirstBootGroup: All`) | As `make run`; the image smoke test imports the image's own files | Shared schema and sample content at every start (`ImportAtStartup: All`, set in `infra/`) | Shared schema and the host's own types at every start (`ImportAtStartup: Settings`) |
-| Fixtures | No | Yes | Yes, except the image smoke test | No (not in the image) | No |
-| Seed media written | Files only (no media items to show them) | Yes | Yes | Yes (sample only) | No |
-| Back-office save writes files | Schema only, into `src/UmbracoSample.Schema` | Everything, into the host's folder; shared types are locked | No one edits | No (`ExportOnSave: None`) | No (`ExportOnSave: None`) |
-| `/health/schema` | Not checked; the endpoint answers | Not checked; the endpoint answers | Integration test and image smoke test | Smoke test after every deploy, and the daily dev check once enabled | No stack yet |
+- **Schema changes happen only under `make schema`.**
+  Under `make run`, shared types are locked, and a type you create there belongs to that host alone.
+- **Seed content comes from scripts.**
+  A sample page saved in your local back office is overwritten by the generator, and a test fails until the committed file matches the script, so change the script instead.
+- **Styles use design tokens only.**
+  No raw colours, and every colour pair a component uses is contrast-tested.
+- **Markup carries no inline code.**
+  No inline script, `<style>`, `style` attribute or `on*` handler.
+  A third-party script, style, font, image or frame needs an entry in the allowlist (ADR 0008).
+- **Views are shared.**
+  Component and chrome views live in `src/UmbracoSample.Views`.
+  A host may override at most five of them, listed in its `view-overrides.txt`.
+- **Visual baselines change only on purpose.**
+  After an intended visual change, run `make e2e-update-snapshots`, look at every changed image, and say why in the pull request.
 
-The settings are in each host's `appsettings.json` (deployed environments) and `appsettings.Development.json` (your machine and CI), the AppHost (`make schema`) and `UsyncImportGroup` in `infra/UmbracoSample.Infra/SiteInfrastructure.cs` (dev).
+Tests run at three speeds: `make test` (fast, no containers), `make test-integration` (the real stack, needs Docker) and `make e2e` (journeys, accessibility and visual baselines against a running site).
 
-## Changing the schema
+## Platform contributors
 
-```mermaid
-sequenceDiagram
-    actor You
-    participant BO as Local back office (make schema)
-    participant Repo as Git
-    participant CI
-    participant Dev as dev
-    participant Prod as production
+You work on what every site stands on: the hosts and shared libraries, security headers and the content security policy, redirects, health checks, the multi-site host, the Pulumi infrastructure, CI and continuous deployment.
+Read these in order:
 
-    You->>BO: Change a type or data type
-    BO->>Repo: uSync writes src/UmbracoSample.Schema/uSync/Root
-    You->>You: Restart under make run to see it with seed content
-    You->>Repo: Commit and open a pull request
-    Repo->>CI: Build, tests, integration (/health/schema), e2e
-    You->>Repo: Merge to main once CI is green and the PR is reviewed
-    Repo->>Dev: CD deploys the image, which imports schema and seed content at startup
-    CI->>Dev: The deploy job's smoke test checks /health/schema is Healthy
-    Repo-->>Prod: Later, the same image, which imports the schema only
-```
+1. **[Architecture](docs/architecture.md).**
+   The deployed site and the delivery path, as diagrams.
+2. **[CLAUDE.md](CLAUDE.md#layout), "Layout" and "Rules that are easy to miss".**
+   What each project holds and the rules that tests enforce.
+3. **[The ADRs](docs/adr/)** for the area you are changing.
+   They give the alternatives already considered and why they lost.
+4. **The topic pages** your change touches:
+   [multi-site](docs/multi-site.md), [themes](docs/themes.md), [the marketing platform API](docs/map-api.md), [threat models](docs/threat-models/), [dependencies](docs/dependencies.md), and [how schema and content flow](docs/content-flow.md).
+5. **[Infrastructure setup](docs/infra-setup.md)**, before any change in `infra/`.
+   It is the owner's checklist; `make infra-test` runs the Pulumi mock tests without a cloud account.
+6. **The [conformance ledger](docs/engineering-conformance.yml) and [traceability](docs/traceability.md).**
+   What is met, with its evidence, and what is still open.
 
-1. Start `make schema`. It runs the same stack, but the site reads and writes only the shared folder, the lock on shared items is lifted, and only settings are exported. There is no seed content in this mode.
-2. Make the change in the back office. Each save rewrites the matching file in `src/UmbracoSample.Schema/uSync/Root`.
-3. Stop it, start `make run`, and check the change against the seed content. If seed content needs a new property, change the generator or the fixtures.
-4. Commit the schema files with the code that uses them, and open a pull request.
+Things that catch people out:
 
-Under `make run` a save of a shared type is refused ("root level items are locked"). A new type you create there becomes that host's own type, in the host's folder; to share it, make it under `make schema` instead.
-
-Removing a property is expected to delete its content wherever the next import runs, production included (ledger DEV-005). Until expand and contract is enforced (ledger DEV-005), remove a property in a later release than the one that stops using it.
-
-## Changing seed content
-
-Seed content exists to exercise components, styles and markup, so it is replaced, not curated.
-
-- **The sample site and the multi-site sites:** edit the data in `scripts/sample-content.mjs` or `scripts/multisite-content.mjs`, run the script, and commit the script and its output together. Run `node scripts/seed-images.mjs` too if you changed images.
-- **Fixtures:** edit `fixture-*` pages in the back office under `make run` and commit the files uSync exports. They never leave your machine and CI.
-- **The few hand-kept items** (`contact`, `search` and `page-not-found`, and the taxonomy, first four topics and regions listed in `OWNED_BY_HAND` in `scripts/sample-content.mjs`): edit them in the back office under `make run`, as with fixtures, and commit the export. They ship in the image like the sample content.
-
-Dev imports the seed content again at every start, so a seeded page edited in dev's back office is expected to go back to the repository's version at the next deploy or restart. A page created by hand in dev has no file, so it stays until someone deletes it.
-
-## Changes made in a deployed back office
-
-**They are not pulled back into Git.** A deployed site imports from the files in its image and never writes files: `ExportOnSave` and `ExportAtStartup` are `None` there. There is no supported path from a deployed back office into the repository, and none is planned.
-
-```mermaid
-flowchart TD
-    edit["Someone changes the schema<br/>in a deployed back office"] --> saved["Saved to that database only<br/>no file is written"]
-    saved --> file{"Does Git have a file<br/>for this item?"}
-    file -->|yes| drift["/health/schema reports Unhealthy,<br/>naming the item in the logs"]
-    drift --> restart["Next start (deploy, restart or scale):<br/>the import is expected to put<br/>the Git version back"]
-    file -->|"no, it is new"| stays["The import leaves it in place,<br/>and the check, which reads the files,<br/>may not see it"]
-    restart --> keep{"Worth keeping?"}
-    stays --> keep
-    keep -->|yes| redo["Make it again under make schema<br/>and ship it through a pull request"]
-    keep -->|no| done["Nothing more for an item with a file;<br/>delete a database-only item by hand"]
-```
-
-- The drift check compares the database with the files shipped in the image, in report mode, so it never changes anything. It is not part of readiness: drift is an alert for a person, not a reason to take the site down. The endpoint answers with the status alone; the log line names the items, withholding any name that looks like a URL.
-- Drift is only visible between the change and the next start. A start imports the files again, which is how an older revision could roll the database back (ADR 0015), so afterwards the check is expected to read Healthy again. The smoke test after each deploy therefore catches an import that failed, not an old hand change.
-- A type created only in a deployed back office has no file, so the import does not remove it, and the drift check, which works from the files, may not report it.
-- A schema change made in production's back office is a defect, never a way to ship a change (framework ENV-06). When one is found, decide whether to keep it; if so, make it again under `make schema`.
-
-## Editors' content in production
-
-Editors own production content. Seed content never reaches production, which imports the schema only, and production content never reaches dev, CI or your machine (ES-027).
-Copying public production content to a future staging environment is a parked proposal (ledger DEV-002), not something to do.
+- **Shared libraries stay generic.**
+  They hold no content and no site-specific values; those belong to the host (ADR 0020).
+- **The domain project references nothing.**
+  `UmbracoSample.Domain` references no framework or package, and an architecture test enforces it.
+- **Threat models come first.**
+  A change to a trust boundary, authentication, authorization, sensitive data or external input needs its threat model before implementation (ES-023).
+- **Package versions live in one place.**
+  They are pinned in `Directory.Packages.props`, lock files are committed, and CI restores in locked mode.
+- **Workflows are pinned and least-privilege.**
+  Third-party GitHub Actions are pinned to a full commit SHA, and every workflow declares least-privilege `permissions`.
+- **Redirects live in `redirects.csv`.**
+  Each rule goes straight to the final page; the site refuses to start on a chain, loop, duplicate or unsafe target.
+- **Deployment is the owner's.**
+  Nobody but the owner runs `pulumi up` or deploys to Azure.
+  CD deploys `main` to the dev stacks once CI passes (ADR 0013), so a merge can deploy dev; production is never deployed by CD.
+- **The diagrams follow the infrastructure.**
+  An `infra/` change that alters the architecture updates [architecture.md](docs/architecture.md) in the same pull request.

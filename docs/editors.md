@@ -1,0 +1,111 @@
+# Editor's guide
+
+This guide is for people who write and publish pages in the Umbraco back office.
+You do not need Git, a local copy of the site or any of the commands in the rest of the documentation.
+It is part of the [contributor guide](../CONTRIBUTING.md).
+
+What you write in a deployed back office stays in that site's database.
+It never goes back into this repository, and the repository's synthetic sample content never reaches production.
+
+## How a page is built
+
+Every page has a **Title**, which is the page's main heading and the title shown in the browser tab and search results.
+Content pages, the home page, landing pages, articles, services and industries also have **Blocks**: you add components, fill them in and put them in order.
+Other page types, such as a person or an office, have fixed fields instead.
+
+You choose the components and their order, and each component decides its own layout.
+There is no grid to arrange, so a page looks right in every theme and on every screen size without extra work.
+
+The [component list](components/README.md) names every component and page type, with a page for each.
+Those pages are written for developers, but their tables of fields say what each field does and which fields are required.
+
+Some parts of the site are not on any page:
+
+- **The header, navigation, footer and site-wide notice** are filled in once per site, on the **Site settings** item under the site's home page ([site chrome](components/site-chrome.md)).
+  The main navigation takes at most eight items.
+- **A notice** can have an expiry time, after which it disappears without anyone having to remove it.
+
+The help text under each field in the back office explains the field.
+Not every field has help text yet; where it is missing, the component's page in [docs/components](components/) has the details.
+
+## What the site does when something is missing
+
+The site never shows a broken component.
+It leaves out what it cannot show safely, so a missing value usually means something quietly does not appear.
+
+| If you | Then |
+|---|---|
+| Leave a required field empty | The back office will not publish the page. Content saved before a field became required leaves its component off the page |
+| Use an image whose media item has no **alt text** | The image is not shown. Add alt text on the media item in the Media section |
+| Add a link that is not a web address, email address, phone number or page on this site | The link is left out |
+| Tick "open in a new tab" on a link | Screen readers are told that it opens a new tab |
+| Type HTML into a text field | It is shown as text, not as formatting |
+
+Alt text describes what the image shows for people who cannot see it.
+An image that is only decoration belongs in the design, not in content; ask a developer.
+
+## Headings
+
+The page title is the page's only top-level heading.
+Component headings are the next level down, and rich text offers only the two levels below the page title, so the page's outline stays in order for screen readers and search engines.
+
+- Use a heading for a new section, not to make text bigger or bold.
+- Do not skip a level: a section's subheadings come directly below its heading.
+- Rich text inside a component that has its own heading, such as **Media and text** or **Callout**, offers only the lower heading level.
+
+## Rich text
+
+The rich-text editor has no image, source-code, style or class tools.
+To place an image, use the **Image** or **Media and text** component; to highlight something, use a **Callout** or **Quote**.
+
+## Page ownership and review dates
+
+Every page has a **Content owner** and a **Review date** (ADR 0018).
+The owner is the person accountable for the page being accurate, and the review date is when they next check it.
+
+Pages with no owner, or with a review date that has passed or falls within 30 days, are listed in the back office under **Settings**, **Health Check**, **Content**.
+The **Site settings** item is not a page and needs neither field.
+
+## Search engines and site search
+
+- **Meta description**, on most page types, is the text search engines show under the page title.
+  Aim for under 160 characters.
+  Articles use their **Summary** instead.
+- **Hide from site search** leaves the page out of this site's own search results.
+  Search engines still find it.
+- **Leave out of the sitemap** leaves the page out of the list of pages that search engines read.
+  A real page rarely needs it.
+
+## Moving, renaming and deleting pages
+
+When you move or rename a published page, Umbraco records a redirect from its old address, so links to it keep working.
+
+A redirect from an address that this site never had, such as a page on a previous website, is not made in the back office.
+Those redirects are kept with the site's code ([ADR 0009](adr/ADR-0009-redirect-map-and-domain-project.md)); ask a developer to add one.
+Do the same before you delete a page that other sites link to, because deleting a page does not create a redirect.
+
+## Forms
+
+The **Form** component collects a visitor's name, email address, and optionally a company and message, and sends them to the marketing platform ([form](components/form.md)).
+You choose the list the enquiry goes to and the version of the consent wording, and write the heading, introduction and thank-you message.
+
+- The visitor's fields and the consent wording are fixed in the site's configuration, so they cannot be changed in the back office.
+  New wording is added as a new version by a developer, and then you choose it.
+- The thank-you message appears only after the marketing platform confirms that it received the enquiry.
+- If a form does not appear on the site, the form may be switched off for that environment; ask a developer.
+
+## Sites that share one back office
+
+Where several sites share one back office, each site has its own editor group, which an administrator adds you to ([multi-site](multi-site.md#editors)).
+Your group decides which site's content and media you can see.
+A group's access is set in the site's configuration and put back at every restart, so a change to it is made by a developer, not in the back office.
+
+## What only a developer can change
+
+- **Fields and page types.**
+  The document types, their fields and the data types are kept with the site's code.
+  A change made in a deployed back office's **Settings** section is flagged as a fault and undone at the next restart ([how schema and content flow](content-flow.md#changes-made-in-a-deployed-back-office)).
+  Ask a developer to make it.
+- **The theme**: colours, fonts and the look of the header and footer ([themes](themes.md)).
+- **Redirects** from addresses this site never had.
+- **Form fields and consent wording.**
