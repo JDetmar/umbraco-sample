@@ -37,6 +37,7 @@ The ledger records this as gap DEV-005 against ES-014.
 
 - Q: How is a production release marked, and who may mark it? → A: A dated tag `prod/YYYY-MM-DD.N`, created by a script the owner runs as part of the manual production deploy; only the owner may create `prod/*` tags, enforced by a tag rule.
 - Q: How long must a field removed by contraction stay recoverable? → A: 14 days of point-in-time backups in production, set in the infrastructure code and checked by a test.
+- Q: May the fast checks for FR-012 use uSync's own folder checker (`uSync.FolderChecks`) directly? → A: Yes, as a direct reference from the repository policy tests, with its own ES-015 entry in `docs/dependencies.md` and its version kept equal to uSync's; adopted only if a plan-phase spike shows it handles the shared schema folder and each host's own folder together, and otherwise the checks are written in the repository tests.
 
 ## User Scenarios & Testing *(mandatory)*
 

@@ -34,4 +34,5 @@
 - The owner answered both clarifications on 2026-12-11 (FR-020: dated `prod/*` tags only the owner may create; FR-021: 14 days of point-in-time backups); see the spec's Clarifications section.
 - The Input line quotes the request verbatim, including tool names; the spec body itself names no types, classes or files.
 - The spec assumes the owner accepts the single-step design (Assumptions); the owner confirms that when approving the spec.
-- Whether tests may reference the schema tool's own folder checker directly is a dependency decision for the plan (ES-015), not a spec question.
+- The owner chose, on 2026-12-11, a direct reference to the schema tool's own folder checker from the repository policy tests (recorded under Clarifications).
+- Its ES-015 entry and the spike on the two-folder layout belong to the plan; if the spike fails, the checks are written in the repository tests instead.
