@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-11
 
-**Status**: Draft
+**Status**: Approved
 
 <!--
   Status is one of: Draft, Approved, Implemented.
@@ -247,4 +247,6 @@ A recovery restores production content inside the production boundary and never 
 
 ## Owner Approval
 
-- **Approved**: [not yet]
+- **Approved**: 2026-12-11, [PR #159](https://github.com/JDetmar/umbraco-sample/pull/159)
+- The owner approved this draft in the authoring session on 2026-12-11, after the three clarifications above; the approval covers the assumptions, including the single-step design.
+- Recorded by the authoring agent at the owner's instruction; the agent did not approve it.
