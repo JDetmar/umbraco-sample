@@ -22,7 +22,7 @@ How to read the status column:
 | ES-009 | Safety net | not assessed | |
 | ES-010 | Scope | not assessed | |
 | ES-011 | Mainline and release identity | deviation | DEV-001: admins can bypass required checks. |
-| ES-012 | Authoritative gate | deviation | DEV-001. `make` targets are the gate CI runs (`.github/workflows/ci.yml`). |
+| ES-012 | Authoritative gate | deviation | DEV-001; DEV-028 (a failed scheduled check reaches nobody but GitHub's email, and names no owner or response time). `make` targets are the gate CI runs (`.github/workflows/ci.yml`). |
 | ES-013 | Pinned builds | compliant | Central package versions, committed lock files, SDK and Actions pinned; see the ledger. |
 | ES-014 | Compatibility and recovery | deviation | DEV-003 (Umbraco upgrade migrations), DEV-005 (uSync property removal). |
 | ES-015 | Ownership tradeoff | compliant | [Dependency register](dependencies.md) with owner approvals. |
@@ -57,7 +57,7 @@ How to read the status column:
 | ES-044 | Safe retries | not assessed | Built with the lead form: one retry with the same idempotency key, the key kept across re-renders, and a double submit stores one lead (`LeadFormTests`); awaiting assessment in the ledger. |
 | ES-045 | Overload | not assessed | DEV-021 (no per-client rate limit on site search; each search is bounded in size and work) |
 | ES-046 | Lifecycle and failure testing | not assessed | Built with the lead form: outage, timeout and disconnect paths are tested (`MapClientContractTests`, `LeadFormTests`); awaiting assessment in the ledger. |
-| ES-047 | Bounded execution | not assessed | DEV-015 (single replica, accepted for dev) applies. Azure budget with alerts in the stack (`infra/UmbracoSample.Infra/SiteInfrastructure.cs`); Lighthouse byte and request budgets. |
+| ES-047 | Bounded execution | not assessed | DEV-015 (single replica, accepted for dev) applies. Azure budget with alerts in the stack (`infra/UmbracoSample.Infra/SiteInfrastructure.cs`); dev SQL compute past the free allowance is billed, bounded by the database's 1 vCore maximum, and the alerts only notify (ADR 0030); Lighthouse byte and request budgets. |
 | ES-048 | AI and telemetry budgets | not assessed | Log Analytics with a 30-day retention cap. |
 | ES-049 | Inventory and immutable promotion | unknown | DEV-014 (image not signed or attested). One image built per commit and promoted by digest. |
 | ES-050 | Attestations and verification | deviation | DEV-014: the published image is not signed or attested. |
@@ -108,6 +108,7 @@ How to read the status column:
 | TST-15 | SEO checks | partly | Lighthouse SEO category at 0.9 or above, canonical link, structured data tested. No broken-link crawl yet. |
 | TST-16 | Production smoke tests with automatic rollback | partly | `scripts/smoke.sh` after every dev deploy. Rollback follows ES-014 (see ENV-03); production is deferred. |
 | TST-17 | Cross-browser and mobile visual checks | gap | Not started. Every e2e check runs in Chromium in one image, with its fallback fonts, so a theme's named fonts as a device has them (Charter, Georgia and the like) are never rendered; headings break long words (`overflow-wrap`), so a wider device font wraps rather than scrolling sideways. |
+| TST-18 | Scheduled vulnerability scanning, vendor feeds included | partly | `advisories.yml` runs `make vuln`, `make vendor-advisories` (the repository advisories of umbraco/Umbraco-CMS, Jumoo/uSync and umbraco/Umbraco.StorageProviders) and `make frontend-audit` on `main` daily. DEV-027 stays open until a scheduled run is seen passing on `main`. The site images' operating-system packages are not scanned. |
 | CMP-01 | Components meet WCAG 2.2 AA | partly | Images without alt text are not rendered, heading rules in the blocks, contrast-tested tokens, axe scans; in every theme, the focus rings by keyboard (`e2e/tests/journeys.spec.mjs`) and reflow at 320 pixels (`e2e/tests/reflow.spec.mjs`). Text spacing (WCAG 1.4.12) is a manual step only. DEV-008: no manual assistive-technology check yet. |
 | CMP-02 | Accessibility and tracker gates on every pull request | partly | The e2e and integration jobs are required checks (ruleset main-2); admins can bypass them (DEV-001), and the ledger records the accessibility gate under DEV-008. |
 | CMP-03 | Legal and privacy approval for sensitive content changes | outside the code | An editorial workflow commitment; Umbraco workflow configuration would be the place to enforce it. |
@@ -121,6 +122,7 @@ How to read the status column:
 | OPS-04 | SLOs for availability and page speed | gap | Not started. |
 | OPS-05 | Backups with tested restores | planned | Media: blob and container soft delete declared, 7 days in dev and 30 in prod (`Media_soft_delete_is_declared`); it does not cover deleting the storage account itself. Database: Azure SQL automatic backups. A weekly restore test in dev (`restore-test.yml`, ADR 0019) restores the database to a copy, checks it inside the network (`RestoreCheck`) and deletes it, timing the restore; no run has proved it yet. Media restore is not exercised: the deploy identity has no data-plane role on storage. |
 | OPS-06 | Incident runbooks and on-call | outside the code | |
+| OPS-07 | Security releases applied within a defined time | gap | No time by severity is defined yet, and the time from advisory to deployed fix is not recorded. The daily scan (TST-18) bounds detection to a day; daily Dependabot discovery for NuGet and the base images proposes the fix. |
 | OWN-01 | One team owns the repository, environments and pipeline; no direct production access | partly | Infrastructure only through Pulumi and the pipeline; dev deploys only through CD (ADR 0013). Production is deferred. |
 | OWN-02 | All work arrives as pull requests and merges after review | partly | Every change is a pull request with an independent review (delegation envelope); not enforced for admins (DEV-001). |
 | OWN-03 | Named product owner and marketing counterpart | outside the code | |
