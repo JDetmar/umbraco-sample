@@ -16,7 +16,7 @@
 
 **Tests**: Requested for every user story (constitution, principle IV).
 
-This spec turns the accepted revision of [ADR 0018](../../docs/adr/ADR-0018-page-owner-and-review-date.md) into stories and acceptance scenarios. The ADR holds the decision and its reasons; where the two differ, the ADR wins and this spec is corrected before approval. Three points the ADR does not decide are marked for the owner under Requirements.
+This spec turns the accepted revision of [ADR 0018](../../docs/adr/ADR-0018-page-owner-and-review-date.md) into stories and acceptance scenarios. The ADR holds the decision and its reasons; where the two differ, the ADR wins unless the owner decides to amend it before any code. Three points the ADR left open were answered by the owner on 2026-12-12 (see Clarifications and FR-019 to FR-021): FR-019 keeps the ADR's single 12-month default, while FR-020 (publish warning) and FR-021 (scheduled counts for monitoring) extend the ADR and are recorded by amending ADR 0018 before any code.
 
 One point has changed since ADR 0018 was accepted. It says the old review date is removed together with the code. [ADR 0031](../../docs/adr/ADR-0031-schema-changes-under-the-startup-import.md), accepted on 2026-12-11, does not allow a removal in the release that adds new fields. This spec follows ADR 0031: the old date stops being used first and is removed in a later step of its own (FR-007, FR-022). ADR 0018 is amended to say so before any code, with the owner's confirmation.
 
@@ -24,9 +24,17 @@ Terms used below:
 
 - **Page**: content a visitor can open. A site's settings and other content with no page of its own are not pages.
 - **Section**: an item directly under a site's home page, together with everything beneath it. It is usually a page. It can also be a folder that holds pages, such as the folder the person pages sit in.
-- **Effective owner** and **effective cycle**: the value that applies to a page, whether it is set on the page or comes from a page above it.
+- **Effective owner** and **effective cycle**: the value that applies to a page, whether it is set on the page or comes from a page or folder above it.
 - **Finding**: a reason a page needs attention: it has no owner, it is overdue, or it is due soon.
 - **Overdue**: the due date is before today. **Due soon**: the due date is today or one of the 30 days after it. A page is never both.
+
+## Clarifications
+
+### Session 2026-12-12
+
+- Q: Should the default review cycle be one 12-month default for every page or differ by kind of page (FR-019)? → A: One default of 12 months for every page, matching ADR 0018; sections already set and inherit their own cycle.
+- Q: What should happen when an editor publishes a page with no effective owner (FR-020)? → A: Allow publishing and warn the editor as they publish. ADR 0018 is amended to record this before any code.
+- Q: When should findings be produced (FR-021)? → A: On demand and on a schedule, recording per-site counts (with no owner names) where operator monitoring can alert on them, with no message to owners. ADR 0018 is amended to record this before any code.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -42,7 +50,7 @@ An editor responsible for a section sets a content owner and a review cycle on t
 
 1. **Given** a section page with an owner and child pages with none, **When** the governance summary is produced, **Then** every child page has that owner as its effective owner and none is counted as ownerless.
 2. **Given** a child page that sets its own owner, **When** the summary is produced, **Then** that page's effective owner is its own, and pages beneath it take that owner in turn.
-3. **Given** a page with no review cycle on itself or on any page above it, **When** its due date is worked out, **Then** the default cycle of 12 months applies and no finding is raised for the missing cycle.
+3. **Given** a page of any type with no review cycle on itself or on any page or folder above it, **When** its due date is worked out, **Then** the single default cycle of 12 months applies and no finding is raised for the missing cycle.
 4. **Given** a home page with no owner, **When** the summary is produced, **Then** it reports an error for that site, and every page with no owner between itself and the home page is counted as ownerless.
 5. **Given** an owner whose account has been disabled or deleted, **When** the summary is produced, **Then** every page that had that person as its effective owner is counted as ownerless, and none of them falls back to an owner further up the tree.
 6. **Given** a page moved from one section to another, **When** the summary is next produced, **Then** the page takes its owner and cycle from its new place in the tree.
@@ -50,6 +58,8 @@ An editor responsible for a section sets a content owner and a review cycle on t
 8. **Given** a folder that holds pages, with an owner and a cycle set on the folder, **When** the summary is produced, **Then** the pages in it take those values, and the folder is named as their section.
 9. **Given** a page that still holds an old review date, **When** its due date is worked out, **Then** the old date plays no part in it.
 10. **Given** the later step that removes the old review date, **When** an editor opens a page after it, **Then** the old review date is gone and the three new fields and their values are unchanged.
+11. **Given** a page with no effective owner (including one whose effective owner's account is disabled or deleted), **When** an editor publishes it, **Then** the page publishes and the back office warns the editor that the page has no effective owner.
+12. **Given** a page that has an active effective owner (on itself or inherited), **When** an editor publishes it, **Then** the page publishes with no missing-owner warning; **and given** a page with no effective owner saved as a draft, **When** an editor saves it, **Then** no missing-owner warning is shown.
 
 ---
 
@@ -92,6 +102,8 @@ An administrator who looks after content quality opens the governance summary in
 5. **Given** a page that is not published, **When** the summary is produced, **Then** the page is not counted.
 6. **Given** an instance that serves more than one site, **When** the summary is opened, **Then** it gives the counts and the two top-ten lists for each site separately, each under the site's name.
 7. **Given** a back-office user with no access to the settings area, **When** they look for the summary, **Then** they cannot open it and see no owner names from it.
+8. **Given** published pages with findings and nobody opening the summary or the list, **When** the scheduled check runs, **Then** the per-site counts for each finding (no owner, overdue, due soon) are recorded where operator monitoring can alert on them, with no owner names and no message sent to owners.
+9. **Given** an environment where the governance start date has not been set, **When** the scheduled check runs, **Then** it records the configuration error for operator monitoring and records no due-date counts.
 
 ---
 
@@ -105,8 +117,8 @@ A content owner opens the full list at an address the editor guide gives, while 
 
 **Acceptance Scenarios**:
 
-1. **Given** a signed-in back-office user with access to content, **When** they download the list, **Then** it holds one row for each published page with its name, address, section, effective owner, the page the owner came from, review cycle, last-reviewed date, due date and findings.
-2. **Given** a page whose owner is inherited, **When** it appears in the list, **Then** its row names the page that set the owner.
+1. **Given** a signed-in back-office user with access to content, **When** they download the list, **Then** it holds one row for each published page with its name, address, section, effective owner, the page or folder the owner came from, review cycle, last-reviewed date, due date and findings.
+2. **Given** a page whose owner is inherited, **When** it appears in the list, **Then** its row names the page or folder that set the owner.
 3. **Given** any row in the list, **When** it names an owner, **Then** it gives the owner's name and never an email address.
 4. **Given** someone who is not signed in to the back office, or a back-office user with no access to content, **When** they ask for the list, **Then** they are refused and receive no page data.
 5. **Given** an instance that serves more than one site, **When** an editor of one site downloads the list, **Then** it holds only pages of the sites that editor may edit.
@@ -133,8 +145,8 @@ Owner and cycle
 
 - **FR-001**: An editor MUST be able to set, on any page, a content owner chosen from the back-office users, a review cycle of 3, 6, 12 or 24 months, and the date the page was last reviewed. All three are optional. On a folder that holds pages, an editor MUST be able to set the owner and the cycle.
 - **FR-002**: The site MUST give every page an effective owner: the owner set on the page, otherwise the owner set on the nearest page or folder above it that has one.
-- **FR-003**: The site MUST give every page an effective cycle in the same way, and MUST use a default of 12 months where no page in that line sets one.
-- **FR-004**: The site MUST record, for each effective owner and cycle, which page it came from.
+- **FR-003**: The site MUST give every page an effective cycle in the same way, and MUST use a default of 12 months where no page or folder in that line sets one.
+- **FR-004**: The site MUST record, for each effective owner and cycle, which page or folder it came from.
 - **FR-005**: The site MUST treat an owner whose account is disabled or deleted as no owner, without falling back to an owner further up the tree.
 - **FR-006**: The site MUST report an error while a site's home page has no owner.
 - **FR-007**: From the release that adds the new fields, the site MUST NOT use the old review date for any due date, finding, summary or list. The old field MUST stay on every page type in that release, marked for editors as no longer used.
@@ -152,21 +164,21 @@ Findings, summary and list
 
 - **FR-013**: The site MUST raise these findings for published pages: no effective owner; overdue, when the due date is before today; and due soon, when the due date is today or one of the 30 days after it. A page MUST NOT be counted as both overdue and due soon.
 - **FR-014**: The back office MUST show a summary with the number of pages for each finding, the ten sections and the ten owners with the most findings, and a way to the full list. On an instance with more than one site it MUST give these for each site separately. The summary MUST be open only to back-office users with access to the settings area.
-- **FR-015**: The site MUST offer the full list as a download that opens in a spreadsheet, with one row for each published page: name, address, section, effective owner and the page it came from, review cycle, last-reviewed date, due date and findings.
+- **FR-015**: The site MUST offer the full list as a download that opens in a spreadsheet, with one row for each published page: name, address, section, effective owner and the page or folder it came from, review cycle, last-reviewed date, due date and findings.
 - **FR-016**: The list MUST be available only to a signed-in back-office user with access to content, and on an instance with more than one site it MUST hold only pages of the sites that user may edit.
 - **FR-023**: A signed-in user with access to content but not to the settings area MUST be able to open the list at a fixed address, and the editor guide MUST give that address.
 - **FR-017**: The summary and the list MUST name owners by name and MUST NOT show an email address.
 - **FR-018**: The summary and the list MUST reflect what is published, not drafts.
 
-Not decided by ADR 0018 (the owner answers these before approval):
+Decided by the owner on 2026-12-12 (FR-020 and FR-021 extend ADR 0018, which is amended before any code):
 
-- **FR-019**: The default review cycle MUST be [NEEDS CLARIFICATION: one default of 12 months for every page, as ADR 0018 says, or a default that can differ by kind of page, as `docs/plan.md` item 6 lists? Options: (A) one default; (B) a default per kind of page, such as a shorter one for news and a longer one for policy pages].
-- **FR-020**: When an editor publishes a page with no effective owner, the site MUST [NEEDS CLARIFICATION: `docs/plan.md` item 6 lists "enforcement at publish"; ADR 0018 only detects. Options: (A) allow it and raise the finding; (B) allow it and warn the editor as they publish; (C) refuse to publish until an owner applies].
-- **FR-021**: Findings MUST be produced [NEEDS CLARIFICATION: `docs/plan.md` item 6 lists "scheduled flagging"; ADR 0018 defers the email digest and has findings worked out only when someone opens the summary or the list. Options: (A) on demand only, as the ADR says; (B) also on a schedule, recording the counts where the operator's monitoring can alert on them, with no message to owners; (C) wait for the deferred digest and decide then].
+- **FR-019**: The default review cycle MUST be a single 12-month default for every page type, applied whenever neither the page nor any page or folder above it sets a cycle (confirming FR-003 and ADR 0018; no per-type default).
+- **FR-020**: When an editor publishes a page with no effective owner (including one whose effective owner's account is disabled or deleted), the site MUST allow the publish and MUST warn the editor in the back office that the page has no effective owner. Saving a draft MUST NOT raise this warning.
+- **FR-021**: In addition to running on demand for the summary and the list, the site MUST evaluate findings on a recurring schedule (on the scheduling server only, where server roles are separated) and record the per-site counts for each finding where operator monitoring can alert on them. Scheduled output MUST NOT contain owner names or email addresses, and MUST NOT send messages to owners.
 
 ### Content the Editor Manages
 
-- **Content owner**: the person answerable for a page being correct and current. Chosen from the back-office users. Optional on every page; left empty, the page takes the owner from the nearest page above that has one.
+- **Content owner**: the person answerable for a page being correct and current. Chosen from the back-office users. Optional on every page; left empty, the page takes the owner from the nearest page or folder above that has one.
 - **Review cycle**: how often the page is checked: 3, 6, 12 or 24 months. Optional; left empty, the page takes the cycle from above, or the default.
 - **Last reviewed**: the date the owner last checked the page. Optional; left empty, the page is treated as never reviewed and gets a first due date. Pages only; a folder is not reviewed.
 - **Review date** (being retired): the single date from the first version. Shown as no longer used until the later step removes it.
@@ -175,7 +187,7 @@ Not decided by ADR 0018 (the owner answers these before approval):
 
 ### Editor Experience (ARC-01, CMP-04)
 
-The three fields sit together in one governance group on every page type; a folder that holds pages has the owner and the cycle. Each has help text in plain language that says what happens when it is left empty, for example "Leave empty to use the owner of the section this page sits in." The review cycle is a choice of four values, so no editor types a number. Nothing is required, so an editor is never blocked from saving a draft by governance (FR-020 decides what happens at publish). Until its removal step, the old review date stays in the group with help text that says it is no longer used and that the last-reviewed date replaces it. The editor guide gives the address of the list, because editors cannot open the settings area where the summary lives. The feature adds no component and no image, so alt text guidance is not affected.
+The three fields sit together in one governance group on every page type; a folder that holds pages has the owner and the cycle. Each has help text in plain language that says what happens when it is left empty, for example "Leave empty to use the owner of the section this page sits in." The review cycle is a choice of four values, so no editor types a number. Nothing is required, so an editor is never blocked from saving a draft or publishing by governance; publishing a page with no effective owner succeeds and warns the editor, while saving a draft shows no warning (FR-020). Until its removal step, the old review date stays in the group with help text that says it is no longer used and that the last-reviewed date replaces it. The editor guide gives the address of the list, because editors cannot open the settings area where the summary lives. The feature adds no component and no image, so alt text guidance is not affected.
 
 ### Rendering States (ARC-02, TST-05)
 
@@ -199,14 +211,14 @@ Not affected: no public address is added or changed, and there is no change to r
 
 ### Third Parties and Personal Data (TST-10, CMP-03, ARC-06)
 
-No third party is added: no script, host, frame or tracker. The only personal data involved is the name of a back-office user chosen as an owner. That account already exists; nothing new about the person is stored. The list shows those names to signed-in back-office users and shows no email address. It is a new way to read who owns which page, so the threat model for the back office is extended before any code is written (constitution, principle V). No form is added and nothing is collected from visitors, so no Legal/Privacy approval of a new form applies.
+No third party is added: no script, host, frame or tracker. The only personal data involved is the name of a back-office user chosen as an owner. That account already exists; nothing new about the person is stored. The list shows those names to signed-in back-office users and shows no email address. Scheduled finding counts record only numbers per site and never include owner names or email addresses (ES-025). The list is a new way to read who owns which page, so the threat model for the back office is extended before any code is written (constitution, principle V). No form is added and nothing is collected from visitors, so no Legal/Privacy approval of a new form applies.
 
 ## Framework Requirements Touched *(mandatory)*
 
 | ID | How this feature affects it |
 |---|---|
 | GOV-02 | Every page has an effective owner and a due date once each site's home page has an owner, without anyone setting them page by page. Moves the requirement from "partly" towards "met"; the traceability page changes only when the evidence exists |
-| GOV-03 | Ownerless, overdue and due-soon pages are worked out for the summary and the list. Whether that happens without anyone looking depends on FR-021; while owners are not told, the requirement stays "partly", as ADR 0018 says |
+| GOV-03 | Ownerless, overdue and due-soon pages are worked out on demand for the summary and the list, and on a schedule as per-site counts (no owner names) for operator monitoring alerts (FR-021). While owners themselves are not told, the requirement stays "partly", as ADR 0018 says |
 | TST-14 | The summary and the list are sized for about 1,500 pages; public pages and their budgets are untouched |
 | ARC-03 | The content model changes in two steps: the new fields are added, and the old review date is removed later under the repository's rule for removing schema |
 | CMP-03 | Not triggered: no new form and no personal data collected from visitors. Listed because owner names appear in the list |
@@ -221,10 +233,14 @@ No third party is added: no script, host, frame or tracker. The only personal da
 - **SC-006**: A person who is not signed in to the back office gets no page name, address or owner name from the list.
 - **SC-007**: For one site, the summary fits on one screen whatever the number of pages with findings.
 - **SC-008**: After the step that removes the old review date, no page has lost a content owner, a review cycle or a last-reviewed date.
+- **SC-009**: Publishing a page with no effective owner succeeds and shows a missing-owner warning to the editor, while publishing a page with an active effective owner (or saving a draft without one) shows no warning.
+- **SC-010**: On a scheduled run with nobody opening the back office, operator monitoring receives the per-site counts for each finding, with zero owner names or email addresses in the emitted output.
 
 ## Assumptions
 
-- ADR 0018's accepted revision is the source for every rule here that it decides. This spec adds acceptance scenarios, the multi-site behaviour and the three open points.
+- ADR 0018's accepted revision is the source for every rule here that it decides. This spec adds acceptance scenarios, the multi-site behaviour and the three owner decisions from 2026-12-12 (FR-019, FR-020, FR-021).
+- FR-020 (warning on publish with no effective owner) and FR-021 (scheduled per-site counts for operator monitoring) extend ADR 0018. ADR 0018 gets an amendment recording both owner decisions before any code, alongside the two-step retirement below.
+- The cadence of the scheduled check and the monitoring signal it emits are chosen in the plan; the spec requires only that per-site counts are recorded on a schedule without owner names or email addresses.
 - The old review date is retired in two steps, as ADR 0031 requires, and not with the code, as ADR 0018 says. ADR 0018 gets an amendment that says so before any code.
 - A folder that holds pages can carry an owner and a cycle, so that pages such as person pages have a section. ADR 0018 puts the fields "on every page type" and does not mention folders.
 - Editors reach the list by its address, given in the editor guide. No menu entry is added for it, because ADR 0018 chose to add no front-end code to the back office. The plan confirms that a signed-in editor's browser can open that address directly; if it cannot, that comes back to the owner before code.
