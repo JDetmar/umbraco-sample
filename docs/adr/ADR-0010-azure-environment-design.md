@@ -60,3 +60,9 @@ Settings are parsed and validated before any resource is declared (`SiteSettings
 - **Purge protection reserves the vault name.** After `pulumi destroy`, the soft-deleted vault keeps its fixed name for the 30-day retention and cannot be purged, so recreating the same stack within that window fails; use a new stack name or wait. Purge protection cannot be turned off once on, so this holds for the existing dev vault too.
 - **Expected cost** (see `docs/plan.md`): dev close to zero when idle (scale to zero, free SQL allowance, capped logs); prod about $30-40/month without the edge and $60-90 with Front Door Standard. The budget alert is the backstop.
 - Revisit when the edge is added, when a second region is needed, when the SQL public endpoint must go, or when the threat model adds the marketing platform credential.
+
+## Amended by ADR 0030 (accepted, 2026-12-10)
+
+[ADR 0030](ADR-0030-dev-databases-bill-past-the-free-allowance.md) changes what a dev database does when its free monthly allowance runs out.
+It bills compute past the allowance instead of pausing until the next month, because a paused database stopped sites-dev from 2026-12-07.
+Dev still uses the free allowance first, so "dev close to zero when idle" above holds only while a month stays inside it.

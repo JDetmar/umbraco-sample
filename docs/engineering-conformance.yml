@@ -76,6 +76,9 @@ clauses:
       - obligation: Immediate material-risk checks block the merge event
         status: deviation
         deviation: DEV-001
+      - obligation: Non-blocking lanes expose failures, an owner, and a response expectation
+        status: deviation
+        deviation: DEV-028
   ES-013:
     status: compliant
     evidence:
@@ -561,7 +564,7 @@ deviations:
       - Untrusted or semi-trusted input is validated or encoded at the boundary where it is rendered
     summary: No site root has an Umbraco domain and AllowedHosts is not set, so robots.txt's Sitemap line and the sitemap's addresses use whatever Host header the request carries. A request with a forged host gets a robots.txt and sitemap naming that host.
     consequence: Only the requester sees the forged addresses while nothing caches the files. Once a shared cache (the planned Front Door, DEV-010) keys on path alone, one forged request could serve a wrong sitemap to every crawler; and behind Front Door the origin host would be the container app's, not the public domain.
-    compensating_controls: The site serves both files with the full security headers and escapes every value; with a domain set on the root (as every deployed multi-site root must have, ADR 0020) both use the domain, not the request; responses carry Cache-Control public, max-age=300 only, and no shared cache sits in front of dev; dev holds only synthetic content. Since 2026-12-01 the infrastructure sets AllowedHosts to a stack's configured hostnames and the app's own address, with a mock test (ADR 0024); no dev stack has hostnames yet.
+    compensating_controls: The site serves both files with the full security headers and escapes every value; with a domain set on the root (as every deployed multi-site root must have, ADR 0020) both use the domain's host, not the request's, and take only the scheme from the request (T11); outside Development they never take the request's port (BoundDomainUrls, docs/multi-site.md); responses carry Cache-Control public, max-age=300 only, and no shared cache sits in front of dev; dev holds only synthetic content. Since 2026-12-01 the infrastructure sets AllowedHosts to a stack's configured hostnames and the app's own address, with a mock test (ADR 0024); no dev stack has hostnames yet.
     owner: repository-owner
     opened: 2026-11-30
     disposition: "Before the edge or any environment beyond dev: set the root's Umbraco domain to the public host name, and AllowedHosts to that name and the container app's own, per environment through the infrastructure, with a test that a request for another host is refused. Revisit threat model 0002 T11 with the edge. Before relying on dev hostnames (ADR 0024), also prove on dev the binding order, that probes sending the app's own address as Host are admitted, and the scope of the verification ID (T12), and add the integration test that a probe-style host is served while an unknown host is refused."
@@ -603,3 +606,14 @@ deviations:
     opened: 2026-12-10
     disposition: "The daily advisories workflow, the vendor advisory check (also in CI) and daily Dependabot discovery for NuGet and the site's base images, added on 2026-12-10, with `make vuln` scanning the infrastructure solution too, a Dependabot NuGet entry for infra/ and the multi-site Dockerfile in the docker entry. A red daily run is the owner's to answer, by an upgrade pull request or an assessment in the ledger with an expiry; times by severity are proposed as framework requirement OPS-07 (pull request 147). Close when the first scheduled run of advisories.yml on main passes all three jobs after pull request 145 is merged. Limits that stay after closing, to be recorded with the evidence: only the listed vendor repositories are read, so a vendor dependency added later needs its repository added to scripts/vendor-advisories.mjs (docs/dependencies.md says so); GitHub disables a public repository's scheduled workflows after 60 days without activity; and a failure reaches the owner as GitHub's email to whoever last changed the schedule."
 
+  - id: DEV-028
+    kind: gap
+    clauses: [ES-012]
+    obligations:
+      - Non-blocking lanes expose failures, an owner, and a response expectation
+    summary: "The scheduled checks (dev-check.yml, advisories.yml, restore-test.yml, mutation.yml) report a failure only as a red run in Actions and GitHub's email to whoever last changed the schedule. None names an owner or a response time. The sites-dev smoke test in the daily dev check failed on 2026-12-08, 2026-12-09 and 2026-12-10 and nobody acted: the sites-dev database had used its free monthly allowance on 2026-12-07 and paused until January (ADR 0030). It was found only when the CD deploys of 2026-12-10 failed, and the deploy step said only that the new revision did not become ready, not why."
+    consequence: "A dev environment can be down for days before anyone knows, and the first sign can be a red main that blocks every merge's deploy. The same gap would hide a failed advisory scan or restore test."
+    compensating_controls: "A red scheduled run is visible in Actions; CD runs the same smoke test after every deploy, so a broken environment turns main red at the next merge."
+    owner: repository-owner
+    opened: 2026-12-10
+    disposition: "Route every scheduled check's failure to something the owner watches (for example an issue the workflow opens or updates, assigned to the owner), and record a response expectation per check. When a revision does not become ready, have the deploy step print the revision's latest system events and console lines, so the cause is in the run log. Close when a deliberately failed scheduled run raises the alert."

@@ -7,7 +7,8 @@ Every requirement in [the engineering rigor framework](docs/engineering-rigor-fr
 - [Build-out plan](docs/plan.md)
 - [Dependency register](docs/dependencies.md)
 - [Architecture diagrams](docs/architecture.md)
-- [Contributing: how schema and content move between environments](CONTRIBUTING.md)
+- [Contributing: where to start as an editor, a component developer or a platform contributor](CONTRIBUTING.md)
+- [How schema and content flow through uSync](docs/content-flow.md)
 
 ## Getting started
 
@@ -21,4 +22,4 @@ make run
 
 `make run` starts the Aspire dashboard, a SQL Server container and the site, and installs Umbraco unattended with the admin user `admin@example.com`. `make validate` runs the same fast checks as CI.
 
-See [CLAUDE.md](CLAUDE.md) for every command and the repository rules, [CONTRIBUTING.md](CONTRIBUTING.md) for how schema and content flow (and do not flow) between your machine, CI, dev and production, and [docs/adr](docs/adr) for the decisions behind the stack.
+See [CLAUDE.md](CLAUDE.md) for every command and the repository rules, [CONTRIBUTING.md](CONTRIBUTING.md) for where to start, [docs/content-flow.md](docs/content-flow.md) for how schema and content flow (and do not flow) between your machine, CI, dev and production, and [docs/adr](docs/adr) for the decisions behind the stack.
