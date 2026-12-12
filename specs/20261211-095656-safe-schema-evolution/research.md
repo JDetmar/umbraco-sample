@@ -156,15 +156,15 @@ When a release re-adds a removed item (R14), it sets the entry's *recovered in*.
 From then on the entry no longer authorizes the removal, and no longer blocks references to the alias.
 The history stays.
 
-**Before production exists (proposed, needs the owner).**
+**Before production exists (approved by the owner on 2026-12-11 as an amendment of FR-010).**
 No `prod/*` tag exists yet, so a rule that every contraction names one would block every removal, rename and reshape from merging, even though only dev, with synthetic content, is deployed.
-The proposed rule has three parts:
+The rule has three parts:
 - While no `prod/*` tag exists, *after release* may be `pre-production`.
 - The release-level rules (contraction-only release and restore point) start with the first production release.
 - Once a `prod/*` tag exists, a new entry must name a real tag.
 
-This needs FR-010 amended, so ADR 0031 presents it for the owner.
-The alternative is to freeze schema removals until the first production release.
+An entry added before the first tag keeps `pre-production` afterwards; only entries added later must name a tag.
+The rejected alternative was to freeze schema removals until the first production release.
 
 ## R11. `uSync.FolderChecks` against our layout
 

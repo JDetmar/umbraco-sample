@@ -49,7 +49,7 @@ Implementation-time checks, each with its fallback, are listed in research: the 
 | ES-014 | Destructive contraction occurs in a later deployment, after consumers have stopped relying on the old shape | Guard integration tests (US1, US2); fast checks requiring a contraction declaration that names an earlier production release and, for removals and renames, no remaining reference (US3); the tag script and tag workflow refusing mixed releases (US4) | No | No |
 | ES-014 | Migrations are tested against representative synthetic volume and shape | Scale test: a declared property removal on about 1,500 synthetic pages with several versions each, timed against the 300-second allowance (FR-018) | No | No |
 | ES-014 | Immediate containment only when the previous artifact remains compatible | Rollback integration test: an older schema keeps the newer release's additions (US2) | No | No |
-| ES-031 | Immediate rollout containment preserves schema and data compatibility | As above (US2); ADR 0031 amends ADR 0015's consequences | Yes: ADR 0031 | Yes: accept ADR 0031 |
+| ES-031 | Immediate rollout containment preserves schema and data compatibility | As above (US2); ADR 0031 amends ADR 0015's consequences | Yes: ADR 0031 | Accepted 2026-12-11 |
 | ES-031 | Automated, encrypted, off-host, restore-tested backups; the owner understands the data-loss exposure | Infrastructure mock test for 14 days of point-in-time retention in prod (FR-021); the weekly drill restores one field on dev copies and fails on any mismatch (FR-017); runbook in `docs/content-flow.md` | No | No |
 | ES-001 | Tests verify owned behaviour with a meaningful failure oracle, including boundary and error cases | Each guard and check test asserts the stored rows and rendered output, not log lines alone; tests for unparseable items and missing declaration lists (FR-003) | No | No |
 | ES-002 | Critical domain logic receives mutation testing; invariant-rich pure logic receives property-based testing | Surface parser, comparison and decision in `UmbracoSample.Domain`, with CsCheck properties (for example, comparing a surface with itself yields no change; any removal is classified as a removal) and Stryker through `make mutation-domain` at its existing break threshold | No | No |
@@ -59,8 +59,8 @@ Implementation-time checks, each with its fallback, are listed in research: the 
 | ES-013 | Builds resolve from pinned inputs | `uSync.FolderChecks` pinned in `Directory.Packages.props`; a policy test keeps it equal to `uSync` | No | No |
 | ES-015 | New dependencies have a recorded justification | `docs/dependencies.md` row for `uSync.FolderChecks` | Yes: the row, in this pull request | Already approved (2026-12-11) |
 | ES-018 | Material dependency and layering rules are executable and fail the gate | The fast checks of US3 run in `make test` and `make validate`; the Domain architecture test still holds with the new code | No | No |
-| ES-019 | Significant decisions have an ADR | ADR 0031, "Schema changes under the startup import", amending ADRs 0015 and 0019 | Yes: in this pull request | Yes: accept it |
-| ES-023 | Changes to authorization and privileged operations have a threat model first | Threat model 0002 gains T15 to T17: start-up schema changes, production release marking, and field recovery | Yes: in this pull request | Yes: review the new rows |
+| ES-019 | Significant decisions have an ADR | ADR 0031, "Schema changes under the startup import", amending ADRs 0015 and 0019 | Yes: in this pull request | Accepted 2026-12-11 |
+| ES-023 | Changes to authorization and privileged operations have a threat model first | Threat model 0002 gains T15 to T17: start-up schema changes, production release marking, and field recovery | Yes: in this pull request | R6 decided 2026-12-11 |
 | ES-025 | Sensitive data is kept out of logs | Held-back items are named by alias and key only, through `SchemaDriftHealthCheck.Safe`; a test asserts no content value appears in the log or the health output | No | No |
 | ES-027 | Production data never enters dev or CI | Recovery runs as the database job inside the environment; the drill uses dev's synthetic content; logs carry names and counts only | No | No |
 | ES-030 | New production paths are diagnosable after deployment | One Warning per held-back item; `/health/schema` names them; the deploy smoke test still requires Healthy on a normal deploy (FR-006) | No | No |
@@ -86,7 +86,7 @@ Implementation-time checks, each with its fallback, are listed in research: the 
 
 ### Before Implementation (principle V)
 
-- **ADR**: ADR 0031, "Schema changes under the startup import", written in this pull request as Proposed; it amends ADR 0015's consequences and ADR 0019's drill scope, and refers to ADR 0025. It also proposes the pre-production rule for contractions, which needs the owner to amend FR-010.
+- **ADR**: ADR 0031, "Schema changes under the startup import", written in this pull request and accepted by the owner on 2026-12-11; it amends ADR 0015's consequences and ADR 0019's drill scope, and refers to ADR 0025. The owner approved its pre-production rule as an amendment of FR-010.
 - **Threat model**: threat model 0002 gains T15 (tampering through a schema file), T16 (a production release marked by someone other than the owner, or without its checks, including the DEV-001 limit) and T17 (field recovery handling production content), and owner risk R6, in this pull request.
 - **Dependency**: `uSync.FolderChecks`, approved by the owner on 2026-12-11 and recorded in `docs/dependencies.md` in this pull request.
 

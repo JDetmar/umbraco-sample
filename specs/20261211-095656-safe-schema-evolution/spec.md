@@ -23,7 +23,7 @@ The evaluation that led to this spec found, on the pinned CMS and schema tool ve
 
 - deletes every stored value of a page field whose definition is missing from the schema files, in every page version;
 - deletes a page type and every page of that type when the schema files carry a deletion marker for it;
-- hides, without deleting, the values of a shared field group (a composition) removed from a page type, and the drift check no longer sees the difference;
+- removes a shared field group (a composition) from a page type, hiding its values, and on the pinned CMS version also deletes unrelated stored values (fixed upstream in 17.9.0); the drift check no longer sees the difference;
 - hides blocks on live pages at once when a block type is removed from a block list's allowed types, and can make a page fail to render when none remain;
 - hides the values of a block field whose name changed, and the CMS drops them from a page the next time an editor saves it.
 
@@ -38,6 +38,16 @@ The ledger records this as gap DEV-005 against ES-014.
 - Q: How is a production release marked, and who may mark it? → A: A dated tag `prod/YYYY-MM-DD.N`, created by a script the owner runs as part of the manual production deploy; only the owner may create `prod/*` tags, enforced by a tag rule.
 - Q: How long must a field removed by contraction stay recoverable? → A: 14 days of point-in-time backups in production, set in the infrastructure code and checked by a test.
 - Q: May the fast checks for FR-012 use uSync's own folder checker (`uSync.FolderChecks`) directly? → A: Yes, as a direct reference from the repository policy tests, with its own ES-015 entry in `docs/dependencies.md` and its version kept equal to uSync's; adopted only if a plan-phase spike shows it handles the shared schema folder and each host's own folder together, and otherwise the checks are written in the repository tests.
+
+### Amendments after approval, 2026-12-11
+
+After the plan's spikes and an independent review of ADR 0031, the owner approved these amendments on 2026-12-11 ([PR #159](https://github.com/JDetmar/umbraco-sample/pull/159)), together with ADR 0031:
+
+- FR-001 also holds back changes to a field's data type or language variation and to a data type's editor (research R17).
+- FR-009 separates contractions (removal, rename, reshape) from narrowings, which name no release.
+- FR-010 lets a contraction name `pre-production` while no `prod/*` tag exists; FR-013 and FR-014 apply from the first production release.
+- FR-017 limits recovery to page, media and member type fields, with block element fields recovered by re-adding them.
+- Background item 3 is corrected: on 17.8.3, removing a composition also deletes unrelated stored values (research R6).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -147,7 +157,7 @@ The operator restores that field's values from the restore point onto the curren
 
 ### Functional Requirements
 
-- **FR-001**: At start-up, a site MUST NOT apply any schema change that would remove a field, a field group from a type, an allowed block type, a block field's current name, or a type, unless that exact change is declared as a contraction in the release being started.
+- **FR-001**: At start-up, a site MUST NOT apply any schema change that would remove a field, a field group from a type, an allowed block type, a block field's current name, or a type, or change a field's data type or language variation or a data type's editor, unless that exact change is declared as a contraction in the release being started.
 - **FR-002**: A schema item held back under FR-001 MUST leave the database and the live pages exactly as they were for that item.
 - **FR-003**: A schema item the start-up step cannot interpret MUST be held back and reported, not applied.
 - **FR-004**: The schema check MUST report every held-back item by name and kind, without content values, and MUST report the site's schema as unhealthy while any undeclared difference remains.
@@ -155,15 +165,15 @@ The operator restores that field's values from the restore point onto the curren
 - **FR-006**: After a normal additive release, the schema check MUST report healthy, so the post-deployment smoke test keeps requiring it.
 - **FR-007**: The repository MUST hold a reviewed record of the current schema surface: types, fields with their identity and name, field groups attached to each type, allowed block types, dropdown options, mandatory flags, validation patterns, block count limits, the data type behind each field, and how each varies by language.
 - **FR-008**: The fast checks MUST fail when the schema files differ from that record by any removal, rename or narrowing that is not declared, and MUST name each item.
-- **FR-009**: Each declared contraction MUST name the item, the kind of change, the reason, and the production release after which nothing uses the item.
-- **FR-010**: The fast checks MUST fail if a declared contraction's production release does not exist, or if anything in the repository still refers to the contracted item.
+- **FR-009**: Each declared contraction (a removal, rename or reshape) MUST name the item, the kind of change, the reason, and the production release after which nothing relies on the old shape. A declared narrowing MUST name the item, the change, the reason and what editors must do; it names no release and may ship in any release.
+- **FR-010**: The fast checks MUST fail if a declared contraction names a production release that does not exist (while no `prod/*` tag exists, a contraction may name `pre-production`, and FR-013 and FR-014 apply from the first production release), or if anything in the repository still refers to an item that is removed or renamed.
 - **FR-011**: The fast checks MUST fail on any file that tells the start-up step to delete items it does not list, and on any setting that would create such files.
 - **FR-012**: The fast checks MUST fail on undeclared deletion markers, duplicate identities, broken references and leftover merge conflict text in the schema folders.
 - **FR-013**: Marking a commit as a production release MUST fail when that release adds contraction declarations and also contains any change other than schema removals, the schema record and the contraction list.
 - **FR-014**: Marking a contraction release for production MUST record the restore point it relies on with the release.
 - **FR-015**: A declared deletion of a page type MUST NOT run while pages of that type exist; it MUST be held back and reported.
 - **FR-016**: Every deployed environment, dev included, MUST apply the same rules, so a contraction merged to the main branch is rehearsed on dev first.
-- **FR-017**: A recovery runbook MUST describe how to restore one field's values from a restore point onto current pages, and the scheduled restore exercise on dev MUST perform it and check the result.
+- **FR-017**: A recovery runbook MUST describe how to restore one page, media or member type field's values from a restore point onto current pages; a removed block element field is recovered by re-adding it, and pages saved since need their block value restored by hand. The scheduled restore exercise on dev MUST perform the page-field recovery and check the result.
 - **FR-018**: A contraction on a site of about 1,500 pages MUST finish within the start-up time the site is allowed.
 - **FR-019**: The documentation for developers and editors MUST describe the two-release way to remove or narrow schema, what editors see while a removal waits, and what a rollback does to the schema check.
 - **FR-020**: A production release MUST be marked by a dated tag of the form `prod/YYYY-MM-DD.N`, created by a step the owner runs as part of the manual production deploy (ADR 0013); only the owner may create such tags, enforced by a repository tag rule.
@@ -250,3 +260,4 @@ A recovery restores production content inside the production boundary and never 
 - **Approved**: 2026-12-11, [PR #159](https://github.com/JDetmar/umbraco-sample/pull/159)
 - The owner approved this draft in the authoring session on 2026-12-11, after the three clarifications above; the approval covers the assumptions, including the single-step design.
 - Recorded by the authoring agent at the owner's instruction; the agent did not approve it.
+- **Amendments approved**: 2026-12-11, [PR #159](https://github.com/JDetmar/umbraco-sample/pull/159) (see "Amendments after approval"); recorded by the authoring agent at the owner's instruction.

@@ -57,7 +57,7 @@ Entries are kept as history; recovery supersedes an entry instead of deleting it
 | change | A surface difference with its detail, such as removal of property `oldField` from type `contentPage` |
 | kind | `contraction` for a removal, rename or reshape; `narrowing` for a narrowing |
 | reason | Free text, for reviewers; for a narrowing, also what editors must do (for example, fix pages that use a removed option) |
-| after release | Contractions only: an existing `prod/YYYY-MM-DD.N` tag after which nothing used the old shape; `pre-production` is accepted only while no `prod/*` tag exists (proposed rule, needs the owner's amendment of FR-010) |
+| after release | Contractions only: an existing `prod/YYYY-MM-DD.N` tag after which nothing used the old shape; `pre-production` is accepted only for entries added while no `prod/*` tag exists (FR-010 as amended); such entries stay valid after the first tag |
 | declared in | The commit that added the entry, filled by the fast checks' message rather than by hand |
 | recovered in | Empty, or the release that re-added the item (research R14); once set, the entry no longer authorizes the change and no longer blocks references to the alias |
 
@@ -75,7 +75,7 @@ Entries are kept as history; recovery supersedes an entry instead of deleting it
 - The guard allows a declared change only when an entry that is not recovered matches its key, change and detail exactly.
 - A composition removal is never allowed while the pinned `Umbraco.Cms` is below 17.9.0 (research R6).
 - A page type deletion is never allowed while pages of that type exist (FR-015).
-- Before the first `prod/*` tag exists, the release-level rules (contraction-only release, restore point) cannot apply and are checked from the first production release on (proposed; see ADR 0031).
+- Before the first `prod/*` tag exists, the release-level rules (contraction-only release, restore point) cannot apply and are checked from the first production release on (FR-010 as amended, ADR 0031).
 
 ## Held-back item (FR-003, FR-004)
 

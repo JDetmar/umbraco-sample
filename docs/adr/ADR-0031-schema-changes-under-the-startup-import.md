@@ -1,6 +1,6 @@
 # 0031. Schema changes under the startup import (amends 0015 and 0019)
 
-- Status: Proposed
+- Status: Accepted by the owner on 2026-12-11 (project thread, "approved", on PR #159), with the spec amendments it proposed
 - Date: 2026-12-11
 - Decider: owner
 - Clauses: ES-002, ES-014, ES-015, ES-019, ES-023, ES-031, ES-038, ES-054; framework ARC-03, ENV-03, ENV-06, TST-06, OPS-05, GOV-04
@@ -75,7 +75,7 @@ The ledger records the gap as DEV-005.
    It records the restore point in the tag.
    Only the owner may create such tags.
    Dev rehearses each contraction when it merges.
-5. **Before production exists** (proposed; this needs the owner to amend FR-010).
+5. **Before production exists** (FR-010 as amended by the owner on 2026-12-11).
    While no `prod/*` tag exists, a contraction may name `pre-production` as its earlier release.
    The contraction-only and restore-point rules start with the first production release.
    Once a `prod/*` tag exists, every new contraction must name one.
