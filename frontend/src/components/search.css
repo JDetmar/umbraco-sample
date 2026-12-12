@@ -38,22 +38,44 @@
 }
 
 @media (min-width: 48rem) {
-  /* The navigation and the search form share one row; the form sits at its end. */
+  /* The navigation and the search form share one row; the form sits at its end. Nothing in the row moves when a later
+     part of it arrives while the page is still loading (a layout shift; docs/components/site-chrome.md): the row is
+     already as tall as the form, so the list does not move down to centre on it, and the form has a fixed width, so it
+     does not grow leftwards as its field and button arrive. */
   .c-nav {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-s) var(--space-l);
   }
 
-  .c-search-form__input {
-    width: 14rem;
+  .c-nav__list {
+    align-items: center;
+    min-block-size: calc(var(--size-target) + 2 * var(--space-xs));
+  }
+
+  /* The field's 14rem, the gap and the button as the spruce theme draws it, so the field keeps its 14rem there; where a
+     theme's button is wider or narrower, the field gives or takes the difference. */
+  .c-search-form {
+    inline-size: calc(14rem + var(--space-s) + 5.875rem);
   }
 }
 
-.c-search__field {
-  flex: 1 1 20rem;
+/* The query field takes the row and the button its own width; on a phone the button gets a row of its own, as in
+   every filter form. */
+.c-filters.c-search {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.c-filters.c-search .c-filters__actions {
+  grid-column: auto;
+}
+
+@media (max-width: 47.99rem) {
+  .c-filters.c-search {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .c-search__results {

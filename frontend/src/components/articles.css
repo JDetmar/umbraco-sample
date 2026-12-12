@@ -147,12 +147,15 @@
   font-size: var(--font-size-lead);
 }
 
-/* Filters: fields grow to share the row, and the actions take a row of their own on narrow screens, so a button never
-   wraps up beside a field. Selects and inputs share one height, so a row of them lines up. */
+/* Filters: each field takes a column and the actions two, and the actions take a row of their own on narrow screens, so
+   a button never wraps up beside a field. Selects and inputs share one height, so a row of them lines up.
+   The number of columns comes from the width alone, never from how many fields follow, and each field keeps to the top
+   of its row. The browser paints a page before all of it has arrived, so a field placed by the fields after it would
+   jump sideways when they arrive (a layout shift of a quarter of the window, docs/components/article-listing.md). */
 .c-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  align-items: start;
   gap: var(--space-m);
   margin-block: var(--space-l);
   padding: var(--space-l);
@@ -160,11 +163,9 @@
   background: var(--color-surface);
 }
 
-/* min-width 0: a select's longest option must not decide where the row wraps, or the row could rearrange as fonts
-   resolve (a layout shift). */
+/* min-width 0: a select's longest option must not decide how wide its column is. */
 .c-filters__field {
   display: flex;
-  flex: 1 1 12rem;
   min-width: 0;
   flex-direction: column;
   gap: var(--space-xs);
@@ -187,16 +188,20 @@
   font: inherit;
 }
 
+/* The actions come last, so lining them up with the bottom of the fields moves nothing that is already on the page. Two
+   columns hold the button and "Clear filters" on one line, so the link never wraps under the button and lifts it. */
 .c-filters__actions {
   display: flex;
   flex-wrap: wrap;
+  grid-column: span 2;
+  align-self: end;
   align-items: center;
   gap: var(--space-m);
 }
 
 @media (max-width: 47.99rem) {
   .c-filters__actions {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
   }
 }
 

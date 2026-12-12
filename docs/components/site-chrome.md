@@ -92,6 +92,7 @@ When the site has a [search page](search.md), the header adds a plain `GET` sear
 The chrome's look comes from the site's theme ([themes.md](../themes.md)); the markup is the same for every theme.
 
 - **Header:** a white bar with a decorative bottom line, the wordmark, the utility links and the call-to-action pill, then the main navigation row with the search form at its end.
+  Nothing in it moves while the page arrives: the wordmark is at least as tall as the controls that follow it, the navigation list is as tall as the search form, and the search form has a fixed width (components [README](README.md), "Nothing on screen moves while the page arrives").
   Top-level items are text with the accent underline described above; panel group headings are small uppercase labels in `color.accent-ink`.
   On wide screens a panel hangs below the navigation with a brand-coloured top edge and rounded lower corners, and fades in over 150 ms.
   Below 48rem the Menu control is an outlined pill.
