@@ -1,12 +1,12 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
     "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy'",
     "python_full_version >= '3.14' and platform_python_implementation == 'PyPy'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
-    "(python_full_version < '3.14' and sys_platform != 'emscripten') or (python_full_version < '3.12' and sys_platform == 'emscripten')",
+    "python_full_version < '3.12' or (python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform != 'emscripten')",
 ]
 
 [[package]]
@@ -897,7 +897,7 @@ wheels = [
 
 [[package]]
 name = "specify-cli"
-version = "1.4.3"
+version = "1.4.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -912,9 +912,9 @@ dependencies = [
     { name = "rich" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/32/1d/340518f4d33eb31f39c1e25e27cf31468090c25dc531e48ca60f73ebd00f/specify_cli-1.4.3.tar.gz", hash = "sha256:a4666bea02959c27758d265ebff3768dbc78f458557b31a46329bf19c1646dd6", size = 5535392, upload-time = "2026-11-19T14:46:57.249Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/17/fe/bf53cd852d61a0f1914aef7a57043d3bc3ae426155018411679f151012c8/specify_cli-1.4.8.tar.gz", hash = "sha256:1331e56022441ffc6b92756d53b700cad3ce0a26b3a0333e0c2f01ddcb3b99a0", size = 5639129, upload-time = "2026-12-04T19:54:16.37Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/de/ea/0b45367df9b4b1a0b438dc5871984fc82004af0e52d927797ad1353364fe/specify_cli-1.4.3-py3-none-any.whl", hash = "sha256:62d56f777092d53e17ce4c8bfa0ed09afb5dc6bf0c756278d811399c3e2c8045", size = 1275665, upload-time = "2026-11-19T14:46:55.806Z" },
+    { url = "https://files.pythonhosted.org/packages/1c/5e/7c3d1f124e4c0d65a0c45d1380017059845a0b75966ddb61ee6b2c5efd3d/specify_cli-1.4.8-py3-none-any.whl", hash = "sha256:a3fa9dbd50e4e9ff2c979d45912c833edf1e65887b1ab25b0e4683b675cddc2d", size = 1285998, upload-time = "2026-12-04T19:54:14.419Z" },
 ]
 
 [[package]]
@@ -998,7 +998,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "specify-cli", specifier = "==1.4.3" }]
+requires-dist = [{ name = "specify-cli", specifier = "==1.4.8" }]
 
 [[package]]
 name = "uvicorn"
