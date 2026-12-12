@@ -53,13 +53,15 @@ Entries are kept as history; recovery supersedes an entry instead of deleting it
 | Field | Rule |
 |---|---|
 | item key | The key of the type, property or data type |
-| item alias | Checked against the surface; for a removal or rename, the fast checks search the repository for it (FR-010) |
+| item alias | Checked against the surface; for a removal or rename, the fast checks search for references to the item (FR-010, "Reference rule" below) |
 | change | A surface difference with its detail, such as removal of property `oldField` from type `contentPage` |
 | kind | `contraction` for a removal, rename or reshape; `narrowing` for a narrowing |
 | reason | Free text, for reviewers; for a narrowing, also what editors must do (for example, fix pages that use a removed option) |
 | after release | Contractions only: an existing `prod/YYYY-MM-DD.N` tag after which nothing used the old shape; `pre-production` is accepted only for entries added while no `prod/*` tag exists (FR-010 as amended); such entries stay valid after the first tag |
-| declared in | The commit that added the entry, filled by the fast checks' message rather than by hand |
+| acknowledged references | Optional: files that still mention the alias because another type uses the same alias, each with a short reason, for review ("Reference rule") |
 | recovered in | Empty, or the release that re-added the item (research R14); once set, the entry no longer authorizes the change and no longer blocks references to the alias |
+
+When an entry was added is not stored: the fast checks take it from git history (the commit that first added the entry), which also decides whether `pre-production` was allowed for it.
 
 **Rules by kind**:
 
@@ -67,14 +69,23 @@ Entries are kept as history; recovery supersedes an entry instead of deleting it
 |---|---|---|---|
 | Guard lets it through at start-up only when declared | Yes | Yes | Not held back |
 | Names an earlier production release | Yes | Yes | No |
-| Nothing in the repository still uses the old alias | Yes | No (the item stays in use) | No |
+| Nothing in the repository still refers to the item ("Reference rule") | Yes | No (the item stays in use) | No |
 | Ships in a contraction-only release with a restore point (FR-013, FR-014) | Yes | Yes | No |
+
+**Reference rule** (FR-010): the search covers code, views, scripts, end-to-end tests and the seed content of the declared type, and leaves out the schema folders, the surface records and the declaration lists.
+When the alias exists only on the declared type, any mention fails.
+When other types share the alias (for example `heading`, on 20 shared types), the check fails on seed content of the declared type and on code that names the declared type; any other mention must be listed in *acknowledged references*, so a reviewer confirms it belongs to another type.
+
+**Renames**: a rename passes the reference rule only when nothing reads the old alias any more.
+The rename's release is contraction-only and may not change code, so a field that code reads is renamed by adding the new field, letting editors fill it, stopping use of the old one, and removing it (ADR 0031).
 
 **Further rules**:
 
-- The guard allows a declared change only when an entry that is not recovered matches its key, change and detail exactly.
+- The guard finds the current item as uSync does, by key and then by alias; if the item it finds has another key than the file or the entry, it holds the item back (research R2).
+- The guard allows a declared change only when an entry that is not recovered matches its key, change and detail exactly, and the key is not in the recovered keys stored in the database (research R14).
 - A composition removal is never allowed while the pinned `Umbraco.Cms` is below 17.9.0 (research R6).
 - A page type deletion is never allowed while pages of that type exist (FR-015).
+- A data type deletion is never allowed while any property in the database uses that data type, because Umbraco deletes those properties' values with it (research R3).
 - Before the first `prod/*` tag exists, the release-level rules (contraction-only release, restore point) cannot apply and are checked from the first production release on (FR-010 as amended, ADR 0031).
 
 ## Held-back item (FR-003, FR-004)

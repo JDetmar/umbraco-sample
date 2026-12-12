@@ -21,8 +21,10 @@ These checks are the ones no automated test can do, because they need the owner,
 
 ## 3. Rollback on dev (owner, once, after the guard is deployed)
 
-1. Merge an additive schema change, let CD deploy it, and enter a value in the new field in the dev back office.
-2. The owner deploys the previous image to dev by hand: `SITE_IMAGE` set to that image's digest, then `pulumi up` on the dev stack (`docs/infra-setup.md`). Agents do not run this step.
+1. Merge an additive schema change, let CD deploy it, and enter a value in the new field in the dev back office, on a page you created there rather than a seeded one.
+   Dev imports its seed content at every start, which would overwrite a value on a seeded page.
+2. The owner deploys the previous image to dev by hand: `SITE_IMAGE` set to that image's digest, then `pulumi up` on the dev stack (`docs/infra-setup.md`).
+   Agents do not run this step.
 3. Expected: the site is ready and serves pages; `/health/schema` is Unhealthy and names the new field as held back; the field and its value are still in the back office.
 4. Deploy the newer release again (the next merge to `main` does it through CD); `/health/schema` returns to Healthy.
 

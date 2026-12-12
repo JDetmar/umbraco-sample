@@ -41,7 +41,14 @@ Spike code is not carried into the feature; the guard is written again to the pr
 
 ## R2. What the guard can compare, and how
 
-**Decision**: For each item from a schema handler, the guard reads the current item from Umbraco by key and compares it with the incoming `XElement`, through a shared, framework-free surface model (R8).
+**Decision**: For each item from a schema handler, the guard finds the current item exactly as uSync will, by key and then by alias, and compares it with the incoming `XElement`, through a shared, framework-free surface model (R8).
+If the item it finds has another key than the file (or than the declaration, for a delete marker), the guard holds the item back.
+
+**Evidence for the alias fallback** (source, uSync v17.6.4; found by the independent review of 2026-12-11):
+
+- `SyncSerializerRoot.FindItemAsync(XElement)` (lines 371-393) looks up by key, then by alias.
+- `ProcessDeleteAsync` (lines 194-217) deletes a marker's target by alias when the key is not found.
+- A guard that looked up by key alone would see a file whose key differs from a same-alias type as an addition and let uSync update or delete the other type: it would fail open.
 
 **Evidence** (verified):
 
@@ -64,6 +71,7 @@ The spec requires it for block fields (FR-001); one rule for all types is simple
 
 - Delete markers raise the notification in the first pass (`Hidden`) and again in the post-import last pass, which deletes (`SyncHandlerContainerBase.cs:112-155`); cancelling the first pass stops both (verified).
 - Data type items raise the notification (verified), so a data type deletion is held to the same rule (spec edge case).
+- Deleting a data type deletes the values of every property that uses it (`IDataTypeService.cs:211-213`, source), so a declared data type deletion is also held back while any property in the database uses it, as FR-015 does for page types.
 - A `Clean` marker raises the notification, and cancelling it keeps it out of `cleanMarkers` (`SyncHandlerRoot.cs:299-301`, verified); the individual deletions in `DeleteMissingItemsAsync` do not raise the notification (source).
 - Whether cancelling the marker stops a clean deletion end to end is **unverified**: in the spike the unguarded clean run deleted nothing ("Failed to get the keys for items in the folder").
   The guard therefore holds every `Clean` marker back, the fast checks fail on any `_clean` file and on `CreateClean`, and an integration test proves a `_clean` file deletes nothing.
@@ -126,9 +134,9 @@ The repository tests use it on the files, and the guard uses it on the incoming 
 **Decision**:
 
 - Each schema folder has a committed surface record, generated from its files; a fast test fails when the record and the files differ, so every schema change shows a readable diff of the record.
-- A second fast test compares the files with the record as it was at the merge base with `origin/main` (on a pull request) or the first parent (on `main`), read with git.
+- A second fast test reads the uSync files at the merge base with `origin/main` (on a pull request) or the first parent (on `main`) from git, parses them with the Domain parser, and compares them with the current files.
   Every removal, rename, reshape or narrowing in that comparison must have a declaration of the matching kind added in the same change (R10).
-- Regenerating the record therefore cannot hide a removal.
+- Comparing files rather than the committed record means the record is never trusted and works before the first record exists; editing or regenerating the record cannot hide a removal.
 - CI already checks out the full history (`fetch-depth: 0`), so tags and the merge base are available.
 - Locally, `make validate` uses the same comparison; without `origin/main` the test fails with a message rather than passing.
 
@@ -146,9 +154,13 @@ The repository tests use it on the files, and the guard uses it on the incoming 
 
 **Rules differ by kind** (data model, "Rules by kind"):
 
-- A removal or rename is a contraction. It needs an earlier production release, no remaining reference to the old alias, and a contraction-only release.
+- A removal or rename is a contraction.
+  It needs an earlier production release, no remaining reference to the item (the data model's reference rule, scoped to the declared type when other types share the alias), and a contraction-only release.
+  A field that code reads is therefore not renamed in place: it is added under the new name, filled, stopped being used and removed.
 - A reshape (R17) is also a contraction, but the item stays in use, so references are allowed.
-- A narrowing applies to a field that is still used. It needs only a reviewed declaration with its reason and what editors must do. It needs no production release and no absence of references, and it ships in any release.
+- A narrowing applies to a field that is still used.
+  It needs only a reviewed declaration with its reason and what editors must do.
+  It needs no production release and no absence of references, and it ships in any release.
   Applying the contraction rules to narrowings would make them impossible to declare (independent review, 2026-12-11).
 
 **Recovery supersedes an entry.**
@@ -207,8 +219,15 @@ If it does not, the collection runs the built host directly against an Aspire-ma
 - The step runs as a command of the existing database job (`UmbracoSample.Infra.DatabaseUser`), which already runs the restore check inside the network, so production content never leaves the environment (ES-027).
 - The field must exist again first: recovery starts with a release that re-adds it with its old key.
 - The dev drill restores two copies (the restore point and now), removes the field's values in the second copy with the same statement a contraction issues, records an unrelated edit, recovers, and compares; it never touches the live dev database.
-- **Scope limit**: recovery restores a document, media or member type property's rows in `umbracoPropertyData`. It does not restore a removed element-type property, whose values live inside Block List or Block Grid JSON. Those values stay in the JSON until an editor saves the page (R7), so re-adding the property brings back any page not saved since; pages saved since need a manual restore of that page's block value from the copy.
-- **Unverified**: Azure SQL has no cross-database queries, so the job reads from the copy and writes to the target in batches; the database cache must be rebuilt afterwards, and the runbook says how.
+- **Scope limit**: recovery restores a document, media or member type property's rows in `umbracoPropertyData`.
+  It does not restore a removed element-type property, whose values live inside Block List or Block Grid JSON.
+  Those values stay in the JSON until an editor saves the page (R7), so re-adding the property brings back any page not saved since.
+  Pages saved since need a manual restore of that page's block value from the copy.
+- **Unverified**: Azure SQL has no cross-database queries, so the job reads from the copy and writes to the target in batches.
+- After the write, the database cache and the search indexes must be rebuilt; the runbook says how.
+- **A rollback past the recovery**: the contraction release's image still carries the entry without *recovered in*, so redeploying it would remove the field again.
+  The guard therefore stores the keys its image marks as recovered in Umbraco's key-value table at start-up, and every guard, from the first release, refuses a declared contraction of a stored key.
+  An older image then respects a recovery made by a newer one.
 
 ## R15. Production release tags (FR-013, FR-014, FR-020)
 
@@ -221,7 +240,9 @@ If it does not, the collection runs the built host directly against an Aspire-ma
 - A CI job on every `prod/*` tag push checks the same rule again and fails visibly if a tag broke it.
 - Only the owner may create `prod/*` tags, through a repository tag rule that the owner sets (agents do not change repository settings).
   While agents push with the owner's account (DEV-001), the rule cannot tell them apart from the owner; CLAUDE.md forbids agents to run the script, and the tag workflow records every tag.
-- One tag marks a release of both hosts, which share the schema; this assumes they go to production together. If the multi-site host is released on its own schedule, the tags become per host (`prod/<host>/YYYY-MM-DD.N`), which ADR 0031 lists as a revisit trigger.
+- One tag marks a release of both hosts, which share the schema; this assumes they go to production together.
+  If the multi-site host is released on its own schedule, the tags become per host (`prod/<host>/YYYY-MM-DD.N`), which ADR 0031 lists as a revisit trigger.
+- The first tag has no previous tag, so it is a normal release; a `pre-production` declaration never counts as added by a release.
 
 ## R16. Point-in-time backup retention (FR-021)
 
@@ -232,13 +253,17 @@ If it does not, the collection runs the built host directly against an Aspire-ma
 
 ## R17. Changes that reshape stored values
 
-**Decision**: A change to a property's data type, a change of variation on a property or type, and a change to a data type's editor alias are reshapes. The guard holds them back unless declared, like removals; they need no absence of references, because the item stays in use.
+**Decision**: A change to a property's data type, a change of variation on a property or type, and a change to a data type's editor alias are reshapes.
+The guard holds them back unless declared, like removals; they need no absence of references, because the item stays in use.
 
 **Evidence** (source; not run):
 
-- A variation change moves values: enabling culture copies invariant values to the default language, and disabling it copies the default language's values to invariant (`ContentTypeRepositoryBase.cs:924-958`, `CopyPropertyData` at `:1207`). Values in other languages stay in rows the new shape does not read, so they are hidden, and a rollback reverses the move with the same loss.
-- A property's storage column follows its data type (`ContentTypeRepositoryBase.cs:356`); no code was found that moves existing values to a new column, so a data type change of another storage type probably hides them. **Unverified.**
-- An editor alias change on a data type changes how every property using it reads its stored value. **Unverified.**
+- A variation change moves values: enabling culture copies invariant values to the default language, and disabling it copies the default language's values to invariant (`ContentTypeRepositoryBase.cs:924-958`, `CopyPropertyData` at `:1207`).
+  Values in other languages stay in rows the new shape does not read, so they are hidden, and a rollback reverses the move with the same loss.
+- A property's storage column follows its data type (`ContentTypeRepositoryBase.cs:356`); no code was found that moves existing values to a new column, so a data type change of another storage type probably hides them.
+  **Unverified.**
+- An editor alias change on a data type changes how every property using it reads its stored value.
+  **Unverified.**
 
 **Rationale**: The spec's assumption that only tightened validation and removed options are safe to leave to CI does not cover these; holding them back fails closed and costs nothing on an additive release.
 The spec does not list reshapes in FR-001; holding back more than FR-001 lists is allowed by it, and ADR 0031 records the extension.

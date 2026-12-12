@@ -13,7 +13,7 @@ The approach has three layers, all driven by one framework-free model of the sch
 
 1. **At start-up**, a guard in `UmbracoSample.Hosting` handles uSync's per-item import notification, compares each incoming schema item with the current one, and cancels any item that would remove, rename or reshape something unless that exact change is declared.
    It fails closed, logs and records every item it holds back, and `/health/schema` reports them without taking the site out of service.
-2. **Before merge**, repository tests compare the schema files with a committed surface record as it was at the merge base, require a declaration for every removal, rename, reshape or narrowing, with rules by kind (contractions need an earlier production release; narrowings need only a reviewed reason), run `uSync.FolderChecks` on each host's merged folders, and ban `_clean` files.
+2. **Before merge**, repository tests compare the schema files with the files at the merge base, parsed with the same model, require a declaration for every removal, rename, reshape or narrowing, with rules by kind (contractions need an earlier production release; narrowings need only a reviewed reason), run `uSync.FolderChecks` on each host's merged folders, and ban `_clean` files.
 3. **At release**, an owner-run script tags production releases, refuses mixed contraction releases and records the restore point; production keeps 14 days of point-in-time backups; a recovery command restores one field, and the weekly drill on dev exercises it.
 
 The spikes behind these choices are in [research.md](research.md).
@@ -48,6 +48,7 @@ Implementation-time checks, each with its fallback, are listed in research: the 
 |---|---|---|---|---|
 | ES-014 | Destructive contraction occurs in a later deployment, after consumers have stopped relying on the old shape | Guard integration tests (US1, US2); fast checks requiring a contraction declaration that names an earlier production release and, for removals and renames, no remaining reference (US3); the tag script and tag workflow refusing mixed releases (US4) | No | No |
 | ES-014 | Migrations are tested against representative synthetic volume and shape | Scale test: a declared property removal on about 1,500 synthetic pages with several versions each, timed against the 300-second allowance (FR-018) | No | No |
+| ES-014 | Potentially material locking work runs online, batched or out of band | The contraction's `DELETE` and re-index run inside Umbraco during start-up, so they cannot be batched by this feature; T038 records how long the `DELETE` holds its locks on about 1,500 pages, and whether pages are served meanwhile. If the measurement shows material locking, the work stops and the owner decides (ledger), rather than the plan accepting it | No | Only if T038 finds material locking |
 | ES-014 | Immediate containment only when the previous artifact remains compatible | Rollback integration test: an older schema keeps the newer release's additions (US2) | No | No |
 | ES-031 | Immediate rollout containment preserves schema and data compatibility | As above (US2); ADR 0031 amends ADR 0015's consequences | Yes: ADR 0031 | Accepted 2026-12-11 |
 | ES-031 | Automated, encrypted, off-host, restore-tested backups; the owner understands the data-loss exposure | Infrastructure mock test for 14 days of point-in-time retention in prod (FR-021); the weekly drill restores one field on dev copies and fails on any mismatch (FR-017); runbook in `docs/content-flow.md` | No | No |
@@ -86,7 +87,8 @@ Implementation-time checks, each with its fallback, are listed in research: the 
 
 ### Before Implementation (principle V)
 
-- **ADR**: ADR 0031, "Schema changes under the startup import", written in this pull request and accepted by the owner on 2026-12-11; it amends ADR 0015's consequences and ADR 0019's drill scope, and refers to ADR 0025. The owner approved its pre-production rule as an amendment of FR-010.
+- **ADR**: ADR 0031, "Schema changes under the startup import", written in this pull request and accepted by the owner on 2026-12-11; it amends ADR 0015's consequences and ADR 0019's drill scope, and refers to ADR 0025.
+  The owner approved its pre-production rule as an amendment of FR-010.
 - **Threat model**: threat model 0002 gains T15 (tampering through a schema file), T16 (a production release marked by someone other than the owner, or without its checks, including the DEV-001 limit) and T17 (field recovery handling production content), and owner risk R6, in this pull request.
 - **Dependency**: `uSync.FolderChecks`, approved by the owner on 2026-12-11 and recorded in `docs/dependencies.md` in this pull request.
 
@@ -130,7 +132,7 @@ No `contracts/` folder: the feature adds no API; the formats of its records are 
 | `infra/UmbracoSample.Infra/SiteInfrastructure.cs` and `infra/UmbracoSample.Infra.Tests/` | Infrastructure | Backup retention per environment, with a mock test |
 | `infra/UmbracoSample.Infra.DatabaseUser/` (`restore-field` command), `infra/UmbracoSample.Infra/scripts/restore-test.sh`, `.github/workflows/restore-test.yml` | Infrastructure | Recovery and the drill run inside the environment's network, like the restore check; ADR 0031 amends ADR 0019's scope |
 | `docs/adr/ADR-0031-schema-changes-under-the-startup-import.md`, `docs/threat-models/0002-azure-environment.md` | Docs | Before implementation (principle V) |
-| `docs/content-flow.md`, `docs/editors.md`, `docs/traceability.md`, `docs/engineering-conformance.yml`, `CLAUDE.md`, `Makefile` | Docs and commands | Lasting documents each pull request updates; `make schema-surface` and `make test-scale` |
+| `docs/content-flow.md`, `docs/editors.md`, `docs/infra-setup.md`, `docs/architecture.md`, `docs/traceability.md`, `docs/engineering-conformance.yml`, `CLAUDE.md`, `Makefile` | Docs and commands | Lasting documents each pull request updates; `make schema-surface` and `make test-scale` |
 | `.github/workflows/mutation.yml` (or a new scheduled workflow) | Repository | Runs the scale test weekly |
 
 ## Delivery

@@ -165,7 +165,8 @@ The operator restores that field's values from the restore point onto the curren
 - **FR-006**: After a normal additive release, the schema check MUST report healthy, so the post-deployment smoke test keeps requiring it.
 - **FR-007**: The repository MUST hold a reviewed record of the current schema surface: types, fields with their identity and name, field groups attached to each type, allowed block types, dropdown options, mandatory flags, validation patterns, block count limits, the data type behind each field, and how each varies by language.
 - **FR-008**: The fast checks MUST fail when the schema files differ from that record by any removal, rename or narrowing that is not declared, and MUST name each item.
-- **FR-009**: Each declared contraction (a removal, rename or reshape) MUST name the item, the kind of change, the reason, and the production release after which nothing relies on the old shape. A declared narrowing MUST name the item, the change, the reason and what editors must do; it names no release and may ship in any release.
+- **FR-009**: Each declared contraction (a removal, rename or reshape) MUST name the item, the kind of change, the reason, and the production release after which nothing relies on the old shape.
+  A declared narrowing MUST name the item, the change, the reason and what editors must do; it names no release and may ship in any release.
 - **FR-010**: The fast checks MUST fail if a declared contraction names a production release that does not exist (while no `prod/*` tag exists, a contraction may name `pre-production`, and FR-013 and FR-014 apply from the first production release), or if anything in the repository still refers to an item that is removed or renamed.
 - **FR-011**: The fast checks MUST fail on any file that tells the start-up step to delete items it does not list, and on any setting that would create such files.
 - **FR-012**: The fast checks MUST fail on undeclared deletion markers, duplicate identities, broken references and leftover merge conflict text in the schema folders.
@@ -173,7 +174,8 @@ The operator restores that field's values from the restore point onto the curren
 - **FR-014**: Marking a contraction release for production MUST record the restore point it relies on with the release.
 - **FR-015**: A declared deletion of a page type MUST NOT run while pages of that type exist; it MUST be held back and reported.
 - **FR-016**: Every deployed environment, dev included, MUST apply the same rules, so a contraction merged to the main branch is rehearsed on dev first.
-- **FR-017**: A recovery runbook MUST describe how to restore one page, media or member type field's values from a restore point onto current pages; a removed block element field is recovered by re-adding it, and pages saved since need their block value restored by hand. The scheduled restore exercise on dev MUST perform the page-field recovery and check the result.
+- **FR-017**: A recovery runbook MUST describe how to restore one page, media or member type field's values from a restore point onto current pages; a removed block element field is recovered by re-adding it, and pages saved since need their block value restored by hand.
+  The scheduled restore exercise on dev MUST perform the page-field recovery and check the result.
 - **FR-018**: A contraction on a site of about 1,500 pages MUST finish within the start-up time the site is allowed.
 - **FR-019**: The documentation for developers and editors MUST describe the two-release way to remove or narrow schema, what editors see while a removal waits, and what a rollback does to the schema check.
 - **FR-020**: A production release MUST be marked by a dated tag of the form `prod/YYYY-MM-DD.N`, created by a step the owner runs as part of the manual production deploy (ADR 0013); only the owner may create such tags, enforced by a repository tag rule.

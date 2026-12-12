@@ -1,4 +1,4 @@
-# 0031. Schema changes under the startup import (amends 0015 and 0019)
+# 0031. Schema changes under the startup import (amends 0013, 0015 and 0019)
 
 - Status: Accepted by the owner on 2026-12-11 (project thread, "approved", on PR #159), with the spec amendments it proposed
 - Date: 2026-12-11
@@ -39,26 +39,34 @@ The ledger records the gap as DEV-005.
 
 1. **A guard at start-up.**
    It handles uSync's per-item import notification.
-   For each schema item it compares the incoming file with the current item, and holds the whole item back if the file would make a guarded change, unless that exact change is declared in the list shipped in the image.
+   For each schema item it finds the current item exactly as uSync will: by key, then by alias.
+   It compares the incoming file with that item, and holds the whole item back if the file would make a guarded change, unless that exact change is declared in the list shipped in the image.
    The guarded changes are:
-   - a removal of a property, composition, allowed block or type;
+   - a removal of a property, composition or allowed block, or the deletion of a type, data type, template or language;
    - a rename of a property or type;
    - a reshape: a change to a field's data type or language variation, or to a data type's editor.
      The spec's FR-001 does not list reshapes; this decision adds them.
 
    How it behaves:
    - It fails closed: anything it cannot read, or a handler it does not know, is held back.
-   - It never lets through a composition removal before Umbraco 17.9.0, or a page type deletion while pages of that type exist.
-   - Narrowings are not held back at start-up. These are a new mandatory flag or validation pattern, a tighter block limit, a removed list option and a removed allowed child type; none of them hides stored values.
+   - It holds back an item whose file would reach, through the alias, a current item with another key.
+   - It never lets through a composition removal before Umbraco 17.9.0.
+   - It never lets through a page type deletion while pages of that type exist, or a data type deletion while any property uses that data type.
+   - It never lets through a declared contraction of an item that a later release recovered: the guard keeps the recovered keys in the database, so an older image respects them on a rollback.
+   - Narrowings are not held back at start-up.
+     They are a new mandatory flag or validation pattern, a tighter block limit, a removed list option and a removed allowed child type.
+     None of them hides stored values.
    - Held-back items are logged by name and reported by `/health/schema`, which stays out of readiness.
 2. **One framework-free model of the schema surface**, in `UmbracoSample.Domain`.
    The guard and the repository tests both use it, so start-up and CI cannot disagree about what counts as a removal.
    It gets property tests and mutation testing.
 3. **Checks before merge.**
-   Repository tests compare the schema files with the committed surface record at the merge base.
+   Repository tests parse the schema files at the merge base and compare them with the current files.
    Every difference other than an addition or loosening needs an entry in the folder's declaration list, with rules by kind:
    - **A removal or rename** is a contraction.
-     It names an earlier production release after which nothing used the item, nothing in the repository may still use the old alias, and it ships in a contraction-only release.
+     It names an earlier production release after which nothing used the item, and it ships in a contraction-only release.
+     Nothing in the repository may still refer to the item: to that property of that type, or to that type.
+     An alias that other types also use is checked against references to the declared type only, with any remaining mention acknowledged in the entry for review.
    - **A reshape** is a contraction too.
      It names an earlier production release and ships in a contraction-only release, but the field stays in use, so references are allowed.
    - **A narrowing** needs only a reviewed entry: its reason and what editors must do.
@@ -97,7 +105,13 @@ The ledger records the gap as DEV-005.
 - This amends ADR 0019's decision.
   The drill now uses two restore copies of the dev database, and the database job gains a command that writes, `restore-field`.
   The write is limited to those copies, and the drill's policy test widens to say so.
+- This amends ADR 0013's recovery note for dev.
+  A redeployed older image fails the post-deployment smoke test on `/health/schema`, as expected.
+  Reverting a commit that added schema is an undeclared removal, so a revert keeps the schema files and reverts code only.
 - Removing anything from the schema takes at least two production releases.
+- A field that code reads cannot be renamed in place, because the rename's release may not change code and the old alias must be unused first.
+  It is added under the new name, filled by editors, stopped being used, and then removed.
+- Widening the drill's use of the dev deploy identity (two copies and a write command) needs the owner to re-accept threat model 0002 R4 and DEV-017 when it is built.
   Unused fields stay in the back office until the contraction release, and the editor guide says when one is being retired.
 - An additive change inside a file that also has a guarded change is held back with it.
   Expand and contract therefore never share a release.
