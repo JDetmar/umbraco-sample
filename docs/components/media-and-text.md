@@ -13,6 +13,8 @@ Element type `mediaTextBlock`, view `Views/Partials/Components/MediaText.cshtml`
 
 On wide screens (48rem and up) the image and text sit side by side; below that they stack, image first.
 The image is first in the source on both sides: only the layout moves it to the right, so the reading order never changes.
+It is placed in the right-hand column, rather than sent after the text with `order`, so it is already there while the text has yet to arrive.
+The text is centred on the image, so it still rises as its later lines arrive: a known limit (components [README](README.md), "Nothing on screen moves while the page arrives").
 The image is lazy-loaded, because this block is usually below the fold.
 
 **Not rendered when** the heading is empty or the text has no visible content.
