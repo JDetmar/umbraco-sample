@@ -32,5 +32,12 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    // Between the two: the navigation wraps and the filter forms have fewer columns, where a page can move as it
+    // arrives in ways neither width shows. Only the layout stability test runs here.
+    {
+      name: 'desktop-narrow',
+      testMatch: 'layout-stability.spec.mjs',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1024, height: 768 } },
+    },
   ],
 });

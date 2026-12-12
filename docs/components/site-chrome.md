@@ -98,6 +98,11 @@ The chrome's look comes from the site's theme ([themes.md](../themes.md)); the m
   Below 48rem the Menu control is an outlined pill.
 - **Search form:** a rounded field and an outlined pill button, both 44px tall.
 - **Notice and footer:** in plain, a surface band with a border and a white footer with a top border; in spruce, both are spruce bands with white text, a brass notice link, white footer links, muted small print and the brass focus ring.
+  On a page shorter than the window, the footer meets the bottom of the window, so it rises as its own content arrives: a known limit (components [README](README.md), "Nothing on screen moves while the page arrives").
+- **Scrollbar room:** the page keeps room for a classic scrollbar from the first paint (`scrollbar-gutter: stable` in `base.css`), so a page that grows past the window does not move sideways as it loads.
+  The cost: where scrollbars take room (Windows, most desktop Linux), a page shorter than the window shows an empty strip about 15 px wide at its right edge, and the full-width notice and footer bands stop short of it.
+  Headless Chromium keeps that room but hides the scrollbar, so the desktop visual baselines show the strip on every page, long ones too.
+  Overlay scrollbars (macOS by default, phones) take no room and show no strip.
 - **Breadcrumbs:** small muted text with link-coloured ancestors and the current page in muted text.
 - **Motion:** link underlines, the nav underline, button lifts and the panel fade are CSS only, and every one sits inside `prefers-reduced-motion: no-preference`; with reduced motion everything still changes, without moving.
 

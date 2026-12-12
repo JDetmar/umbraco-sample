@@ -21,7 +21,7 @@ When the site has a search page, the header holds a search form (`role="search"`
 It is a plain `GET` form to the search page with one field, `q`, labelled "Search this site" for assistive technology, and a "Search" button.
 It works without script.
 On wide screens it sits at the end of the navigation row; on small screens it is inside the menu, so it shows when the menu opens.
-On wide screens the form has a fixed width, the field's 14rem, the gap and spruce's button, and the field takes what the button leaves: a form as wide as its content would grow leftwards as its field and button arrive, moving them while the page loads.
+On wide screens the form has a fixed width, the field's 14rem, the gap and the width of spruce's button as the CI image's fonts draw it (`--search-form-button-size`), and the field takes what the button leaves, so it is about 14rem wide, not exactly: a form as wide as its content would grow leftwards as its field and button arrive, moving them while the page loads.
 The search page is found per site root, as the site settings are (`SiteSearch.SearchPageFor`), so nothing is hard-coded.
 
 ## Search page

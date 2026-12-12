@@ -6,10 +6,11 @@
 // than the window, gained a scrollbar in the same frame and moved everything sideways with it. Lighthouse scored that
 // 0.177 against a budget of 0.1, now and then, as the paint happened to fall there.
 //
-// This checks every point a paint can fall on, without depending on when it does. It loads the finished page, then
-// takes it back to each point in the HTML where an element has just ended, by removing every node after that point:
-// what is left is exactly what the parser had built then. At each point no element in the window may stand anywhere
-// but where it ends up. Only the ends of elements count: a word that arrives can still wrap a line, as text does.
+// This checks each point where an element has just started or just ended, without depending on when a paint falls.
+// It loads the finished page, then takes it back to each such point by removing every node after it: what is left is
+// exactly what the parser had built then. At each point no element in the window may stand anywhere but where it ends
+// up. Points inside a text are not checked: a word that arrives can still wrap a line, as text does. Nor is a web font
+// that swaps in: the reference page already has its fonts.
 //
 // Script is off: the site module runs only once the whole page has been parsed (a module script is deferred), so the
 // page as it arrives is the page without it, and the module itself must move nothing (docs/components/site-chrome.md).
@@ -22,12 +23,13 @@ import { pages } from './pages.mjs';
 // scrollbars, as phones have.
 test.use({ javaScriptEnabled: false, launchOptions: { ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
-// Components that still move as the page arrives, known limits recorded on TST-14 (docs/traceability.md). Each is a
-// design choice that a fix would change, so each waits for the owner. Elements inside them are not checked.
+// Parts of components that still move as the page arrives, known limits recorded on TST-14 (docs/traceability.md).
+// Each is a design choice that a fix would change, so each waits for the owner. Elements inside them are not checked.
 const knownMovers = [
   // The hero and media-and-text centre their text on the image beside it, so the text rises as its later lines arrive.
-  '.c-hero',
-  '.c-media-text',
+  // Their images are checked.
+  '.c-hero__body',
+  '.c-media-text__body',
   // auto-fit columns share the row out between the figures, so a figure moves when the next one arrives.
   '.c-key-figures__list',
   // On a short page the footer meets the bottom of the window, so it rises as its own content arrives.
@@ -41,23 +43,34 @@ function movesWhileArriving(exempt) {
   const elements = [...document.body.querySelectorAll('*')].filter((element) => !exempt.some((selector) => element.closest(selector)));
   const final = new Map(elements.map((element) => [element, element.getBoundingClientRect()]));
 
-  // Every node in document order, and for each element the position of its last node: the point where it ends.
+  // Every node in document order, and for each element the point where it ends (the position of its last node) and the
+  // point where it starts (the element alone, none of its content yet). A start whose first content is text, directly
+  // or through first children (a list item, its link, then the link's words), is that text arriving, which is not
+  // checked: such an element differs from its next state only by words.
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   const position = new Map(nodes.map((node, i) => [node, i]));
-  const ends = new Set();
+  const firstContent = (node) =>
+    [...node.childNodes].find((child) => child.nodeType === Node.ELEMENT_NODE || (child.nodeType === Node.TEXT_NODE && child.textContent.trim()));
+  const startsWithText = (element) => {
+    let first = firstContent(element);
+    while (first?.nodeType === Node.ELEMENT_NODE) first = firstContent(first);
+    return first?.nodeType === Node.TEXT_NODE;
+  };
+  const points = new Set();
   for (const element of document.body.querySelectorAll('*')) {
+    if (!startsWithText(element)) points.add(position.get(element));
     let last = element;
     while (last.lastChild) last = last.lastChild;
-    ends.add(position.get(last));
+    points.add(position.get(last));
   }
 
   const moves = new Map();
   let present = nodes.length;
-  for (const end of [...ends].sort((a, b) => b - a)) {
-    while (present - 1 > end) nodes[--present].remove();
-    const endedLast = nodes[end].nodeType === Node.ELEMENT_NODE ? nodes[end] : nodes[end].parentElement;
+  for (const point of [...points].sort((a, b) => b - a)) {
+    while (present - 1 > point) nodes[--present].remove();
+    const arrived = nodes[point].nodeType === Node.ELEMENT_NODE ? nodes[point] : nodes[point].parentElement;
     for (const element of elements) {
       if (!element.isConnected) continue;
       const before = element.getBoundingClientRect();
@@ -74,7 +87,7 @@ function movesWhileArriving(exempt) {
           distance: Math.round(distance),
           whileArriving: [Math.round(before.left), Math.round(before.top)],
           final: [Math.round(after.left), Math.round(after.top)],
-          justArrived: endedLast ? describe(endedLast) : 'body',
+          justArrived: arrived ? describe(arrived) : 'body',
         });
       }
     }

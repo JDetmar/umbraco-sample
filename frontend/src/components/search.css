@@ -55,10 +55,13 @@
     min-block-size: calc(var(--size-target) + 2 * var(--space-xs));
   }
 
-  /* The field's 14rem, the gap and the button as the spruce theme draws it, so the field keeps its 14rem there; where a
-     theme's button is wider or narrower, the field gives or takes the difference. */
+  /* The field's 14rem, the gap and the button. The button's size is spruce's button as the CI image's fonts draw it, a
+     measured value, not a design token: where a theme or a font draws the button wider or narrower, the field gives or
+     takes the difference, so it is about 14rem wide, not exactly. */
   .c-search-form {
-    inline-size: calc(14rem + var(--space-s) + 5.875rem);
+    --search-form-button-size: 5.875rem;
+
+    inline-size: calc(14rem + var(--space-s) + var(--search-form-button-size));
   }
 }
 

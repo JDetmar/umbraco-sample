@@ -30,6 +30,7 @@ With nothing to show, the grid is not rendered.
 A tile is the page tile (`PageCard`), shared with the related pages on [service and industry pages](service-and-industry.md):
 the child's title as the tile's only link, then its summary and listing image when it has them.
 A child without a summary, such as a content page, shows its title only.
+The image is drawn above the title but comes after it in the source, so the title moves down when the image arrives: a known limit, unseen by the layout stability test while no seeded tile is in the first window (components [README](README.md), "Nothing on screen moves while the page arrives").
 
 The grid's heading is an `h2` and the tile titles `h3`; without a heading, the tile titles are `h2`, so the outline never skips a level.
 
