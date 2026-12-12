@@ -1,0 +1,79 @@
+name: advisories
+
+# Daily vulnerability check of main (ES-016). CI scans on every push and pull request, but an advisory published on a
+# quiet day went unseen until the next push, and some vendors publish only as GitHub repository advisories, which no
+# scan of the global advisory database sees (docs/engineering-conformance.yml, DEV-027). One job per source, so each
+# fails on its own:
+# - nuget: NuGet audit at restore, then `make vuln`, against today's global advisory data.
+# - vendor: `make vendor-advisories`, the vendors' repository advisories against the committed lock files.
+# - npm: `make frontend-audit`, npm advisories for frontend/ and e2e/.
+# A failure is a red run on main. GitHub emails a scheduled run's failure to the user who last changed the schedule, so
+# that should be the owner, and the same checks run in CI, so the next pull request goes red too. It writes nothing.
+on:
+  schedule:
+    # Umbraco has published its advisories at about 06:45 UTC.
+    - cron: "37 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: advisories
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  CI: "true"
+
+jobs:
+  nuget:
+    name: nuget (NuGet audit and make vuln)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No package cache: restore downloads today's vulnerability data either way, and a cold restore is what fails
+      # for anyone cloning main.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - run: make vuln
+
+  vendor:
+    name: vendor (repository advisories)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      # Published advisories are public; the token only raises the API rate limit.
+      - run: make vendor-advisories
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  npm:
+    name: npm (npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - run: make frontend-audit

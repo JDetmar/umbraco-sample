@@ -8,7 +8,7 @@ SLN := UmbracoSample.slnx
 CONFIG ?= Release
 GITLEAKS ?= gitleaks
 
-.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
+.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -138,11 +138,18 @@ smoke: ## Smoke-test a running site: make smoke URL=https://host
 secrets: ## Scan committed history on every fetched ref for secrets
 	$(GITLEAKS) git --redact --no-banner .
 
-vuln: ## Fail on known-vulnerable NuGet packages, including transitive ones
+# Restores first, so NuGet audit also runs with today's advisory data; under TreatWarningsAsErrors an advisory already
+# fails the restore (NU1901-NU1904). The daily advisories workflow runs this on main without a push (ES-016).
+vuln: restore ## Fail on known-vulnerable NuGet packages, including transitive ones, in the site and infrastructure solutions
 	@mkdir -p artifacts
+	dotnet restore $(INFRA_SLN)
 	dotnet list $(SLN) package --vulnerable --include-transitive | tee artifacts/vulnerable-packages.txt
+	dotnet list $(INFRA_SLN) package --vulnerable --include-transitive | tee -a artifacts/vulnerable-packages.txt
 	@if grep -q "has the following vulnerable packages" artifacts/vulnerable-packages.txt; then \
 		echo "Vulnerable packages found (ES-016)."; exit 1; fi
+
+vendor-advisories: ## Fail when a pinned NuGet version is affected by a vendor's GitHub repository advisory (needs network; ES-016)
+	node scripts/vendor-advisories.mjs
 
 validate: lockfiles-check format-check frontend frontend-test build test infra-test secrets ## Fast pre-handoff check (ES-053); CI runs the same
 

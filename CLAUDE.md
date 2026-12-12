@@ -23,6 +23,7 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes) | `make e2e` |
 | Re-approve visual baselines and type records after an intended visual change | `make e2e-update-snapshots` |
 | Lighthouse performance budgets against a running site (same image as `make e2e`) | `make lighthouse` |
+| Check every pinned NuGet version against vendors' GitHub repository advisories, which `make vuln` cannot see (needs network; runs in CI and daily on `main` with `make vuln` and `make frontend-audit`, `.github/workflows/advisories.yml`) | `make vendor-advisories` |
 | Mutation testing of the domain and the component mapping (Stryker.NET; weekly in CI; `make mutation-domain` or `make mutation-components` runs one) | `make mutation` |
 | Build a host's container image (`HOST=multisite` for the multi-site host) | `make image` |
 | Smoke-test a running site (`scripts/smoke-sites.sh <port>` adds the multi-site host's per-site checks) | `make smoke URL=<base url>` |
@@ -58,7 +59,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `src/UmbracoSample.Flagship/redirects.csv` | The redirect map: `source,target,kind`, parsed at startup (ADR 0009); a `redirects.<site>.csv` replaces it for that site, named by the first label of its hostname (ADR 0020, ADR 0026) |
 | `src/UmbracoSample.Security` | Shared: security headers and the content security policy built per site from an allowlist (ADR 0008, ADR 0020, ADR 0026) |
 | `src/UmbracoSample.Components` | Shared: component and site chrome view models and their mapping from blocks and the `siteSettings` node, the theme a site wears and the page structured data |
-| `src/UmbracoSample.Hosting` | Shared: site plumbing that is not about content: health checks, media and key storage, the redirect middleware, forwarded headers and compression (ADR 0024). Each host passes its own allowlist and redirect maps |
+| `src/UmbracoSample.Hosting` | Shared: site plumbing that is not about content: health checks, media and key storage, the redirect middleware, forwarded headers, compression, and the URL provider for a host that binds its sites' hostnames as domains (ADR 0024, `docs/multi-site.md`). Each host passes its own allowlist and redirect maps |
 | `src/UmbracoSample.Views` | Shared: the page templates, the layout, the component, site chrome and block partial views, and the theme bundles the layout links (Razor class library, ADR 0024). A host overrides one by placing a view at the same path under its own `Views` folder and listing it in its `view-overrides.txt` (at most five; a policy test checks the list). The form view stays in the host, because it posts to the host's controller |
 | `src/UmbracoSample.Governance` | Shared: the content governance health check (ADR 0018) |
 | `src/UmbracoSample.Leads` | Shared: the client that sends a parsed lead to the marketing automation platform (threat model 0001, `docs/map-api.md`) |
@@ -79,6 +80,9 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `.specify/` | Spec Kit: the constitution (`memory/constitution.md`), our three template overrides (`templates/overrides/`), and generated scripts and templates that are never edited by hand |
 | `.claude/skills/speckit-*` | The generated Spec Kit commands (`/speckit-specify`, `/speckit-plan` and the rest); never edited by hand |
 | `tools/spec-kit/` | The Spec Kit CLI version that generates those files, locked with hashes in `uv.lock` |
+| `CONTRIBUTING.md` | Where to start for each kind of contributor: editors, component developers and platform contributors |
+| `docs/content-flow.md` | How uSync moves the schema and content between your machine, CI, dev and production, and which workflow each kind of change uses |
+| `docs/editors.md` | The editor's guide: how pages are built and what the site does with what editors enter |
 | `docs/components/` | One page per component: fields, rules, fixtures and tests |
 | `docs/architecture.md` | Architecture diagrams (Mermaid) of the deployed site and the delivery path; updated with any `infra/` change that alters them |
 | `docs/adr/` | Architecture decision records (ES-019) |
@@ -97,6 +101,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 - Redirects go in `redirects.csv`, always to the final page: the site refuses to start on a chain, loop, duplicate or unsafe target, and CI follows every rule. A `redirects.<site>.csv` replaces the map for that site only, where the site is the first label of a hostname in `Site:Hostnames`, such as `site-a` (ADR 0020, ADR 0026); a map for a site that no configured hostname names stops the site; the first one must also extend the integration test that follows the rules. Any input that ever breaks the parser is saved under `tests/UmbracoSample.Domain.Tests/Redirects/corpus/`.
 - `UmbracoSample.Domain` never references Umbraco, ASP.NET Core or any package; an architecture test enforces it (ES-018, ES-020).
 - Package versions live only in `Directory.Packages.props`; lock files are committed and CI restores in locked mode (ES-013).
+- A `PackageVersion` for a package no project references directly is a transitive pin, there only to lift it to a patched release; remove it once the packages that bring it in request that version (`scripts/test/transitive-pins.test.mjs` fails until you do). A new dependency whose vendor publishes GitHub repository advisories gets its repository added to `scripts/vendor-advisories.mjs` (ES-016).
 - Third-party GitHub Actions are pinned to a full commit SHA with the tag in a comment, and every workflow declares least-privilege `permissions` (ES-017).
 - No secrets in source, config or CI definitions (ES-024). Local secrets go in user secrets.
 - Schema changes (document types, data types, templates) are made in the local backoffice under `make schema`; uSync exports them on save into `src/UmbracoSample.Schema/uSync/Root`, and those files are committed (ADR 0025). Under `make run` the shared types are locked; a type made there is that host's own and is exported to its folder, which never overrides a shared item. Production never exports and only imports settings, and `/health/schema` reports drift.

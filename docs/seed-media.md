@@ -16,7 +16,10 @@ Fixture images (`SeedMedia/fixtures/`) seed locally and in CI only; the sample s
 - **The fixtures' images** keep their circles and bars in the plain theme's colours (`frontend/tokens/themes/plain/color.json`). They are unchanged, so the tests that read their alt text and files stay as they were.
 
 They hold no people, faces, logos or text.
-The script writes PNG with Node's own `zlib`, so it adds no dependency, and it is deterministic: the same name always gives the same bytes.
+The script writes PNG with Node's own `zlib`, so it adds no dependency, and it is deterministic: the same name always gives the same picture, meaning the same header and the same pixels.
+It does not always give the same bytes.
+How zlib compresses the pixels depends on the zlib that Node uses: the official Node builds bundle their own, and some builds, such as Homebrew's, use the operating system's zlib, which compresses the same pixels into different bytes.
+The tests therefore compare images by their chunks, header and pixels, never byte for byte, and the script leaves a committed image alone when it already shows the picture the script draws, so running it on another Node build changes no file.
 Run it after changing the list of images or the colours:
 
 ```sh
@@ -33,7 +36,7 @@ A media item keeps its key, which comes from the image's stable name (`sample/he
 On dev, uSync's import at startup (`ImportAtStartup` is `All`) updates the changed media items, and the seeder writes the new files.
 The old files stay in dev's Blob storage, unreferenced; nothing deletes them.
 Each image media item also records its pixel size (`umbracoWidth`, `umbracoHeight`), as an upload would; `scripts/test/media-dimensions.test.mjs` checks that it matches the file.
-`scripts/test/seed-images.test.mjs` checks that the committed files are exactly what the script draws, that every image a media item names is seeded and none is extra, that the colours come from the tokens (fixtures from plain, the sample site from spruce), that the sample images sit under the current version with no older file left behind, and that the total stays under 300 KB.
+`scripts/test/seed-images.test.mjs` checks that the committed images show exactly what the script draws, with a message that names every image that differs and whether its chunks, its header or its pixels do, and that the downloads are exactly the bytes the script makes (they hold no compressed data); it also checks that every image a media item names is seeded and none is extra, that the colours come from the tokens (fixtures from plain, the sample site from spruce), that the sample images sit under the current version with no older file left behind, and that the total stays under 300 KB.
 
 They are PNG, not SVG: uploads of SVG to `/media` are refused (ADR 0008), and the image pipeline (ImageSharp) crops and resizes PNG.
 

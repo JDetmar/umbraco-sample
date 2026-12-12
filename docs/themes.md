@@ -213,6 +213,8 @@ The flagship wears spruce on `localhost`.
 Under `make run`, and in CI, which starts the same AppHost, the flagship also answers on one `*.localhost` hostname per other theme: `plain.localhost`, `heather.localhost` and `harbour.localhost`.
 Each hostname names a site of the same name in `Site:Hostnames`, and `Site:Themes:Sites` gives that site its theme, so the page comes through the same theme selection as a real site.
 Browsers resolve `*.localhost` to this machine, so there is nothing to set up.
+The Aspire dashboard links each of them on the `web` row, labelled `plain theme`, `heather theme` and `harbour theme`, next to the `localhost` link.
+The integration tests (`DashboardLinkTests`) check that every hostname the AppHost configures has a link and that each link opens its site in its theme.
 The hostnames exist only in the AppHost (`src/UmbracoSample.AppHost/AppHost.cs`); deployed sites set their own hostnames in `infra/`.
 Because of them, the flagship runs locally and in CI with `Site:Hostnames` configured, so any per-site setting it gains (a `redirects.<site>.csv`, an allowlist entry's `Sites`, a `Site:Themes:Sites` entry) must name a site the AppHost also gives a hostname, or the flagship stops at startup there (ADR 0026).
 

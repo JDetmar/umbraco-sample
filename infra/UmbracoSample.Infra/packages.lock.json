@@ -4,9 +4,9 @@
     "net10.0": {
       "Pulumi": {
         "type": "Direct",
-        "requested": "[3.118.0, )",
-        "resolved": "3.118.0",
-        "contentHash": "1EwgCSLjx0ZQ0vrr5RFjyMa6Cr6QP0VeiDdsI+6eqsK5yi/25RLCHjWnzB4L/x4EfcAoD/l8K5PdHUPvZTDcBg==",
+        "requested": "[3.121.1, )",
+        "resolved": "3.121.1",
+        "contentHash": "KUVcMCWDG1elb/C4IzLfgqjAirXcEJA89wdTpywkMMFvsIsVxzHLgZkD8pLQb3YiQv0tW1dWd6sh5uWLVGVbGA==",
         "dependencies": {
           "Ben.Demystifier": "0.4.1",
           "Google.Protobuf": "3.36.1",
@@ -25,11 +25,11 @@
       },
       "Pulumi.AzureNative": {
         "type": "Direct",
-        "requested": "[3.30.0, )",
-        "resolved": "3.30.0",
-        "contentHash": "mXSFpqHpwxk8Dynad6j/j0FA8gYer/OAQOKN1pcIh8ZZWGOPV8M6hXc8aZRgdPqcsPRfFTtsTshFaGqSJQQR2w==",
+        "requested": "[3.32.0, )",
+        "resolved": "3.32.0",
+        "contentHash": "H8mKvI3+prcTXN8B3yrBf3Nj0b7MvVcQqFbjAWeE1kUvK45dU80Gnt/Dg8AOscf5i094tdNwTYPe3pbyKQU91w==",
         "dependencies": {
-          "Pulumi": "3.116.2"
+          "Pulumi": "3.120.0"
         }
       },
       "Pulumi.Command": {
@@ -237,6 +237,14 @@
           "OpenTelemetry.Api.ProviderBuilderExtensions": "1.21.0"
         }
       },
+      "OpenTelemetry.Api": {
+        "type": "Transitive",
+        "resolved": "1.21.0",
+        "contentHash": "KptD6ThegQORUzwot75zW2AUH6IDyKXH1R2yhovJPYfrzqSgHQidMfVfKLjaYEnJa5ySQgQm0RjuM6X+TCJ9yw==",
+        "dependencies": {
+          "System.Diagnostics.DiagnosticSource": "11.0.0"
+        }
+      },
       "OpenTelemetry.Api.ProviderBuilderExtensions": {
         "type": "Transitive",
         "resolved": "1.21.0",
@@ -280,15 +288,6 @@
         "type": "Transitive",
         "resolved": "11.0.0",
         "contentHash": "+boRR9uSKiIPtFeRLGwO5xylhDF80xpwM+dmk5jgIqqeUKLbujGkGICMTKqQrBzKO6fIp8BU8DV6YZkQukqo3A=="
-      },
-      "OpenTelemetry.Api": {
-        "type": "CentralTransitive",
-        "requested": "[1.21.0, )",
-        "resolved": "1.21.0",
-        "contentHash": "KptD6ThegQORUzwot75zW2AUH6IDyKXH1R2yhovJPYfrzqSgHQidMfVfKLjaYEnJa5ySQgQm0RjuM6X+TCJ9yw==",
-        "dependencies": {
-          "System.Diagnostics.DiagnosticSource": "11.0.0"
-        }
       },
       "OpenTelemetry.Exporter.OpenTelemetryProtocol": {
         "type": "CentralTransitive",

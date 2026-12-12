@@ -33,5 +33,7 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0027](ADR-0027-per-site-editor-groups-from-configuration.md) | Per-site editor groups from configuration (implements 0024) | Accepted |
 | [0028](ADR-0028-apphost-on-microsoft-net-sdk.md) | The AppHost on Microsoft.NET.Sdk, and the SQL Server image on a fixed tag (amends 0012) | Accepted |
 | [0029](ADR-0029-spec-kit-for-feature-specs.md) | Spec Kit as the per-feature spec workflow, under the standard and the framework | Accepted |
+| [0030](ADR-0030-dev-databases-bill-past-the-free-allowance.md) | Dev databases bill past the free allowance instead of pausing (amends 0010) | Accepted |
+| [0031](ADR-0031-schema-changes-under-the-startup-import.md) | Schema changes under the startup import: a guard, declared contractions in their own release, and field recovery (amends 0013, 0015 and 0019) | Accepted |
 
 New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`, with the next free number; a policy test checks the name and that this index lists the file.

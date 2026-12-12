@@ -58,14 +58,20 @@ public sealed partial class SiteFiles(IUmbracoContextFactory contexts, Umbraco.C
     /// <summary>
     /// Where robots.txt says the sitemap is: on the site's own domain when it has one, so a request that reaches the
     /// site by another host name never changes it; otherwise on <paramref name="requestBase"/>, the address the request came in on.
+    /// On a domain, the address is the root's absolute URL as Umbraco renders it, so it has the same scheme and port as
+    /// the sitemap's entries.
     /// </summary>
     public Uri SitemapLocation(string host, Uri requestBase)
     {
         ArgumentNullException.ThrowIfNull(requestBase);
 
         using var reference = contexts.EnsureUmbracoContext();
-        var site = SiteFor(reference.UmbracoContext, host);
-        return new Uri(site?.Domain ?? requestBase, SitemapPath);
+        if (SiteFor(reference.UmbracoContext, host) is not { Domain: { } domain } site)
+        {
+            return new Uri(requestBase, SitemapPath);
+        }
+
+        return new Uri(Uri.TryCreate(site.Root.Url(mode: UrlMode.Absolute), UriKind.Absolute, out var root) ? root : domain, SitemapPath);
     }
 
     public const string SitemapPath = "/sitemap.xml";

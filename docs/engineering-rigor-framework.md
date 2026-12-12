@@ -81,6 +81,7 @@ Automated gates replace manual testing as the source of confidence; nothing reac
 | TST-15 | Quality | SEO checks: broken links, metadata, canonical tags, structured data | Must |
 | TST-16 | Post-deploy | Smoke tests in production with automatic rollback on failure | Must |
 | TST-17 | Post-deploy | Cross-browser and mobile visual checks on a rotating page sample | Should |
+| TST-18 | Scheduled | Dependency vulnerability scanning of the main branch at least daily, without waiting for a commit, including each platform vendor's own advisory feed where the package ecosystem's database does not carry it | Must |
 
 ## Accessibility, privacy and legal compliance
 
@@ -108,6 +109,7 @@ The live site is protected, monitored against defined service levels, and provab
 | OPS-04 | Defined SLOs for availability and page speed, reviewed monthly | Should |
 | OPS-05 | Backups with restores tested on a schedule, not just taken | Must |
 | OPS-06 | Incident runbooks and an on-call path for the site | Should |
+| OPS-07 | Security releases of the CMS, its runtime and its dependencies are applied within a defined time by severity, with the time from advisory to deployed fix recorded | Must |
 
 ## Governance and content lifecycle
 
