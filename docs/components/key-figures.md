@@ -20,4 +20,6 @@ The value is text, so editors write it as it should read, with its unit.
 
 **Not rendered when** no figure has both a value and a label. A figure missing either is skipped.
 
+The figures share their row out between them (`auto-fit`), so while the page arrives a figure moves when the next one comes in: a known limit (components [README](README.md), "Nothing on screen moves while the page arrives").
+
 **Fixtures:** the minimal fixture has two figures and no heading. The maximal fixture has a heading and five figures.

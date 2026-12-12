@@ -7,6 +7,14 @@
   box-sizing: border-box;
 }
 
+/* Room for a classic scrollbar is kept from the first paint. Without it, a page painted while still shorter than the
+   window gains a scrollbar once the rest arrives, and the whole centred column moves sideways (a layout shift, seen on
+   Windows and wherever scrollbars take up room). Not overflow-y: scroll, which does the same here but made Chromium
+   paint short pages before their footer had arrived, and the footer then rose (traced on /fixture-empty/). */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* The page is a column whose main region grows, so on a short page the footer still meets the bottom of the window. */
 body {
   display: flex;

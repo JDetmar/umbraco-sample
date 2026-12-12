@@ -11,9 +11,11 @@
     grid-template-columns: 1fr 1fr;
   }
 
-  /* Only the layout moves the image; the reading order stays image, then text. */
+  /* Only the layout moves the image; the reading order stays image, then text. The image is placed in its column, not
+     sent after the text with order, so it is already on the right while the text has yet to arrive (a layout shift). */
   .c-media-text--image-right .c-media-text__image {
-    order: 1;
+    grid-row: 1;
+    grid-column: 2;
   }
 }
 

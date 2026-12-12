@@ -1,13 +1,16 @@
 # ES-016: automated update discovery. Every update arrives as a pull request through the normal gate.
-# Minor and patch updates are grouped into one pull request per ecosystem, so a weekly run costs a handful of
+# Minor and patch updates are grouped into one pull request per ecosystem, so a run costs a handful of
 # CI runs rather than one per package. Majors stay one pull request each, because each one is a decision.
 # A dependency joins the first group that matches it.
+# What ships in the site image and the infrastructure (NuGet packages and the .NET base images) is checked daily: vendors such as Umbraco
+# publish security releases as ordinary patches, often with an advisory that only their own repository carries, so a
+# weekly run can leave a fixed release unproposed for up to a week (DEV-027). Build and test tooling stays weekly.
 version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
     # Stay on LTS lines (ADR 0001, ADR 0011): .NET and Umbraco majors are deliberate upgrade projects, not bumps.
     # Minor and patch updates inside the LTS line still arrive; majors of everything else are unaffected.
     ignore:
@@ -34,6 +37,37 @@ updates:
       # projects that reference a package directly; if restore fails in locked mode, run
       # `dotnet restore --force-evaluate` and commit the other lock files on the same branch.
       nuget-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    open-pull-requests-limit: 5
+
+  # The infrastructure solution (infra/, ADR 0010) is not part of UmbracoSample.slnx, so the entry above never reaches
+  # it. Its Microsoft.Data.SqlClient runs in the database user job with the deployer's token; a policy test requires
+  # an entry for every solution. infra/Directory.Packages.props imports the root one; only the packages it pins itself
+  # are allowed here, so this entry never bumps a root version while regenerating only the infra lock files.
+  - package-ecosystem: nuget
+    directory: /infra
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: "Pulumi*"
+      - dependency-name: "Microsoft.Data.SqlClient"
+      - dependency-name: "System.Security.Cryptography.Pkcs"
+    ignore:
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      # Security pins in infra/Directory.Packages.props: a .NET 11 package would leave the 10.0 line.
+      - dependency-name: "System.Security.Cryptography.*"
+        update-types: ["version-update:semver-major"]
+      # The database user tool stays on the site's SqlClient line (docs/dependencies.md). Umbraco 17 reaches SqlClient
+      # through EF Core 10, which ships on 6.x; 7.0 moved Entra sign-in (the site's "Active Directory Managed Identity")
+      # into a separate package. Move both together when Umbraco moves to EF Core 11.
+      - dependency-name: "Microsoft.Data.SqlClient"
+        update-types: ["version-update:semver-major"]
+    groups:
+      infra-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
     open-pull-requests-limit: 5
@@ -69,12 +103,12 @@ updates:
         patterns: ["*"]
     open-pull-requests-limit: 5
 
-  # Base images: the site images (flagship and multi-site host), and the Playwright image that e2e runs in. A Playwright image bump must land
-  # with the matching @playwright/test bump (a policy test fails until both agree).
+  # Base images of the site images, one Dockerfile per host (ADR 0024). Both are listed, because Dependabot updates
+  # only the files it is given; a policy test keeps every host on the same base images and listed here.
   - package-ecosystem: docker
-    directories: ["/e2e", "/src/UmbracoSample.Flagship", "/src/UmbracoSample.MultiSite"]
+    directories: ["/src/UmbracoSample.Flagship", "/src/UmbracoSample.MultiSite"]
     schedule:
-      interval: weekly
+      interval: daily
     # The .NET base images follow the LTS line too (ADR 0011): 10.0.x patches arrive, 11.0 does not.
     # global.json pins the exact SDK, so an SDK image bump must change global.json in the same pull request.
     ignore:
@@ -82,12 +116,18 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "dotnet/aspnet"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-    # Only the .NET images are grouped. A Playwright image bump stays on its own, because it cannot pass until the
-    # npm /e2e pull request moves @playwright/test to the same version; grouping it would hold the .NET patches back.
     groups:
       dotnet-images:
         patterns: ["dotnet/*"]
         update-types: ["minor", "patch"]
+    open-pull-requests-limit: 5
+
+  # The Playwright image that e2e runs in. Its bump must land with the matching @playwright/test bump (a policy test
+  # fails until both agree), so it stays on its own and weekly, like the npm /e2e updates it waits for.
+  - package-ecosystem: docker
+    directory: /e2e
+    schedule:
+      interval: weekly
     open-pull-requests-limit: 5
 
   # The Spec Kit CLI lock (ADR 0029). The CLI only generates the files under .specify/ and .claude/skills/speckit-*;
