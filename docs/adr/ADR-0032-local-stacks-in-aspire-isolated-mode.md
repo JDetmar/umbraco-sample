@@ -1,6 +1,6 @@
 # 0032. Local stacks beside each other in Aspire's isolated mode, found through the Aspire CLI (amends 0012)
 
-- Status: Proposed
+- Status: Accepted by the owner on 2026-12-12 (project thread, "i approve adr 32", on PR #171)
 - Date: 2026-12-12
 - Decider: owner
 - Clauses: ES-019, ES-052, ES-053, ES-001, ES-024
