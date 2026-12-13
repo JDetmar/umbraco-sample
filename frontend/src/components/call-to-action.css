@@ -1,16 +1,17 @@
-/* docs/components/call-to-action.md. An accent band: on-accent text, a light button (src/patterns.css) and a light focus
-   ring, because the accent focus colour would vanish against it. */
+/* docs/components/call-to-action.md. A band in the theme's call-to-action colours (an accent band with on-accent text
+   unless the theme says otherwise), its button (src/patterns.css), and a focus ring in the text colour, because the
+   accent focus colour would vanish against an accent band. */
 .c-cta {
   margin-block: var(--space-xl);
-  padding: var(--space-l-plus) var(--space-l);
+  padding: var(--space-l-plus) var(--inset-cta);
   border-radius: var(--radius-band);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-cta-band);
+  color: var(--color-cta-text);
 }
 
 .c-cta .c-cta__heading {
   margin-block: 0 var(--space-s);
-  color: var(--color-on-accent);
+  color: var(--color-cta-heading);
 }
 
 .c-cta__text {
@@ -29,5 +30,5 @@
 }
 
 .c-cta :focus-visible {
-  outline-color: var(--color-on-accent);
+  outline-color: var(--color-cta-text);
 }

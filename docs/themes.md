@@ -21,8 +21,8 @@ There are four themes:
 
 | Path | Contents |
 |---|---|
-| `frontend/tokens/base/` | Tokens every theme shares: spacing, sizes, measures, radii, focus ring size, motion, the type scale and the body font |
-| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour, the heading font family, weight and h1 tracking, the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark) |
+| `frontend/tokens/base/` | Tokens every theme shares: spacing, sizes, measures, focus ring size, motion, the type scale and the body font. A theme never redefines one; `tokens.test.mjs` fails if it does, because the build would let it win without a warning |
+| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour, its shape (corner radii and the call to action's side inset, `shape.json`), the heading font family, weight and h1 tracking, the case and tracking of headings and buttons and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens; `tokens.test.mjs` checks it |
 | `frontend/src/shared.css` | The shared stylesheets: base styles, the shared patterns (`patterns.css`: buttons, eyebrows, drawn link underlines, cards and bands), the site chrome and one file per component. They use only custom properties |
 | `frontend/src/themes/<name>/site.css` | The theme's bundle entry: its tokens, then `shared.css`, then its `theme.css` |
 | `frontend/src/themes/<name>/theme.css` | Rules only this theme has: site chrome only, at most 1.5 KB gzipped (see below) |
@@ -41,8 +41,9 @@ The names describe a role, not a hue, so each theme can fill them:
 | `color.border` | Field and card edges, at least 3:1 | |
 | `color.line` | Decorative dividers only, never the only cue | |
 | `color.link` | Links | Teal |
-| `color.brand` | Headings, the wordmark, outline buttons, the current page in pagination, and the text of the light button on the accent band | Spruce |
-| `color.accent`, `color.on-accent` | Primary buttons and the accent band (the call to action), with text, the light button and the focus ring on them in on-accent; accent rules and chevrons | Copper, white |
+| `color.brand` | Headings, the wordmark, outline buttons and the current page in pagination | Spruce |
+| `color.accent`, `color.on-accent` | Primary buttons, with their text in on-accent; accent rules and chevrons | Copper, white |
+| `color.cta.band`, `color.cta.text`, `color.cta.heading`, `color.cta.button`, `color.cta.on-button` | The call to action: its band, its text and focus ring, its heading, and its button and the button's text. The four themes alias them to an accent band with a light button (accent, on-accent, on-accent, on-accent, brand); a theme may instead make it a section in the page colour with its primary button | Copper band, white text, white button with spruce text |
 | `color.accent-ink` | Eyebrow labels and navigation group headings | Copper ink |
 | `color.inverse`, `color.on-inverse`, `color.on-inverse-muted` | The header call-to-action pill, a theme's dark bands, and the text on them | Spruce, white, pale spruce |
 | `color.inverse-accent` | Eyebrows and the key-figure rule on inverse bands, and spruce's notice link; other links on inverse bands use `color.on-inverse` | Brass |
@@ -50,6 +51,19 @@ The names describe a role, not a hue, so each theme can fill them:
 | `color.focus`, `color.focus-inverse` | Focus ring on light and on dark bands | Copper, brass |
 | `color.error` | Form error text, the error summary edge and invalid field borders | Copper ink |
 | `color.callout.*` | Callout edges | |
+
+## Shape and type
+
+Beyond colours, a theme sets how its components are shaped and how its headings and buttons read, through tokens only:
+
+| Token | Role | The four themes |
+|---|---|---|
+| `radius.m`, `radius.card`, `radius.band`, `radius.pill` | Corners of fields, cards, bands, and buttons and the header call to action | 0.5rem, 1rem, 1.5rem, a pill |
+| `inset.cta` | The call to action's inner padding at the sides; 0 aligns a call to action in the page colour with the text around it | `space.l` |
+| `font.case.heading`, `font.letter-spacing.heading` | Case and tracking of `h1` to `h3` (`h1` keeps `font.letter-spacing.display`) | none, normal |
+| `font.case.button`, `font.letter-spacing.button`, `font.size.button`, `font.weight.button` | Buttons' case, tracking, size and weight | none, normal, 1em, the heading weight |
+
+The values the four themes use keep their look exactly: their type records and baselines did not change when these tokens were added.
 
 ## How a site gets its theme
 
@@ -85,7 +99,7 @@ Per-site entries are keyed by site name, not hostname (ADR 0026), so they can be
 
 ## Adding a theme
 
-1. Add `frontend/tokens/themes/<name>/` with every colour token the shared stylesheets use, and the heading font tokens. Copy an existing theme's files as a start.
+1. Add `frontend/tokens/themes/<name>/` with every colour token the shared stylesheets use, the heading font tokens, and the shape and type tokens. Copy an existing theme's files as a start: every theme sets the same tokens, and `tokens.test.mjs` fails until it does.
 2. Add `frontend/src/themes/<name>/site.css` and `theme.css`.
 3. Add the theme's own contrast pairs to `themePairs` in `frontend/test/tokens.test.mjs`.
 4. Add the name to `SiteTheme.Known`.

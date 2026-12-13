@@ -2,8 +2,8 @@
    component selectors that use it, so it ships only with a component that renders it and no markup needs a utility
    class. Every value is a token, so each theme restyles them through its tokens alone (docs/themes.md). */
 
-/* Buttons. Primary is the accent pill; on an accent band (the call to action) it turns light. Each is at least as tall
-   as the target size (WCAG 2.5.8). */
+/* Buttons. Primary is the accent pill (its radius, size, weight, case and tracking are the theme's); the call to action
+   uses its own button colours. Each is at least as tall as the target size (WCAG 2.5.8). */
 .c-hero__link a,
 .c-cta__action a,
 .c-form__submit,
@@ -19,19 +19,23 @@
   background: var(--color-accent);
   color: var(--color-on-accent);
   font: inherit;
-  font-weight: var(--font-weight-heading);
+  font-size: var(--font-size-button);
+  font-weight: var(--font-weight-button);
   line-height: var(--font-line-height-heading);
+  letter-spacing: var(--font-letter-spacing-button);
   text-align: center;
+  text-transform: var(--font-case-button);
   text-decoration: none;
   cursor: pointer;
 }
 
-/* On the call to action's accent band: a light pill with brand-coloured text. One selector of the same weight as the
-   primary rule above, and later, so it wins without !important. */
+/* On the call to action's band: the theme's call-to-action button colours (a light button on an accent band unless the
+   theme says otherwise). One selector of the same weight as the primary rule above, and later, so it wins without
+   !important. */
 .c-cta__action a {
-  border-color: var(--color-on-accent);
-  background: var(--color-on-accent);
-  color: var(--color-brand);
+  border-color: var(--color-cta-button);
+  background: var(--color-cta-button);
+  color: var(--color-cta-on-button);
 }
 
 /* Eyebrows: a short uppercase label above a title. */
