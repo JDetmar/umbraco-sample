@@ -24,6 +24,9 @@ Read [Everyone who changes the repository](#everyone-who-changes-the-repository)
    A new page type, component family, integration or site capability, a change to a trust boundary or to the personal data collected, anything that needs an ADR, and anything longer than one pull request gets a spec before any code.
    The table and the flow are in [CLAUDE.md, "Spec-driven features"](CLAUDE.md#spec-driven-features-adr-0029).
 3. **Work on a branch and open a pull request.**
+   You may keep parallel git worktrees inside the repository folder, for example under `.claude/worktrees/`, where agent tools put them.
+   Git ignores that folder, and the policy tests skip any folder below the root that holds its own `.git` file or folder, so a nested checkout never fails `make validate` in the one around it.
+   A command run in a worktree reads that worktree only; Aspire stacks started from two checkouts at once compete for the same ports.
    The [pull request template](.github/PULL_REQUEST_TEMPLATE.md) asks for the spec (or why there is none), the ES clauses and framework IDs the change touches with their evidence, and the definition of done.
 4. **Run `make validate` before you hand off.**
    CI runs the same targets, so a change that passes locally should not fail there for a reason you could have seen.
