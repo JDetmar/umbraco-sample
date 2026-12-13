@@ -46,7 +46,7 @@ const sharedPairs = [
   ['ColorCtaHeading', 'ColorCtaBand', 4.5, 'call to action heading'],
   ['ColorCtaOnButton', 'ColorCtaButton', 4.5, 'the call to action\'s button text'],
   ['ColorCtaText', 'ColorCtaBand', 3, 'focus outline on the call to action'],
-  // No stylesheet sets background-coloured text on the accent today (buttons and the accent band use on-accent); kept so
+  // No stylesheet sets background-coloured text on the accent today (buttons use on-accent, and the call to action its own roles); kept so
   // a theme whose on-accent differs from its background stays safe if one does.
   ['ColorBackground', 'ColorAccent', 4.5, 'background-coloured text on the accent'],
   ['ColorBackground', 'ColorBrand', 4.5, 'search button text on hover'],
@@ -78,8 +78,9 @@ const themePairs = {
   harbour: [],
 };
 
-// The build merges tokens/base and the theme's folder with its log silenced, so a theme token with a base token's name
-// would replace it without a word. A theme sets only its own tokens (docs/themes.md); a shared value stays shared.
+// The build merges tokens/base and the theme's folder, every JSON file at any depth (scripts/build-tokens.mjs), with its
+// log silenced, so a token defined twice, in two files or over a base token, would replace the other without a word. A
+// theme sets only its own tokens (docs/themes.md); a shared value stays shared.
 const tokenPaths = (folder) => {
   const paths = [];
   const walk = (node, path) => {
@@ -87,11 +88,20 @@ const tokenPaths = (folder) => {
     for (const [key, child] of Object.entries(node ?? {})) if (!key.startsWith('$')) walk(child, [...path, key]);
   };
   const dir = new URL(`../tokens/${folder}/`, import.meta.url);
-  for (const file of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
+  for (const file of readdirSync(dir, { recursive: true }).filter((name) => name.endsWith('.json'))) {
     walk(JSON.parse(readFileSync(new URL(file, dir), 'utf8')), []);
   }
   return paths;
 };
+
+const duplicates = (paths) => [...new Set(paths.filter((path, index) => paths.indexOf(path) !== index))];
+
+test('no token is defined twice in the base tokens or in a theme', () => {
+  assert.deepEqual(duplicates(tokenPaths('base')), [], 'base defines tokens twice');
+  for (const theme of themes) {
+    assert.deepEqual(duplicates(tokenPaths(`themes/${theme}`)), [], `${theme} defines tokens twice`);
+  }
+});
 
 test('no theme redefines a base token', () => {
   const base = new Set(tokenPaths('base'));

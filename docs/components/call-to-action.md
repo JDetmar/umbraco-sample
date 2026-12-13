@@ -11,7 +11,7 @@ A short prompt with one link. Element type `ctaBlock`, view `Views/Partials/Comp
 ## Colours and shape
 
 The block takes the theme's call-to-action colours (`color.cta.*`, docs/themes.md): its band, text and focus ring, heading, and button.
-Most themes make it an accent band with a light button; a theme may make it a section in the page colour with its primary button instead.
+The four themes make it an accent band with a light button; a theme may make it a section in the page colour with its primary button instead.
 Its side padding is the theme's `inset.cta`, so a call to action in the page colour can line up with the text around it.
 The contrast tests check each of its pairs in every theme.
 

@@ -5,7 +5,7 @@
     "m": { "$value": "0.5rem", "$description": "Fields and small controls." },
     "card": { "$value": "1rem" },
     "band": { "$value": "1.5rem" },
-    "pill": { "$value": "999px", "$description": "Buttons and the header call to action." }
+    "pill": { "$value": "999px", "$description": "Every pill: buttons, the header call to action and menu control, the search field and the pagination pages." }
   },
   "inset": {
     "$type": "dimension",

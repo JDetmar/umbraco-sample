@@ -22,7 +22,7 @@ There are four themes:
 | Path | Contents |
 |---|---|
 | `frontend/tokens/base/` | Tokens every theme shares: spacing, sizes, measures, focus ring size, motion, the type scale and the body font. A theme never redefines one; `tokens.test.mjs` fails if it does, because the build would let it win without a warning |
-| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour, its shape (corner radii and the call to action's side inset, `shape.json`), the heading font family, weight and h1 tracking, the case and tracking of headings and buttons and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens; `tokens.test.mjs` checks it |
+| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour, its shape (corner radii and the call to action's side inset, `shape.json`), the heading font family, weight and h1 tracking, the case and tracking of headings and buttons and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens apart from `mark.*`, which only themes with a mark need; `tokens.test.mjs` checks it |
 | `frontend/src/shared.css` | The shared stylesheets: base styles, the shared patterns (`patterns.css`: buttons, eyebrows, drawn link underlines, cards and bands), the site chrome and one file per component. They use only custom properties |
 | `frontend/src/themes/<name>/site.css` | The theme's bundle entry: its tokens, then `shared.css`, then its `theme.css` |
 | `frontend/src/themes/<name>/theme.css` | Rules only this theme has: site chrome only, at most 1.5 KB gzipped (see below) |
@@ -58,12 +58,12 @@ Beyond colours, a theme sets how its components are shaped and how its headings 
 
 | Token | Role | The four themes |
 |---|---|---|
-| `radius.m`, `radius.card`, `radius.band`, `radius.pill` | Corners of fields, cards, bands, and buttons and the header call to action | 0.5rem, 1rem, 1.5rem, a pill |
+| `radius.m`, `radius.card`, `radius.band`, `radius.pill` | Corners of fields, cards and bands; `radius.pill` rounds every pill (buttons, the header call to action and menu control, the search field, the pagination pages) | 0.5rem, 1rem, 1.5rem, a pill |
 | `inset.cta` | The call to action's inner padding at the sides; 0 aligns a call to action in the page colour with the text around it | `space.l` |
 | `font.case.heading`, `font.letter-spacing.heading` | Case and tracking of `h1` to `h3` (`h1` keeps `font.letter-spacing.display`) | none, normal |
-| `font.case.button`, `font.letter-spacing.button`, `font.size.button`, `font.weight.button` | Buttons' case, tracking, size and weight | none, normal, 1em, the heading weight |
+| `font.case.button`, `font.letter-spacing.button`, `font.size.button`, `font.weight.button` | Case, tracking, size and weight of the button pattern in `patterns.css`: the hero and call-to-action links and the form and filter submits. The header's call to action and menu control and the search submit keep their own type | none, normal, 1em, the heading weight |
 
-The values the four themes use keep their look exactly: their type records and baselines did not change when these tokens were added.
+The values the four themes use are the ones these roles had before the tokens existed.
 
 ## How a site gets its theme
 
@@ -99,7 +99,7 @@ Per-site entries are keyed by site name, not hostname (ADR 0026), so they can be
 
 ## Adding a theme
 
-1. Add `frontend/tokens/themes/<name>/` with every colour token the shared stylesheets use, the heading font tokens, and the shape and type tokens. Copy an existing theme's files as a start: every theme sets the same tokens, and `tokens.test.mjs` fails until it does.
+1. Add `frontend/tokens/themes/<name>/` with every colour token the shared stylesheets use, the heading font tokens, and the shape and type tokens. Copy an existing theme's files as a start: every theme sets the same tokens (apart from `mark.*`), and `tokens.test.mjs` fails until it does.
 2. Add `frontend/src/themes/<name>/site.css` and `theme.css`.
 3. Add the theme's own contrast pairs to `themePairs` in `frontend/test/tokens.test.mjs`.
 4. Add the name to `SiteTheme.Known`.
