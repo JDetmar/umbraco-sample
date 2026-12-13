@@ -140,7 +140,7 @@ clauses:
   ES-019:
     status: compliant
     evidence:
-      - Every docs/adr/ADR-NNNN-*.md records context, alternatives, decision and consequences; the policy test Every_record_is_named_ADR_NNNN_and_listed_in_the_index checks naming, the index and unique numbers.
+      - Every docs/adr/ADR-NNNN-*.md records context, alternatives, decision and consequences; the policy test Every_record_is_named_ADR_NNNN_and_listed_in_the_index checks naming, the index and unique numbers. Records_from_0900_are_indexed_only_under_the_downstream_heading keeps 0900 and up for repositories built on the reference implementation, indexed under their own heading (docs/adr/README.md), and The_numbering_rule_tells_the_ranges_apart sees each half of that rule fail.
       - docs/architecture.md keeps runtime and delivery diagrams of the deployed system, updated with any infra change that alters them.
   ES-020:
     status: compliant
