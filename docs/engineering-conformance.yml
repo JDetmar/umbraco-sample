@@ -167,6 +167,7 @@ clauses:
         status: compliant
         evidence:
           - The local admin password is an Aspire secret parameter supplied through user secrets.
+          - "`make secrets` (gitleaks) scans every local ref; its only allowlist is uSync item GUIDs on uSync paths, and SecretScanPolicyTests keeps every uSync folder on that allowlist and the allowlist off other files."
       - obligation: Secret scanning gates shared merge
         status: deviation
         deviation: DEV-001
