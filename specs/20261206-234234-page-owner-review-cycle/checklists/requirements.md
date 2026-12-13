@@ -33,5 +33,5 @@
 
 - Revised on 2026-12-12 after an independent review: the old review date is retired in two steps (ADR 0031); a folder that holds pages can be a section; the boundaries of overdue and due soon are stated; the summary's scope on an instance with more than one site and the way an editor reaches the list are stated; SC-002 is tied to a set of 1,500 pages.
 - Clarified by the owner on 2026-12-12: FR-019 (A: single 12-month default), FR-020 (B: allow publish with a warning to the editor), and FR-021 (B: scheduled per-site counts for operator monitoring, with no owner names and no message to owners). Acceptance scenarios and success criteria are added for all three, and no clarification markers remain.
-- Status stays Draft until the owner confirms the ADR 0018 vs ADR 0031 two-step retirement and approves the spec.
+- Approved by the owner on 2026-12-12 ([PR #143](https://github.com/JDetmar/umbraco-sample/pull/143)); ready for `/speckit-plan` (including the ADR 0018 amendment and threat model 0002 extension before code).
 - The spec names the back office, its health-check screen and a spreadsheet download because those are what the editor sees and what ADR 0018 already decided. It names no type, alias, route or file.

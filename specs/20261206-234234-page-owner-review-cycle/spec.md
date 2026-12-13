@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Draft
+**Status**: Approved
 
 <!--
   Status is one of: Draft, Approved, Implemented.
@@ -263,6 +263,6 @@ No third party is added: no script, host, frame or tracker. The only personal da
 
 ## Owner Approval
 
-<!-- Filled in when the owner approves, as: 2026-01-31, [approval](link to the pull request review or message). -->
-
-- **Approved**: [not yet]
+- **Approved**: 2026-12-12, [PR #143](https://github.com/JDetmar/umbraco-sample/pull/143)
+- The owner approved this spec in the authoring session on 2026-12-12, after answering FR-019 (A), FR-020 (B) and FR-021 (B); the approval covers the assumptions and the two-step retirement of the old review date under ADR 0031 (FR-007, FR-022).
+- Recorded by the authoring agent at the owner's instruction; the agent did not approve it.
