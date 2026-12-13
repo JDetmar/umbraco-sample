@@ -26,9 +26,10 @@ There are four themes:
 | `frontend/src/shared.css` | The shared stylesheets: base styles, the shared patterns (`patterns.css`: buttons, eyebrows, drawn link underlines, cards and bands), the site chrome and one file per component. They use only custom properties |
 | `frontend/src/themes/<name>/site.css` | The theme's bundle entry: its tokens, then `shared.css`, then its `theme.css` |
 | `frontend/src/themes/<name>/theme.css` | Rules only this theme has: site chrome only, at most 1.5 KB gzipped (see below) |
+| `frontend/src/themes/<name>/icon.svg` | The theme's tab icon, its colours named as tokens (see "The tab icon") |
 | `frontend/src/themes/<name>/fonts.css`, `fonts/` | Only in a theme that ships a web font (harbour): its `@font-face` rules, the woff2 files and their licence (see "Fonts") |
 
-`make frontend` builds the tokens once per theme (`frontend/scripts/build-tokens.mjs`) and then one stylesheet per theme, `dist/site-<name>.css`.
+`make frontend` builds the tokens once per theme (`frontend/scripts/build-tokens.mjs`) and then one stylesheet and one tab icon per theme, `dist/site-<name>.css` and `dist/icon-<name>.svg`.
 A page loads exactly one stylesheet and the one shared module, `dist/site.js`.
 
 A theme supplies every colour the shared stylesheets use.
@@ -83,8 +84,8 @@ The host reads `Site:Themes` from configuration:
 - With no `Default` configured at all, every such host gets `plain`. That is the only fallback; an empty `Default` is refused like an unknown name.
 - A theme name the host does not build, or a site name that is not a lower-case DNS label, **stops the site at startup** (`SiteThemeOptionsValidator`). A typo in configuration fails fast instead of quietly rendering plain.
 
-`SiteTheme` (`src/UmbracoSample.Components/Themes/SiteTheme.cs`) resolves the theme, and the layout links `SiteTheme.StylesheetPathFor(host)`.
-That method is the only place that names a bundle's path.
+`SiteTheme` (`src/UmbracoSample.Components/Themes/SiteTheme.cs`) resolves the theme, and the layout links `SiteTheme.StylesheetPathFor(host)` and `SiteTheme.IconPathFor(host)`.
+Those two methods are the only places that name the path of a theme's stylesheet or icon.
 The shared libraries hold no theme name (ADR 0020).
 
 Where each environment sets it:
@@ -100,7 +101,7 @@ Per-site entries are keyed by site name, not hostname (ADR 0026), so they can be
 ## Adding a theme
 
 1. Add `frontend/tokens/themes/<name>/` with every colour token the shared stylesheets use, the heading font tokens, and the shape and type tokens. Copy an existing theme's files as a start: every theme sets the same tokens (apart from `mark.*`), and `tokens.test.mjs` fails until it does.
-2. Add `frontend/src/themes/<name>/site.css` and `theme.css`.
+2. Add `frontend/src/themes/<name>/site.css`, `theme.css` and `icon.svg` (see "The tab icon"); `icons.test.mjs` fails until the icon is there.
 3. Add the theme's own contrast pairs to `themePairs` in `frontend/test/tokens.test.mjs`.
 4. Add the name to `SiteTheme.Known`.
 5. Set it for a site in configuration.
@@ -108,6 +109,39 @@ Per-site entries are keyed by site name, not hostname (ADR 0026), so they can be
 
 `SiteThemeTests` fails until the host, the token folders, the AppHost and the e2e suite name the same themes.
 The pull request template `.github/PULL_REQUEST_TEMPLATE/new-theme.md` lists every step, with the test that enforces it where there is one and the manual steps marked; open it by adding `?quick_pull=1&template=new-theme.md` to the compare URL.
+
+## The tab icon
+
+Each theme provides its tab icon, `frontend/src/themes/<name>/icon.svg`, so every site's browser tab carries its own brand.
+The icon is the theme's wordmark mark, drawn on a 32-unit grid so it stays readable at 16 pixels:
+
+| Theme | Icon |
+|---|---|
+| `plain` | A square turned 45 degrees, in the accent |
+| `spruce` | A spruce tile with a copper chevron |
+| `heather` | A moss leaf |
+| `harbour` | An orange hub in a navy rim |
+
+The source names its colours as tokens, as a stylesheet does: `fill="var(--color-brand)"`.
+A browser draws a tab icon as an image, which the page's custom properties do not reach, so the build (`frontend/scripts/theme-icons.mjs`) writes `dist/icon-<name>.svg` with each token replaced by the theme's value.
+A token the theme does not define stops the build.
+
+The layout links the icon of the request's theme with `<link rel="icon" type="image/svg+xml">`, versioned like the stylesheet.
+Both hosts answer `/favicon.ico` with a redirect to the same icon, for clients that ask for it without reading the page (`SiteFileEndpoints`).
+The icon is a file from `'self'`, so the content security policy is unchanged.
+
+An icon source holds only shapes, checked against allow-lists in `frontend/scripts/theme-icons.mjs`:
+
+- the elements are `svg`, `g` and the basic shapes (`path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`), so there is no script, style, image, gradient, filter, animation or link;
+- the attributes are geometry, `transform` and painting (`fill`, `stroke` and their widths, caps, joins and opacities), each written as `name="value"`, and none refers to anything else;
+- `fill` and `stroke` are a `var(--color-*)` token or `none`;
+- the root is an `<svg>` in the SVG namespace, with a `viewBox`, and there is nothing between the tags but comments and white space.
+
+Anything not on the lists is refused, so an icon can neither load nor run anything, nor set a colour around the tokens.
+
+`frontend/test/icons.test.mjs` checks that every theme has an icon, that each follows these rules, that the build serves it with the theme's values, and that no two themes share one.
+`frontend/scripts/check-bundle-size.mjs` keeps each built icon under 512 bytes; the site sends it uncompressed.
+`scripts/smoke.sh` checks after each deployment that the home page links an SVG icon and that `/favicon.ico` redirects to it.
 
 ## What theme.css may contain
 
@@ -153,7 +187,8 @@ A theme may ship web fonts under this policy:
 
 ## Decisions
 
-The owner made these three decisions on 2026-12-01, following an outside review of the first themes pull request.
+The owner made the first three decisions on 2026-12-01, following an outside review of the first themes pull request.
+The fourth, the tab icon, was made on 2026-12-12 under the agent delegation envelope in `CLAUDE.md`, in pull request #173 for issue #170; the owner may revisit it like any other.
 They are plan-level choices within ADR 0020, so they are recorded here instead of in new ADRs.
 
 ### The theme comes from the host's configuration, per site
@@ -202,6 +237,21 @@ The chrome is where brands legitimately differ in shape, such as the wordmark's 
 
 **Decision.** As set out under "What theme.css may contain". `frontend/test/theme-css.test.mjs` enforces it.
 
+### The tab icon comes from the theme
+
+**Context.** The multi-site host had no favicon, so every page logged a 404 and lost Lighthouse best-practices points; the flagship had one shared `favicon.ico` (issue #170).
+
+**Alternatives considered.**
+- *One `favicon.ico` per host.* This removes the 404, but every site on a host would share one icon, though each wears its own brand.
+- *An optional media field on each site's `siteSettings` node.* This lets two sites that share a theme differ, but no real site needs that yet, and the shared schema gains an extension point only when one does (ADR 0020).
+- *An icon per theme (chosen).* The icon stays with the rest of the brand, needs no editor action, and is checked like the theme's other files.
+
+**Decision.** As set out under "The tab icon".
+
+**Consequences.**
+- Two sites that wear the same theme show the same icon. When a real site needs its own, a site-level setting can be added then.
+- The icon is SVG only. Chrome, Edge and Firefox draw an SVG tab icon; a browser that does not shows its own default icon, as every site did before.
+
 ## How themes are tested
 
 | Check | Covers | Where |
@@ -214,6 +264,7 @@ The chrome is where brands legitimately differ in shape, such as the wordmark's 
 | Size | Each bundle is under 10 KB gzipped | `frontend/scripts/check-bundle-size.mjs` |
 | Selection | A host's theme links its bundle; a site without one, or an unconfigured host, gets the default, then plain; an unknown theme or malformed site name stops startup | `SiteThemeTests`; Development links spruce in `WalkingSkeletonTests` (integration); the dev stack's theme reaches the app (`infra` mock tests) |
 | theme.css | Chrome selectors only, at most 1.5 KB gzipped | `frontend/test/theme-css.test.mjs` |
+| Tab icon | Every theme has one, its colours are tokens, it holds only shapes, the build resolves it, and no two themes share one; each site's home page links its theme's icon, which answers as an SVG image, and `/favicon.ico` redirects to it, on both hosts | `frontend/test/icons.test.mjs`; `TabIconTests` (integration); `themes.spec.mjs` |
 | Look | Visual baselines, axe and Lighthouse on every seeded page | `e2e/` |
 | Every component in every theme | axe on one page of every template and on the form in each theme; a visual baseline of the fixture with every page block and of the form, and of the states a reader opens (an open accordion item, a selected tab, the open navigation panel and small-screen menu, a form with errors), in each theme | `e2e/tests/pages.mjs`, `e2e/tests/accessibility.spec.mjs`, `e2e/tests/visual.spec.mjs`, `e2e/tests/visual-states.spec.mjs` |
 | Focus rings | By keyboard, a link shows the theme's focus outline, a heading on a dark band the inverse one, and a card the ring round the whole card, in each theme | `e2e/tests/journeys.spec.mjs` |

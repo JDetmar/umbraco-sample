@@ -90,6 +90,25 @@ if [[ -z "$stylesheet" ]]; then
   exit 1
 fi
 check_contains "$stylesheet" "--color-text"
+# The tab icon the home page links is its theme's SVG, and /favicon.ico sends a client that asks for it without reading the
+# page to the same icon (docs/themes.md, "The tab icon"), so no browser logs a missing favicon.
+icon="$(fetch / | { grep -o '<link rel="icon" type="image/svg+xml" href="[^"]*"' || true; } | head -n 1 | sed 's/.*href="//; s/"$//; s/&amp;/\&/g')"
+if [[ "$icon" != /dist/icon-*.svg* ]]; then
+  echo "FAIL /: no tab icon link, or not a theme icon: '$icon'" >&2
+  exit 1
+fi
+icon_type="$(curl "${curl_opts[@]}" --output /dev/null --write-out '%{content_type}' "$base_url$icon")"
+if [[ "$icon_type" != image/svg+xml* ]]; then
+  echo "FAIL $icon: expected an SVG image, got '$icon_type'" >&2
+  exit 1
+fi
+echo "ok   $icon"
+favicon="$(curl "${curl_any_status_opts[@]}" --output /dev/null --write-out '%{http_code} %header{location}' "$base_url/favicon.ico")"
+if [[ "$favicon" != "302 $icon" && "$favicon" != "302 $base_url$icon" ]]; then
+  echo "FAIL /favicon.ico: expected a 302 to $icon, got '$favicon'" >&2
+  exit 1
+fi
+echo "ok   /favicon.ico redirects to the tab icon"
 # Where the home page shows a seeded sample image (dev, ADR 0013), it is served: the seeder wrote the current version's
 # file (docs/seed-media.md). Without the sample content (the image smoke test in CI) there is none, and nothing to check.
 sample_image="$(fetch / | { grep -o 'src="/media/sample/[^"]*\.png' || true; } | head -n 1 | sed 's/^src="//')"
