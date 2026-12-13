@@ -40,7 +40,13 @@ New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.
 
 ## Numbering
 
-Records 0001 to 0899 belong to this repository, and a new one here takes the next free number below 0900.
-A repository built on this one, such as a fork or a clone that pulls from `main`, numbers its own records from 0900, so a catch-up from this repository never brings in a record with the same number as one of its own.
-It lists them in a table of its own under a heading of its own at the end of this file, not in the first table, so a catch-up that adds a row to the first table does not conflict with its rows.
-A policy test checks that the first table lists no record numbered 0900 or higher.
+Records 0001 to 0899 are the records of this reference implementation, and a new one in it takes the next free number below 0900.
+A repository built on the reference implementation, such as a fork or a clone that pulls from it, numbers its own records from 0900.
+A catch-up from the reference implementation then never brings in a record with a number that repository already uses.
+That repository lists its records in a table of its own under the last heading of this file, never in the first table.
+The reference implementation adds rows only to the first table and never edits the last heading or anything below it, so a catch-up does not conflict in this file.
+A policy test checks that records below 0900 are listed above the last heading, and records from 0900 only below it.
+
+## Records of repositories built on this one
+
+The reference implementation leaves this section empty; a repository built on it adds its own index table below this line.
