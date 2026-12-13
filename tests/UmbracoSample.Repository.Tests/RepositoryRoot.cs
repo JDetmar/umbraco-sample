@@ -67,13 +67,10 @@ internal static class RepositoryRoot
         while (pending.TryPop(out var folder))
         {
             yield return folder;
-            foreach (var child in folder.EnumerateDirectories())
+            // A symbolic link is not followed: Git stores the link, not what it points at.
+            foreach (var child in folder.EnumerateDirectories().Where(child => !IgnoredFolders.Contains(child.Name) && child.LinkTarget is null && !IsCheckout(child)))
             {
-                // A symbolic link is not followed: Git stores the link, not what it points at.
-                if (!IgnoredFolders.Contains(child.Name) && child.LinkTarget is null && !IsCheckout(child))
-                {
-                    pending.Push(child);
-                }
+                pending.Push(child);
             }
         }
     }
