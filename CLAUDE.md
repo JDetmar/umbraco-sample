@@ -48,7 +48,7 @@ Under `make run` and `make schema` the admin password comes only from that secre
 CI and the integration tests are the exception: each passes a throwaway password of its own.
 
 Several checkouts, such as git worktrees, can each run their own stack at once.
-Start every stack after the first with `ISOLATED=1`:
+Start every stack after the first with `ISOLATED=1` (ADR 0032):
 
 ```sh
 make run ISOLATED=1
@@ -59,7 +59,8 @@ make e2e
 The CLI prints the dashboard's URL, and the dashboard lists the sites' URLs, `*.localhost` hostnames included.
 `make schema` takes the same argument.
 Without it, the stack takes fixed ports: the sites on 43835 and 43836, and the dashboard on 17059; a second stack started that way fails on those ports.
-`make e2e`, `make e2e-update-snapshots`, `make lighthouse` and `make smoke` find the stack this checkout runs, whichever way it started, by asking the Aspire CLI about this checkout's AppHost (`scripts/local-stack.mjs`); they never test another checkout's stack, and they fail when this checkout runs none.
+`make e2e`, `make e2e-update-snapshots`, `make lighthouse` and `make smoke` find the stack this checkout runs, whichever way it started, by asking the Aspire CLI about this checkout's AppHost (`scripts/local-stack.mjs`); they fail when this checkout runs none, so wait until `make run` has printed the dashboard's URL.
+They test another stack only when told to: `make smoke URL=<base url>`, or `E2E_BASE_URL` and `E2E_MULTISITE_PORT` together for the e2e and Lighthouse targets, and each run prints the stack it tests first.
 One checkout runs one stack: a second `make run` in the same checkout stops the first, isolated or not.
 Browsers keep cookies per hostname, not per port, so signing in to two stacks' back offices in one browser profile signs one of them out; use a private window or another profile for the second.
 

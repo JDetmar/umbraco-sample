@@ -339,8 +339,9 @@ jobs:
 
       - name: Start the site (Aspire, SQL Server, synthetic seed content)
         run: |
-          # Aspire 17 starts the AppHost through the Aspire CLI, which builds and runs the Debug configuration and ignores
-          # -c Release --no-build (ADR 0012), so the AppHost is started the same way as `make run`.
+          # Aspire 17's `dotnet run` starts the AppHost through the Aspire CLI's `aspire run`, which `make run` calls directly
+          # (ADR 0032); it builds and runs the Debug configuration and ignores -c Release --no-build (ADR 0012). The http
+          # profile keeps the fixed ports, so make e2e and make lighthouse find this stack through the Aspire CLI there.
           # Throwaway admin password for this job only (ES-024). The name has a hyphen, so it is passed with env,
           # because bash cannot export it.
           admin_password="Ad1-$(openssl rand -hex 16)"

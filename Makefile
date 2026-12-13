@@ -149,6 +149,8 @@ smoke: ## Smoke-test a running site: make smoke URL=https://host; without URL, t
 		set -e; \
 		target="$$(node scripts/local-stack.mjs)"; \
 		read -r flagship_url multisite_port <<< "$$target"; \
+		[[ "$$flagship_url" =~ ^http://localhost:[0-9]+$$ && "$$multisite_port" =~ ^[0-9]+$$ ]] \
+			|| { echo "scripts/local-stack.mjs gave no usable target for this checkout: '$$target'" >&2; exit 1; }; \
 		echo "Smoke-testing the stack of the checkout at $(CURDIR): flagship $$flagship_url, multi-site host port $$multisite_port"; \
 		scripts/smoke.sh "$$flagship_url"; \
 		scripts/smoke-sites.sh "$$multisite_port"; \

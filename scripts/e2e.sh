@@ -43,6 +43,10 @@ else
   # this machine as site_host. Fails, and names this checkout, when it runs no stack.
   target="$(node "$root/scripts/local-stack.mjs")"
   read -r flagship_url multisite_port <<< "$target"
+  if ! [[ "$flagship_url" =~ ^http://localhost:[0-9]+$ && "$multisite_port" =~ ^[0-9]+$ ]]; then
+    echo "scripts/local-stack.mjs gave no usable target for this checkout: '${target}'" >&2
+    exit 1
+  fi
   export E2E_BASE_URL="${flagship_url/localhost/$site_host}"
   export E2E_MULTISITE_PORT="$multisite_port"
   target_source="the stack of the checkout at ${root} (${flagship_url} on this machine)"

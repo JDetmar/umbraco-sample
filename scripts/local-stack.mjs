@@ -45,7 +45,8 @@ export function stackTarget(output, appHost) {
   try {
     ({ resources } = JSON.parse(output));
   } catch (error) {
-    throw new Error(`The Aspire CLI's description of ${appHost} is not JSON: ${error.message}\n${output}`);
+    // Only the start of it: the description holds every resource's environment, connection strings included.
+    throw new Error(`The Aspire CLI's description of ${appHost} is not JSON (${error.message}); it began: ${output.trim().slice(0, 80)}`);
   }
   if (!Array.isArray(resources)) throw new Error(`The Aspire CLI's description of ${appHost} lists no resources.`);
   return {
@@ -54,7 +55,9 @@ export function stackTarget(output, appHost) {
   };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// import.meta.main, not a comparison with process.argv[1]: through a symlinked path the two differ, and the script would
+// print nothing and succeed.
+if (import.meta.main) {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const [file, args] = describeCommand(root);
   try {

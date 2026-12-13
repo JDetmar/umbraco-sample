@@ -35,6 +35,7 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0029](ADR-0029-spec-kit-for-feature-specs.md) | Spec Kit as the per-feature spec workflow, under the standard and the framework | Accepted |
 | [0030](ADR-0030-dev-databases-bill-past-the-free-allowance.md) | Dev databases bill past the free allowance instead of pausing (amends 0010) | Accepted |
 | [0031](ADR-0031-schema-changes-under-the-startup-import.md) | Schema changes under the startup import: a guard, declared contractions in their own release, and field recovery (amends 0013, 0015 and 0019) | Accepted |
+| [0032](ADR-0032-local-stacks-in-aspire-isolated-mode.md) | Local stacks beside each other in Aspire's isolated mode, found through the Aspire CLI (amends 0012) | Proposed |
 
 New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`; a policy test checks the name and that this index lists the file.
 
