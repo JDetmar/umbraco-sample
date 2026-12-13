@@ -36,4 +36,11 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0030](ADR-0030-dev-databases-bill-past-the-free-allowance.md) | Dev databases bill past the free allowance instead of pausing (amends 0010) | Accepted |
 | [0031](ADR-0031-schema-changes-under-the-startup-import.md) | Schema changes under the startup import: a guard, declared contractions in their own release, and field recovery (amends 0013, 0015 and 0019) | Accepted |
 
-New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`, with the next free number; a policy test checks the name and that this index lists the file.
+New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`; a policy test checks the name and that this index lists the file.
+
+## Numbering
+
+Records 0001 to 0899 belong to this repository, and a new one here takes the next free number below 0900.
+A repository built on this one, such as a fork or a clone that pulls from `main`, numbers its own records from 0900, so a catch-up from this repository never brings in a record with the same number as one of its own.
+It lists them in a table of its own under a heading of its own at the end of this file, not in the first table, so a catch-up that adds a row to the first table does not conflict with its rows.
+A policy test checks that the first table lists no record numbered 0900 or higher.

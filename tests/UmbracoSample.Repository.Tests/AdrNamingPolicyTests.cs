@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Shouldly;
 
@@ -29,6 +30,27 @@ public sealed partial class AdrNamingPolicyTests
         indexed.Where(name => !records.Contains(name)).ShouldBeEmpty("Every ADR linked from the index exists.");
         records.Select(name => name[..8]).GroupBy(number => number).Where(g => g.Count() > 1).Select(g => g.Key).ShouldBeEmpty("ADR numbers are unique.");
     }
+
+    [Fact]
+    public void This_repository_s_index_table_stays_below_the_downstream_range()
+    {
+        // Records from 0900 belong to repositories built on this one, which list them in a table of their own, so a
+        // catch-up from here never brings in a duplicate number or a conflicting index row (docs/adr/README.md).
+        var index = File.ReadAllLines(Path.Join(RepositoryRoot.Find().FullName, "docs", "adr", "README.md"));
+        var firstTable = index
+            .SkipWhile(line => !line.StartsWith("| ADR |", StringComparison.Ordinal))
+            .TakeWhile(line => line.StartsWith('|'))
+            .ToList();
+        var numbers = firstTable.SelectMany(line => IndexLink().Matches(line)).Select(match => int.Parse(match.Groups[1].Value[4..8], CultureInfo.InvariantCulture)).ToList();
+
+        numbers.ShouldNotBeEmpty("docs/adr/README.md starts its index with a table headed | ADR |.");
+        numbers.Where(number => number >= DownstreamRangeStart).ShouldBeEmpty(
+            $"Records {DownstreamRangeStart:D4} and up belong to repositories built on this one; they go in a table of their own at the end of docs/adr/README.md.");
+        string.Join('\n', index).ShouldContain($"from {DownstreamRangeStart:D4}", Case.Sensitive, "docs/adr/README.md states the reserved range.");
+        RecordName().IsMatch($"ADR-{DownstreamRangeStart:D4}-a-downstream-decision.md").ShouldBeTrue("A downstream record passes the naming rule.");
+    }
+
+    private const int DownstreamRangeStart = 900;
 
     [GeneratedRegex(@"\]\((ADR-[^)]+)\)")]
     private static partial Regex IndexLink();
