@@ -51,6 +51,7 @@ public sealed partial class LocalPortsTests
     [InlineData("-44000")]
     [InlineData("44 000")]
     [InlineData("4.4e4")]
+    [InlineData("044000")]
     public void A_base_that_is_not_a_whole_number_is_refused_not_ignored(string value) =>
         Should.Throw<ArgumentException>(() => LocalPorts.FromConfiguration(value));
 
@@ -101,6 +102,16 @@ public sealed partial class LocalPortsTests
     [InlineData(LocalPorts.MaximumBase + 1)]
     public void The_e2e_script_refuses_the_bases_the_apphost_refuses(int portBase) =>
         Should.Throw<InvalidOperationException>(() => E2eTarget(portBase.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+    [Theory]
+    [InlineData("044000")]
+    [InlineData("08000")]
+    [InlineData("44000x")]
+    public void The_e2e_script_refuses_the_base_strings_the_apphost_refuses(string portBase)
+    {
+        Should.Throw<ArgumentException>(() => LocalPorts.FromConfiguration(portBase));
+        Should.Throw<InvalidOperationException>(() => E2eTarget(portBase));
+    }
 
     [Fact]
     public void Without_a_base_the_e2e_script_tests_the_ports_the_launch_profiles_give_the_sites()
@@ -168,17 +179,24 @@ public sealed partial class LocalPortsTests
         }
 
         using var script = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start bash.");
-        var output = script.StandardOutput.ReadToEnd();
-        var error = script.StandardError.ReadToEnd();
+        var output = script.StandardOutput.ReadToEndAsync();
+        var error = script.StandardError.ReadToEndAsync();
 
-        // ES-043: a bounded wait; printing the target takes milliseconds.
-        if (!script.WaitForExit(TimeSpan.FromSeconds(30)) || script.ExitCode != 0)
+        // ES-043: a bounded wait; printing the target takes milliseconds. The output is read while waiting, so a script
+        // that never exits fails here instead of blocking the read.
+        if (!script.WaitForExit(TimeSpan.FromSeconds(30)))
         {
-            throw new InvalidOperationException($"scripts/e2e.sh --print-target failed: {error}");
+            script.Kill(entireProcessTree: true);
+            throw new TimeoutException("scripts/e2e.sh --print-target did not exit within 30 seconds.");
         }
 
-        var match = TargetLine().Match(output);
-        match.Success.ShouldBeTrue($"Unexpected target line: {output}");
+        if (script.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"scripts/e2e.sh --print-target failed: {error.Result}");
+        }
+
+        var match = TargetLine().Match(output.Result);
+        match.Success.ShouldBeTrue($"Unexpected target line: {output.Result}");
         return (int.Parse(match.Groups["flagship"].Value, System.Globalization.CultureInfo.InvariantCulture),
             int.Parse(match.Groups["multisite"].Value, System.Globalization.CultureInfo.InvariantCulture));
     }

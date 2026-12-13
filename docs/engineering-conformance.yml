@@ -284,7 +284,7 @@ clauses:
     evidence:
       - CLAUDE.md (and AGENTS.md) are version-controlled and list commands, policies and the agent envelope.
       - The Aspire AppHost provides an isolated local environment with a containerised SQL Server.
-      - Several checkouts each run their own stack side by side through one argument, `make run PORT_BASE=<base>`, which the e2e, Lighthouse, schema and smoke targets take too; LocalPortsTests keeps the AppHost's ports and the e2e target in step, and every e2e run prints the stack it tests.
+      - Several checkouts each run their own stack side by side through one argument, `make run PORT_BASE=<base>`, which the e2e, Lighthouse, schema and smoke targets take too; LocalPortsTests checks the port layout and that scripts/e2e.sh derives the same sites' ports, PortBaseTests checks that the AppHost gives them to the sites and the dashboard, and every e2e run prints the stack it tests.
   ES-054:
     status: deviation
     obligations:

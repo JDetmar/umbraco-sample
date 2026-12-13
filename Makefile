@@ -142,7 +142,8 @@ smoke: ## Smoke-test a running site: make smoke URL=https://host, or a local sta
 	@if [ -n "$(URL)" ] && [ -n "$(PORT_BASE)" ]; then echo "Give URL or PORT_BASE, not both." >&2; exit 2; fi
 	@if [ -n "$(PORT_BASE)" ]; then \
 		set -e; \
-		case "$(PORT_BASE)" in ''|*[!0-9]*) echo "PORT_BASE must be a whole number, not '$(PORT_BASE)'." >&2; exit 2 ;; esac; \
+		case "$(PORT_BASE)" in ''|0*|*[!0-9]*) echo "PORT_BASE must be a whole number without a leading zero, not '$(PORT_BASE)'." >&2; exit 2 ;; esac; \
+		if [ "$(PORT_BASE)" -lt 1024 ] || [ "$(PORT_BASE)" -gt 65530 ]; then echo "PORT_BASE must be from 1024 to 65530, not $(PORT_BASE)." >&2; exit 2; fi; \
 		echo "Smoke-testing the local stack: flagship http://localhost:$(PORT_BASE), multi-site host port $$(( $(PORT_BASE) + 1 ))"; \
 		scripts/smoke.sh "http://localhost:$(PORT_BASE)"; \
 		scripts/smoke-sites.sh "$$(( $(PORT_BASE) + 1 ))"; \

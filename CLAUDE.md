@@ -44,10 +44,11 @@ Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` r
 dotnet user-secrets --project src/UmbracoSample.AppHost set "Parameters:umbraco-admin-password" "<a strong local password>"
 ```
 
-The admin password comes only from that secret, for every stack and every checkout; never pass it on the command line or in the environment, which would override it.
+Under `make run` and `make schema` the admin password comes only from that secret, for every stack and every checkout; never pass it to them on the command line or in the environment, which would override it and lock the owner out of that back office.
+CI and the integration tests are the exception: each passes a throwaway password of its own.
 
 Several checkouts, such as git worktrees, can each run their own stack at once.
-Give every target that starts or tests a stack the same port base, at least 6 ports away from any other stack's:
+Give `make run` and the targets that test its stack the same port base:
 
 ```sh
 make run PORT_BASE=44100
@@ -56,9 +57,11 @@ make e2e PORT_BASE=44100
 
 The flagship answers on the base, the multi-site host on the next port, and the dashboard on the four after it (HTTPS, HTTP, OTLP, resource service; `src/UmbracoSample.AppHost/LocalPorts.cs`), so the dashboard is at `https://localhost:<base + 2>`.
 `make schema`, `make e2e-update-snapshots`, `make lighthouse` and `make smoke` take the same argument.
-Without it, every target uses the default stack's ports: the sites on 43835 and 43836, the dashboard on 17059.
-The AppHost stops with the ports it found taken if the base clashes with something already listening.
+Without it, every target uses the default stack's ports, which are not consecutive: the sites on 43835 and 43836, and the dashboard on 17059 and 15057 with its endpoints on 21217 and 22189.
+Choose a base whose six ports miss those and every other stack's, such as 44100, 44110 and so on.
+With a base, the AppHost stops with the ports it found taken if the base clashes with something already listening.
 One checkout runs one stack: a second `make run` in the same checkout stops the first, whatever its base.
+Browsers keep cookies per hostname, not per port, so signing in to two stacks' back offices in one browser profile signs one of them out; use a private window or another profile for the second.
 
 Agents MUST run `make validate` before handing off a change, or record why it could not complete (ES-053).
 

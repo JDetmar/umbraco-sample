@@ -41,7 +41,8 @@ public sealed record LocalPorts(int Flagship, int MultiSite, int DashboardHttps,
 
     /// <summary>
     /// The ports for the configured base, or null when none is set. A value that is not a whole number is refused rather
-    /// than ignored, so a typo never starts a stack on the default ports beside another checkout's.
+    /// than ignored, so a typo never starts a stack on the default ports beside another checkout's. So is a leading zero,
+    /// which bash reads as octal: scripts/e2e.sh would test another stack than this one starts.
     /// </summary>
     public static LocalPorts? FromConfiguration(string? value)
     {
@@ -50,9 +51,9 @@ public sealed record LocalPorts(int Flagship, int MultiSite, int DashboardHttps,
             return null;
         }
 
-        if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var portBase))
+        if (value.StartsWith('0') || !int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var portBase))
         {
-            throw new ArgumentException($"PORT_BASE must be a whole number, not '{value}'.", nameof(value));
+            throw new ArgumentException($"PORT_BASE must be a whole number without a leading zero, not '{value}'.", nameof(value));
         }
 
         return FromBase(portBase);
@@ -105,6 +106,10 @@ public sealed record LocalPorts(int Flagship, int MultiSite, int DashboardHttps,
             catch (SocketException exception) when (exception.SocketErrorCode == SocketError.AddressAlreadyInUse)
             {
                 return true;
+            }
+            catch (SocketException) when (address.AddressFamily == AddressFamily.InterNetworkV6)
+            {
+                // No IPv6 loopback here (a container or host with IPv6 turned off), so nothing can listen on it either.
             }
         }
 

@@ -21,12 +21,18 @@ image="$(sed -n 's/^FROM[[:space:]]\{1,\}//p' "$root/e2e/Dockerfile" | head -n 1
 # fast test (LocalPortsTests) keeps the two equal and this derivation the same as the AppHost's.
 default_port_base=43835
 port_base="${PORT_BASE:-$default_port_base}"
-if ! [[ "$port_base" =~ ^[0-9]+$ ]] || (( port_base < 1024 || port_base > 65530 )); then
-  echo "PORT_BASE must be a whole number from 1024 to 65530, not '$port_base'." >&2
+# No leading zero: bash would read the number as octal, and the AppHost refuses it too.
+if ! [[ "$port_base" =~ ^[1-9][0-9]*$ ]] || (( port_base < 1024 || port_base > 65530 )); then
+  echo "PORT_BASE must be a whole number from 1024 to 65530 without a leading zero, not '$port_base'." >&2
   exit 2
 fi
 if [[ -n "${PORT_BASE:-}" && ( -n "${E2E_BASE_URL:-}" || -n "${E2E_MULTISITE_PORT:-}" ) ]]; then
   echo "Give PORT_BASE or E2E_BASE_URL and E2E_MULTISITE_PORT, not both." >&2
+  exit 2
+fi
+# Both or neither: one without the other would test two different stacks.
+if [[ -n "${E2E_BASE_URL:-}" && -z "${E2E_MULTISITE_PORT:-}" ]] || [[ -z "${E2E_BASE_URL:-}" && -n "${E2E_MULTISITE_PORT:-}" ]]; then
+  echo "Give E2E_BASE_URL and E2E_MULTISITE_PORT together, or PORT_BASE instead." >&2
   exit 2
 fi
 
