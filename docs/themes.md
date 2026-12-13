@@ -188,7 +188,7 @@ A theme may ship web fonts under this policy:
 ## Decisions
 
 The owner made the first three decisions on 2026-12-01, following an outside review of the first themes pull request.
-The fourth, the tab icon, was made on 2026-12-12 under the agent delegation envelope in `CLAUDE.md`, in the pull request that fixed issue #170; the owner may revisit it like any other.
+The fourth, the tab icon, was made on 2026-12-12 under the agent delegation envelope in `CLAUDE.md`, in pull request #173 for issue #170; the owner may revisit it like any other.
 They are plan-level choices within ADR 0020, so they are recorded here instead of in new ADRs.
 
 ### The theme comes from the host's configuration, per site
