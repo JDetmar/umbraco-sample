@@ -623,7 +623,7 @@ deviations:
     disposition: "Route every scheduled check's failure to something the owner watches (for example an issue the workflow opens or updates, assigned to the owner), and record a response expectation per check. When a revision does not become ready, have the deploy step print the revision's latest system events and console lines, so the cause is in the run log. Close when a deliberately failed scheduled run raises the alert."
 
   - id: DEV-029
-    kind: gap
+    kind: accepted_risk
     clauses: [ES-024]
     obligations:
       - Secret scanning reports every secret committed in a uSync file
@@ -632,4 +632,11 @@ deviations:
     compensating_controls: "Every specific rule (cloud, SaaS and token formats, including UUID-shaped ones such as Heroku keys) still reports in uSync files; a generic secret that is not exactly a GUID still reports; scripts/secrets-allowlist-check.sh proves both on every `make secrets`. CLAUDE.md keeps secrets out of source and configuration, with local secrets in user secrets and deployed ones in Key Vault."
     owner: repository-owner
     opened: 2026-12-12
-    disposition: "The owner decides between accepting this as a risk, or narrowing the allowlist to the uSync key names that hold item GUIDs (a match-target allowlist), at the cost of a false positive whenever uSync adds a new key name until the name is listed. Close on that decision: either an approved accepted risk, or the narrower allowlist with a fixture that a GUID under another name is reported."
+    approver: repository-owner
+    approval_ref: Owner approval in the project thread on 2026-12-12 ("I accept the scan gap"), recorded in pull request 168
+    threat_model_ref: "docs/threat-models/0002-azure-environment.md, T3 (secrets leak from configuration: deployed secrets are Key Vault references, never values in source); the allowlist analysis in pull request 168 and issue 164"
+    review_triggers:
+      - A secret, credential or connection string becomes a setting an editor or developer can enter in the back office, so it could be exported by uSync.
+      - A secret is found in a committed uSync file.
+      - uSync or the shared schema moves to another folder or file format.
+      - gitleaks adds a rule that reports uSync item keys differently, or the generic-api-key rule changes.
