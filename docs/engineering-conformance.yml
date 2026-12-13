@@ -167,7 +167,7 @@ clauses:
         status: compliant
         evidence:
           - The local admin password is an Aspire secret parameter supplied through user secrets.
-          - "`make secrets` (gitleaks) scans every local ref. Its config allows only a secret that is exactly a GUID in a uSync file, and four public Azure role IDs carry an inline `gitleaks:allow`. scripts/secrets-allowlist-check.sh runs gitleaks on fixtures to show other secrets on those lines and GUIDs outside uSync are still reported, and SecretScanPolicyTests keeps every uSync folder on the allowlist."
+          - "`make secrets` (gitleaks) scans every local ref. Its config allows only a generic-api-key finding whose secret is exactly a GUID in a uSync file, and four public Azure role IDs carry an inline `gitleaks:allow`. scripts/secrets-allowlist-check.sh runs gitleaks on fixtures to show that other rules, other secrets on the same line and GUIDs outside uSync are still reported, and SecretScanPolicyTests keeps every uSync folder on the allowlist. Known limit, by design: a credential that is itself a bare GUID, in a uSync file, that no specific rule recognises is not reported, because it cannot be told apart from an item key."
       - obligation: Secret scanning gates shared merge
         status: deviation
         deviation: DEV-001

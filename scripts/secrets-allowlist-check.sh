@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
-# Runs the real secret scanner over synthetic fixtures to check what the .gitleaks.toml allowlist lets through (ES-024):
-# a uSync item GUID is allowed in every uSync folder, including the shared schema (ADR 0025), and nothing else is.
-# The fixtures are generated in a throwaway Git repository at run time, so no fake secret is ever committed here.
+# Runs the real secret scanner over synthetic fixtures to check what the .gitleaks.toml allowlist lets through (ES-024).
+# A uSync item GUID found by the generic rule is allowed in every uSync folder, including the shared schema (ADR 0025).
+# Every other rule still reports in those folders, other secrets on the same line are still reported, and GUIDs outside
+# uSync folders are still scanned. The one thing the allowlist hides beyond item keys is a secret that is itself a bare
+# GUID and that only the generic rule would find; the ledger records that (ES-024 in docs/engineering-conformance.yml).
+# The fixtures are fixed values, written to throwaway Git repositories at run time; the values are split in this source
+# so the scan of this repository never sees them as secrets.
 # Usage: scripts/secrets-allowlist-check.sh [path to .gitleaks.toml]; GITLEAKS names the binary (default: gitleaks).
 set -euo pipefail
 
@@ -10,15 +14,18 @@ gitleaks="${GITLEAKS:-gitleaks}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-guid() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n' | sed -E 's/^(.{8})(.{4})(.{4})(.{4})(.{12})$/\1-\2-\3-\4-\5/'; }
-# head closes the pipe early by design, so this pipeline alone runs without pipefail.
-random_from() { (set +o pipefail; LC_ALL=C tr -dc "$1" </dev/urandom | head -c "$2"); }
+# A fixed GUID per seed (ES-003): the first 32 hex digits of the seed's Git object id.
+guid() { printf 'secrets-allowlist-check %s' "$1" | git hash-object --stdin | sed -E 's/^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/\1-\2-\3-\4-\5/'; }
+# Fixed, made-up credentials, in the shape the default rules look for.
+token="Zx9Qw3Rt7Y""p2Lm8Nk4Jh6Gf1Ds5Aa0Bv"
+cloud_key_id="AKIA""Z7XQ2PLM4RTY6WBN"
 
-# Each case is a fresh repository holding its fixtures in one commit.
-new_repo() { mkdir -p "$work/$1" && git -C "$work/$1" init -q; }
+# Each case is a fresh repository, without the user's hooks or templates, holding its fixtures in one commit.
+new_repo() { mkdir -p "$work/$1" && git -C "$work/$1" init -q --template=; }
 commit_fixtures() {
   git -C "$work/$1" add -A
-  git -C "$work/$1" -c user.name=fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false commit -q -m fixture
+  git -C "$work/$1" -c core.hooksPath=/dev/null -c user.name=fixture -c user.email=fixture@example.invalid \
+    -c commit.gpgsign=false commit -q --no-verify -m fixture
 }
 
 # Scans a case in the same mode as `make secrets` and prints the rule of each finding, one per line.
@@ -36,8 +43,8 @@ write_items() {
   for i in $(seq 1 20); do
     {
       printf '<?xml version="1.0" encoding="utf-8"?>\n'
-      printf '<DataType Key="%s" Alias="Fixture picker %s" Level="1">\n' "$(guid)" "$i"
-      printf '  <Config><![CDATA[{\n  "blocks": [\n    {\n      "contentElementTypeKey": "%s"\n    }\n  ]\n}]]></Config>\n' "$(guid)"
+      printf '<DataType Key="%s" Alias="Fixture picker %s" Level="1">\n' "$(guid "key $folder $i")" "$i"
+      printf '  <Config><![CDATA[{\n  "blocks": [\n    {\n      "contentElementTypeKey": "%s"\n    }\n  ]\n}]]></Config>\n' "$(guid "block $folder $i")"
       printf '</DataType>\n'
     } >"$folder/DataTypes/Picker$i.config"
   done
@@ -58,16 +65,20 @@ commit_fixtures usync
 found="$(scan usync "$config" | sort | uniq -c | tr '\n' ' ')"
 [ -z "$found" ] || fail "uSync item GUIDs are reported as secrets: $found"
 
-# 2. A real-looking secret on a line that also holds a uSync key is still reported.
+# 2. Real-looking secrets in a uSync file are still reported: on a line that also holds a uSync key, and a GUID-shaped
+#    key that a specific rule recognises.
 new_repo mixed
 mkdir -p "$work/mixed/src/Fixture.Schema/uSync/Root/DataTypes"
-printf '<DataType Key="%s" Alias="Fixture" api_token="%s" aws="%s">\n</DataType>\n' \
-  "$(guid)" "$(random_from 'A-Za-z0-9' 32)" "AKIA$(random_from 'A-Z2-7' 16)" \
-  >"$work/mixed/src/Fixture.Schema/uSync/Root/DataTypes/Mixed.config"
+{
+  printf '<DataType Key="%s" Alias="Fixture" api_token="%s" aws="%s">\n' "$(guid mixed)" "$token" "$cloud_key_id"
+  printf '  <Config><![CDATA[{\n  "heroku_api_key": "%s"\n}]]></Config>\n' "$(guid heroku)"
+  printf '</DataType>\n'
+} >"$work/mixed/src/Fixture.Schema/uSync/Root/DataTypes/Mixed.config"
 commit_fixtures mixed
 found="$(scan mixed "$config" | tr '\n' ' ')"
-grep -q 'aws-access-token' <<<"$found" || fail "an AWS key on a uSync key line is not reported: ${found:-no findings}"
-grep -q 'generic-api-key' <<<"$found" || fail "an API token on a uSync key line is not reported: ${found:-no findings}"
+for rule in aws-access-token generic-api-key heroku-api-key; do
+  grep -qw -- "$rule" <<<"$found" || fail "a $rule secret in a uSync file is not reported: ${found:-no findings}"
+done
 
 # 3. The same GUID keys outside a uSync folder are still scanned.
 new_repo outside
@@ -80,4 +91,4 @@ if [ "$failures" -gt 0 ]; then
   echo "secrets-allowlist-check: $failures check(s) failed against $config" >&2
   exit 1
 fi
-echo "secrets-allowlist-check: the allowlist passes uSync item GUIDs only"
+echo "secrets-allowlist-check: the allowlist passes generic-rule GUIDs in uSync folders only"

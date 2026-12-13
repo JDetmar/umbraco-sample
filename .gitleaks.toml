@@ -5,10 +5,10 @@ title = "umbraco-sample"
 useDefault = true
 
 # `make secrets` scans in git mode, and scripts/secrets-allowlist-check.sh checks this allowlist there against fixtures.
-# Do not rely on it under `gitleaks dir`: in that mode gitleaks 8.30.1 skips every finding in a matching file.
 [[allowlists]]
-description = "uSync item identifiers (Key attributes, block keys, element type keys): a secret that is exactly a GUID in a uSync config file is an identifier, and any other secret on the same line is still reported"
+description = "uSync item identifiers (Key attributes, block keys, element type keys): a generic-rule secret that is exactly a GUID in a uSync config file is an identifier; other rules, and other secrets on the same line, still report"
 condition = "AND"
+targetRules = ["generic-api-key"]
 paths = ['''(^|/)uSync/(v\d+|Root)/.*\.config$''']
 regexTarget = "secret"
 regexes = ['''^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$''']

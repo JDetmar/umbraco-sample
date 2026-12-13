@@ -32,7 +32,7 @@ public sealed partial class SecretScanPolicyTests
             .ToList();
 
         uncovered.ShouldBeEmpty(
-            "These folders hold uSync files that the uSync allowlist paths in .gitleaks.toml do not match. Widen both paths there to cover them.");
+            "These folders hold uSync files that the uSync allowlist paths in .gitleaks.toml do not match. Widen the uSync allowlist paths there to cover them.");
     }
 
     [Fact]
