@@ -130,14 +130,18 @@ The layout links the icon of the request's theme with `<link rel="icon" type="im
 Both hosts answer `/favicon.ico` with a redirect to the same icon, for clients that ask for it without reading the page (`SiteFileEndpoints`).
 The icon is a file from `'self'`, so the content security policy is unchanged.
 
-An icon source holds only shapes:
+An icon source holds only shapes, checked against allow-lists in `frontend/scripts/theme-icons.mjs`:
 
-- every colour attribute (`fill`, `stroke`, `stop-color` and the like) is a `var(--color-*)` token or a keyword that names no colour, such as `none`;
-- no `style` attribute or element, no script or event handler, and no reference to another resource (`href`, `<image>`, `<use>`);
-- an `<svg>` root in the SVG namespace, with a `viewBox`.
+- the elements are `svg`, `g` and the basic shapes (`path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`), so there is no script, style, image, gradient, filter, animation or link;
+- the attributes are geometry, `transform` and painting (`fill`, `stroke` and their widths, caps, joins and opacities), each written as `name="value"`, and none refers to anything else;
+- `fill` and `stroke` are a `var(--color-*)` token or `none`;
+- the root is an `<svg>` in the SVG namespace, with a `viewBox`, and there is nothing between the tags but comments and white space.
+
+Anything not on the lists is refused, so an icon can neither load nor run anything, nor set a colour around the tokens.
 
 `frontend/test/icons.test.mjs` checks that every theme has an icon, that each follows these rules, that the build serves it with the theme's values, and that no two themes share one.
-`frontend/scripts/check-bundle-size.mjs` keeps each built icon under 512 bytes gzipped.
+`frontend/scripts/check-bundle-size.mjs` keeps each built icon under 512 bytes; the site sends it uncompressed.
+`scripts/smoke.sh` checks after each deployment that the home page links an SVG icon and that `/favicon.ico` redirects to it.
 
 ## What theme.css may contain
 
@@ -183,7 +187,8 @@ A theme may ship web fonts under this policy:
 
 ## Decisions
 
-The owner made these three decisions on 2026-12-01, following an outside review of the first themes pull request.
+The owner made the first three decisions on 2026-12-01, following an outside review of the first themes pull request.
+The fourth, the tab icon, was made on 2026-12-12 under the agent delegation envelope in `CLAUDE.md`, in the pull request that fixed issue #170; the owner may revisit it like any other.
 They are plan-level choices within ADR 0020, so they are recorded here instead of in new ADRs.
 
 ### The theme comes from the host's configuration, per site
@@ -234,8 +239,7 @@ The chrome is where brands legitimately differ in shape, such as the wordmark's 
 
 ### The tab icon comes from the theme
 
-The multi-site host had no favicon, so every page logged a 404 and lost Lighthouse best-practices points; the flagship had one shared `favicon.ico` (issue #170).
-The owner's coordinator decided this on 2026-12-12.
+**Context.** The multi-site host had no favicon, so every page logged a 404 and lost Lighthouse best-practices points; the flagship had one shared `favicon.ico` (issue #170).
 
 **Alternatives considered.**
 - *One `favicon.ico` per host.* This removes the 404, but every site on a host would share one icon, though each wears its own brand.
@@ -246,7 +250,7 @@ The owner's coordinator decided this on 2026-12-12.
 
 **Consequences.**
 - Two sites that wear the same theme show the same icon. When a real site needs its own, a site-level setting can be added then.
-- Browsers that draw no SVG tab icon show none; Chrome, Edge and Firefox draw them, and Safari from version 26.
+- The icon is SVG only. Chrome, Edge and Firefox draw an SVG tab icon; a browser that does not shows its own default icon, as every site did before.
 
 ## How themes are tested
 

@@ -6,11 +6,26 @@ import { themes } from './themes.mjs';
 
 const frontend = new URL('../', import.meta.url);
 
-/** The attributes that may carry a colour in an icon source. */
-export const colourAttributes = ['fill', 'stroke', 'color', 'stop-color', 'flood-color', 'lighting-color'];
+/**
+ * The only elements an icon source may hold: plain shapes and groups. Anything else, such as a script, a style, an image,
+ * a filter, an animation or a link, is refused, so an icon can neither load nor run anything, nor set a colour around
+ * the tokens.
+ */
+export const allowedElements = ['svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon'];
 
-/** The values a colour attribute may hold in an icon source: a colour token, or a keyword that names no colour. */
-const allowedColour = /^(?:var\(--color-[a-z0-9-]+\)|none|currentColor|transparent)$/;
+/** The only attributes an icon source may hold: geometry, painting and the root's namespace and viewBox. */
+export const allowedAttributes = [
+  'xmlns', 'viewBox',
+  'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy', 'r', 'x1', 'y1', 'x2', 'y2', 'points', 'd', 'transform',
+  'fill', 'fill-rule', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit',
+  'stroke-opacity', 'clip-rule', 'opacity',
+];
+
+/** The attributes that carry a colour. */
+export const colourAttributes = ['fill', 'stroke'];
+
+/** The values a colour attribute may hold: a colour token, or none. */
+const allowedColour = /^(?:var\(--color-[a-z0-9-]+\)|none)$/;
 
 /** The icon's source, as committed. */
 export function iconSource(theme) {
@@ -22,25 +37,69 @@ export function themeTokens(theme) {
   return JSON.parse(readFileSync(new URL(`build/${theme}/tokens.json`, frontend), 'utf8'));
 }
 
+const svgNamespace = 'http://www.w3.org/2000/svg';
+
+/** A geometry or painting value: numbers, path commands, keywords and transform functions, with no reference in it. */
+const plainValue = (value) => /^[-\w\s.,()%]*$/.test(value) && !/\b(?:url|var)\(/i.test(value);
+
+/** An element's attributes as written, or null when the tag holds anything that is not a quoted attribute. */
+function attributesOf(text) {
+  const attributes = [];
+  const attribute = /\s+([^\s=/>"']+)\s*=\s*(?:"([^"]*)"|'([^']*)')/y;
+  let at = 0;
+  for (let match = attribute.exec(text); match; match = attribute.exec(text)) {
+    attributes.push([match[1], match[2] ?? match[3]]);
+    at = attribute.lastIndex;
+  }
+  return /^\s*\/?\s*$/.test(text.slice(at)) ? attributes : null;
+}
+
 /**
- * Every rule an icon source breaks: a colour that is not a token, styling that could carry one (a style attribute or
- * element), anything that could load or run something (a script, an event handler, a link to another resource), or no
- * viewBox to scale it by.
+ * Every rule an icon source breaks. It may hold only the allowed elements and attributes, every colour must be a token,
+ * the root must be an <svg> in the SVG namespace with a viewBox, every tag must be closed in order, and there may be
+ * nothing between the tags but comments and white space. Anything not on the lists is refused, so a new way to load, run or style something is refused too.
  */
 export function iconProblems(svg) {
   const problems = [];
-  if (!/^\s*<svg\b[^>]*\bxmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(svg)) problems.push('the file does not start with an <svg> element in the SVG namespace');
-  if (!/^\s*<svg\b[^>]*\bviewBox="[^"]+"/.test(svg)) problems.push('the <svg> element has no viewBox');
   const markup = svg.replace(/<!--[\s\S]*?-->/g, '');
-  for (const [, name, value] of markup.matchAll(/\s([a-zA-Z:-]+)="([^"]*)"/g)) {
-    if (colourAttributes.includes(name) && !allowedColour.test(value)) problems.push(`${name}="${value}" is not a colour token`);
-    if (name === 'style') problems.push('a style attribute');
-    if (/^on/i.test(name)) problems.push(`an event handler (${name})`);
-    if (/^(?:xlink:)?href$/.test(name)) problems.push(`a reference to another resource (${name})`);
+  if (/<[!?]/.test(markup)) problems.push('a declaration, processing instruction or CDATA section');
+  const tag = /<(\/?)([^\s/>]+)([^>]*)>/g;
+  let last = 0;
+  let root;
+  let closedRoot = false;
+  const open = [];
+  for (const match of markup.matchAll(tag)) {
+    const [whole, closing, name, rest] = match;
+    const { index } = match;
+    if (markup.slice(last, index).trim() !== '') problems.push(`text outside a tag: '${markup.slice(last, index).trim()}'`);
+    last = index + whole.length;
+    if (closedRoot) problems.push(`<${closing}${name}> after the root element is closed`);
+    if (closing) {
+      if (rest.trim() !== '') problems.push(`</${name}> has something after its name`);
+      if (open.pop() !== name) problems.push(`</${name}> closes no open <${name}>`);
+      closedRoot ||= open.length === 0;
+      continue;
+    }
+    root ??= { name, rest };
+    if (!/\/\s*$/.test(rest)) open.push(name);
+    else closedRoot ||= open.length === 0;
+    if (!allowedElements.includes(name)) problems.push(`a <${name}> element`);
+    const attributes = attributesOf(rest);
+    if (attributes === null) {
+      problems.push(`<${name}> has an attribute that is not written as name="value"`);
+      continue;
+    }
+    for (const [attribute, value] of attributes) {
+      if (!allowedAttributes.includes(attribute)) problems.push(`a ${attribute} attribute on <${name}>`);
+      else if (colourAttributes.includes(attribute) && !allowedColour.test(value)) problems.push(`${attribute}="${value}" is not a colour token`);
+      else if (attribute === 'xmlns' ? value !== svgNamespace : !colourAttributes.includes(attribute) && !plainValue(value)) problems.push(`${attribute}="${value}" is not a plain value`);
+    }
   }
-  for (const element of ['style', 'script', 'image', 'foreignObject', 'use']) {
-    if (new RegExp(`<${element}\\b`, 'i').test(markup)) problems.push(`a <${element}> element`);
-  }
+  if (markup.slice(last).trim() !== '') problems.push(`text outside a tag: '${markup.slice(last).trim()}'`);
+  if (open.length > 0) problems.push(`<${open.at(-1)}> is never closed`);
+  const rootAttributes = new Map(root ? (attributesOf(root.rest) ?? []) : []);
+  if (root?.name !== 'svg' || rootAttributes.get('xmlns') !== svgNamespace) problems.push('the root is not an <svg> element in the SVG namespace');
+  if (!rootAttributes.get('viewBox')) problems.push('the <svg> element has no viewBox');
   return problems;
 }
 
