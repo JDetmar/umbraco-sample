@@ -1,0 +1,14 @@
+{
+  "radius": {
+    "$type": "dimension",
+    "$description": "Corner radii (docs/themes.md, \"Shape and type\").",
+    "m": { "$value": "0.5rem", "$description": "Fields and small controls." },
+    "card": { "$value": "1rem" },
+    "band": { "$value": "1.5rem" },
+    "pill": { "$value": "999px", "$description": "Every pill: buttons, the header call to action and menu control, the search field and the pagination pages." }
+  },
+  "inset": {
+    "$type": "dimension",
+    "cta": { "$value": "{space.l}", "$description": "The call to action's inner padding at the sides, which sets its band apart from the page." }
+  }
+}

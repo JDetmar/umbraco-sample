@@ -140,7 +140,7 @@ clauses:
   ES-019:
     status: compliant
     evidence:
-      - Every docs/adr/ADR-NNNN-*.md records context, alternatives, decision and consequences; the policy test Every_record_is_named_ADR_NNNN_and_listed_in_the_index checks naming, the index and unique numbers.
+      - Every docs/adr/ADR-NNNN-*.md records context, alternatives, decision and consequences; the policy test Every_record_is_named_ADR_NNNN_and_listed_in_the_index checks naming, the index and unique numbers. Records_from_0900_are_indexed_only_under_the_downstream_heading keeps 0900 and up for repositories built on the reference implementation, indexed under their own heading (docs/adr/README.md), and The_numbering_rule_tells_the_ranges_apart sees each half of that rule fail.
       - docs/architecture.md keeps runtime and delivery diagrams of the deployed system, updated with any infra change that alters them.
   ES-020:
     status: compliant
@@ -167,9 +167,13 @@ clauses:
         status: compliant
         evidence:
           - The local admin password is an Aspire secret parameter supplied through user secrets.
+          - "`make secrets` (gitleaks) scans every local ref. Its config allows only a generic-api-key finding whose secret is exactly a GUID in a uSync file, and four public Azure role IDs carry an inline `gitleaks:allow`. scripts/secrets-allowlist-check.sh runs gitleaks on fixtures to show that other rules, other secrets on the same line and GUIDs outside uSync are still reported, and SecretScanPolicyTests keeps every uSync folder on the allowlist. What that allowlist still lets through is DEV-029."
       - obligation: Secret scanning gates shared merge
         status: deviation
         deviation: DEV-001
+      - obligation: Secret scanning reports every secret committed in a uSync file
+        status: deviation
+        deviation: DEV-029
   ES-025:
     status: deviation
     obligations:
@@ -284,6 +288,7 @@ clauses:
     evidence:
       - CLAUDE.md (and AGENTS.md) are version-controlled and list commands, policies and the agent envelope.
       - The Aspire AppHost provides an isolated local environment with a containerised SQL Server.
+      - Several checkouts each run their own stack side by side with `make run ISOLATED=1`, the Aspire CLI's isolated mode (random ports, a copy of the user secrets). The e2e, Lighthouse and smoke targets find the stack this checkout runs through the Aspire CLI (scripts/local-stack.mjs, whose node tests check that it asks about this checkout's AppHost only and fails with no fallback when none runs), and every e2e run prints the stack it tests. E2eTargetTests checks that the suite and the scripts name no port, that ISOLATED is passed only as asked, and that no way of starting a stack passes the admin password.
   ES-054:
     status: deviation
     obligations:
@@ -617,3 +622,22 @@ deviations:
     owner: repository-owner
     opened: 2026-12-10
     disposition: "Route every scheduled check's failure to something the owner watches (for example an issue the workflow opens or updates, assigned to the owner), and record a response expectation per check. When a revision does not become ready, have the deploy step print the revision's latest system events and console lines, so the cause is in the run log. Close when a deliberately failed scheduled run raises the alert."
+
+  - id: DEV-029
+    kind: accepted_risk
+    clauses: [ES-024]
+    obligations:
+      - Secret scanning reports every secret committed in a uSync file
+    summary: "The secret scan allows a generic-api-key finding whose secret is exactly a GUID in a uSync file, because uSync writes thousands of item keys (Key attributes and contentKey, contentTypeKey, mediaKey, key and contentElementTypeKey values) that the generic rule reports. A credential that is itself a bare GUID, written into a uSync file under a name only the generic rule recognises (for example a data type setting \"client_secret\": \"<guid>\"), is therefore not reported. Before pull request 168 the allowlist was wider: every rule, and every finding on a line holding a uSync Key attribute."
+    consequence: "Such a credential, saved into a data type or content through the back office, would reach Git without a scan finding."
+    compensating_controls: "Every specific rule (cloud, SaaS and token formats, including UUID-shaped ones such as Heroku keys) still reports in uSync files; a generic secret that is not exactly a GUID still reports; scripts/secrets-allowlist-check.sh proves both on every `make secrets`. CLAUDE.md keeps secrets out of source and configuration, with local secrets in user secrets and deployed ones in Key Vault."
+    owner: repository-owner
+    opened: 2026-12-12
+    approver: repository-owner
+    approval_ref: Owner approval in the project thread on 2026-12-12 ("I accept the scan gap"), recorded in pull request 168
+    threat_model_ref: "docs/threat-models/0002-azure-environment.md, T3 (secrets leak from configuration: deployed secrets are Key Vault references, never values in source); the allowlist analysis in pull request 168 and issue 164"
+    review_triggers:
+      - A secret, credential or connection string becomes a setting an editor or developer can enter in the back office, so it could be exported by uSync.
+      - A secret is found in a committed uSync file.
+      - uSync or the shared schema moves to another folder or file format.
+      - gitleaks adds a rule that reports uSync item keys differently, or the generic-api-key rule changes.

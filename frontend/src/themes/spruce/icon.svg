@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The spruce theme's tab icon: its wordmark mark, a spruce tile with a copper chevron. -->
+  <rect width="32" height="32" rx="7" fill="var(--color-brand)"/>
+  <path d="M8.5 20 16 12.5 23.5 20" fill="none" stroke="var(--color-accent)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

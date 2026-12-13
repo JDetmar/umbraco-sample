@@ -3,9 +3,9 @@
 // Results stay on disk (.lighthouseci/); nothing is uploaded to a public server.
 const { chromium } = require('@playwright/test');
 
-const base = (process.env.E2E_BASE_URL || 'http://localhost:43835').replace(/\/$/, '');
+// The stack under test, as scripts/e2e.sh chose it (target.cjs).
+const { baseUrl: base, multiSitePort } = require('./target.cjs');
 // The multi-site host's pages are absolute: each site on its own *.localhost hostname (docs/multi-site.md, ADR 0024).
-const multiSitePort = process.env.E2E_MULTISITE_PORT || '43836';
 const multiSitePages = ['site-a', 'site-b'].flatMap((site) => [`http://${site}.localhost:${multiSitePort}/`, `http://${site}.localhost:${multiSitePort}/news/`]);
 const allPaths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', '/fixture-articles/', '/fixture-offices/', '/fixture-expertise/manufacturing/', '/search/?q=synthetic', '/news-and-insights/'];
 

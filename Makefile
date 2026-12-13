@@ -7,11 +7,20 @@ SHELL := bash
 SLN := UmbracoSample.slnx
 CONFIG ?= Release
 GITLEAKS ?= gitleaks
+# make run ISOLATED=1 runs this checkout's stack beside another checkout's, in the Aspire CLI's isolated mode: random
+# ports and a copy of the AppHost's user secrets. Unset, the stack takes the launch profiles' fixed ports. The e2e,
+# Lighthouse and smoke targets find whichever stack this checkout runs (scripts/local-stack.mjs).
+ISOLATED ?=
+ifneq ($(filter-out 1,$(ISOLATED)),)
+$(error ISOLATED must be 1 or unset, not '$(ISOLATED)')
+endif
+# The admin password comes only from the AppHost's user secret (CLAUDE.md); nothing here passes it.
+ASPIRE_RUN := dotnet aspire run --apphost src/UmbracoSample.AppHost/UmbracoSample.AppHost.csproj$(if $(ISOLATED), --isolated)
 
 .PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
 
 help: ## List targets
-	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-22s %s\n", $$1, $$2}'
 
 bootstrap: restore ## First-time setup: restore tools and packages
 
@@ -104,13 +113,13 @@ image: frontend ## Build a host's container image: make image (the flagship, umb
 	  *) echo "HOST must be flagship or multisite, not '$(HOST)'." >&2; exit 2 ;; \
 	esac
 
-e2e: ## End-to-end, accessibility and visual tests against a running site (make run first; needs Docker or Podman)
+e2e: ## End-to-end, accessibility and visual tests against the stack this checkout runs (make run first; needs Docker or Podman)
 	scripts/e2e.sh
 
 e2e-update-snapshots: ## Re-approve visual baselines and type records after an intended visual change
 	scripts/e2e.sh --update-snapshots -g 'looks as approved'
 
-lighthouse: ## Lighthouse CI budgets (TST-14) against a running site, in the same pinned image (make run first)
+lighthouse: ## Lighthouse CI budgets (TST-14) against the stack this checkout runs, in the same pinned image (make run first)
 	scripts/e2e.sh --lighthouse
 
 INFRA_SLN := infra/UmbracoSample.Infra.slnx
@@ -132,11 +141,24 @@ infra-dns-records: ## Print the DNS records to add by hand for a stack's hostnam
 infra-stack-init: ## Create another dev stack for a second host: make infra-stack-init STACK=sites-dev (Pulumi Cloud sign-in; never runs `up`)
 	infra/UmbracoSample.Infra/scripts/init-stack.sh "$(STACK)"
 
-smoke: ## Smoke-test a running site: make smoke URL=https://host
-	scripts/smoke.sh "$(URL)"
+# Without URL, it smoke-tests the stack this checkout runs: the flagship, then the multi-site host's own sites.
+smoke: ## Smoke-test a running site: make smoke URL=https://host; without URL, the stack this checkout runs
+	@if [ -n "$(URL)" ]; then \
+		scripts/smoke.sh "$(URL)"; \
+	else \
+		set -e; \
+		target="$$(node scripts/local-stack.mjs)"; \
+		read -r flagship_url multisite_port <<< "$$target"; \
+		[[ "$$flagship_url" =~ ^http://localhost:[0-9]+$$ && "$$multisite_port" =~ ^[0-9]+$$ ]] \
+			|| { echo "scripts/local-stack.mjs gave no usable target for this checkout: '$$target'" >&2; exit 1; }; \
+		echo "Smoke-testing the stack of the checkout at $(CURDIR): flagship $$flagship_url, multi-site host port $$multisite_port"; \
+		scripts/smoke.sh "$$flagship_url"; \
+		scripts/smoke-sites.sh "$$multisite_port"; \
+	fi
 
-secrets: ## Scan committed history on every fetched ref for secrets
+secrets: ## Scan committed history on every fetched ref for secrets, and check the allowlist against fixtures
 	$(GITLEAKS) git --redact --no-banner .
+	GITLEAKS=$(GITLEAKS) scripts/secrets-allowlist-check.sh .gitleaks.toml
 
 # Restores first, so NuGet audit also runs with today's advisory data; under TreatWarningsAsErrors an advisory already
 # fails the restore (NU1901-NU1904). The daily advisories workflow runs this on main without a push (ES-016).
@@ -153,11 +175,11 @@ vendor-advisories: ## Fail when a pinned NuGet version is affected by a vendor's
 
 validate: lockfiles-check format-check frontend frontend-test build test infra-test secrets ## Fast pre-handoff check (ES-053); CI runs the same
 
-run: frontend ## Run the whole stack locally through Aspire (site and SQL Server)
-	dotnet run --project src/UmbracoSample.AppHost
+run: frontend ## Run the whole stack locally through Aspire (sites and SQL Server); ISOLATED=1 runs it beside another checkout's
+	$(ASPIRE_RUN)
 
-schema: frontend ## Run the stack to edit the shared schema: saves go to src/UmbracoSample.Schema; no seed content (ADR 0025)
-	UMBRACO_SAMPLE_SCHEMA_MODE=edit dotnet run --project src/UmbracoSample.AppHost
+schema: frontend ## Run the stack to edit the shared schema: saves go to src/UmbracoSample.Schema; no seed content (ADR 0025); takes ISOLATED like run
+	UMBRACO_SAMPLE_SCHEMA_MODE=edit $(ASPIRE_RUN)
 
 spec-kit-lock: ## Re-resolve the Spec Kit CLI lock after a version change in tools/spec-kit/pyproject.toml (needs uv; ADR 0029)
 	uv lock --project tools/spec-kit
