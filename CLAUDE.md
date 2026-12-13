@@ -20,15 +20,15 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Fast tests | `make test` |
 | Fast validation before handoff | `make validate` |
 | Integration tests (starts the Aspire stack; needs Docker; reports the sites' coverage under these tests, views included) | `make test-integration` |
-| End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes) | `make e2e` |
-| Re-approve visual baselines and type records after an intended visual change | `make e2e-update-snapshots` |
-| Lighthouse performance budgets against a running site (same image as `make e2e`) | `make lighthouse` |
+| End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes; it tests the stack this checkout runs, found through the Aspire CLI, and prints it first) | `make e2e` |
+| Re-approve visual baselines and type records after an intended visual change (against this checkout's stack, as `make e2e`) | `make e2e-update-snapshots` |
+| Lighthouse performance budgets against a running site (same image and stack as `make e2e`) | `make lighthouse` |
 | Check every pinned NuGet version against vendors' GitHub repository advisories, which `make vuln` cannot see (needs network; runs in CI and daily on `main` with `make vuln` and `make frontend-audit`, `.github/workflows/advisories.yml`) | `make vendor-advisories` |
 | Mutation testing of the domain and the component mapping (Stryker.NET; weekly in CI; `make mutation-domain` or `make mutation-components` runs one) | `make mutation` |
 | Build a host's container image (`HOST=multisite` for the multi-site host) | `make image` |
-| Smoke-test a running site (`scripts/smoke-sites.sh <port>` adds the multi-site host's per-site checks) | `make smoke URL=<base url>` |
-| Run locally (Aspire: both hosts and SQL Server; the multi-site host answers on `site-a.localhost` and `site-b.localhost`, and the flagship also on `plain.localhost`, `heather.localhost` and `harbour.localhost` in those themes, docs/themes.md) | `make run` |
-| Edit the shared schema (saves go to `src/UmbracoSample.Schema`; no seed content) | `make schema` |
+| Smoke-test a running site (`scripts/smoke-sites.sh <port>` adds the multi-site host's per-site checks; `make smoke` without `URL` runs both against the stack this checkout runs) | `make smoke URL=<base url>` |
+| Run locally (Aspire: both hosts and SQL Server; the multi-site host answers on `site-a.localhost` and `site-b.localhost`, and the flagship also on `plain.localhost`, `heather.localhost` and `harbour.localhost` in those themes, docs/themes.md; `ISOLATED=1` runs it beside another checkout's stack, see below) | `make run` |
+| Edit the shared schema (saves go to `src/UmbracoSample.Schema`; no seed content; takes `ISOLATED=1` like `make run`) | `make schema` |
 | Apply formatting | `make format` |
 | Infrastructure build and Pulumi mock tests (no cloud account) | `make infra-test` |
 | Preview a stack (owner sign-in to Pulumi Cloud and Azure; never `up`) | `make infra-preview STACK=dev` |
@@ -43,6 +43,26 @@ Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` r
 ```sh
 dotnet user-secrets --project src/UmbracoSample.AppHost set "Parameters:umbraco-admin-password" "<a strong local password>"
 ```
+
+Under `make run` and `make schema` the admin password comes only from that secret, for every stack and every checkout; never pass it to them on the command line or in the environment, which would override it and lock the owner out of that back office.
+CI and the integration tests are the exception: each passes a throwaway password of its own.
+
+Several checkouts, such as git worktrees, can each run their own stack at once.
+Start every stack after the first with `ISOLATED=1` (ADR 0032):
+
+```sh
+make run ISOLATED=1
+make e2e
+```
+
+`ISOLATED=1` runs the stack in the Aspire CLI's isolated mode (`aspire run --isolated`): every port, the sites' and the dashboard's, is random and changes on each start, and the AppHost reads a copy of its user secrets, so the admin password is still the one you set.
+The CLI prints the dashboard's URL, and the dashboard lists the sites' URLs, `*.localhost` hostnames included.
+`make schema` takes the same argument.
+Without it, the stack takes fixed ports: the sites on 43835 and 43836, and the dashboard on 17059; a second stack started that way fails on those ports.
+`make e2e`, `make e2e-update-snapshots`, `make lighthouse` and `make smoke` find the stack this checkout runs, whichever way it started, by asking the Aspire CLI about this checkout's AppHost (`scripts/local-stack.mjs`); they fail when this checkout runs none, so wait until `make run` has printed the dashboard's URL.
+They test another stack only when told to: `make smoke URL=<base url>`, or `E2E_BASE_URL` and `E2E_MULTISITE_PORT` together for the e2e and Lighthouse targets, and each run prints the stack it tests first.
+One checkout runs one stack: a second `make run` in the same checkout stops the first, isolated or not.
+Browsers keep cookies per hostname, not per port, so signing in to two stacks' back offices in one browser profile signs one of them out; use a private window or another profile for the second.
 
 Agents MUST run `make validate` before handing off a change, or record why it could not complete (ES-053).
 
@@ -59,7 +79,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `src/UmbracoSample.Flagship/redirects.csv` | The redirect map: `source,target,kind`, parsed at startup (ADR 0009); a `redirects.<site>.csv` replaces it for that site, named by the first label of its hostname (ADR 0020, ADR 0026) |
 | `src/UmbracoSample.Security` | Shared: security headers and the content security policy built per site from an allowlist (ADR 0008, ADR 0020, ADR 0026) |
 | `src/UmbracoSample.Components` | Shared: component and site chrome view models and their mapping from blocks and the `siteSettings` node, the theme a site wears and the page structured data |
-| `src/UmbracoSample.Hosting` | Shared: site plumbing that is not about content: health checks, media and key storage, the redirect middleware, forwarded headers and compression (ADR 0024). Each host passes its own allowlist and redirect maps |
+| `src/UmbracoSample.Hosting` | Shared: site plumbing that is not about content: health checks, media and key storage, the redirect middleware, forwarded headers, compression, and the URL provider for a host that binds its sites' hostnames as domains (ADR 0024, `docs/multi-site.md`). Each host passes its own allowlist and redirect maps |
 | `src/UmbracoSample.Views` | Shared: the page templates, the layout, the component, site chrome and block partial views, and the theme bundles the layout links (Razor class library, ADR 0024). A host overrides one by placing a view at the same path under its own `Views` folder and listing it in its `view-overrides.txt` (at most five; a policy test checks the list). The form view stays in the host, because it posts to the host's controller |
 | `src/UmbracoSample.Governance` | Shared: the content governance health check (ADR 0018) |
 | `src/UmbracoSample.Leads` | Shared: the client that sends a parsed lead to the marketing automation platform (threat model 0001, `docs/map-api.md`) |
@@ -80,6 +100,9 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `.specify/` | Spec Kit: the constitution (`memory/constitution.md`), our three template overrides (`templates/overrides/`), and generated scripts and templates that are never edited by hand |
 | `.claude/skills/speckit-*` | The generated Spec Kit commands (`/speckit-specify`, `/speckit-plan` and the rest); never edited by hand |
 | `tools/spec-kit/` | The Spec Kit CLI version that generates those files, locked with hashes in `uv.lock` |
+| `CONTRIBUTING.md` | Where to start for each kind of contributor: editors, component developers and platform contributors |
+| `docs/content-flow.md` | How uSync moves the schema and content between your machine, CI, dev and production, and which workflow each kind of change uses |
+| `docs/editors.md` | The editor's guide: how pages are built and what the site does with what editors enter |
 | `docs/components/` | One page per component: fields, rules, fixtures and tests |
 | `docs/architecture.md` | Architecture diagrams (Mermaid) of the deployed site and the delivery path; updated with any `infra/` change that alters them |
 | `docs/adr/` | Architecture decision records (ES-019) |
@@ -104,7 +127,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 - Schema changes (document types, data types, templates) are made in the local backoffice under `make schema`; uSync exports them on save into `src/UmbracoSample.Schema/uSync/Root`, and those files are committed (ADR 0025). Under `make run` the shared types are locked; a type made there is that host's own and is exported to its folder, which never overrides a shared item. Production never exports and only imports settings, and `/health/schema` reports drift.
 - Umbraco writes a generated `Imaging:HMACSecretKey` into `appsettings.json` on a fresh install when none is configured; never commit it (a policy test fails if you do).
 - Development and CI use synthetic content only; production data never enters them (ES-027).
-- Significant decisions get an ADR in `docs/adr/` with context, alternatives, decision and consequences (ES-019). Supersede accepted ADRs rather than rewriting them.
+- Significant decisions get an ADR in `docs/adr/` with context, alternatives, decision and consequences (ES-019). Supersede accepted ADRs rather than rewriting them. Numbers 0001 to 0899 belong to the reference implementation; a repository built on it numbers its own records from 0900 and indexes them under the last heading of `docs/adr/README.md`.
 - A known gap is recorded in the ledger, never implied away (ES-038). Agents never approve their own exception or accepted risk.
 
 ## Spec-driven features (ADR 0029)

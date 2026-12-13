@@ -43,6 +43,8 @@
     }
     @* One stylesheet: the bundle of the theme configured for this request's hostname (docs/themes.md). *@
     <link rel="stylesheet" href="@SiteTheme.StylesheetPathFor(Context.Request.Host.Host)" asp-append-version="true">
+    @* The tab icon is the theme's mark, so each site's tab carries its own brand (docs/themes.md, "The tab icon"). *@
+    <link rel="icon" type="image/svg+xml" href="@SiteTheme.IconPathFor(Context.Request.Host.Host)" asp-append-version="true">
     @* A first-party module from 'self': it only enhances the navigation, which works as plain links without it. *@
     <script type="module" src="~/dist/site.js" asp-append-version="true"></script>
     @if (!isNotFoundPage)

@@ -86,7 +86,7 @@ Rough list prices, to confirm with the Azure pricing calculator before Phase 5. 
 | Piece | Lean choice | Approx. per month |
 |---|---|---|
 | Site host | Container Apps consumption; prod keeps 1 small replica warm (Umbraco cold starts are slow), dev and staging scale to zero | $25-35 prod, ~$0 non-prod |
-| Database | Azure SQL free offer or serverless with auto-pause | $0-10 per env |
+| Database | Azure SQL free offer or serverless with auto-pause; dev bills compute past the free allowance (ADR 0030) | $0-10 per env inside the allowance; dev pays for compute past it, $10-45 in December 2026 |
 | Container registry | GitHub Container Registry (public image) | $0 |
 | Media, Key Vault, App Insights | Blob storage, Key Vault, App Insights free ingestion tier | a few dollars |
 | Edge and WAF | Front Door Standard with custom WAF rules (rate limiting, geo); managed OWASP rule sets need Premium | ~$35-40 (Premium ~$330, off by default) |

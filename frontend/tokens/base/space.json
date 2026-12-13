@@ -19,13 +19,6 @@
     "text": { "$value": "68ch", "$description": "Maximum line length for readable text." },
     "page": { "$value": "76rem" }
   },
-  "radius": {
-    "$type": "dimension",
-    "m": { "$value": "0.5rem", "$description": "Fields and small controls." },
-    "card": { "$value": "1rem" },
-    "band": { "$value": "1.5rem" },
-    "pill": { "$value": "999px" }
-  },
   "focus": {
     "$type": "dimension",
     "width": { "$value": "3px" },

@@ -5,6 +5,7 @@ The site is the root whose Umbraco domain matches the host, or the first root wh
 Both are built per request from the published cache and sent with `Cache-Control: public, max-age=300`, so a publish shows within five minutes.
 The site is the node its Umbraco domain is assigned to; with no matching domain, the first root, which is logged when there is more than one.
 Absolute addresses use the site's domain when it has one; without one, they use the request's host, which is gap DEV-022 until every deployed root has a domain.
+A domain carries no port; on the multi-site host in Development, the addresses take the request's port instead, and robots.txt's `Sitemap` line is built from the site root's absolute address, so it matches the entries (`docs/multi-site.md`, Links).
 
 ## Sitemap
 

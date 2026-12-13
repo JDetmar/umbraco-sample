@@ -6,13 +6,14 @@ using UmbracoSample.Security;
 namespace UmbracoSample.Components.Themes;
 
 /// <summary>
-/// Which theme a request's site wears, and the one stylesheet its pages link (docs/themes.md). A theme is brand
+/// Which theme a request's site wears, and the one stylesheet and tab icon its pages link (docs/themes.md). A theme is brand
 /// identity, chosen per site in configuration at deploy time, never by editors: <c>Site:Themes</c> holds a
 /// <see cref="SiteThemeOptions.Default"/> and a <see cref="SiteThemeOptions.Sites"/> map keyed by site name (the first
 /// label of the site's hostname, ADR 0026). A site with no entry gets the default, and when no default is configured at
 /// all, <see cref="Plain"/>. A name this host does not build, including
 /// an empty one, stops the site at startup instead of falling back (<see cref="SiteThemeOptionsValidator"/>).
-/// This is the only place that names a theme bundle's path, so moving the bundles means changing this file alone.
+/// This is the only place that names the path of a theme's stylesheet or icon, so moving them means changing this file
+/// alone.
 /// </summary>
 public sealed class SiteTheme(IOptions<SiteThemeOptions> options, SiteNames sites)
 {
@@ -37,6 +38,12 @@ public sealed class SiteTheme(IOptions<SiteThemeOptions> options, SiteNames site
 
     /// <summary>The app-relative path of the stylesheet for a request host, for the layout's <c>link</c>.</summary>
     public string StylesheetPathFor(string? host) => $"~/dist/site-{For(host)}.css";
+
+    /// <summary>
+    /// The app-relative path of the tab icon for a request host: its theme's mark, built beside the stylesheet, for the
+    /// layout's <c>link rel="icon"</c> and the host's <c>/favicon.ico</c>.
+    /// </summary>
+    public string IconPathFor(string? host) => $"~/dist/icon-{For(host)}.svg";
 
     /// <summary>A configured name as the build spells it; the validator has already refused any other name.</summary>
     internal static string Normalise(string theme) => theme.Trim().ToLowerInvariant();

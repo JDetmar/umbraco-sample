@@ -260,15 +260,18 @@ public sealed class SiteInfrastructure
             Tags = tags,
         };
 
-        // Outside prod, use Azure SQL's free monthly allowance and pause when it runs out rather than bill (ES-047).
+        // Outside prod, use Azure SQL's free monthly allowance, and bill compute past it rather than pause: a paused
+        // database stops the site until the next month (ADR 0030). The 1 vCore maximum bounds the spend; the budget
+        // alert only notifies (ES-047).
         if (settings.Environment != "prod")
         {
             databaseArgs.UseFreeLimit = true;
-            databaseArgs.FreeLimitExhaustionBehavior = "AutoPause";
+            databaseArgs.FreeLimitExhaustionBehavior = "BillOverUsage";
         }
         else
         {
-            // Azure refuses a custom max size on a free-limit database that auto-pauses, so only prod caps it.
+            // A free-limit database keeps Azure's default max size, 32 GB, which is the storage the free offer covers
+            // (Azure also refused a custom max size while it paused at the limit), so only prod caps it.
             databaseArgs.MaxSizeBytes = 5L * 1024 * 1024 * 1024;
         }
 

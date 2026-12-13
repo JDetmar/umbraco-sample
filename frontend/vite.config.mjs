@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { themeIcons } from './scripts/theme-icons.mjs';
 import { themes } from './scripts/themes.mjs';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
@@ -33,14 +34,14 @@ function sourceMapOutsideDist() {
   };
 }
 
-// One stylesheet per theme (dist/site-<theme>.css, docs/themes.md) and one shared first-party module, at stable paths;
-// the layout links its site's theme and appends a content hash for caching (asp-append-version). The module is served
-// from 'self', so the content security policy is unchanged.
+// One stylesheet and one tab icon per theme (dist/site-<theme>.css, dist/icon-<theme>.svg, docs/themes.md) and one
+// shared first-party module, at stable paths; the layout links its site's theme and appends a content hash for caching
+// (asp-append-version). All are served from 'self', so the content security policy is unchanged.
 export default defineConfig({
   publicDir: false,
   // Asset URLs in the stylesheets are relative to the stylesheet, so a theme's font resolves under /dist/.
   base: './',
-  plugins: [sourceMapOutsideDist()],
+  plugins: [sourceMapOutsideDist(), themeIcons()],
   build: {
     outDir,
     emptyOutDir: true,

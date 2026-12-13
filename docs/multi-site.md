@@ -22,10 +22,54 @@ A site's name is the first label of its hostname (ADR 0026).
 
 1. `AllowedHosts` refuses any host that is not one of the sites' hostnames or the app's own address (400). Outside Development the host refuses to start without it, or with `*` (`HostFiltering`).
 2. `Site:Hostnames` lists the hostnames. In dev the stack sets them from its config secret; under `make run` the AppHost sets `site-a.localhost` and `site-b.localhost`.
+   The Aspire dashboard links each site on the `multisite` row, labelled `site-a` and `site-b`.
+   `localhost` names no site, so it shows site-a's pages without site-a's theme; the dashboard keeps that link, which still reaches the back office, on the resource's details page only.
+   The integration tests (`DashboardLinkTests`) check that every hostname the AppHost configures has a link and that each link opens its site in its theme.
 3. `Site:Roots` in `appsettings.json` maps each site name to the keys of its root, media folder and page-not-found page. It names no hostname, so it is committed.
 4. Once Umbraco has started, `SiteBinding` binds each site's hostnames to its root as Umbraco domains, and Umbraco routes by them. It changes only what differs, so every start converges on configuration. Nobody sets a hostname by hand in the back office, and uSync's domain handler is off for this host, so no hostname is ever exported into its folder.
 
 A configured hostname whose site has no root, or a malformed site name or key, stops the site at startup.
+
+## Links
+
+A link to a page of the site being viewed is a site path, such as `/about-us/`, so it keeps whatever host and port the browser is on.
+A link to another site's page stays absolute, and every address that must be absolute names the site's real port.
+
+**Why it needs code.** `SiteBinding` binds each hostname as an Umbraco domain, which has no port.
+Umbraco's default URL mode, `Auto`, renders a link relative only when the request's scheme, host and port all match the target's domain, and otherwise builds an absolute URL from the domain.
+Under `make run`, where the sites answer on port 43836, every navigation, footer, call-to-action, card and listing link therefore pointed at port 80 and failed.
+The main navigation also never marked the section a page is in, because it compares site paths.
+Deployed sites answer on the default port, which hid both problems there.
+
+**What the host does.** The multi-site host replaces Umbraco's content URL provider with `BoundDomainUrlProvider` (`src/UmbracoSample.Hosting/Web/BoundDomainUrls.cs`), which applies two rules to the addresses Umbraco builds from a bound domain:
+
+1. A link to a page of the request's own site is a site path, on any port and in every environment.
+2. In Development only, an absolute address on one of this host's hostnames takes the request's port, since this one instance serves every hostname on the same port.
+   Outside Development the domain's default port stands, so a forged port in a request's `Host` header never reaches a canonical link or the sitemap.
+
+Every other address is left as Umbraco builds it.
+A link to another site, which an administrator or an editor of both sites can pick, stays absolute and so still opens that site.
+
+**Alternatives.** Umbraco's `Relative` URL mode fixes the links with configuration alone, but it renders a picked page of another site as a path on the current site, which opens the wrong page without any error.
+It also leaves every absolute address without its port under `make run`.
+Binding each domain with its port would need the port in every hostname setting, in the site-name rule (ADR 0026), in `AllowedHosts` and in the health checks, for local runs alone.
+
+**Consequences.**
+- `BoundDomainUrlProvider` subclasses Umbraco's `NewDefaultUrlProvider` through its constructor, so an Umbraco upgrade that changes that constructor stops the build, and a change to how Umbraco assembles a URL inside it is invisible to this code; the tests below catch either.
+- Umbraco's `UrlProvider.GetUrlFromRoute` calls the default provider's own method directly, not through this override, so what uses it, such as the original address in the back office's list of redirects, still shows an address without the port under `make run`.
+- The integration and end-to-end tests run only in Development; the deployed behaviour, where the port is never taken from the request, is covered by the unit tests, and an infrastructure mock test pins every stack to Production.
+
+**Absolute addresses.** The canonical link, the page's structured data, an article's share links and the sitemap use `UrlMode.Absolute`, and the back office links a page from its own host, so each comes from the site's domain with the request's scheme.
+robots.txt's `Sitemap` line is built from the site root's absolute address, so it matches the sitemap's entries.
+Under `make run` each names the port, such as `http://site-a.localhost:43836/`; deployed, each names the domain on its default port.
+The redirect map's targets are site paths or https URLs of their own (ADR 0009), and this host has no lead form to post to.
+
+**Tests.** `BoundDomainUrlsTests` covers each rule, including the forged port outside Development, and `MultiSiteTests` checks the back office's link to a page through the Management API.
+`SiteLinkTests` runs on the home page and every sitemap page of each site, and of the flagship on each of its hostnames, with the stack's real port in the `Host` header, as a browser sends it.
+It checks that every absolute address on a `localhost` or `*.localhost` host in a page, the sitemap or robots.txt names the request's scheme and port.
+It follows every link and form action on the request's own origin and expects a live page.
+Pages left out of the sitemap, such as the fixtures, are not crawled, and links to other hosts are not followed.
+`e2e/tests/multisite.spec.mjs` follows a main navigation link and a footer link on each site, checks that the browser stays on the same host and port, and that News is marked as the current page.
 
 ## What each site has of its own
 

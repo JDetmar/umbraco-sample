@@ -14,3 +14,5 @@ A page-opening banner. Element type `heroBlock`, view `Views/Partials/Components
 **Fixtures:** the minimal fixture has the heading only. The maximal fixture adds a long heading, an introduction, an image with alt text and a new-tab link, followed by a second hero whose image has no alt text and so renders without it.
 
 The image is not lazy-loaded, because a hero is usually above the fold.
+
+The text is centred on the image, so while the page arrives it rises as its later lines come in, and until the image arrives it takes the whole row: a known limit (components [README](README.md), "Nothing on screen moves while the page arrives").

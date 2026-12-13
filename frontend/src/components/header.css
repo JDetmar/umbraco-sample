@@ -26,6 +26,9 @@
   font-weight: var(--font-weight-heading);
   line-height: var(--font-line-height-heading);
   text-decoration: none;
+  /* As tall as the controls that follow it in the bar (the call to action, the Menu button), so the row is already its
+     final height when only the wordmark has arrived and nothing in it moves as they do. */
+  min-block-size: var(--size-target);
 }
 
 .c-header__utility {

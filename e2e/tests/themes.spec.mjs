@@ -5,8 +5,10 @@ import { expect, test } from './fixtures.mjs';
 import { themes, themeUrl } from './pages.mjs';
 
 for (const theme of themes) {
-  test(`the fixture with every component links the ${theme} stylesheet`, async ({ page }) => {
+  test(`the fixture with every component links the ${theme} stylesheet and icon`, async ({ page }) => {
     await page.goto(themeUrl(theme, '/fixture-maximal/'));
     await expect(page.locator('link[rel="stylesheet"]')).toHaveAttribute('href', new RegExp(`^/dist/site-${theme}\\.css`));
+    // The tab icon is the theme's too (docs/themes.md, "The tab icon").
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', new RegExp(`^/dist/icon-${theme}\\.svg`));
   });
 }

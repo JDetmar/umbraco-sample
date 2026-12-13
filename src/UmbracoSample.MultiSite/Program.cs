@@ -33,6 +33,8 @@ builder.CreateUmbracoBuilder()
     .AddComposers()
     .AddMediaStorage(builder.Configuration)
     .AddSiteRoots(builder.Configuration)
+    // The sites' domains carry no port; links within a site stay relative on any port (docs/multi-site.md, Links).
+    .AddBoundDomainUrls()
     .Build();
 
 // One Data Protection key ring for every replica and revision when configured (ADR 0021).

@@ -2,11 +2,11 @@
   <!-- Infrastructure packages are pinned here, separate from the site, so the site's build never restores the large Azure provider. -->
   <Import Project="..\Directory.Packages.props" />
   <ItemGroup Label="Infrastructure">
-    <PackageVersion Include="Pulumi" Version="3.118.0" />
-    <PackageVersion Include="Pulumi.AzureNative" Version="3.30.0" />
+    <PackageVersion Include="Pulumi" Version="3.121.1" />
+    <PackageVersion Include="Pulumi.AzureNative" Version="3.32.0" />
     <PackageVersion Include="Pulumi.Command" Version="4.5.0" />
     <!-- The SQL driver the site already uses (via Umbraco), for the database user tool. Keep in step with the site. -->
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.6" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.8" />
   </ItemGroup>
   <ItemGroup Label="Security pins">
     <!-- Transitive only, pinned through the central transitive pinning the imported file turns on (docs/dependencies.md). -->

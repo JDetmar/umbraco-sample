@@ -38,6 +38,9 @@ playwright-report/
 test-results/
 .lighthouseci/
 
+# Parallel git worktrees that agent tools create inside the checkout (CONTRIBUTING.md); each is its own checkout
+.claude/worktrees/
+
 # Secrets and local environment
 .env
 *.pfx

@@ -7,6 +7,14 @@
   box-sizing: border-box;
 }
 
+/* Room for a classic scrollbar is kept from the first paint. Without it, a page painted while still shorter than the
+   window gains a scrollbar once the rest arrives, and the whole centred column moves sideways (a layout shift, seen on
+   Windows and wherever scrollbars take up room). Not overflow-y: scroll, which does the same here but made Chromium
+   paint short pages before their footer had arrived, and the footer then rose (traced on /fixture-empty/). */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* The page is a column whose main region grows, so on a short page the footer still meets the bottom of the window. */
 body {
   display: flex;
@@ -20,7 +28,7 @@ body {
   background: var(--color-background);
 }
 
-/* Headings take the theme's family, weight and colour; no theme downloads a font. */
+/* Headings take the theme's family, weight, colour, case and tracking (docs/themes.md, "Shape and type"). */
 h1,
 h2,
 h3 {
@@ -28,6 +36,8 @@ h3 {
   font-family: var(--font-family-heading);
   font-weight: var(--font-weight-heading);
   line-height: var(--font-line-height-heading);
+  letter-spacing: var(--font-letter-spacing-heading);
+  text-transform: var(--font-case-heading);
   text-wrap: balance;
   /* A long word breaks instead of making the page scroll sideways at 320 pixels (WCAG 1.4.10), whatever font the
      device has for the theme's heading stack. */
