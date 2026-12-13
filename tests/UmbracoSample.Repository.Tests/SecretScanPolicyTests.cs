@@ -25,7 +25,7 @@ public sealed partial class SecretScanPolicyTests
             "A host's own uSync folder is among the uSync files this test checks.");
 
         var uncovered = usyncFiles
-            .Where(path => !allowlisted.All(pattern => pattern.IsMatch(path)))
+            .Where(path => !allowlisted.Any(pattern => pattern.IsMatch(path)))
             .Select(path => path[..path.LastIndexOf('/')])
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)

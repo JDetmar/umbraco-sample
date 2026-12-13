@@ -9,7 +9,10 @@
 # Usage: scripts/secrets-allowlist-check.sh [path to .gitleaks.toml]; GITLEAKS names the binary (default: gitleaks).
 set -euo pipefail
 
-config="$(cd "$(dirname "${1:-.gitleaks.toml}")" && pwd)/$(basename "${1:-.gitleaks.toml}")"
+config_arg="${1:-.gitleaks.toml}"
+[ -f "$config_arg" ] || { echo "secrets-allowlist-check: no config at $config_arg" >&2; exit 2; }
+config_dir="$(cd "$(dirname "$config_arg")" && pwd)"
+config="$config_dir/$(basename "$config_arg")"
 gitleaks="${GITLEAKS:-gitleaks}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -28,23 +31,27 @@ commit_fixtures() {
     -c commit.gpgsign=false commit -q --no-verify -m fixture
 }
 
-# Scans a case in the same mode as `make secrets` and prints the rule of each finding, one per line.
+# Scans a case in the same mode as `make secrets`, in this shell so a gitleaks error stops the script, then sets
+# `found` to the rule of each finding, space-separated. The report is removed first, so a stale one is never read.
+found=""
 scan() {
   local name="$1" config_file="$2"
+  rm -f "$work/$name.csv"
   "$gitleaks" git --no-banner --log-level error --redact --exit-code 0 -c "$config_file" \
     --report-format csv --report-path "$work/$name.csv" "$work/$name"
-  tail -n +2 "$work/$name.csv" | cut -d, -f1
+  found="$(tail -n +2 "$work/$name.csv" | cut -d, -f1 | sort | uniq -c | sed 's/^ *//' | tr '\n' ' ')"
 }
 
-# uSync item files with GUID keys, in the shape uSync writes them: Key attributes and GUID-valued JSON.
+# uSync item files with GUID keys, in the shape uSync writes them: Key attributes and GUID-valued JSON. The GUIDs are
+# seeded from the folder's path inside the case, never the temporary directory, so every run writes the same files.
 write_items() {
-  local folder="$1"
+  local folder="$work/$1" label="$1"
   mkdir -p "$folder/DataTypes"
   for i in $(seq 1 20); do
     {
       printf '<?xml version="1.0" encoding="utf-8"?>\n'
-      printf '<DataType Key="%s" Alias="Fixture picker %s" Level="1">\n' "$(guid "key $folder $i")" "$i"
-      printf '  <Config><![CDATA[{\n  "blocks": [\n    {\n      "contentElementTypeKey": "%s"\n    }\n  ]\n}]]></Config>\n' "$(guid "block $folder $i")"
+      printf '<DataType Key="%s" Alias="Fixture picker %s" Level="1">\n' "$(guid "key $label $i")" "$i"
+      printf '  <Config><![CDATA[{\n  "blocks": [\n    {\n      "contentElementTypeKey": "%s"\n    }\n  ]\n}]]></Config>\n' "$(guid "block $label $i")"
       printf '</DataType>\n'
     } >"$folder/DataTypes/Picker$i.config"
   done
@@ -58,33 +65,35 @@ printf 'title = "fixture"\n[extend]\nuseDefault = true\n' >"$no_allowlist"
 
 # 1. uSync GUID keys, in the shared schema and in a host folder, are reported without the allowlist and allowed with it.
 new_repo usync
-write_items "$work/usync/src/Fixture.Schema/uSync/Root"
-write_items "$work/usync/src/Fixture.Site/uSync/v17"
+write_items usync/src/Fixture.Schema/uSync/Root
+write_items usync/src/Fixture.Site/uSync/v17
 commit_fixtures usync
-[ -n "$(scan usync "$no_allowlist")" ] || fail "the uSync fixtures raise no finding even without the allowlist, so they test nothing."
-found="$(scan usync "$config" | sort | uniq -c | tr '\n' ' ')"
+scan usync "$no_allowlist"
+[ -n "$found" ] || fail "the uSync fixtures raise no finding even without the allowlist, so they test nothing."
+scan usync "$config"
 [ -z "$found" ] || fail "uSync item GUIDs are reported as secrets: $found"
 
-# 2. Real-looking secrets in a uSync file are still reported: on a line that also holds a uSync key, and a GUID-shaped
-#    key that a specific rule recognises.
+# 2. Real-looking secrets in a uSync file are still reported: on a line that also holds a uSync key, a GUID-shaped key
+#    that a specific rule recognises, and a generic secret that holds a GUID but is not exactly one.
 new_repo mixed
 mkdir -p "$work/mixed/src/Fixture.Schema/uSync/Root/DataTypes"
 {
   printf '<DataType Key="%s" Alias="Fixture" api_token="%s" aws="%s">\n' "$(guid mixed)" "$token" "$cloud_key_id"
   printf '  <Config><![CDATA[{\n  "heroku_api_key": "%s"\n}]]></Config>\n' "$(guid heroku)"
+  printf '  <Secret client_secret="%s%s" />\n' "$(guid partial)" "$token"
   printf '</DataType>\n'
 } >"$work/mixed/src/Fixture.Schema/uSync/Root/DataTypes/Mixed.config"
 commit_fixtures mixed
-found="$(scan mixed "$config" | tr '\n' ' ')"
-for rule in aws-access-token generic-api-key heroku-api-key; do
-  grep -qw -- "$rule" <<<"$found" || fail "a $rule secret in a uSync file is not reported: ${found:-no findings}"
+scan mixed "$config"
+for expected in "1 aws-access-token" "2 generic-api-key" "1 heroku-api-key"; do
+  grep -qF -- "$expected " <<<"$found" || fail "expected $expected finding(s) in a uSync file, found: ${found:-none}"
 done
 
 # 3. The same GUID keys outside a uSync folder are still scanned.
 new_repo outside
-write_items "$work/outside/src/Fixture.Site/Config"
+write_items outside/src/Fixture.Site/Config
 commit_fixtures outside
-found="$(scan outside "$config" | tr '\n' ' ')"
+scan outside "$config"
 [ -n "$found" ] || fail "GUID keys outside a uSync folder are allowed; the allowlist is wider than uSync."
 
 if [ "$failures" -gt 0 ]; then

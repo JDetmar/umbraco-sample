@@ -167,10 +167,13 @@ clauses:
         status: compliant
         evidence:
           - The local admin password is an Aspire secret parameter supplied through user secrets.
-          - "`make secrets` (gitleaks) scans every local ref. Its config allows only a generic-api-key finding whose secret is exactly a GUID in a uSync file, and four public Azure role IDs carry an inline `gitleaks:allow`. scripts/secrets-allowlist-check.sh runs gitleaks on fixtures to show that other rules, other secrets on the same line and GUIDs outside uSync are still reported, and SecretScanPolicyTests keeps every uSync folder on the allowlist. Known limit, by design: a credential that is itself a bare GUID, in a uSync file, that no specific rule recognises is not reported, because it cannot be told apart from an item key."
+          - "`make secrets` (gitleaks) scans every local ref. Its config allows only a generic-api-key finding whose secret is exactly a GUID in a uSync file, and four public Azure role IDs carry an inline `gitleaks:allow`. scripts/secrets-allowlist-check.sh runs gitleaks on fixtures to show that other rules, other secrets on the same line and GUIDs outside uSync are still reported, and SecretScanPolicyTests keeps every uSync folder on the allowlist. What that allowlist still lets through is DEV-029."
       - obligation: Secret scanning gates shared merge
         status: deviation
         deviation: DEV-001
+      - obligation: Secret scanning reports every secret committed in a uSync file
+        status: deviation
+        deviation: DEV-029
   ES-025:
     status: deviation
     obligations:
@@ -618,3 +621,15 @@ deviations:
     owner: repository-owner
     opened: 2026-12-10
     disposition: "Route every scheduled check's failure to something the owner watches (for example an issue the workflow opens or updates, assigned to the owner), and record a response expectation per check. When a revision does not become ready, have the deploy step print the revision's latest system events and console lines, so the cause is in the run log. Close when a deliberately failed scheduled run raises the alert."
+
+  - id: DEV-029
+    kind: gap
+    clauses: [ES-024]
+    obligations:
+      - Secret scanning reports every secret committed in a uSync file
+    summary: "The secret scan allows a generic-api-key finding whose secret is exactly a GUID in a uSync file, because uSync writes thousands of item keys (Key attributes and contentKey, contentTypeKey, mediaKey, key and contentElementTypeKey values) that the generic rule reports. A credential that is itself a bare GUID, written into a uSync file under a name only the generic rule recognises (for example a data type setting \"client_secret\": \"<guid>\"), is therefore not reported. Before pull request 168 the allowlist was wider: every rule, and every finding on a line holding a uSync Key attribute."
+    consequence: "Such a credential, saved into a data type or content through the back office, would reach Git without a scan finding."
+    compensating_controls: "Every specific rule (cloud, SaaS and token formats, including UUID-shaped ones such as Heroku keys) still reports in uSync files; a generic secret that is not exactly a GUID still reports; scripts/secrets-allowlist-check.sh proves both on every `make secrets`. CLAUDE.md keeps secrets out of source and configuration, with local secrets in user secrets and deployed ones in Key Vault."
+    owner: repository-owner
+    opened: 2026-12-12
+    disposition: "The owner decides between accepting this as a risk, or narrowing the allowlist to the uSync key names that hold item GUIDs (a match-target allowlist), at the cost of a false positive whenever uSync adds a new key name until the name is listed. Close on that decision: either an approved accepted risk, or the narrower allowlist with a fixture that a GUID under another name is reported."
