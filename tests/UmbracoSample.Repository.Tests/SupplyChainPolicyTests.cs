@@ -397,6 +397,14 @@ public sealed partial class SupplyChainPolicyTests
     }
 
     [Fact]
+    public void No_submodule_or_nested_repository_is_committed()
+    {
+        // The policy tests' disk walk skips any folder holding its own .git, so that a parallel worktree is not read as part of
+        // this checkout (issue #161). A committed submodule would be skipped the same way and escape the rules above.
+        RepositoryRoot.Gitlinks().ShouldBeEmpty("ES-013: vendor code as a package with a locked version, not as a submodule or nested repository.");
+    }
+
+    [Fact]
     public void Committed_app_settings_hold_no_image_signing_key()
     {
         // Umbraco writes a generated HMACSecretKey into appsettings.json on first install when none is configured.

@@ -76,6 +76,14 @@
       "$value": "{color.inverse-accent}",
       "$description": "Focus outline on navy bands."
     },
+    "cta": {
+      "$description": "The call to action (docs/components/call-to-action.md): an accent band with a light button.",
+      "band": { "$value": "{color.accent}" },
+      "text": { "$value": "{color.on-accent}", "$description": "Its text and its focus outline." },
+      "heading": { "$value": "{color.on-accent}" },
+      "button": { "$value": "{color.on-accent}" },
+      "on-button": { "$value": "{color.brand}" }
+    },
     "callout": {
       "info": {
         "$value": "{color.link}"
