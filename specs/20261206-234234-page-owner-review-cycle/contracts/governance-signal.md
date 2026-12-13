@@ -6,6 +6,8 @@
 
 A recurring background job in every host, every 24 hours, first run three minutes after start, on the `Single` or `SchedulingPublisher` server role only.
 Each run evaluates every site from the published cache, with a two-minute deadline.
+The first-run delay is a setting, `Governance:Check:FirstRunDelay` (default three minutes), so the integration tests can shorten it.
+On shutdown the run's token is cancelled; the run stops, keeps the previous values and logs no error, and the next start runs it again after the delay (ES-046).
 
 ## Metrics (OpenTelemetry meter `UmbracoSample.Governance`)
 
@@ -17,7 +19,7 @@ Each run evaluates every site from the published cache, with a two-minute deadli
 Rules:
 
 - Before the first run, and whenever the last successful run is more than 25 hours old, the gauges report nothing, so a stuck or failing job goes quiet rather than repeating stale values.
-- While the start date is unset, `governance.pages` reports `no_owner` only (it needs no date), and `governance.errors{error=start_date_unset}` is 1 (US3 scenario 9).
+- While the start date is unset, no page has a due date (data-model.md *Due date*), so `governance.pages` reports `no_owner` only, and `governance.errors{error=start_date_unset}` is 1 (US3 scenario 9); the summary and the export follow the same rule.
 - Tag values are bounded: per site, three findings and two errors (ES-030).
 - No tag or value contains an owner name, email address, user id, page name or address (ES-025, SC-010).
 
@@ -29,6 +31,7 @@ A run that fails or passes its deadline logs one Error line with the exception t
 ## Delivery
 
 `UmbracoSample.ServiceDefaults` adds the meter to the metrics pipeline: Application Insights in Azure (the existing Azure Monitor exporter), the Aspire dashboard locally.
+The log lines go to standard output, which Container Apps sends to the Log Analytics workspace, as for every other log line of the site.
 No message is sent to owners.
 
 ## Alert (infrastructure, stacks with the availability test on)
@@ -42,6 +45,8 @@ A stack that scales to zero, such as dev, runs the job only while the app is awa
 
 ## Tests that hold this contract
 
-- Unit: the job publishes the expected gauge values for a given set of rows, with a fake clock; a failed run keeps the previous values and logs an error; values older than 25 hours are no longer reported.
-- Integration: with a test meter listener on the running host, triggering the job (Umbraco's job trigger) produces the counts of the seeded state, and the exported values and logs contain no `@`, no user id and no page name.
+- Unit: the job publishes the expected gauge values for a given set of rows, with a hand-written fake `TimeProvider` like `tests/UmbracoSample.Leads.Tests/TestTime.cs`; a failed run keeps the previous values and logs an error; a run cancelled by shutdown keeps the previous values and logs no error; values older than 25 hours are no longer reported.
+- Integration: the hosts run out of process, so the test reads what they export.
+  The fixture points both hosts' OTLP exporter at the MAP stub's sink (`tests/UmbracoSample.Integration.Tests/SiteFixture.cs`, as it does for the flagship's spans), with a short metric export interval and the job's first-run delay set to a few seconds through `Governance:Check:FirstRunDelay`.
+  The test waits for the per-site log line, compares its counts with the seeded state, finds `governance.pages` in the exported metrics, and searches the sink for `@`, each seeded owner's user name and id and each seeded page name, and finds none.
 - Infrastructure mock test: the alert rule exists, targets the action group, and its query names both instruments.

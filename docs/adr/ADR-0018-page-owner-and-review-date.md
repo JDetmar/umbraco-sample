@@ -1,10 +1,10 @@
 # 0018. Page owner and review cycle, inherited down the tree
 
 - Status: Accepted by the owner on 2026-11-26 (project thread), with the 12-month default cycle as written. Amended on 2026-11-26 after review (missing cycle uses the default, first due date from the later of start and creation date, unset start date is an error, no owner fallback), confirmed by the owner on 2026-11-26 (decision card in the project thread)
-- Amendment of 2026-12-13 (below): **proposed, waiting for the owner's approval**. It records the owner's decisions of 2026-12-12 and one new decision the planning spike forced; nothing in it applies until the owner approves it
+- Amendment of 2026-12-13 (below): **proposed, waiting for the owner's approval**. It records the owner's decisions of 2026-12-12; nothing in it applies until the owner approves it. The export's address and authentication, a new decision the planning spike forced, is proposed separately in [ADR 0033](ADR-0033-governance-export-authentication.md), which amends this record
 - Date: 2026-11-25; revised 2026-11-26 for a site of about 1,500 pages; amendment proposed 2026-12-13
 - Decider: owner
-- Clauses: ES-002, ES-019, ES-020, ES-023, ES-025, ES-047, ES-058; the amendment adds ES-014, ES-026, ES-030 and ES-046; framework GOV-02, GOV-03, ARC-03
+- Clauses: ES-002, ES-019, ES-020, ES-023, ES-025, ES-047, ES-058; the amendment adds ES-014, ES-030, ES-043 and ES-046; framework GOV-02, GOV-03, ARC-03
 - Spec: [specs/20261206-234234-page-owner-review-cycle](../../specs/20261206-234234-page-owner-review-cycle/spec.md)
 
 ## Context
@@ -145,11 +145,11 @@ Threat model 0002 models the back office at the internet boundary (row 1, T6); t
 - The check is bounded by the tree size.
   At ten times the current site it is still one pass over the cache, but the export should be measured again before the site grows that much.
 
-## Amended 2026-12-13 (proposed; owner decisions of 2026-12-12 and the export's address)
+## Amended 2026-12-13 (proposed; owner decisions of 2026-12-12)
 
 **Status of this section: proposed, waiting for the owner's approval.**
 Items 1 to 4 record what the owner decided on 2026-12-12 in [PR #143](https://github.com/JDetmar/umbraco-sample/pull/143), when approving the [spec](../../specs/20261206-234234-page-owner-review-cycle/spec.md) (FR-020, FR-021, FR-007 and FR-022, and the assumption about folders); approving this section confirms that the record is right.
-Item 5 is a new decision the planning spike forced, proposed here for the first time.
+The export's address and authentication, which the planning spike showed must change, is a new decision and is proposed in [ADR 0033](ADR-0033-governance-export-authentication.md) instead; it replaces this record's export address once approved.
 Where this section and the text above differ, this section wins once approved.
 The plan, research and contracts behind it are in the spec's folder.
 
@@ -157,24 +157,34 @@ The plan, research and contracts behind it are in the spec's folder.
 
 **Context.** The decision above makes every field optional and enforces nothing at publish, so an ownerless page is found only when someone runs the health check.
 
-**Alternatives.** Block the publish until an owner is set: stops editors on a site where most sections have no owner yet, and a backfill of a few dozen sections should not hold up content. Do nothing at publish: the gap is invisible to the person who can fix it.
+**Alternatives.**
+Block the publish until an owner is set: it stops editors on a site where most sections have no owner yet, and a backfill of a few dozen sections should not hold up content.
+Do nothing at publish: the gap is invisible to the person who can fix it.
 
 **Decision.** Publishing a page with no effective owner, including one whose effective owner's account is disabled or deleted, succeeds, and the back office shows the editor a warning that names the page.
 Saving a draft shows no warning.
 The warning is a message added by a handler of Umbraco's published notification, which the back office already shows as a notification (research R10); it adds no back-office front-end code.
 
-**Consequences.** Editors learn about a missing owner at the moment they can fix it.
+**Limit, for the owner's decision.** This reaches the editor when one page is published, and not for Publish with descendants or scheduled publishing.
+Umbraco 17 always runs Publish with descendants as a background operation that answers with a task id, and the scheduled publisher runs with no editor, so the published notification's messages reach no one on those paths (research R10).
+Pages published those ways are still counted by the summary, the list and the scheduled check.
+The owner chooses before implementation among: accepting the warning for single-page publishing and amending FR-020 to match; a back-office extension, which needs its own ADR because this record chose no back-office JavaScript; or recording the other paths as a gap in the ledger.
+
+**Consequences.** Editors who publish one page learn about a missing owner at the moment they can fix it.
 Nothing is enforced: a page can still be published without an owner, and the health check still counts it.
 
 ### 2. A scheduled check with per-site counts for operator monitoring (FR-021)
 
 **Context.** "A check that someone has to remember to open is not automatic" (Context, above), and the digest that would tell owners stays deferred.
 
-**Alternatives.** Umbraco's scheduled health-check notifications: they send the whole summary, owner names included, to one address. Alert on every non-zero count: a real site always has pages due soon, so it would always fire.
+**Alternatives.**
+Umbraco's scheduled health-check notifications: they send the whole summary, owner names included, to one address.
+Alert on every non-zero count: a real site always has pages due soon, so it would always fire.
 
 **Decision.** In addition to running on demand for the health check and the list, the check runs once a day as an Umbraco recurring job, on the scheduling server only (ADR 0015).
 It records, per site, the number of pages with each finding, and the two configuration errors (unset start date, home page without an owner), as OpenTelemetry metrics and log lines.
-They reach Application Insights through the existing exporter.
+The metrics reach Application Insights through the existing exporter; the log lines go to the Log Analytics workspace with the site's other logs.
+Each run has a deadline, and a run stopped by shutdown keeps the previous counts and runs again after the next start.
 They carry site keys, finding names and counts only: no owner name, email address, user id, page name or address (ES-025).
 Nothing is sent to owners.
 An alert rule, declared with the existing alert action group, fires on a configuration error or when the counts stop arriving; counts themselves are not alerted on (research R11).
@@ -205,7 +215,9 @@ A site with real review dates would copy them into Last reviewed between the two
 Some sections are not pages: the person pages sit in a People folder (`peopleFolder`), which has no template.
 Without fields there, every person page inherits from the home page, and the folder cannot be anyone's section.
 
-**Alternatives.** Put the whole `contentGovernance` composition on the folder: it would offer Last reviewed, Hide from site search and Leave out of the sitemap, which mean nothing for a folder. Move Content owner to a new composition shared by pages and folders: moving a property off `contentGovernance` is a removal under ADR 0031 and deletes its values.
+**Alternatives.**
+Put the whole `contentGovernance` composition on the folder: it would offer Last reviewed, Hide from site search and Leave out of the sitemap, which mean nothing for a folder.
+Move Content owner to a new composition shared by pages and folders: moving a property off `contentGovernance` is a removal under ADR 0031 and deletes its values.
 
 **Decision.** A small composition, `folderGovernance`, holds Content owner and Review cycle with the same aliases, and every folder type whose allowed children include a page type composes it (today `peopleFolder`).
 A folder is never reviewed, so it has no Last reviewed.
@@ -215,36 +227,6 @@ Policy tests on the schema files keep both compositions where they belong and st
 **Consequences.** Every page, including person pages, can have a section owner.
 A new folder type that holds pages fails the policy test until it composes `folderGovernance`.
 
-### 5. The export's address and how it authenticates (new; for the owner's decision)
-
-**Context.** The Decision puts the export at `GET /umbraco/management/api/v1/governance/pages.csv`, behind the Management API's Content-section policy, and the spec requires that an editor without the Settings section can open it at a fixed address while signed in (FR-023).
-The planning spike showed this cannot work (research R1).
-Since Umbraco 17 the back office keeps its tokens in HTTP-only cookies and accepts them only with the header `Authorization: Bearer [redacted]` that its own JavaScript adds.
-A browser that opens an address directly sends no such header, so a signed-in editor got 401 from an existing Management API address in a real browser.
-
-**Alternatives.**
-
-- Keep the Management API route and add a download button to the back office: needs back-office JavaScript, which this ADR chose not to add.
-- A link carrying a token in its query string: the token leaks into browser history, proxies and logs.
-- A signed, short-lived link in the health check: only administrators can open the health check.
-- Umbraco's "exposed" back-office cookie (chosen): Umbraco sets it whenever the back office gets or refreshes a token, documents it for authenticating back-office users outside the back office, and uses it itself for direct requests to trashed media files.
-  In the spike, a signed-in editor's browser opened an endpoint behind it directly and downloaded the file.
-
-**Decision (proposed).** The export is `GET /umbraco/governance/pages.csv`, an endpoint of the shared Governance library, outside the Management API.
-It authenticates with the `UmbracoBackOfficeExposed` scheme.
-The spike also showed that this cookie keeps working after an administrator disables the user, until it expires, so the endpoint trusts the cookie for the user id only.
-On every request it loads that user and refuses (403, no data) a user that is deleted, disabled or locked out, or whose groups do not give the Content section.
-It lists only pages under the user's content start nodes, which on the multi-site host are their sites (ADR 0027).
-Each export writes an entry to Umbraco's audit trail.
-The health check links to this address, and the editor guide gives it.
-Threat model 0002, T18, covers it.
-
-**Consequences.**
-
-- Editors open the list by address while the back office is open, or within the back-office time-out after; otherwise they get 401 and the guide says to sign in first.
-- The endpoint is not part of the Management API: it does not appear in Umbraco's API documentation, and its authorization is this repository's code, covered by integration tests for every refusal.
-- If a later Umbraco release changes or removes the exposed cookie, the export stops working and its integration tests fail; this is revisited then.
-
 ### Clarifications that follow from the spec
 
 These follow from the decision above and the multi-site host; they are recorded so the code has one source.
@@ -253,4 +235,5 @@ These follow from the decision above and the multi-site host; they are recorded 
   The state does arise: unpublishing a parent leaves its children published but unreachable (research R3).
 - On an instance with more than one site, each site's home page is its own root, the summary reports each site separately, and the list holds only the sites the user may edit (ADR 0027).
 - A last-reviewed date in the future counts as today.
+- While the start date is unset, no page has a due date, reviewed or not, so the summary, the list and the scheduled check agree; the site reports the error.
 - An owner's name that contains `@` is shown as "User *id*", so no email address appears even when an administrator typed one as a name.

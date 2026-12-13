@@ -28,18 +28,19 @@ This is the spike FR-023 and the spec's assumptions asked for.
   A navigation carries no `Authorization` header, so OpenIddict finds no token and refuses the request.
 
 **Consequence**: the export cannot live under the Management API if editors are to open it by address.
-The spec says this comes back to the owner before code; the ADR 0018 amendment in this pull request proposes R2 for the owner's approval.
+The spec says this comes back to the owner before code; ADR 0033, in this pull request, proposes R2 for the owner's approval.
 
 ## R2. The export authenticates with Umbraco's "exposed" back-office cookie, and checks the user again on every request
 
-**Decision (proposed to the owner in the ADR 0018 amendment)**: the export is `GET /umbraco/governance/pages.csv`, an ordinary ASP.NET Core endpoint in the shared Governance library.
-It authenticates with the authentication scheme `UmbracoBackOfficeExposed`.
+**Decision (proposed to the owner in ADR 0033, which amends ADR 0018)**: the export is `GET /umbraco/governance/pages.csv`, an ordinary ASP.NET Core endpoint in the shared Governance library.
+It authenticates with the authentication scheme `UmbracoBackOfficeExposed`, by calling `AuthenticateAsync` itself and writing 401 or 403 itself, as Umbraco's `ProtectRecycleBinMediaMiddleware` does, so the cookie handler's default challenge (a redirect to a sign-in page) never runs.
+It refuses a ticket issued more than half the back-office time-out ago, or before the user's last password change.
 On every request it then loads the user by id through Umbraco's user service and refuses the request unless the account exists, is not disabled or locked out, and has the Content section.
 It lists only the pages under that user's content start nodes.
 
 **Evidence**:
 
-- **Source**: Umbraco registers a cookie scheme "that can be used for authenticating backoffice users outside the scope of the backoffice" (`src/Umbraco.Cms.Api.Management/DependencyInjection/BackOfficeAuthBuilderExtensions.cs:66-67`).
+- **Source**: Umbraco registers a cookie scheme "that can be used for authenticating backoffice users outside the scope of the backoffice" (`src/Umbraco.Cms.Api.Management/DependencyInjection/BackOfficeAuthBuilderExtensions.cs:70-71`).
   `ExposeBackOfficeAuthenticationOpenIddictServerEventsHandler` (`src/Umbraco.Cms.Api.Common/Security/`) signs the user in to it every time the back office gets or refreshes an access token, with three claims: user id, user name and allowed sections.
   It signs out when the token is revoked.
   The cookie is `UMB_UCONTEXT_EXPOSED`, HTTP-only, `Secure` always, sliding, and expires after `Umbraco:CMS:Global:TimeOut` (`ConfigureBackOfficeExposedCookieOptions.cs`).
@@ -50,6 +51,14 @@ It lists only the pages under that user's content start nodes.
   The browser accepted the `Secure` cookie over `http://localhost`, because browsers treat localhost as a secure context.
 - **Verified with curl, and the reason for the per-request check**: after an administrator disabled the editor, the editor's exposed cookie still authenticated (200), while the Management API refused the same session (401).
   The cookie carries a snapshot of the user's claims until it expires, so the export must not trust it beyond the user id.
+- **Source, and the reason for the ticket-age limit**: the exposed cookie is sliding and carries no security stamp, so on its own a copied cookie keeps working, and renews itself, for as long as someone keeps using it, even after a password reset or a sign-out in another browser.
+  The back office's access tokens live a quarter of the time-out (`src/Umbraco.Cms.Api.Common/DependencyInjection/UmbracoBuilderAuthExtensions.cs:97`, 5 of 20 minutes by default), and every new access token signs in to the exposed scheme again with a fresh issue time (`ExposeBackOfficeAuthenticationOpenIddictServerEventsHandler.GetAuthenticationProperties`).
+  So while the back office is open the ticket is never older than about a quarter of the time-out.
+  The export refuses a ticket older than half the time-out: an open back office always passes, and a cookie copied from a closed one stops working within ten minutes by default.
+  The cookie handler renews a sliding ticket only once more than half of its life has passed, so a ticket the export accepts is never renewed by the export, and the export cannot keep a copied cookie alive.
+  A ticket issued before the user's last password change is refused as well.
+- **Not relied on**: the spike's 401 for an anonymous request came from the `[ApiController]` endpoint's metadata; a browser-like request (`Accept: text/html`) to a plain endpoint would get the cookie handler's redirect instead.
+  The endpoint writes its own status codes, and an integration test sends a browser-like request.
 
 **Alternatives considered**:
 
@@ -64,7 +73,7 @@ It lists only the pages under that user's content start nodes.
 
 **Consequences**:
 
-- An editor must have the back office open, or have had it open within the time-out, for the address to work; otherwise the export answers 401 and the editor guide says to sign in first.
+- An editor must have the back office open, or have had it open in the last ten minutes by default, for the address to work; otherwise the export answers 401 and the editor guide says to open the back office first.
 - The endpoint is outside the Management API, so Umbraco's Swagger document does not list it, and the Management API's own policies do not apply; the endpoint enforces its own (R12, threat model 0002 T18).
 
 ## R3. A published page under an unpublished parent can exist, and the published cache never returns it
@@ -179,7 +188,8 @@ The property test uses a fixed, seeded set of 1,500 keys, so it is deterministic
 
 **Decision**: one setting per environment, `Governance:StartDate`, an ISO date (`yyyy-MM-dd`).
 
-- Unset or empty: the summary reports an error for each site, works out no first due dates (FR-011), and the scheduled check records the configuration error (R11).
+- Unset or empty: the summary reports an error for each site and works out no due dates at all, so no page is overdue or due soon (FR-011); the export leaves Due empty and the scheduled check records the configuration error and no due-date counts (R11, US3 scenario 9).
+  Reviewed pages lose their due dates too while the setting is missing, so the summary, the export and the scheduled check always agree; the state is a configuration error that the site reports, not a normal one.
 - Present but not a valid date: the site refuses to start, through options validation, because that is a typing mistake rather than a missing decision.
 - Set by the AppHost for local stacks and the integration tests, and by a stack setting for each Azure environment (infrastructure mock test).
 
@@ -196,13 +206,36 @@ Saving a draft raises no published notification, so it gives no warning.
 The back office reads that header and shows each message as a notification (`src/Umbraco.Web.UI.Client/src/packages/core/resources/api-interceptor.controller.ts:281-315`).
 **Unverified** end to end: an integration test asserts the header on the publish response, and the quickstart's manual check confirms the editor sees it.
 
+**What this reaches, and what it does not (an open question for the owner)**:
+
+- **Reaches the editor**: publishing one page, from its Publish, Save and publish, or Create and publish action (`PublishDocumentController`, `UpdateAndPublishDocumentController`, `CreateAndPublishDocumentController`), in one or several cultures.
+  These publish inside the request, so the warning rides on that request's `Umb-Notifications` header.
+- **Does not reach the editor: Publish with descendants.**
+  `PublishDocumentWithDescendantsController` (`src/Umbraco.Cms.Api.Management/Controllers/Document/PublishDocumentWithDescendantsController.cs:73-78`) always passes `useBackgroundThread: true` to `ContentPublishingService.PublishBranchAsync`, which queues the publish as a long-running operation and answers at once with a task id.
+  The back office then polls `PublishDocumentWithDescendantsResultController`, a GET, and `[AppendEventMessages]` writes no header on a GET.
+  The published notification still runs, on the background thread, but its messages reach no one.
+- **Does not reach the editor: scheduled publishing.**
+  The scheduled publisher runs with no editor present.
+
+So FR-020 and SC-009 hold for publishing one page, and not for publishing a section with its descendants or on a schedule.
+Pages published those ways are still counted by the summary (US3), listed by the export (US4) and counted by the daily check (FR-021), so no ownerless page goes unseen; what is lost is the warning at the moment of publishing.
+The plan does not decide whether that is enough: it is the owner's to decide before implementation starts (tasks T005), among:
+
+1. Accept that the warning covers single-page publishing, and amend FR-020 and SC-009 to say so.
+2. Keep FR-020 as written, and add a back-office extension that, after a branch publish finishes, asks the site for the ownerless pages under the published section and shows a warning.
+   ADR 0018 chose no back-office JavaScript, so this needs an ADR of its own, and it adds a client build the repository does not have today.
+3. Record the branch and scheduled paths as a gap in the ledger, to be closed if Umbraco later returns messages from the result endpoint.
+
+Tasks T027 and T029 build and test what this design reaches; option 2 would add tasks to the user story 1 phase, and option 3 a ledger entry, before that phase starts.
+
 **Alternatives considered**: blocking the publish (rejected by the owner, FR-020); a `ContentPublishingNotification` handler, which runs before the publish is known to succeed.
 
 ## R11. The scheduled check and its signal for operator monitoring (FR-021)
 
 **Decision**:
 
-- **Job**: an Umbraco recurring background job in the Governance library, every 24 hours, first run three minutes after start.
+- **Job**: an Umbraco recurring background job in the Governance library, every 24 hours, first run three minutes after start (a setting, `Governance:Check:FirstRunDelay`, so the integration tests can shorten it).
+  On shutdown the host cancels the run's token: the run stops, keeps the previous values and logs no error, and the next start runs it again (ES-046).
   Umbraco runs recurring jobs only on the `Single` and `SchedulingPublisher` server roles by default (source: `RecurringBackgroundJobBase.cs:35`), and the hosts always declare `Single` (ADR 0015), so where roles are ever separated it runs on the scheduling server only.
   Each run has a two-minute deadline through its cancellation token (ES-043).
   A missed run (the site was down) is simply the next run after start; runs of one job never overlap, because the job runner awaits each run before it waits for the next (source: `src/Umbraco.Infrastructure/BackgroundJobs/RecurringBackgroundJobHostedService.cs:138`).
@@ -214,6 +247,7 @@ The back office reads that header and shows each message as a notification (`src
   No tag or value carries an owner name, email address or user id (ES-025, ES-030).
   Each run also logs one Information line per site with the three counts, and an Error line for each error, with the same values only.
 - **Where it goes**: `UmbracoSample.ServiceDefaults` adds the meter to the metrics pipeline, so it reaches Application Insights in Azure and the Aspire dashboard locally, with no new package.
+  The log lines go to standard output, which Container Apps sends to the Log Analytics workspace.
 - **Alert**: the infrastructure declares one log alert rule on the Application Insights metrics, sent to the existing alert action group:
   it fires when any site reports a governance error, or when no `governance.pages` value has arrived for two hours.
   The gauges stop reporting once the last successful run is more than 25 hours old, so a stuck or failing job goes quiet instead of repeating stale counts, and the second condition catches it.

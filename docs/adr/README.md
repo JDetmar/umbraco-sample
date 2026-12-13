@@ -21,7 +21,7 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0015](ADR-0015-single-server-role-and-one-active-revision.md) | Single Umbraco server role and one active revision (amends 0004) | Accepted |
 | [0016](ADR-0016-admin-bypass-for-a-single-maintainer.md) | Admin bypass of required checks for a single maintainer | Accepted |
 | [0017](ADR-0017-database-user-job-in-the-network.md) | Create the site's database user from a job inside the network (amends 0010) | Accepted |
-| [0018](ADR-0018-page-owner-and-review-date.md) | Page owner and review cycle, inherited down the tree | Accepted; amendment of 2026-12-13 proposed (publish warning, scheduled counts, two-step retirement of Review date, folders, the export's address) |
+| [0018](ADR-0018-page-owner-and-review-date.md) | Page owner and review cycle, inherited down the tree | Accepted; amendment of 2026-12-13 proposed (publish warning, scheduled counts, two-step retirement of Review date, folders); export address amended by 0033 (proposed) |
 | [0019](ADR-0019-scheduled-restore-test-in-dev.md) | Scheduled restore test in dev | Accepted |
 | [0020](ADR-0020-one-repository-for-a-standalone-site-and-a-shared-instance.md) | One repository for a standalone site and a later shared multi-site instance | Accepted |
 | [0021](ADR-0021-shared-data-protection-key-ring.md) | One Data Protection key ring in Blob storage, wrapped by a Key Vault key (amends 0010) | Accepted |
@@ -36,6 +36,7 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0030](ADR-0030-dev-databases-bill-past-the-free-allowance.md) | Dev databases bill past the free allowance instead of pausing (amends 0010) | Accepted |
 | [0031](ADR-0031-schema-changes-under-the-startup-import.md) | Schema changes under the startup import: a guard, declared contractions in their own release, and field recovery (amends 0013, 0015 and 0019) | Accepted |
 | [0032](ADR-0032-local-stacks-in-aspire-isolated-mode.md) | Local stacks beside each other in Aspire's isolated mode, found through the Aspire CLI (amends 0012) | Accepted |
+| [0033](ADR-0033-governance-export-authentication.md) | The governance list's address, and authentication with Umbraco's exposed back-office cookie (amends 0018) | Proposed |
 
 New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`; a policy test checks the name and that this index lists the file.
 

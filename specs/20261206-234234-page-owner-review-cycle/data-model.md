@@ -84,9 +84,9 @@ An owner who is disabled or deleted stays the effective owner's source but is re
 
 | Case | Rule |
 |---|---|
+| Start date not set | None for every page, reviewed or not; the site reports the configuration error (FR-011). One rule for the summary, the export and the scheduled check, so the three never disagree (US3 scenarios 7 and 9) |
 | Last reviewed set | min(last reviewed, today) plus the effective cycle in months (FR-008; edge case "future date") |
 | Never reviewed, start date set | Anchor = max(start date, created); anchor + floor(f × n) days, where n is the days from anchor to anchor plus the cycle, and f is from SHA-256 of the key (FR-009, FR-010, research R8) |
-| Never reviewed, start date not set | None; the site reports the configuration error (FR-011) |
 
 ### Finding
 
@@ -122,6 +122,7 @@ Pages are the only rows; folders and other nodes only pass values down.
 ### Export scope
 
 The set of page rows a user may download: rows whose path contains one of the user's content start nodes, or all rows when the user's start nodes include the content root (FR-016, ADR 0027).
+The start nodes are Umbraco's own calculation for the user (`CalculateContentStartNodeIds`), which combines start nodes set on the user with those of the user's groups, loaded on each request.
 
 ## State transitions
 
