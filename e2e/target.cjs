@@ -1,6 +1,7 @@
-// The stack under test. scripts/e2e.sh chooses it from PORT_BASE (make e2e PORT_BASE=44000), prints it and passes it
-// in; this is the only place the tests read it. There is deliberately no default here: a silent default once tested the
-// stack of another checkout on the same machine. CommonJS, so lighthouserc.cjs can require it and the ES modules import it.
+// The stack under test. scripts/e2e.sh chooses it, the stack this checkout runs (scripts/local-stack.mjs), prints it and
+// passes it in; this is the only place the tests read it. There is deliberately no default here: a silent default once
+// tested the stack of another checkout on the same machine. CommonJS, so lighthouserc.cjs can require it and the ES
+// modules import it.
 function required(name) {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is not set. Run the tests through make e2e (scripts/e2e.sh), which chooses the stack to test.`);

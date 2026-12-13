@@ -103,8 +103,8 @@ export const themedScanPages = otherThemes.flatMap((theme) =>
 );
 
 // The multi-site host (docs/multi-site.md, ADR 0024): each site on its own *.localhost hostname, served by its own
-// instance under `make run` (on the port after the flagship's, target.cjs). Absolute URLs, so axe and the visual
-// baselines cover both hosts.
+// instance under `make run` (on the port target.cjs gives). Absolute URLs, so axe and the visual baselines cover both
+// hosts.
 export { multiSitePort };
 export const siteUrl = (site, path = '/') => `http://${site}.localhost:${multiSitePort}${path}`;
 export const multiSites = [

@@ -20,15 +20,15 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Fast tests | `make test` |
 | Fast validation before handoff | `make validate` |
 | Integration tests (starts the Aspire stack; needs Docker; reports the sites' coverage under these tests, views included) | `make test-integration` |
-| End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes; it prints the stack it tests first; `PORT_BASE=<base>` tests the stack `make run PORT_BASE=<base>` started) | `make e2e` |
-| Re-approve visual baselines and type records after an intended visual change (`PORT_BASE=<base>` as for `make e2e`) | `make e2e-update-snapshots` |
-| Lighthouse performance budgets against a running site (same image and `PORT_BASE` as `make e2e`) | `make lighthouse` |
+| End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes; it tests the stack this checkout runs, found through the Aspire CLI, and prints it first) | `make e2e` |
+| Re-approve visual baselines and type records after an intended visual change (against this checkout's stack, as `make e2e`) | `make e2e-update-snapshots` |
+| Lighthouse performance budgets against a running site (same image and stack as `make e2e`) | `make lighthouse` |
 | Check every pinned NuGet version against vendors' GitHub repository advisories, which `make vuln` cannot see (needs network; runs in CI and daily on `main` with `make vuln` and `make frontend-audit`, `.github/workflows/advisories.yml`) | `make vendor-advisories` |
 | Mutation testing of the domain and the component mapping (Stryker.NET; weekly in CI; `make mutation-domain` or `make mutation-components` runs one) | `make mutation` |
 | Build a host's container image (`HOST=multisite` for the multi-site host) | `make image` |
-| Smoke-test a running site (`scripts/smoke-sites.sh <port>` adds the multi-site host's per-site checks; `make smoke PORT_BASE=<base>` runs both against a local stack) | `make smoke URL=<base url>` |
-| Run locally (Aspire: both hosts and SQL Server; the multi-site host answers on `site-a.localhost` and `site-b.localhost`, and the flagship also on `plain.localhost`, `heather.localhost` and `harbour.localhost` in those themes, docs/themes.md; `PORT_BASE=<base>` runs a second stack beside another checkout's, see below) | `make run` |
-| Edit the shared schema (saves go to `src/UmbracoSample.Schema`; no seed content; takes `PORT_BASE` like `make run`) | `make schema` |
+| Smoke-test a running site (`scripts/smoke-sites.sh <port>` adds the multi-site host's per-site checks; `make smoke` without `URL` runs both against the stack this checkout runs) | `make smoke URL=<base url>` |
+| Run locally (Aspire: both hosts and SQL Server; the multi-site host answers on `site-a.localhost` and `site-b.localhost`, and the flagship also on `plain.localhost`, `heather.localhost` and `harbour.localhost` in those themes, docs/themes.md; `ISOLATED=1` runs it beside another checkout's stack, see below) | `make run` |
+| Edit the shared schema (saves go to `src/UmbracoSample.Schema`; no seed content; takes `ISOLATED=1` like `make run`) | `make schema` |
 | Apply formatting | `make format` |
 | Infrastructure build and Pulumi mock tests (no cloud account) | `make infra-test` |
 | Preview a stack (owner sign-in to Pulumi Cloud and Azure; never `up`) | `make infra-preview STACK=dev` |
@@ -48,19 +48,19 @@ Under `make run` and `make schema` the admin password comes only from that secre
 CI and the integration tests are the exception: each passes a throwaway password of its own.
 
 Several checkouts, such as git worktrees, can each run their own stack at once.
-Give `make run` and the targets that test its stack the same port base:
+Start every stack after the first with `ISOLATED=1`:
 
 ```sh
-make run PORT_BASE=44100
-make e2e PORT_BASE=44100
+make run ISOLATED=1
+make e2e
 ```
 
-The flagship answers on the base, the multi-site host on the next port, and the dashboard on the four after it (HTTPS, HTTP, OTLP, resource service; `src/UmbracoSample.AppHost/LocalPorts.cs`), so the dashboard is at `https://localhost:<base + 2>`.
-`make schema`, `make e2e-update-snapshots`, `make lighthouse` and `make smoke` take the same argument.
-Without it, every target uses the default stack's ports, which are not consecutive: the sites on 43835 and 43836, and the dashboard on 17059 and 15057 with its endpoints on 21217 and 22189.
-Choose a base whose six ports miss those and every other stack's, such as 44100, 44110 and so on.
-With a base, the AppHost stops with the ports it found taken if the base clashes with something already listening.
-One checkout runs one stack: a second `make run` in the same checkout stops the first, whatever its base.
+`ISOLATED=1` runs the stack in the Aspire CLI's isolated mode (`aspire run --isolated`): every port, the sites' and the dashboard's, is random and changes on each start, and the AppHost reads a copy of its user secrets, so the admin password is still the one you set.
+The CLI prints the dashboard's URL, and the dashboard lists the sites' URLs, `*.localhost` hostnames included.
+`make schema` takes the same argument.
+Without it, the stack takes fixed ports: the sites on 43835 and 43836, and the dashboard on 17059; a second stack started that way fails on those ports.
+`make e2e`, `make e2e-update-snapshots`, `make lighthouse` and `make smoke` find the stack this checkout runs, whichever way it started, by asking the Aspire CLI about this checkout's AppHost (`scripts/local-stack.mjs`); they never test another checkout's stack, and they fail when this checkout runs none.
+One checkout runs one stack: a second `make run` in the same checkout stops the first, isolated or not.
 Browsers keep cookies per hostname, not per port, so signing in to two stacks' back offices in one browser profile signs one of them out; use a private window or another profile for the second.
 
 Agents MUST run `make validate` before handing off a change, or record why it could not complete (ES-053).

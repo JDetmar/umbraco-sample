@@ -29,7 +29,7 @@ Read [Everyone who changes the repository](#everyone-who-changes-the-repository)
    Parallel git worktrees are supported under `.claude/worktrees/` in the repository folder, where agent tools put them, or outside it.
    Git and the Docker build context ignore that folder, and the policy tests' repository-wide disk walk skips any folder that holds its own `.git` file or folder, so a worktree there never fails `make validate` in the checkout around it.
    Do not put one under `src/` or `tests/`: some tests read those folders whole.
-   Each checkout can run its own stack: start the second one with `make run PORT_BASE=<base>` and test it with `make e2e PORT_BASE=<base>`, as `CLAUDE.md` describes.
+   Each checkout can run its own stack: start every stack after the first with `make run ISOLATED=1`, which gives it random ports, and `make e2e` in that checkout tests its own stack, as `CLAUDE.md` describes.
 5. **Run `make validate` before you hand off.**
    CI runs the same targets, so a change that passes locally should not fail there for a reason you could have seen.
 6. **Get it reviewed.**

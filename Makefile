@@ -7,11 +7,15 @@ SHELL := bash
 SLN := UmbracoSample.slnx
 CONFIG ?= Release
 GITLEAKS ?= gitleaks
-# One base for every fixed port of a local stack, so several checkouts can each run their own side by side:
-# make run PORT_BASE=44000, then make e2e PORT_BASE=44000. The flagship answers on the base, the multi-site host on the
-# next port and the dashboard on the four after it (src/UmbracoSample.AppHost/LocalPorts.cs). Unset, every target uses
-# the default stack's ports, as before.
-PORT_BASE ?=
+# make run ISOLATED=1 runs this checkout's stack beside another checkout's, in the Aspire CLI's isolated mode: random
+# ports and a copy of the AppHost's user secrets. Unset, the stack takes the launch profiles' fixed ports. The e2e,
+# Lighthouse and smoke targets find whichever stack this checkout runs (scripts/local-stack.mjs).
+ISOLATED ?=
+ifneq ($(filter-out 1,$(ISOLATED)),)
+$(error ISOLATED must be 1 or unset, not '$(ISOLATED)')
+endif
+# The admin password comes only from the AppHost's user secret (CLAUDE.md); nothing here passes it.
+ASPIRE_RUN := dotnet aspire run --apphost src/UmbracoSample.AppHost/UmbracoSample.AppHost.csproj$(if $(ISOLATED), --isolated)
 
 .PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
 
@@ -109,14 +113,14 @@ image: frontend ## Build a host's container image: make image (the flagship, umb
 	  *) echo "HOST must be flagship or multisite, not '$(HOST)'." >&2; exit 2 ;; \
 	esac
 
-e2e: ## End-to-end, accessibility and visual tests against a running site (make run first; PORT_BASE= as given to make run; needs Docker or Podman)
-	PORT_BASE='$(PORT_BASE)' scripts/e2e.sh
+e2e: ## End-to-end, accessibility and visual tests against the stack this checkout runs (make run first; needs Docker or Podman)
+	scripts/e2e.sh
 
-e2e-update-snapshots: ## Re-approve visual baselines and type records after an intended visual change (PORT_BASE= as given to make run)
-	PORT_BASE='$(PORT_BASE)' scripts/e2e.sh --update-snapshots -g 'looks as approved'
+e2e-update-snapshots: ## Re-approve visual baselines and type records after an intended visual change
+	scripts/e2e.sh --update-snapshots -g 'looks as approved'
 
-lighthouse: ## Lighthouse CI budgets (TST-14) against a running site, in the same pinned image (make run first; PORT_BASE= as given to make run)
-	PORT_BASE='$(PORT_BASE)' scripts/e2e.sh --lighthouse
+lighthouse: ## Lighthouse CI budgets (TST-14) against the stack this checkout runs, in the same pinned image (make run first)
+	scripts/e2e.sh --lighthouse
 
 INFRA_SLN := infra/UmbracoSample.Infra.slnx
 
@@ -137,18 +141,17 @@ infra-dns-records: ## Print the DNS records to add by hand for a stack's hostnam
 infra-stack-init: ## Create another dev stack for a second host: make infra-stack-init STACK=sites-dev (Pulumi Cloud sign-in; never runs `up`)
 	infra/UmbracoSample.Infra/scripts/init-stack.sh "$(STACK)"
 
-# With PORT_BASE instead of URL, it smoke-tests a local stack: the flagship, then the multi-site host's own sites.
-smoke: ## Smoke-test a running site: make smoke URL=https://host, or a local stack: make smoke PORT_BASE=44000
-	@if [ -n "$(URL)" ] && [ -n "$(PORT_BASE)" ]; then echo "Give URL or PORT_BASE, not both." >&2; exit 2; fi
-	@if [ -n "$(PORT_BASE)" ]; then \
-		set -e; \
-		case "$(PORT_BASE)" in ''|0*|*[!0-9]*) echo "PORT_BASE must be a whole number without a leading zero, not '$(PORT_BASE)'." >&2; exit 2 ;; esac; \
-		if [ "$(PORT_BASE)" -lt 1024 ] || [ "$(PORT_BASE)" -gt 65530 ]; then echo "PORT_BASE must be from 1024 to 65530, not $(PORT_BASE)." >&2; exit 2; fi; \
-		echo "Smoke-testing the local stack: flagship http://localhost:$(PORT_BASE), multi-site host port $$(( $(PORT_BASE) + 1 ))"; \
-		scripts/smoke.sh "http://localhost:$(PORT_BASE)"; \
-		scripts/smoke-sites.sh "$$(( $(PORT_BASE) + 1 ))"; \
-	else \
+# Without URL, it smoke-tests the stack this checkout runs: the flagship, then the multi-site host's own sites.
+smoke: ## Smoke-test a running site: make smoke URL=https://host; without URL, the stack this checkout runs
+	@if [ -n "$(URL)" ]; then \
 		scripts/smoke.sh "$(URL)"; \
+	else \
+		set -e; \
+		target="$$(node scripts/local-stack.mjs)"; \
+		read -r flagship_url multisite_port <<< "$$target"; \
+		echo "Smoke-testing the stack of the checkout at $(CURDIR): flagship $$flagship_url, multi-site host port $$multisite_port"; \
+		scripts/smoke.sh "$$flagship_url"; \
+		scripts/smoke-sites.sh "$$multisite_port"; \
 	fi
 
 secrets: ## Scan committed history on every fetched ref for secrets
@@ -169,12 +172,11 @@ vendor-advisories: ## Fail when a pinned NuGet version is affected by a vendor's
 
 validate: lockfiles-check format-check frontend frontend-test build test infra-test secrets ## Fast pre-handoff check (ES-053); CI runs the same
 
-# The admin password comes only from the AppHost's user secret (CLAUDE.md); nothing here passes it.
-run: frontend ## Run the whole stack locally through Aspire (sites and SQL Server); PORT_BASE=44000 runs a second stack beside another
-	UMBRACO_SAMPLE_PORT_BASE='$(PORT_BASE)' dotnet run --project src/UmbracoSample.AppHost
+run: frontend ## Run the whole stack locally through Aspire (sites and SQL Server); ISOLATED=1 runs it beside another checkout's
+	$(ASPIRE_RUN)
 
-schema: frontend ## Run the stack to edit the shared schema: saves go to src/UmbracoSample.Schema; no seed content (ADR 0025); takes PORT_BASE like run
-	UMBRACO_SAMPLE_PORT_BASE='$(PORT_BASE)' UMBRACO_SAMPLE_SCHEMA_MODE=edit dotnet run --project src/UmbracoSample.AppHost
+schema: frontend ## Run the stack to edit the shared schema: saves go to src/UmbracoSample.Schema; no seed content (ADR 0025); takes ISOLATED like run
+	UMBRACO_SAMPLE_SCHEMA_MODE=edit $(ASPIRE_RUN)
 
 spec-kit-lock: ## Re-resolve the Spec Kit CLI lock after a version change in tools/spec-kit/pyproject.toml (needs uv; ADR 0029)
 	uv lock --project tools/spec-kit
