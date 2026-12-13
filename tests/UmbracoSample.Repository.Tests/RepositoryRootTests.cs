@@ -50,6 +50,24 @@ public sealed class RepositoryRootTests : IDisposable
         Found("*.csproj").ShouldBe(["Root.csproj", "vendor/Kept.csproj"], ignoreOrder: true);
     }
 
+    [Fact]
+    public void Files_does_not_follow_a_symbolic_link()
+    {
+        // Git stores a link, not what it points at, so a linked folder is not part of the repository's content.
+        Write("real/Real.csproj");
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Join(_root.FullName, "link"), Path.Join(_root.FullName, "real"));
+        }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
+        {
+            // Windows without Developer Mode refuses to create links; CI runs on Linux, where this test always runs.
+            Assert.Skip($"This machine cannot create a symbolic link: {exception.Message}");
+        }
+
+        Found("*.csproj").ShouldBe(["real/Real.csproj"]);
+    }
+
     public void Dispose() => _root.Delete(recursive: true);
 
     private List<string> Found(string searchPattern) =>

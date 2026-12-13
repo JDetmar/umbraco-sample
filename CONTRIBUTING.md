@@ -24,13 +24,15 @@ Read [Everyone who changes the repository](#everyone-who-changes-the-repository)
    A new page type, component family, integration or site capability, a change to a trust boundary or to the personal data collected, anything that needs an ADR, and anything longer than one pull request gets a spec before any code.
    The table and the flow are in [CLAUDE.md, "Spec-driven features"](CLAUDE.md#spec-driven-features-adr-0029).
 3. **Work on a branch and open a pull request.**
-   You may keep parallel git worktrees inside the repository folder, for example under `.claude/worktrees/`, where agent tools put them.
-   Git ignores that folder, and the policy tests skip any folder below the root that holds its own `.git` file or folder, so a nested checkout never fails `make validate` in the one around it.
-   A command run in a worktree reads that worktree only; Aspire stacks started from two checkouts at once compete for the same ports.
    The [pull request template](.github/PULL_REQUEST_TEMPLATE.md) asks for the spec (or why there is none), the ES clauses and framework IDs the change touches with their evidence, and the definition of done.
-4. **Run `make validate` before you hand off.**
+4. **Run more than one checkout at once if you need to.**
+   Parallel git worktrees are supported under `.claude/worktrees/` in the repository folder, where agent tools put them, or outside it.
+   Git and the Docker build context ignore that folder, and the policy tests' repository-wide disk walk skips any folder that holds its own `.git` file or folder, so a worktree there never fails `make validate` in the checkout around it.
+   Do not put one under `src/` or `tests/`: some tests read those folders whole.
+   Only one checkout at a time can `make run`: the Aspire dashboard's ports are fixed, so a second stack cannot start.
+5. **Run `make validate` before you hand off.**
    CI runs the same targets, so a change that passes locally should not fail there for a reason you could have seen.
-5. **Get it reviewed.**
+6. **Get it reviewed.**
    The owner reviews every change, or a separate agent context does under the delegation envelope in [CLAUDE.md](CLAUDE.md#agent-delegation-envelope-es-040-es-054).
    The author's own context is never the only reviewer.
 

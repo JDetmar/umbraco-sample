@@ -18,9 +18,20 @@ internal static class RepositoryRoot
     }
 
     /// <summary>Paths tracked by Git, relative to the repository root, with forward slashes.</summary>
-    public static IEnumerable<string> TrackedFiles()
+    public static IEnumerable<string> TrackedFiles() => LsFiles("-z");
+
+    /// <summary>
+    /// Paths Git tracks as a gitlink (mode 160000): a submodule, or a repository committed inside this one. The disk walk
+    /// skips such a folder because it is another checkout, so a policy test keeps the list empty.
+    /// </summary>
+    public static IEnumerable<string> Gitlinks() =>
+        LsFiles("-s -z")
+            .Where(entry => entry.StartsWith("160000 ", StringComparison.Ordinal))
+            .Select(entry => entry[(entry.IndexOf('\t', StringComparison.Ordinal) + 1)..]);
+
+    private static string[] LsFiles(string arguments)
     {
-        var startInfo = new System.Diagnostics.ProcessStartInfo("git", "ls-files -z")
+        var startInfo = new System.Diagnostics.ProcessStartInfo("git", $"ls-files {arguments}")
         {
             WorkingDirectory = Find().FullName,
             RedirectStandardOutput = true,
@@ -67,6 +78,9 @@ internal static class RepositoryRoot
         }
     }
 
-    /// <summary>A worktree or submodule holds a .git file; a clone holds a .git folder.</summary>
+    /// <summary>
+    /// A worktree or submodule holds a .git file; a clone holds a .git folder. A .git that is a broken link or cannot be read
+    /// does not count, so that folder is still walked.
+    /// </summary>
     private static bool IsCheckout(DirectoryInfo folder) => Path.Exists(Path.Join(folder.FullName, ".git"));
 }
