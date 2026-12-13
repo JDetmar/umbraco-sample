@@ -3,6 +3,9 @@ namespace UmbracoSample.Repository.Tests;
 /// <summary>Locates the repository root so policy tests can read committed files.</summary>
 internal static class RepositoryRoot
 {
+    /// <summary>Build output, dependencies and Git's own folder: never part of the repository's content.</summary>
+    private static readonly HashSet<string> IgnoredFolders = new(["bin", "obj", "node_modules", ".git"], StringComparer.Ordinal);
+
     public static DirectoryInfo Find()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -15,9 +18,20 @@ internal static class RepositoryRoot
     }
 
     /// <summary>Paths tracked by Git, relative to the repository root, with forward slashes.</summary>
-    public static IEnumerable<string> TrackedFiles()
+    public static IEnumerable<string> TrackedFiles() => LsFiles("-z");
+
+    /// <summary>
+    /// Paths Git tracks as a gitlink (mode 160000): a submodule, or a repository committed inside this one. The disk walk
+    /// skips such a folder because it is another checkout, so a policy test keeps the list empty.
+    /// </summary>
+    public static IEnumerable<string> Gitlinks() =>
+        LsFiles("-s -z")
+            .Where(entry => entry.StartsWith("160000 ", StringComparison.Ordinal))
+            .Select(entry => entry[(entry.IndexOf('\t', StringComparison.Ordinal) + 1)..]);
+
+    private static string[] LsFiles(string arguments)
     {
-        var startInfo = new System.Diagnostics.ProcessStartInfo("git", "ls-files -z")
+        var startInfo = new System.Diagnostics.ProcessStartInfo("git", $"ls-files {arguments}")
         {
             WorkingDirectory = Find().FullName,
             RedirectStandardOutput = true,
@@ -37,14 +51,33 @@ internal static class RepositoryRoot
         return output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
     }
 
-    public static IEnumerable<FileInfo> Files(string searchPattern) =>
-        Find()
-            .EnumerateFiles(searchPattern, SearchOption.AllDirectories)
-            .Where(file => !IsIgnored(file.FullName));
+    /// <summary>
+    /// Files on disk below the repository root that match the pattern, untracked ones included, so a rule can catch a file
+    /// before anyone commits it. Skips build output, dependencies and Git's own folder, and any checkout nested inside this
+    /// one, such as a parallel worktree under .claude/worktrees: its files belong to that checkout, not to this one.
+    /// </summary>
+    public static IEnumerable<FileInfo> Files(string searchPattern) => Files(Find(), searchPattern);
 
-    private static bool IsIgnored(string path) =>
-        path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-        || path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-        || path.Contains($"{Path.DirectorySeparatorChar}node_modules{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-        || path.Contains($"{Path.DirectorySeparatorChar}.git{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
+    internal static IEnumerable<FileInfo> Files(DirectoryInfo root, string searchPattern) =>
+        Folders(root).SelectMany(folder => folder.EnumerateFiles(searchPattern));
+
+    private static IEnumerable<DirectoryInfo> Folders(DirectoryInfo root)
+    {
+        var pending = new Stack<DirectoryInfo>([root]);
+        while (pending.TryPop(out var folder))
+        {
+            yield return folder;
+            // A symbolic link is not followed: Git stores the link, not what it points at.
+            foreach (var child in folder.EnumerateDirectories().Where(child => !IgnoredFolders.Contains(child.Name) && child.LinkTarget is null && !IsCheckout(child)))
+            {
+                pending.Push(child);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A worktree or submodule holds a .git file; a clone holds a .git folder. A .git that is a broken link or cannot be read
+    /// does not count, so that folder is still walked.
+    /// </summary>
+    private static bool IsCheckout(DirectoryInfo folder) => Path.Exists(Path.Join(folder.FullName, ".git"));
 }
