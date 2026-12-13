@@ -41,19 +41,25 @@ public sealed partial class AdrNamingPolicyTests
         var index = File.ReadAllLines(Path.Join(RepositoryRoot.Find().FullName, "docs", "adr", "README.md"));
 
         NumberingViolations(index).ShouldBeEmpty();
+        var rows = RecordNumbers(index).ToHashSet();
+        Directory.GetFiles(Path.Join(RepositoryRoot.Find().FullName, "docs", "adr"), "ADR-*.md")
+            .Select(file => int.Parse(Path.GetFileName(file)[4..8], CultureInfo.InvariantCulture))
+            .Where(number => !rows.Contains(number))
+            .ShouldBeEmpty("Every record is the first cell of an index row, so the numbering rule sees where it is indexed.");
         string.Join('\n', index).ShouldContain($"from {DownstreamRangeStart:D4}", Case.Sensitive, "docs/adr/README.md states the reserved range.");
         RecordName().IsMatch($"ADR-{DownstreamRangeStart:D4}-a-downstream-decision.md").ShouldBeTrue("A downstream record passes the naming rule.");
     }
 
     /// <summary>
-    /// Fixed indexes for the numbering rule, so both halves of it are seen failing here, where the downstream section is
-    /// always empty, and so a downstream index that follows the rule is seen passing.
+    /// Fixed indexes for the numbering rule, so both halves of it are seen failing even where the downstream section is
+    /// empty, as it is in the reference implementation, and so a downstream index that follows the rule is seen passing.
     /// </summary>
     public static TheoryData<string, string[], bool> NumberingCases => new()
     {
         { "the reference implementation, downstream section empty", Index(Row(31), Row(899)), true },
         { "a downstream table that also links the record it amends", [.. Index(Row(31)), "", "| ADR | Decision | Status |", "|---|---|---|", "| [0900](ADR-0900-local.md) | Amends [0013](ADR-0013-cd.md) | Accepted |"], true },
         { "0900 in the reference implementation's table", Index(Row(31), Row(900)), false },
+        { "0901 in the reference implementation's table, with other link text", Index(Row(31), "| [ADR 0901](ADR-0901-local.md) | A decision | Accepted |"), false },
         { "0899 under the downstream heading", [.. Index(Row(31)), "", "| ADR | Decision | Status |", "|---|---|---|", Row(899)], false },
         { "no records above the downstream heading", Index(), false },
         { "the downstream heading missing", ["| ADR | Decision | Status |", "|---|---|---|", Row(31)], false },
@@ -112,7 +118,7 @@ public sealed partial class AdrNamingPolicyTests
     private static List<int> RecordNumbers(IEnumerable<string> lines) =>
         [.. lines.Select(line => RecordCell().Match(line)).Where(match => match.Success).Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))];
 
-    [GeneratedRegex(@"^\|\s*\[\d{4}\]\(ADR-(\d{4})-[^)]+\)\s*\|")]
+    [GeneratedRegex(@"^\|\s*\[[^\]]*\]\(ADR-(\d{4})-[^)]+\)\s*\|")]
     private static partial Regex RecordCell();
 
     [GeneratedRegex(@"\]\((ADR-[^)]+)\)")]

@@ -45,6 +45,7 @@ A repository built on the reference implementation, such as a fork or a clone th
 A catch-up from the reference implementation then never brings in a record with a number that repository already uses.
 A repository that numbered its own records below 0900 before this rule renumbers them from 0900 once, with every citation of them.
 That repository lists its records in a table of its own under the last heading of this file, never in the first table.
+A record of that repository that supersedes or amends a record of the reference implementation says so in its own row, and leaves that record and its row unchanged.
 The reference implementation adds rows only to the first table and never edits the last heading or anything below it, so a catch-up does not conflict in this file.
 The range covers one level: a repository built in turn on such a repository agrees its part of the range from 0900 with the repository it builds on.
 A policy test checks that records below 0900 are indexed above the last heading, and records from 0900 only below it.
