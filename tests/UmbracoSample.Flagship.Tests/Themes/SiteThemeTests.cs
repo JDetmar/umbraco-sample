@@ -46,6 +46,13 @@ public sealed class SiteThemeTests
     public void The_stylesheet_is_the_theme_bundle() =>
         Theme(("Site:Themes:Default", "spruce")).StylesheetPathFor("any.example.test").ShouldBe("~/dist/site-spruce.css");
 
+    [Fact]
+    public void The_tab_icon_is_the_sites_theme_icon() =>
+        Theme(
+            ("Site:Hostnames:0", "sample.example.test"),
+            ("Site:Themes:Default", "spruce"),
+            ("Site:Themes:Sites:sample", "heather")).IconPathFor("sample.example.test").ShouldBe("~/dist/icon-heather.svg");
+
     [Theory]
     [InlineData("Site:Themes:Default", "neon", "Default is 'neon'")]
     [InlineData("Site:Themes:Default", "../secrets", "Default is '../secrets'")]
