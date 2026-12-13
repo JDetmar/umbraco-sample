@@ -20,15 +20,15 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Fast tests | `make test` |
 | Fast validation before handoff | `make validate` |
 | Integration tests (starts the Aspire stack; needs Docker; reports the sites' coverage under these tests, views included) | `make test-integration` |
-| End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes) | `make e2e` |
-| Re-approve visual baselines and type records after an intended visual change | `make e2e-update-snapshots` |
-| Lighthouse performance budgets against a running site (same image as `make e2e`) | `make lighthouse` |
+| End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes; it prints the stack it tests first; `PORT_BASE=<base>` tests the stack `make run PORT_BASE=<base>` started) | `make e2e` |
+| Re-approve visual baselines and type records after an intended visual change (`PORT_BASE=<base>` as for `make e2e`) | `make e2e-update-snapshots` |
+| Lighthouse performance budgets against a running site (same image and `PORT_BASE` as `make e2e`) | `make lighthouse` |
 | Check every pinned NuGet version against vendors' GitHub repository advisories, which `make vuln` cannot see (needs network; runs in CI and daily on `main` with `make vuln` and `make frontend-audit`, `.github/workflows/advisories.yml`) | `make vendor-advisories` |
 | Mutation testing of the domain and the component mapping (Stryker.NET; weekly in CI; `make mutation-domain` or `make mutation-components` runs one) | `make mutation` |
 | Build a host's container image (`HOST=multisite` for the multi-site host) | `make image` |
-| Smoke-test a running site (`scripts/smoke-sites.sh <port>` adds the multi-site host's per-site checks) | `make smoke URL=<base url>` |
-| Run locally (Aspire: both hosts and SQL Server; the multi-site host answers on `site-a.localhost` and `site-b.localhost`, and the flagship also on `plain.localhost`, `heather.localhost` and `harbour.localhost` in those themes, docs/themes.md) | `make run` |
-| Edit the shared schema (saves go to `src/UmbracoSample.Schema`; no seed content) | `make schema` |
+| Smoke-test a running site (`scripts/smoke-sites.sh <port>` adds the multi-site host's per-site checks; `make smoke PORT_BASE=<base>` runs both against a local stack) | `make smoke URL=<base url>` |
+| Run locally (Aspire: both hosts and SQL Server; the multi-site host answers on `site-a.localhost` and `site-b.localhost`, and the flagship also on `plain.localhost`, `heather.localhost` and `harbour.localhost` in those themes, docs/themes.md; `PORT_BASE=<base>` runs a second stack beside another checkout's, see below) | `make run` |
+| Edit the shared schema (saves go to `src/UmbracoSample.Schema`; no seed content; takes `PORT_BASE` like `make run`) | `make schema` |
 | Apply formatting | `make format` |
 | Infrastructure build and Pulumi mock tests (no cloud account) | `make infra-test` |
 | Preview a stack (owner sign-in to Pulumi Cloud and Azure; never `up`) | `make infra-preview STACK=dev` |
@@ -43,6 +43,22 @@ Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` r
 ```sh
 dotnet user-secrets --project src/UmbracoSample.AppHost set "Parameters:umbraco-admin-password" "<a strong local password>"
 ```
+
+The admin password comes only from that secret, for every stack and every checkout; never pass it on the command line or in the environment, which would override it.
+
+Several checkouts, such as git worktrees, can each run their own stack at once.
+Give every target that starts or tests a stack the same port base, at least 6 ports away from any other stack's:
+
+```sh
+make run PORT_BASE=44100
+make e2e PORT_BASE=44100
+```
+
+The flagship answers on the base, the multi-site host on the next port, and the dashboard on the four after it (HTTPS, HTTP, OTLP, resource service; `src/UmbracoSample.AppHost/LocalPorts.cs`), so the dashboard is at `https://localhost:<base + 2>`.
+`make schema`, `make e2e-update-snapshots`, `make lighthouse` and `make smoke` take the same argument.
+Without it, every target uses the default stack's ports: the sites on 43835 and 43836, the dashboard on 17059.
+The AppHost stops with the ports it found taken if the base clashes with something already listening.
+One checkout runs one stack: a second `make run` in the same checkout stops the first, whatever its base.
 
 Agents MUST run `make validate` before handing off a change, or record why it could not complete (ES-053).
 

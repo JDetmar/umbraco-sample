@@ -1,3 +1,5 @@
+import { baseUrl, multiSitePort } from '../target.cjs';
+
 // Pages under test: the synthetic seed content (ES-027). Fixture pages exist only in Development and CI.
 export const pages = [
   { name: 'home', path: '/' },
@@ -57,7 +59,7 @@ pages.push(formPage);
 export const flagshipTheme = 'spruce';
 export const otherThemes = ['plain', 'heather', 'harbour'];
 export const themes = [flagshipTheme, ...otherThemes];
-const flagshipBase = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:43835');
+const flagshipBase = new URL(baseUrl);
 /** A flagship page in a theme: the page itself for spruce, else the same page on that theme's hostname. */
 export const themeUrl = (theme, path = '/') =>
   theme === flagshipTheme ? path : `${flagshipBase.protocol}//${theme}.localhost${flagshipBase.port ? `:${flagshipBase.port}` : ''}${path}`;
@@ -101,8 +103,9 @@ export const themedScanPages = otherThemes.flatMap((theme) =>
 );
 
 // The multi-site host (docs/multi-site.md, ADR 0024): each site on its own *.localhost hostname, served by its own
-// instance under `make run` (port 43836). Absolute URLs, so axe and the visual baselines cover both hosts.
-export const multiSitePort = process.env.E2E_MULTISITE_PORT ?? '43836';
+// instance under `make run` (on the port after the flagship's, target.cjs). Absolute URLs, so axe and the visual
+// baselines cover both hosts.
+export { multiSitePort };
 export const siteUrl = (site, path = '/') => `http://${site}.localhost:${multiSitePort}${path}`;
 export const multiSites = [
   // Titles and articles as seeded by scripts/multisite-content.mjs.

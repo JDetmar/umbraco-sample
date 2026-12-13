@@ -1,4 +1,26 @@
+using Microsoft.Extensions.Configuration;
+using UmbracoSample.AppHost;
+
 var builder = DistributedApplication.CreateBuilder(args);
+
+// `make run PORT_BASE=44000` (and `make schema`) moves every fixed port of this stack together, so several checkouts can
+// each run their own stack (LocalPorts). The dashboard's settings replace the launch profile's here, in the AppHost's own
+// configuration, because the Aspire CLI applies the profile again on every start whatever the environment says. Unset,
+// the launch profiles decide, as for one checkout, in CI and in the integration tests.
+var ports = LocalPorts.FromConfiguration(builder.Configuration[LocalPorts.ConfigurationKey]);
+if (ports is not null)
+{
+    var inUse = ports.InUse();
+    if (inUse.Count > 0)
+    {
+        throw new InvalidOperationException(
+            $"PORT_BASE={ports.Flagship} needs ports {ports.Flagship} to {ports.Flagship + LocalPorts.Span - 1}, but something already listens on "
+            + string.Join(", ", inUse.Select(entry => $"{entry.Port} ({entry.Name})"))
+            + $". Choose another PORT_BASE, at least {LocalPorts.Span} ports away from any other stack's.");
+    }
+
+    builder.Configuration.AddInMemoryCollection(ports.DashboardSettings);
+}
 
 // The database lives only as long as this run: every start installs Umbraco and imports the uSync schema and
 // synthetic seed content from source, so local runs and integration tests always begin from Git (ES-027, ES-053).
@@ -89,6 +111,13 @@ var multiSite = builder.AddDotnetProject("multisite", "../UmbracoSample.MultiSit
     .WithUrlForEndpoint("http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
     .WithHttpHealthCheck("/health/ready");
 BindLocalSites(multiSite, multiSites, site => site);
+
+// The sites' proxied ports, which their launch profiles set otherwise (LocalPorts).
+if (ports is not null)
+{
+    web.WithEndpoint("http", endpoint => endpoint.Port = ports.Flagship);
+    multiSite.WithEndpoint("http", endpoint => endpoint.Port = ports.MultiSite);
+}
 
 // `make schema` edits the shared schema (ADR 0025). uSync's Root folder mode reads and writes only the first folder,
 // src/UmbracoSample.Schema, with the lock on shared items lifted, so a back-office save rewrites the shared file instead

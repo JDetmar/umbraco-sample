@@ -11,6 +11,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The AppHost's port layout, compiled in rather than referenced, so these fast tests do not build or start Aspire. -->
+    <Compile Include="..\..\src\UmbracoSample.AppHost\LocalPorts.cs" Link="AppHost\LocalPorts.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 

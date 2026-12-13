@@ -7,11 +7,16 @@ SHELL := bash
 SLN := UmbracoSample.slnx
 CONFIG ?= Release
 GITLEAKS ?= gitleaks
+# One base for every fixed port of a local stack, so several checkouts can each run their own side by side:
+# make run PORT_BASE=44000, then make e2e PORT_BASE=44000. The flagship answers on the base, the multi-site host on the
+# next port and the dashboard on the four after it (src/UmbracoSample.AppHost/LocalPorts.cs). Unset, every target uses
+# the default stack's ports, as before.
+PORT_BASE ?=
 
 .PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
 
 help: ## List targets
-	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-22s %s\n", $$1, $$2}'
 
 bootstrap: restore ## First-time setup: restore tools and packages
 
@@ -104,14 +109,14 @@ image: frontend ## Build a host's container image: make image (the flagship, umb
 	  *) echo "HOST must be flagship or multisite, not '$(HOST)'." >&2; exit 2 ;; \
 	esac
 
-e2e: ## End-to-end, accessibility and visual tests against a running site (make run first; needs Docker or Podman)
-	scripts/e2e.sh
+e2e: ## End-to-end, accessibility and visual tests against a running site (make run first; PORT_BASE= as given to make run; needs Docker or Podman)
+	PORT_BASE='$(PORT_BASE)' scripts/e2e.sh
 
-e2e-update-snapshots: ## Re-approve visual baselines and type records after an intended visual change
-	scripts/e2e.sh --update-snapshots -g 'looks as approved'
+e2e-update-snapshots: ## Re-approve visual baselines and type records after an intended visual change (PORT_BASE= as given to make run)
+	PORT_BASE='$(PORT_BASE)' scripts/e2e.sh --update-snapshots -g 'looks as approved'
 
-lighthouse: ## Lighthouse CI budgets (TST-14) against a running site, in the same pinned image (make run first)
-	scripts/e2e.sh --lighthouse
+lighthouse: ## Lighthouse CI budgets (TST-14) against a running site, in the same pinned image (make run first; PORT_BASE= as given to make run)
+	PORT_BASE='$(PORT_BASE)' scripts/e2e.sh --lighthouse
 
 INFRA_SLN := infra/UmbracoSample.Infra.slnx
 
@@ -132,8 +137,18 @@ infra-dns-records: ## Print the DNS records to add by hand for a stack's hostnam
 infra-stack-init: ## Create another dev stack for a second host: make infra-stack-init STACK=sites-dev (Pulumi Cloud sign-in; never runs `up`)
 	infra/UmbracoSample.Infra/scripts/init-stack.sh "$(STACK)"
 
-smoke: ## Smoke-test a running site: make smoke URL=https://host
-	scripts/smoke.sh "$(URL)"
+# With PORT_BASE instead of URL, it smoke-tests a local stack: the flagship, then the multi-site host's own sites.
+smoke: ## Smoke-test a running site: make smoke URL=https://host, or a local stack: make smoke PORT_BASE=44000
+	@if [ -n "$(URL)" ] && [ -n "$(PORT_BASE)" ]; then echo "Give URL or PORT_BASE, not both." >&2; exit 2; fi
+	@if [ -n "$(PORT_BASE)" ]; then \
+		set -e; \
+		case "$(PORT_BASE)" in ''|*[!0-9]*) echo "PORT_BASE must be a whole number, not '$(PORT_BASE)'." >&2; exit 2 ;; esac; \
+		echo "Smoke-testing the local stack: flagship http://localhost:$(PORT_BASE), multi-site host port $$(( $(PORT_BASE) + 1 ))"; \
+		scripts/smoke.sh "http://localhost:$(PORT_BASE)"; \
+		scripts/smoke-sites.sh "$$(( $(PORT_BASE) + 1 ))"; \
+	else \
+		scripts/smoke.sh "$(URL)"; \
+	fi
 
 secrets: ## Scan committed history on every fetched ref for secrets
 	$(GITLEAKS) git --redact --no-banner .
@@ -153,11 +168,12 @@ vendor-advisories: ## Fail when a pinned NuGet version is affected by a vendor's
 
 validate: lockfiles-check format-check frontend frontend-test build test infra-test secrets ## Fast pre-handoff check (ES-053); CI runs the same
 
-run: frontend ## Run the whole stack locally through Aspire (site and SQL Server)
-	dotnet run --project src/UmbracoSample.AppHost
+# The admin password comes only from the AppHost's user secret (CLAUDE.md); nothing here passes it.
+run: frontend ## Run the whole stack locally through Aspire (sites and SQL Server); PORT_BASE=44000 runs a second stack beside another
+	UMBRACO_SAMPLE_PORT_BASE='$(PORT_BASE)' dotnet run --project src/UmbracoSample.AppHost
 
-schema: frontend ## Run the stack to edit the shared schema: saves go to src/UmbracoSample.Schema; no seed content (ADR 0025)
-	UMBRACO_SAMPLE_SCHEMA_MODE=edit dotnet run --project src/UmbracoSample.AppHost
+schema: frontend ## Run the stack to edit the shared schema: saves go to src/UmbracoSample.Schema; no seed content (ADR 0025); takes PORT_BASE like run
+	UMBRACO_SAMPLE_PORT_BASE='$(PORT_BASE)' UMBRACO_SAMPLE_SCHEMA_MODE=edit dotnet run --project src/UmbracoSample.AppHost
 
 spec-kit-lock: ## Re-resolve the Spec Kit CLI lock after a version change in tools/spec-kit/pyproject.toml (needs uv; ADR 0029)
 	uv lock --project tools/spec-kit
