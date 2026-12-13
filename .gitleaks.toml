@@ -4,16 +4,11 @@ title = "umbraco-sample"
 [extend]
 useDefault = true
 
+# `make secrets` scans in git mode, and scripts/secrets-allowlist-check.sh checks this allowlist there against fixtures.
 [[allowlists]]
-description = "uSync item identifiers: Key=\"<guid>\" attributes in schema files are public identifiers, not secrets"
+description = "uSync item identifiers (Key attributes, block keys, element type keys): a generic-rule secret that is exactly a GUID in a uSync config file is an identifier; other rules, and other secrets on the same line, still report"
 condition = "AND"
-paths = ['''(^|/)uSync/v\d+/.*\.config$''']
-regexTarget = "line"
-regexes = ['''Key="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"''']
-
-[[allowlists]]
-description = "uSync item identifiers in JSON values (block keys, element type keys): a secret that is exactly a GUID in a uSync config file is an identifier"
-condition = "AND"
-paths = ['''(^|/)uSync/v\d+/.*\.config$''']
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)uSync/(v\d+|Root)/.*\.config$''']
 regexTarget = "secret"
 regexes = ['''^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$''']
