@@ -126,7 +126,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 - Schema changes (document types, data types, templates) are made in the local backoffice under `make schema`; uSync exports them on save into `src/UmbracoSample.Schema/uSync/Root`, and those files are committed (ADR 0025). Under `make run` the shared types are locked; a type made there is that host's own and is exported to its folder, which never overrides a shared item. Production never exports and only imports settings, and `/health/schema` reports drift.
 - Umbraco writes a generated `Imaging:HMACSecretKey` into `appsettings.json` on a fresh install when none is configured; never commit it (a policy test fails if you do).
 - Development and CI use synthetic content only; production data never enters them (ES-027).
-- Significant decisions get an ADR in `docs/adr/` with context, alternatives, decision and consequences (ES-019). Supersede accepted ADRs rather than rewriting them.
+- Significant decisions get an ADR in `docs/adr/` with context, alternatives, decision and consequences (ES-019). Supersede accepted ADRs rather than rewriting them. Numbers 0001 to 0899 belong to the reference implementation; a repository built on it numbers its own records from 0900 and indexes them under the last heading of `docs/adr/README.md`.
 - A known gap is recorded in the ledger, never implied away (ES-038). Agents never approve their own exception or accepted risk.
 
 ## Spec-driven features (ADR 0029)

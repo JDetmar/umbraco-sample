@@ -154,8 +154,9 @@ smoke: ## Smoke-test a running site: make smoke URL=https://host; without URL, t
 		scripts/smoke-sites.sh "$$multisite_port"; \
 	fi
 
-secrets: ## Scan committed history on every fetched ref for secrets
+secrets: ## Scan committed history on every fetched ref for secrets, and check the allowlist against fixtures
 	$(GITLEAKS) git --redact --no-banner .
+	GITLEAKS=$(GITLEAKS) scripts/secrets-allowlist-check.sh .gitleaks.toml
 
 # Restores first, so NuGet audit also runs with today's advisory data; under TreatWarningsAsErrors an advisory already
 # fails the restore (NU1901-NU1904). The daily advisories workflow runs this on main without a push (ES-016).

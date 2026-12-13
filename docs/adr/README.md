@@ -36,4 +36,21 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0030](ADR-0030-dev-databases-bill-past-the-free-allowance.md) | Dev databases bill past the free allowance instead of pausing (amends 0010) | Accepted |
 | [0031](ADR-0031-schema-changes-under-the-startup-import.md) | Schema changes under the startup import: a guard, declared contractions in their own release, and field recovery (amends 0013, 0015 and 0019) | Accepted |
 
-New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`, with the next free number; a policy test checks the name and that this index lists the file.
+New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`; a policy test checks the name and that this index lists the file.
+
+## Numbering
+
+Records 0001 to 0899 belong to the reference implementation, and a new one in it takes the next free number below 0900.
+A repository built on the reference implementation, such as a fork or a clone that pulls from it, numbers its own records from 0900.
+A catch-up from the reference implementation then never brings in a record with a number that repository already uses.
+A repository that numbered its own records below 0900 before this rule renumbers them from 0900 once, with every citation of them.
+That repository lists its records in a table of its own under the last heading of this file, never in the first table.
+A record of that repository that supersedes or amends a record of the reference implementation says so in its own row, and leaves that record and its row unchanged.
+The reference implementation adds rows only to the first table and never edits the last heading or anything below it, so a catch-up does not conflict in this file.
+The range covers one level: a repository built in turn on such a repository agrees its part of the range from 0900 with the repository it builds on.
+A policy test checks that records below 0900 are indexed above the last heading, and records from 0900 only below it.
+A per-repository prefix was rejected because it breaks the `ADR-NNNN` name and every citation, and a separate folder or index for downstream records because every check would need a second place to look.
+
+## Records of repositories built on the reference implementation
+
+The reference implementation leaves this section empty; a repository built on it adds its own index table below this line.
