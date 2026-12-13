@@ -21,6 +21,14 @@
     "error": { "$value": "#c2410c", "$description": "Error text, the error summary edge and invalid field borders." },
     "focus": { "$value": "#c2410c", "$description": "Focus outline on light bands." },
     "focus-inverse": { "$value": "#fb923c", "$description": "Focus outline on dark bands." },
+    "cta": {
+      "$description": "The call to action (docs/components/call-to-action.md): an accent band with a light button.",
+      "band": { "$value": "{color.accent}" },
+      "text": { "$value": "{color.on-accent}", "$description": "Its text and its focus outline." },
+      "heading": { "$value": "{color.on-accent}" },
+      "button": { "$value": "{color.on-accent}" },
+      "on-button": { "$value": "{color.brand}" }
+    },
     "callout": {
       "info": { "$value": "{color.link}" },
       "note": { "$value": "#6b7280" },

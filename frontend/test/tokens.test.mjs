@@ -1,7 +1,7 @@
 // Token rules (ARC-05, CMP-01, ES-035), for every theme (docs/themes.md): the colour pairs its bundle uses meet
 // WCAG 2.2 contrast, and the bundle sets colours only through tokens, never raw colours.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { coloursInUse, coloursUsedAsText, rawColourDeclarations } from '../scripts/colour-policy.mjs';
 import { themes } from '../scripts/themes.mjs';
@@ -42,9 +42,11 @@ const sharedPairs = [
   ...onEachLightGround('ColorError', 4.5, 'form error text, also the error summary edge and invalid field borders'),
   ...onEachLightGround('ColorBorder', 3, 'field and card edges (non-text contrast)'),
   ['ColorOnAccent', 'ColorAccent', 4.5, 'primary button text'],
-  ['ColorBrand', 'ColorOnAccent', 4.5, 'the light button on the call to action\'s accent band'],
-  ['ColorOnAccent', 'ColorAccent', 3, 'focus outline on the call to action\'s accent band'],
-  // No stylesheet sets background-coloured text on the accent today (buttons and the accent band use on-accent); kept so
+  ['ColorCtaText', 'ColorCtaBand', 4.5, 'call to action text'],
+  ['ColorCtaHeading', 'ColorCtaBand', 4.5, 'call to action heading'],
+  ['ColorCtaOnButton', 'ColorCtaButton', 4.5, 'the call to action\'s button text'],
+  ['ColorCtaText', 'ColorCtaBand', 3, 'focus outline on the call to action'],
+  // No stylesheet sets background-coloured text on the accent today (buttons use on-accent, and the call to action its own roles); kept so
   // a theme whose on-accent differs from its background stays safe if one does.
   ['ColorBackground', 'ColorAccent', 4.5, 'background-coloured text on the accent'],
   ['ColorBackground', 'ColorBrand', 4.5, 'search button text on hover'],
@@ -75,6 +77,43 @@ const themePairs = {
   heather: [],
   harbour: [],
 };
+
+// The build merges tokens/base and the theme's folder, every JSON file at any depth (scripts/build-tokens.mjs), with its
+// log silenced, so a token defined twice, in two files or over a base token, would replace the other without a word. A
+// theme sets only its own tokens (docs/themes.md); a shared value stays shared.
+const tokenPaths = (folder) => {
+  const paths = [];
+  const walk = (node, path) => {
+    if (node && typeof node === 'object' && '$value' in node) return paths.push(path.join('.'));
+    for (const [key, child] of Object.entries(node ?? {})) if (!key.startsWith('$')) walk(child, [...path, key]);
+  };
+  const dir = new URL(`../tokens/${folder}/`, import.meta.url);
+  for (const file of readdirSync(dir, { recursive: true }).filter((name) => name.endsWith('.json'))) {
+    walk(JSON.parse(readFileSync(new URL(file, dir), 'utf8')), []);
+  }
+  return paths;
+};
+
+const duplicates = (paths) => [...new Set(paths.filter((path, index) => paths.indexOf(path) !== index))];
+
+test('no token is defined twice in the base tokens or in a theme', () => {
+  assert.deepEqual(duplicates(tokenPaths('base')), [], 'base defines tokens twice');
+  for (const theme of themes) {
+    assert.deepEqual(duplicates(tokenPaths(`themes/${theme}`)), [], `${theme} defines tokens twice`);
+  }
+});
+
+test('no theme redefines a base token', () => {
+  const base = new Set(tokenPaths('base'));
+  for (const theme of themes) {
+    assert.deepEqual(tokenPaths(`themes/${theme}`).filter((path) => base.has(path)), [], `${theme} redefines base tokens`);
+  }
+});
+
+test('every theme sets the same tokens', () => {
+  const sets = themes.map((theme) => [theme, tokenPaths(`themes/${theme}`).filter((path) => !path.startsWith('mark.')).sort()]);
+  for (const [theme, paths] of sets.slice(1)) assert.deepEqual(paths, sets[0][1], `${theme} differs from ${sets[0][0]}`);
+});
 
 test('every theme has its own list of contrast pairs', () => {
   assert.deepEqual(Object.keys(themePairs).sort(), themes);
