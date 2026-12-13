@@ -6,6 +6,8 @@ import { themes } from './themes.mjs';
 const budgets = [
   // Each theme's stylesheet is the one a page loads, so each has the whole budget (docs/themes.md).
   ...themes.map((theme) => ({ file: `site-${theme}.css`, bytes: 10 * 1024 })),
+  // A tab icon is a mark drawn in a few shapes; every page of the site requests it (docs/themes.md, "The tab icon").
+  ...themes.map((theme) => ({ file: `icon-${theme}.svg`, bytes: 512 })),
   // The module only enhances the navigation; the site works without it, so it stays small.
   { file: 'site.js', bytes: 3 * 1024 },
 ];
