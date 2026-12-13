@@ -20,15 +20,15 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Fast tests | `make test` |
 | Fast validation before handoff | `make validate` |
 | Integration tests (starts the Aspire stack; needs Docker; reports the sites' coverage under these tests, views included) | `make test-integration` |
-| End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes) | `make e2e` |
-| Re-approve visual baselines and type records after an intended visual change | `make e2e-update-snapshots` |
-| Lighthouse performance budgets against a running site (same image as `make e2e`) | `make lighthouse` |
+| End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes; it tests the stack this checkout runs, found through the Aspire CLI, and prints it first) | `make e2e` |
+| Re-approve visual baselines and type records after an intended visual change (against this checkout's stack, as `make e2e`) | `make e2e-update-snapshots` |
+| Lighthouse performance budgets against a running site (same image and stack as `make e2e`) | `make lighthouse` |
 | Check every pinned NuGet version against vendors' GitHub repository advisories, which `make vuln` cannot see (needs network; runs in CI and daily on `main` with `make vuln` and `make frontend-audit`, `.github/workflows/advisories.yml`) | `make vendor-advisories` |
 | Mutation testing of the domain and the component mapping (Stryker.NET; weekly in CI; `make mutation-domain` or `make mutation-components` runs one) | `make mutation` |
 | Build a host's container image (`HOST=multisite` for the multi-site host) | `make image` |
-| Smoke-test a running site (`scripts/smoke-sites.sh <port>` adds the multi-site host's per-site checks) | `make smoke URL=<base url>` |
-| Run locally (Aspire: both hosts and SQL Server; the multi-site host answers on `site-a.localhost` and `site-b.localhost`, and the flagship also on `plain.localhost`, `heather.localhost` and `harbour.localhost` in those themes, docs/themes.md) | `make run` |
-| Edit the shared schema (saves go to `src/UmbracoSample.Schema`; no seed content) | `make schema` |
+| Smoke-test a running site (`scripts/smoke-sites.sh <port>` adds the multi-site host's per-site checks; `make smoke` without `URL` runs both against the stack this checkout runs) | `make smoke URL=<base url>` |
+| Run locally (Aspire: both hosts and SQL Server; the multi-site host answers on `site-a.localhost` and `site-b.localhost`, and the flagship also on `plain.localhost`, `heather.localhost` and `harbour.localhost` in those themes, docs/themes.md; `ISOLATED=1` runs it beside another checkout's stack, see below) | `make run` |
+| Edit the shared schema (saves go to `src/UmbracoSample.Schema`; no seed content; takes `ISOLATED=1` like `make run`) | `make schema` |
 | Apply formatting | `make format` |
 | Infrastructure build and Pulumi mock tests (no cloud account) | `make infra-test` |
 | Preview a stack (owner sign-in to Pulumi Cloud and Azure; never `up`) | `make infra-preview STACK=dev` |
@@ -43,6 +43,26 @@ Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` r
 ```sh
 dotnet user-secrets --project src/UmbracoSample.AppHost set "Parameters:umbraco-admin-password" "<a strong local password>"
 ```
+
+Under `make run` and `make schema` the admin password comes only from that secret, for every stack and every checkout; never pass it to them on the command line or in the environment, which would override it and lock the owner out of that back office.
+CI and the integration tests are the exception: each passes a throwaway password of its own.
+
+Several checkouts, such as git worktrees, can each run their own stack at once.
+Start every stack after the first with `ISOLATED=1` (ADR 0032):
+
+```sh
+make run ISOLATED=1
+make e2e
+```
+
+`ISOLATED=1` runs the stack in the Aspire CLI's isolated mode (`aspire run --isolated`): every port, the sites' and the dashboard's, is random and changes on each start, and the AppHost reads a copy of its user secrets, so the admin password is still the one you set.
+The CLI prints the dashboard's URL, and the dashboard lists the sites' URLs, `*.localhost` hostnames included.
+`make schema` takes the same argument.
+Without it, the stack takes fixed ports: the sites on 43835 and 43836, and the dashboard on 17059; a second stack started that way fails on those ports.
+`make e2e`, `make e2e-update-snapshots`, `make lighthouse` and `make smoke` find the stack this checkout runs, whichever way it started, by asking the Aspire CLI about this checkout's AppHost (`scripts/local-stack.mjs`); they fail when this checkout runs none, so wait until `make run` has printed the dashboard's URL.
+They test another stack only when told to: `make smoke URL=<base url>`, or `E2E_BASE_URL` and `E2E_MULTISITE_PORT` together for the e2e and Lighthouse targets, and each run prints the stack it tests first.
+One checkout runs one stack: a second `make run` in the same checkout stops the first, isolated or not.
+Browsers keep cookies per hostname, not per port, so signing in to two stacks' back offices in one browser profile signs one of them out; use a private window or another profile for the second.
 
 Agents MUST run `make validate` before handing off a change, or record why it could not complete (ES-053).
 

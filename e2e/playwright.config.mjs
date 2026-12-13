@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { launchOptions } from './launch-options.mjs';
+import { baseUrl } from './target.cjs';
 
 // Runs inside the pinned Playwright image (scripts/e2e.sh), so browsers and fonts match the committed screenshots.
 
@@ -25,7 +26,7 @@ export default defineConfig({
   },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:43835',
+    baseURL: baseUrl,
     trace: 'retain-on-failure',
     launchOptions,
   },

@@ -1,10 +1,10 @@
 import http from 'node:http';
+import { baseUrl as base, multiSitePort } from './target.cjs';
 
 // Waits until the index holds every fixture article and office and the pages that list them, related insights
 // included, are complete (docs/components/articles.md, "Index fields"). Umbraco fills its Examine index in the
 // background after the first-boot import, so a test that starts too early would see a partial listing. ES-043: a
 // bounded wait on an observable condition, which fails with what it last saw.
-const base = (process.env.E2E_BASE_URL ?? 'http://localhost:43835').replace(/\/$/, '');
 
 // About a minute after a cold boot Umbraco rebuilds every Examine index, emptying it for a few seconds; a test that
 // runs then sees empty listings, finders and searches. The site reports when that start-up rebuild has finished on
@@ -27,7 +27,7 @@ const conditions = [
 
 // The multi-site host (docs/multi-site.md) runs its own index: each site's home page lists its two articles once it is
 // complete. Its hostnames are absolute URLs; the flagship's paths are relative to the base.
-const multiSiteBase = (site) => `http://${site}.localhost:${process.env.E2E_MULTISITE_PORT ?? '43836'}`;
+const multiSiteBase = (site) => `http://${site}.localhost:${multiSitePort}`;
 for (const site of ['site-a', 'site-b']) {
   conditions.push(
     [multiSiteBase(site) + '/health/index', () => true],
