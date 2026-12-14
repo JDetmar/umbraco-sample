@@ -20,19 +20,93 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
         var header = minimal.Only("c-page-header");
         header.Tag().ShouldBe("div");
         minimal.FirstElementChild.ShouldBe(header, "the page header is the first block");
+        header.ClassList.ToArray().ShouldBe(["c-page-header"], customMessage: "no layout set is the panel");
         header.One("hgroup.c-page-header__titles > h1.c-page-header__title").Text().ShouldBe("Component fixture: minimal");
-        header.One(".c-page-header__intro").Text().ShouldBe("Minimal page header introduction.");
-        header.All(".c-page-header__eyebrow").ShouldBeEmpty();
+        header.All(".c-page-header__intro").ShouldBeEmpty("an empty intro leaves no empty paragraph");
+        header.All(".c-page-header__eyebrow, .c-page-header__link, img, .c-page-header__body").ShouldBeEmpty();
         minimal.One("h1").Closest(".c-page-header").ShouldBe(header, "the banner holds the page's only h1");
 
         var full = maximal.Only("c-page-header");
         full.One(".c-page-header__titles").Children.Select(child => child.ClassName)
             .ShouldBe(["c-page-header__eyebrow", "c-page-header__title"], "the eyebrow comes before the title it introduces");
+        full.ClassList.ShouldBe(["c-page-header"]);
         full.One(".c-page-header__eyebrow").Text().ShouldBe("Fixtures");
+        full.One(".c-page-header__intro").Text().ShouldStartWith("An introduction to the maximal fixture");
         full.One("h1").Text().ShouldBe("Component fixture: maximal");
         full.One(".c-page-header__link a").Text().ShouldBe("Maximal page header link (opens in a new tab)");
         maximal.One("h1").Closest(".c-page-header").ShouldBe(full, "the banner holds the page's only h1");
         maximal.Text().ShouldNotContain("A page header that is not the first block is not shown.");
+    }
+
+    [Fact]
+    public async Task A_page_header_centres_every_field_on_its_image()
+    {
+        var main = await site.Web.MainAsync("/fixture-page-header-on-image/");
+
+        var header = main.Only("c-page-header");
+        main.FirstElementChild.ShouldBe(header);
+        header.ClassList.ShouldBe(["c-page-header", "c-page-header--on-image", "c-page-header--centred"]);
+        header.Children.Select(child => child.ClassName).ShouldBe(["c-page-header__image", "c-page-header__body"], customMessage: "the image first, then the text on it");
+        ShouldBeTheBannerImage(header.One("img"), "A plain white field with nothing in it", "page-header-white.png", 1600, 900);
+
+        var body = header.One(".c-page-header__body");
+        body.One(".c-page-header__titles").Children.Select(child => child.ClassName).ShouldBe(["c-page-header__eyebrow", "c-page-header__title"]);
+        body.One(".c-page-header__eyebrow").Text().ShouldBe("Fixtures");
+        body.One("h1").Text().ShouldBe("Page header fixture: the title centred on an image, with every field");
+        body.One(".c-page-header__intro").Text().ShouldStartWith("The longest introduction a page header fixture holds");
+        body.One(".c-page-header__link a").Text().ShouldBe("Page header link on an image (opens in a new tab)");
+        main.All("h1").ShouldHaveSingleItem().ShouldBe(body.One("h1"));
+    }
+
+    [Fact]
+    public async Task A_page_header_can_hold_only_the_title_on_its_image()
+    {
+        var main = await site.Web.MainAsync("/fixture-page-header-title-only/");
+
+        var header = main.Only("c-page-header");
+        header.ClassList.ToArray().ShouldBe(["c-page-header", "c-page-header--on-image"], customMessage: "start alignment has no modifier of its own");
+        ShouldBeTheBannerImage(header.One("img"), "A plain white field with nothing in it", "page-header-white.png", 1600, 900);
+        header.One(".c-page-header__body > hgroup > h1.c-page-header__title").Text().ShouldBe("Page header fixture: only the title, on an image");
+        header.All(".c-page-header__eyebrow, .c-page-header__intro, .c-page-header__link").ShouldBeEmpty("no empty paragraph for what the editor left out");
+    }
+
+    [Fact]
+    public async Task A_hidden_title_is_still_the_page_s_only_h1()
+    {
+        var main = await site.Web.MainAsync("/fixture-page-header-hidden-title/");
+
+        var header = main.Only("c-page-header");
+        header.ClassList.ShouldBe(["c-page-header", "c-page-header--on-image"]);
+        ShouldBeTheBannerImage(header.One("img"), "Abstract circles and bars in blue, orange and grey", "hero-with-alt.png", 1600, 900);
+        var title = main.All("h1").ShouldHaveSingleItem();
+        title.Closest(".c-page-header").ShouldBe(header);
+        title.ClassList.ToArray().ShouldBe(["visually-hidden"], customMessage: "hidden from view, not from the accessibility tree");
+        title.Text().ShouldBe("Page header fixture: a hidden title");
+        header.All(".c-page-header__eyebrow, .c-page-header__intro, .c-page-header__link, .c-page-header__title").ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// The banner's image: its media item's alt text, its size for the 1600 px request, the four widths with a sizes
+    /// that matches the banner, and loaded at once, because it is usually the largest paint.
+    /// </summary>
+    private static void ShouldBeTheBannerImage(IElement image, string alt, string file, int width, int height)
+    {
+        image.ClassName.ShouldBe("c-page-header__image");
+        image.GetAttribute("alt").ShouldBe(alt);
+        image.GetAttribute("src").ShouldNotBeNull().ShouldContain(file);
+        image.GetAttribute("src").ShouldNotBeNull().ShouldContain("width=1600");
+        image.GetAttribute("width").ShouldBe(width.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        image.GetAttribute("height").ShouldBe(height.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        image.HasAttribute("loading").ShouldBeFalse("the banner image is not lazy-loaded");
+        image.GetAttribute("sizes").ShouldBe("(min-width: 76rem) 74rem, calc(100vw - 2rem)");
+        var candidates = image.GetAttribute("srcset").ShouldNotBeNull().Split(", ");
+        candidates.Select(candidate => candidate[(candidate.LastIndexOf(' ') + 1)..]).ShouldBe(["400w", "800w", "1200w", "1600w"]);
+        foreach (var candidate in candidates)
+        {
+            var parts = candidate.Split(' ');
+            parts[0].ShouldContain(file);
+            parts[0].ShouldContain($"width={parts[1][..^1]}");
+        }
     }
 
     [Fact]
