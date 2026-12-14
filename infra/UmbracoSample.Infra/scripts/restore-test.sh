@@ -6,7 +6,8 @@
 # 3. Deletes the copy, whatever happened. Any copy a failed run left behind is deleted first.
 # It only ever creates, reads or deletes the copy. Prints no secret: the SQL token goes only into a private body file.
 # Inputs (stack outputs): RESOURCE_GROUP, SQL_SERVER_FQDN, DATABASE, JOB_ID. Needs az, signed in by azure/login with OIDC,
-# and the job's OIDC request variables (id-token: write), which GitHub sets for every step of the job.
+# curl, and the job's OIDC request variables (id-token: write), which GitHub sets for every step of the job.
+# RestoreTestScriptTests runs it against stand-ins for the Azure CLI and curl.
 set -euo pipefail
 
 : "${RESOURCE_GROUP:?}" "${SQL_SERVER_FQDN:?}" "${DATABASE:?}" "${JOB_ID:?}"
@@ -30,14 +31,17 @@ account="$(az account show --query "[user.name, tenantId, id]" -o tsv)"
 check CLIENT_ID "$client_id" '^[0-9a-f-]{36}$'
 check TENANT_ID "$tenant_id" '^[0-9a-f-]{36}$'
 check SUBSCRIPTION_ID "$subscription_id" '^[0-9a-f-]{36}$'
+# Every step returns on failure, because the cleanup calls this where errexit does not apply.
 sign_in_again() {
-  local response assertion
-  response="$(curl -sSf --max-time 30 --retry 3 -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
-    "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=api://AzureADTokenExchange")"
-  assertion="$(jq -r '.value // empty' <<< "$response")"
-  [[ "$assertion" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "could not get a GitHub OIDC token" >&2; return 1; }
-  az login --service-principal -u "$client_id" -t "$tenant_id" --federated-token "$assertion" --output none
-  az account set --subscription "$subscription_id"
+  local response assertion="" value='"value"[[:space:]]*:[[:space:]]*"([A-Za-z0-9._-]+)"'
+  # The request token goes in on stdin, so it is in no process's arguments.
+  response="$(curl -sSf --max-time 30 --retry 3 -H @- "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=api://AzureADTokenExchange" \
+    <<< "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}")" || return 1
+  if [[ "$response" =~ $value ]]; then assertion="${BASH_REMATCH[1]}"; fi
+  [[ -n "$assertion" ]] || { echo "could not get a GitHub OIDC token" >&2; return 1; }
+  echo "::add-mask::${assertion}"
+  az login --service-principal -u "$client_id" -t "$tenant_id" --federated-token "$assertion" --output none || return 1
+  az account set --subscription "$subscription_id" || return 1
 }
 copy="${DATABASE}-restore-test"
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"

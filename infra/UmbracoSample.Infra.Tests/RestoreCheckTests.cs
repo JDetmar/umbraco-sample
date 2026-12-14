@@ -97,9 +97,17 @@ public class RestoreCheckTests
         script.ShouldContain("--body \"@${body}\"");
         Regex.Count(script, @"\$token\b|\$\{token\}").ShouldBe(2); // the format check and the printf argument
         script.ShouldNotContain("echo \"$token");
-        // The fresh OIDC token is checked and passed to the CLI, and goes nowhere else.
-        Regex.Count(script, @"\$assertion\b|\$\{assertion\}").ShouldBe(2);
+        // The fresh OIDC token is checked, masked and passed to the CLI, and goes nowhere else.
+        Regex.Count(script, @"\$assertion\b|\$\{assertion\}").ShouldBe(3);
+        script.ShouldContain("echo \"::add-mask::${assertion}\"");
         script.ShouldNotContain("echo \"$assertion");
         script.ShouldNotContain("echo \"$response");
+        // The one other outbound call fetches that token from the job's own endpoint, for Azure's audience.
+        Regex.Matches(script, @"(?<![\w-])curl [^\n]*").Select(m => m.Value)
+            .ShouldBe(["curl -sSf --max-time 30 --retry 3 -H @- \"${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=api://AzureADTokenExchange\" \\"]);
+        // The sign-in is as the identity azure/login set up, read once and never reassigned.
+        Regex.Count(script, @"\b(client_id|tenant_id|subscription_id)=").ShouldBe(0);
+        Regex.Count(script, @"\bread -r (client_id|tenant_id|subscription_id);").ShouldBe(3);
+        script.ShouldContain("account=\"$(az account show --query \"[user.name, tenantId, id]\" -o tsv)\"");
     }
 }
