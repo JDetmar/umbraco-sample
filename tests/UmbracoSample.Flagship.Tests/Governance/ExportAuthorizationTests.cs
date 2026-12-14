@@ -134,6 +134,20 @@ public sealed class ExportAuthorizationTests
     }
 
     [Fact]
+    public void A_disabled_user_that_Umbraco_reports_as_invited_is_403()
+    {
+        // Umbraco's UserState reports an unapproved user with an invitation and no recorded sign-in as Invited, not
+        // Disabled, so the check reads the approval itself rather than the state worked out from it.
+        var user = Editor();
+        user.IsApproved = false;
+        user.InvitedDate = Now.UtcDateTime.AddDays(-1);
+        user.LastLoginDate = null;
+        user.UserState.ShouldBe(UserState.Invited);
+
+        Authorization(user).Decide(Fresh()).Refusal.ShouldBe(ExportRefusal.UserBlocked);
+    }
+
+    [Fact]
     public void A_locked_out_user_is_403()
     {
         var user = Editor();
@@ -214,7 +228,8 @@ public sealed class ExportAuthorizationTests
     private static ExportAuthorization Authorization(User? user = null) =>
         new(FakeUserService.Create(user), FakeEntityService.Create(), new FixedOptions<GlobalSettings>(new GlobalSettings { TimeOut = TimeOut }), new TestTime(Now));
 
-    private static User Editor(params IReadOnlyUserGroup[] groups) => Editor([], groups);
+    /// <summary>An enabled user with the given groups, or with one group that gives Content from the content root.</summary>
+    internal static User Editor(params IReadOnlyUserGroup[] groups) => Editor([], groups);
 
     private static User Editor(int[] userStartNodes, params IReadOnlyUserGroup[] groups) =>
         new(new GlobalSettings(), UserId, "Ada Example", "ada@example.test", "ada@example.test", string.Empty, null,
@@ -280,14 +295,65 @@ public sealed class ExportAuthorizationTests
     }
 }
 
-/// <summary>A clock the test sets by hand.</summary>
+/// <summary>A clock the test sets by hand; its timers fire when <see cref="Advance"/> reaches them.</summary>
 internal sealed class TestTime(DateTimeOffset start) : TimeProvider
 {
+    private readonly List<Timer> _timers = [];
+
     public DateTimeOffset Now { get; set; } = start;
 
     public override DateTimeOffset GetUtcNow() => Now;
 
-    public void Advance(TimeSpan by) => Now += by;
+    public void Advance(TimeSpan by)
+    {
+        Now += by;
+        foreach (var timer in _timers.ToList())
+        {
+            timer.FireIfDue(Now);
+        }
+    }
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        var timer = new Timer(this, callback, state);
+        timer.Change(dueTime, period);
+        _timers.Add(timer);
+        return timer;
+    }
+
+    private sealed class Timer(TestTime clock, TimerCallback callback, object? state) : ITimer
+    {
+        private DateTimeOffset? _due;
+        private TimeSpan _period = Timeout.InfiniteTimeSpan;
+
+        public bool Change(TimeSpan dueTime, TimeSpan period)
+        {
+            _due = dueTime == Timeout.InfiniteTimeSpan ? null : clock.Now + dueTime;
+            _period = period;
+            return true;
+        }
+
+        public void FireIfDue(DateTimeOffset now)
+        {
+            while (_due is { } due && due <= now)
+            {
+                _due = _period == Timeout.InfiniteTimeSpan || _period == TimeSpan.Zero ? null : due + _period;
+                callback(state);
+            }
+        }
+
+        public void Dispose()
+        {
+            _due = null;
+            clock._timers.Remove(this);
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Dispose();
+            return ValueTask.CompletedTask;
+        }
+    }
 }
 
 /// <summary>Options that never change.</summary>

@@ -3,6 +3,7 @@ using Shouldly;
 namespace UmbracoSample.Repository.Tests;
 
 /// <summary>
+/// Governance rules over the repository itself.
 /// Review date is retired in two steps (FR-007, FR-022, research R14). In the first, it stays in the schema, relabelled as
 /// no longer used, and no code reads it, so the second step can remove it without changing what any outlet reports.
 /// </summary>
@@ -40,6 +41,22 @@ public sealed class GovernancePolicyTests
             .Where(path => !Exceptions.ContainsKey(path))
             .Where(path => File.Exists(Path.Join(root, path)) && File.ReadAllText(Path.Join(root, path)).Contains(RetiredAlias, StringComparison.Ordinal))
             .ShouldBeEmpty($"Nothing reads {RetiredAlias} once Last reviewed replaces it (FR-007); a file that must name it goes in the exceptions with its reason.");
+    }
+
+    [Fact]
+    public void No_host_turns_on_umbraco_s_media_recycle_bin_protection()
+    {
+        // Umbraco's middleware for it authenticates the exposed back-office cookie on any /media/ path with ".deleted.",
+        // and the cookie handler renews a sliding ticket on that response, so a copied cookie could be kept alive past
+        // the half time-out that the governance list relies on (ADR 0033; threat model 0002, T18). It is off by default.
+        const string Setting = "EnableMediaRecycleBinProtection";
+        var root = RepositoryRoot.Find().FullName;
+
+        RepositoryRoot.TrackedFiles()
+            .Where(path => !path.StartsWith("docs/", StringComparison.Ordinal) && !path.StartsWith("specs/", StringComparison.Ordinal))
+            .Where(path => path != "tests/UmbracoSample.Repository.Tests/GovernancePolicyTests.cs")
+            .Where(path => File.Exists(Path.Join(root, path)) && File.ReadAllText(Path.Join(root, path)).Contains(Setting, StringComparison.Ordinal))
+            .ShouldBeEmpty($"Turning on {Setting} lets a copied back-office cookie be renewed outside the back office; it needs threat model 0002's T18 reviewed first.");
     }
 
     [Fact]

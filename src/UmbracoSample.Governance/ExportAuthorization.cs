@@ -123,7 +123,9 @@ public sealed class ExportAuthorization(IUserService users, IEntityService entit
             return ExportDecision.Refuse(ExportRefusal.PasswordChanged);
         }
 
-        if (user.UserState is UserState.Disabled or UserState.LockedOut)
+        // The flags themselves, not UserState: it reports an unapproved user with an invitation and no recorded sign-in
+        // as Invited rather than Disabled.
+        if (!user.IsApproved || user.IsLockedOut)
         {
             return ExportDecision.Refuse(ExportRefusal.UserBlocked);
         }
@@ -138,8 +140,11 @@ public sealed class ExportAuthorization(IUserService users, IEntityService entit
 
     /// <summary>
     /// A ticket is fresh while it is no older than half the back-office time-out. The back office signs in to the scheme
-    /// again with every access token, a quarter of the time-out apart, so an open back office always passes, and a copied
-    /// cookie stops working within half the time-out of the last refresh (threat model 0002, T18). A ticket the cookie
+    /// again with every new access token, which lives a quarter of the time-out; it asks for one on its first call to the
+    /// API after the last one expired, and an idle back office calls nothing. So a back office used within the last
+    /// quarter of the time-out always passes, one left idle for half the time-out is refused while it still shows the
+    /// user signed in, and a copied cookie stops working within half the time-out of the last refresh (threat model 0002,
+    /// T18). A ticket the cookie
     /// handler would renew on this response (older than its remaining life) is refused as well, so the list never renews
     /// a cookie and cannot keep a copied one alive.
     /// </summary>

@@ -94,13 +94,14 @@ It ends with a link to the list below.
 
 ### The list of pages to review
 
-Any editor can download the list of published pages, with each page's owner and due date, from `/umbraco/governance/pages.csv` on the site's own address, such as `https://www.example.org/umbraco/governance/pages.csv`.
-Open that address in the browser in which you are signed in to the back office, while the back office is open in another tab.
+Any editor can download the list of published pages, with each page's owner and due date, from `/umbraco/governance/pages.csv` on the address you use for the back office, such as `https://www.example.org/umbraco/governance/pages.csv`.
+Open that address in the browser in which you are signed in to the back office.
 The browser saves a file named `governance-pages-` and the date, which opens in any spreadsheet program.
 You see only the sites you can edit.
 
-If the back office has been closed for more than ten minutes, the address answers that you are not signed in, even before the back office signs you out.
-Open the back office again and then the address.
+The address works within five minutes of your last action in the back office, so the summary's link always works.
+If you have left the back office alone for longer, or closed it, the address can answer that you are not signed in, and after ten minutes it always does, even while the back office still shows you signed in.
+Click anything in the back office, such as a page in the content tree, and open the address again.
 Somebody who is not signed in gets no data at all.
 
 The list has one row per published page, in the order of the content tree, and these columns:

@@ -37,6 +37,9 @@ public sealed partial class GovernanceExportEndpoint(
 
     private static readonly UTF8Encoding Utf8WithoutPreamble = new(encoderShouldEmitUTF8Identifier: false);
 
+    /// <summary>How much of the file is sent at a time.</summary>
+    private const int FlushSize = 16 * 1024;
+
     /// <summary>Maps the list's address on <paramref name="endpoints"/>.</summary>
     public static IEndpointConventionBuilder Map(IEndpointRouteBuilder endpoints)
     {
@@ -87,7 +90,15 @@ public sealed partial class GovernanceExportEndpoint(
 
         context.Response.StatusCode = decision.StatusCode;
         context.Response.Headers.CacheControl = "no-store";
-        LogRefused(logger, decision.StatusCode, decision.Refusal);
+        if (decision.Refusal is ExportRefusal.NotSignedIn)
+        {
+            // Anyone can send these, scanners included, so they are not worth a line each in production (ES-048).
+            LogAnonymous(logger);
+        }
+        else
+        {
+            LogRefused(logger, decision.StatusCode, decision.Refusal);
+        }
     }
 
     private async Task<IReadOnlyList<PageRow>> WriteAsync(HttpContext context, ExportScope scope, CancellationToken cancellationToken)
@@ -99,17 +110,22 @@ public sealed partial class GovernanceExportEndpoint(
         response.ContentType = "text/csv; charset=utf-8";
         response.Headers.ContentDisposition = $"attachment; filename=\"governance-pages-{clock.GetUtcNow().UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.csv\"";
 
-        // The domain leads the first piece with the byte-order mark; the writer adds none of its own.
-        await using (var writer = new StreamWriter(response.Body, Utf8WithoutPreamble, bufferSize: 16 * 1024, leaveOpen: true))
+        // The domain leads the first piece with the byte-order mark, so the encoding adds none of its own. Every flush
+        // takes the stop token: a StreamWriter would flush again without it when disposed, and a browser that stopped
+        // reading would then hold the list past its deadline.
+        var body = response.BodyWriter;
+        var unflushed = 0;
+        foreach (var line in GovernanceCsv.Lines(rows))
         {
-            foreach (var line in GovernanceCsv.Lines(rows))
+            unflushed += (int)Utf8WithoutPreamble.GetBytes(line, body);
+            if (unflushed >= FlushSize)
             {
-                await writer.WriteAsync(line.AsMemory(), cancellationToken);
+                await body.FlushAsync(cancellationToken);
+                unflushed = 0;
             }
-
-            await writer.FlushAsync(cancellationToken);
         }
 
+        await body.FlushAsync(cancellationToken);
         return rows;
     }
 
@@ -171,6 +187,9 @@ public sealed partial class GovernanceExportEndpoint(
 
     [LoggerMessage(EventId = 2, Level = LogLevel.Information, Message = "Governance list refused with {Status}: {Refusal}")]
     private static partial void LogRefused(ILogger logger, int status, ExportRefusal refusal);
+
+    [LoggerMessage(EventId = 5, Level = LogLevel.Debug, Message = "Governance list refused with 401: not signed in")]
+    private static partial void LogAnonymous(ILogger logger);
 
     [LoggerMessage(EventId = 3, Level = LogLevel.Information, Message = "Governance list stopped: {Outcome}")]
     private static partial void LogStopped(ILogger logger, string outcome);

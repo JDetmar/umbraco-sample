@@ -97,11 +97,15 @@ public sealed class ExportTests(SiteFixture site)
             using var editor = await BackOffice.SignInAsync(site.Web, user.Email, user.Password, Cancel);
             var summary = await admin.SummaryAsync(Seeded.Site, Cancel);
 
+            var before = Today;
             var download = await GovernanceList.DownloadAsync(site.Web, editor.ExposedCookie, BrowserNavigation, Cancel);
+            var after = Today;
 
             download.Status.ShouldBe(HttpStatusCode.OK);
             download.Header("Content-Type").ShouldBe("text/csv; charset=utf-8");
-            download.Header("Content-Disposition").ShouldBe($"attachment; filename=\"governance-pages-{Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.csv\"");
+            // The file is named for the UTC day it was made, which may have turned during the request.
+            new[] { before, after }.Select(day => $"attachment; filename=\"governance-pages-{day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.csv\"")
+                .ShouldContain(download.Header("Content-Disposition"));
             download.Header("Cache-Control").ShouldNotBeNull().ShouldContain("no-store");
             download.Header("X-Content-Type-Options").ShouldBe("nosniff");
             // Every /umbraco path gets the site's back-office policy (SecurityHeaders.BackOfficePolicy), this one included.
@@ -161,13 +165,16 @@ public sealed class ExportTests(SiteFixture site)
         try
         {
             var page = Unique("New page");
+            var before = Today;
             await admin.CreatePageAsync(section, page, new Dictionary<string, object?>(), Cancel);
 
             var row = (await GovernanceList.DownloadAsync(site.Web, admin.BackOffice.ExposedCookie, null, Cancel)).Rows.Single(row => row["Page"] == page);
+            var after = Today;
 
+            // Within one cycle of the UTC day the page was created, which lies between these two.
             var due = DateOnly.ParseExact(row["Due"], "yyyy-MM-dd", CultureInfo.InvariantCulture);
-            due.ShouldBeGreaterThanOrEqualTo(Today);
-            due.ShouldBeLessThan(Today.AddMonths(12));
+            due.ShouldBeGreaterThanOrEqualTo(before);
+            due.ShouldBeLessThan(after.AddMonths(12));
             row["Last reviewed"].ShouldBeEmpty();
             row["Review cycle (months)"].ShouldBe("12");
             row["Cycle set on"].ShouldBe("(default)");

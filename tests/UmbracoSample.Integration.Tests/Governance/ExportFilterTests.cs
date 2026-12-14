@@ -61,6 +61,8 @@ public sealed class ExportFilterTests(SiteFixture site)
 
         var rows = (await GovernanceList.DownloadAsync(site.Web, admin.BackOffice.ExposedCookie, null, Cancel)).Rows;
 
+        rows.Count.ShouldBe(Seeded.PublishedPages);
+        rows.Count(row => row["Owner"] == Seeded.AdminName).ShouldBe(Seeded.PublishedPages - Seeded.CareersPages);
         rows.Where(row => row["Owner"] == Seeded.AdminName).Select(row => row["Page"])
             .ShouldBe(rows.Where(row => row["Section"] != "Careers").Select(row => row["Page"]));
         rows.Count(row => row["Section"] == "Careers").ShouldBe(Seeded.CareersPages);

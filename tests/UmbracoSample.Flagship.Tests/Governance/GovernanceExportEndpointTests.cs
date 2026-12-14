@@ -1,13 +1,25 @@
+using System.Reflection;
 using System.Security.Claims;
+using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.Membership;
+using Umbraco.Cms.Core.PublishedCache;
+using Umbraco.Cms.Core.Routing;
+using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.Navigation;
+using Umbraco.Cms.Core.Services.OperationStatus;
+using Umbraco.Cms.Core.Web;
+using UmbracoSample.Domain.Governance;
 using UmbracoSample.Governance;
 
 namespace UmbracoSample.Flagship.Tests.Governance;
@@ -16,8 +28,9 @@ namespace UmbracoSample.Flagship.Tests.Governance;
 /// The list's refusals through ASP.NET Core's real cookie handler, configured as Umbraco configures the exposed scheme
 /// (sliding expiration): a refusal is a status and an empty body, never a redirect to a sign-in page (SC-006), and the
 /// handler never renews a cookie on the list's response, so a copied cookie cannot be kept alive through it (ADR 0033;
-/// threat model 0002, T18). The list's own response, rows and audit entry are proven against the real stack
-/// (ExportTests in the integration tests).
+/// threat model 0002, T18). A list that is stopped, by its deadline or by the browser going away, is cut short and
+/// never audited (contracts/governance-export.md, "Limits"; ES-043, ES-046). The list's rows and audit entries are
+/// proven against the real stack (ExportTests in the integration tests).
 /// </summary>
 public sealed class GovernanceExportEndpointTests : IDisposable
 {
@@ -101,6 +114,64 @@ public sealed class GovernanceExportEndpointTests : IDisposable
         context.Response.Headers.SetCookie.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task A_sent_list_is_audited_and_logged()
+    {
+        // The control for the stopped lists below: the same endpoint, with a client that reads, audits and logs.
+        var (context, body, list) = await ListRequestAsync(new MemoryStream());
+
+        await list.Endpoint.HandleAsync(context);
+
+        context.Response.StatusCode.ShouldBe(200);
+        Encoding.UTF8.GetString(((MemoryStream)body).ToArray()).ShouldBe(string.Concat(GovernanceCsv.Lines([])));
+        list.Audit.Comments.ShouldBe(["Governance list downloaded: no pages."]);
+        list.Log.Messages.ShouldBe(["Governance list sent: 0 rows"]);
+        list.Lifetime.Aborted.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_list_the_browser_stops_reading_is_cut_short_at_the_deadline_and_not_audited()
+    {
+        var (context, _, list) = await ListRequestAsync(new StalledStream());
+
+        var handling = list.Endpoint.HandleAsync(context);
+        _clock.Advance(GovernanceExportEndpoint.Deadline - TimeSpan.FromSeconds(1));
+        handling.IsCompleted.ShouldBeFalse("the list has a second left");
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        await handling.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        list.Lifetime.Aborted.ShouldBeTrue();
+        list.Audit.Comments.ShouldBeEmpty();
+        list.Log.Messages.ShouldBe(["Governance list stopped: timed out"]);
+    }
+
+    [Fact]
+    public async Task A_list_the_browser_has_gone_away_from_is_cut_short_and_not_audited()
+    {
+        var (context, _, list) = await ListRequestAsync(new MemoryStream());
+        list.Lifetime.GoAway();
+
+        await list.Endpoint.HandleAsync(context);
+
+        list.Lifetime.Aborted.ShouldBeTrue();
+        list.Audit.Comments.ShouldBeEmpty();
+        list.Log.Messages.ShouldBe(["Governance list stopped: cancelled"]);
+    }
+
+    [Fact]
+    public async Task A_write_that_fails_because_the_browser_went_away_is_cut_short_and_not_audited()
+    {
+        // As the server does when the connection drops: the request is aborted and the write fails with an IOException.
+        var lifetime = new Lifetime();
+        var (context, _, list) = await ListRequestAsync(new DroppedStream(lifetime), lifetime);
+
+        await list.Endpoint.HandleAsync(context);
+
+        list.Lifetime.Aborted.ShouldBeTrue();
+        list.Audit.Comments.ShouldBeEmpty();
+        list.Log.Messages.ShouldBe(["Governance list stopped: cancelled"]);
+    }
+
     [Theory]
     [InlineData("Home", 1, 1, 1, "Governance list downloaded: 1 page of Home.")]
     [InlineData("Home", 152, 152, 1, "Governance list downloaded: 152 pages of Home.")]
@@ -112,6 +183,36 @@ public sealed class GovernanceExportEndpointTests : IDisposable
     [Fact]
     public void An_audit_entry_fits_the_audit_trail_s_comment_column() =>
         GovernanceExportEndpoint.AuditComment(new string('x', 5000), 9, 9, 1).Length.ShouldBe(4000);
+
+    /// <summary>A fresh request for the list from an enabled user with the Content section, writing to <paramref name="body"/>.</summary>
+    private async Task<(HttpContext Context, Stream Body, Listing List)> ListRequestAsync(Stream body, Lifetime? lifetime = null)
+    {
+        var cookie = await SignInAsync();
+        var (context, _) = Request(cookie);
+        lifetime ??= new Lifetime();
+        context.Features.Set<IHttpRequestLifetimeFeature>(lifetime);
+        context.Response.Body = body;
+        return (context, body, ListOver(lifetime));
+    }
+
+    /// <summary>
+    /// The list over an empty published tree, with an audit trail and a log that record what they are given. An empty
+    /// tree still writes the heading row and still writes an audit entry, so a stopped list's missing entry is meaningful.
+    /// </summary>
+    private Listing ListOver(Lifetime lifetime)
+    {
+        var authorization = new ExportAuthorization(
+            ExportAuthorizationTests.FakeUserService.Create(ExportAuthorizationTests.Editor()),
+            ExportAuthorizationTests.FakeEntityService.Create(),
+            new FixedOptions<GlobalSettings>(new GlobalSettings { TimeOut = TimeOut }),
+            _clock);
+        var reader = new PublishedTreeReader(EmptyContent.Contexts(), EmptyContent.Proxy<IDocumentNavigationQueryService>(), EmptyContent.Proxy<IPublishedUrlProvider>());
+        var evaluator = new GovernanceEvaluator(reader, new OwnerDirectory(EmptyContent.Proxy<IUserService>()), new FixedOptions<GovernanceOptions>(new GovernanceOptions()), _clock);
+        var audit = RecordingAudit.Create();
+        var log = new RecordingLogger<GovernanceExportEndpoint>();
+        var endpoint = new GovernanceExportEndpoint(authorization, evaluator, audit, EmptyContent.Proxy<IEntityService>(), _clock, log);
+        return new Listing(endpoint, (RecordingAudit)(object)audit, log, lifetime);
+    }
 
     public void Dispose()
     {
@@ -173,6 +274,115 @@ public sealed class GovernanceExportEndpointTests : IDisposable
             new FixedOptions<GlobalSettings>(new GlobalSettings { TimeOut = TimeOut }),
             _clock);
         return new GovernanceExportEndpoint(authorization, evaluator: null!, audit: null!, entities: null!, _clock, NullLogger<GovernanceExportEndpoint>.Instance);
+    }
+
+    private sealed record Listing(GovernanceExportEndpoint Endpoint, RecordingAudit Audit, RecordingLogger<GovernanceExportEndpoint> Log, Lifetime Lifetime);
+
+    /// <summary>The request's lifetime, as the server gives it: aborted by the endpoint, or ended by the browser.</summary>
+    private sealed class Lifetime : IHttpRequestLifetimeFeature, IDisposable
+    {
+        private readonly CancellationTokenSource _browser = new();
+
+        public CancellationToken RequestAborted { get => _browser.Token; set => throw new NotSupportedException(); }
+
+        public bool Aborted { get; private set; }
+
+        public void Abort() => Aborted = true;
+
+        public void GoAway() => _browser.Cancel();
+
+        public void Dispose() => _browser.Dispose();
+    }
+
+    /// <summary>A browser that stops reading: every write waits until it is cancelled, and one never cancelled waits for ever.</summary>
+    private sealed class StalledStream : MemoryStream
+    {
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            Task.Delay(Timeout.Infinite, cancellationToken);
+
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
+            new(Task.Delay(Timeout.Infinite, cancellationToken));
+
+        public override Task FlushAsync(CancellationToken cancellationToken) => Task.Delay(Timeout.Infinite, cancellationToken);
+    }
+
+    /// <summary>A connection that drops on the first write: the request is aborted and the write fails, as the server does.</summary>
+    private sealed class DroppedStream(Lifetime lifetime) : MemoryStream
+    {
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            lifetime.GoAway();
+            throw new IOException("The client went away.");
+        }
+
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+    }
+
+    /// <summary>The audit trail, recording each entry's text (ES-004). Any call other than adding an entry fails the test.</summary>
+    public class RecordingAudit : DispatchProxy
+    {
+        public List<string> Comments { get; } = [];
+
+        public static IAuditService Create() => Create<IAuditService, RecordingAudit>();
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod?.Name != nameof(IAuditService.AddAsync) || args is null)
+            {
+                throw new NotSupportedException($"The list is not expected to call {targetMethod?.Name}.");
+            }
+
+            Comments.Add((string)args[4]!);
+            return Task.FromResult(Attempt.Succeed(AuditLogOperationStatus.Success));
+        }
+    }
+
+    /// <summary>A log that records each formatted message.</summary>
+    private sealed class RecordingLogger<T> : ILogger<T>
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Messages.Add(formatter(state, exception));
+    }
+
+    /// <summary>
+    /// An Umbraco with a published cache and no content: the navigation has no roots, so the walk reads nothing. Any other
+    /// call to these fakes fails the test (ES-004).
+    /// </summary>
+    public class EmptyContent : DispatchProxy
+    {
+        private object? _content;
+
+        public static T Proxy<T>() where T : class => Create<T, EmptyContent>();
+
+        public static IUmbracoContextFactory Contexts()
+        {
+            var context = Proxy<IUmbracoContext>();
+            ((EmptyContent)(object)context)._content = Proxy<IPublishedContentCache>();
+            var factory = Proxy<IUmbracoContextFactory>();
+            ((EmptyContent)(object)factory)._content = new UmbracoContextReference(context, false, Proxy<IUmbracoContextAccessor>());
+            return factory;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod?.Name switch
+        {
+            nameof(IUmbracoContextFactory.EnsureUmbracoContext) or "get_Content" => _content,
+            nameof(IDocumentNavigationQueryService.TryGetRootKeys) => Empty(args!),
+            _ => throw new NotSupportedException($"An empty site is not expected to be asked {targetMethod?.Name}."),
+        };
+
+        private static bool Empty(object?[] args)
+        {
+            args[0] = Array.Empty<Guid>();
+            return true;
+        }
     }
 
     /// <summary>
