@@ -174,16 +174,25 @@ jobs:
           format: spdx-json
           artifact-name: ${{ matrix.sbom }}
 
-      # A pull with no deadline once stalled on one layer until the job's 25 minutes ran out (ES-043). Each attempt gets
-      # four minutes, and a stalled one is retried; a healthy pull takes about two.
+      # A pull with no deadline once stalled on one layer until the job's 25 minutes ran out (ES-043). A healthy pull
+      # takes well under a minute, so each attempt gets four, and a stalled or failed one is retried after a growing,
+      # jittered wait (ES-044).
       - name: Pull SQL Server (bounded, retried)
         timeout-minutes: 14
         run: |
           for attempt in 1 2 3; do
-            if timeout 240 docker pull "${SQL_IMAGE}"; then
+            status=0
+            timeout -k 10 240 docker pull "${SQL_IMAGE}" || status=$?
+            if [ "${status}" -eq 0 ]; then
               exit 0
+            elif [ "${status}" -eq 124 ]; then
+              echo "Pull attempt ${attempt} of 3 did not finish within 4 minutes." >&2
+            else
+              echo "Pull attempt ${attempt} of 3 failed with exit ${status}." >&2
             fi
-            echo "Pull attempt ${attempt} of 3 did not finish within 4 minutes." >&2
+            if [ "${attempt}" -lt 3 ]; then
+              sleep $(( attempt * 15 + RANDOM % 10 ))
+            fi
           done
           echo "The SQL Server image could not be pulled in 3 attempts." >&2
           exit 1
@@ -626,7 +635,7 @@ jobs:
           UP_OUTPUT: ${{ steps.up.outputs.output }}
         run: |
           set -euo pipefail
-          # Strips ANSI colour codes, a regular expression that ${var//pattern/} cannot express.
+          # Strips ANSI colour codes; kept as sed, because plain ${var//pattern/} cannot express it without extglob.
           # shellcheck disable=SC2001
           summary="$(sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' <<< "${UP_OUTPUT}")"
           # Fail closed: no summary means the output cannot be checked (for example a renamed action output).
