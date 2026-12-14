@@ -25,17 +25,17 @@ public sealed class InheritanceTests(SiteFixture site)
         var childOwner = Unique("Child owner");
         var a = await session.CreateEditorAsync(sectionOwner, Cancel);
         var b = await session.CreateEditorAsync(childOwner, Cancel);
-        var section = await session.CreatePageAsync(Seeded.Home, Unique("Section"), new Dictionary<string, object?> { ["contentOwner"] = a.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
+        // The section is itself a page that sets its own owner over the home page's, and passes it down to its pages.
+        var section = await session.CreateSectionAsync(Unique("Section"), new Dictionary<string, object?> { ["contentOwner"] = a.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
         try
         {
             await session.CreatePageAsync(section, "Inherits", Reviewed(LongAgo), Cancel);
-            var child = await session.CreatePageAsync(section, "Own owner", new Dictionary<string, object?> { ["contentOwner"] = b.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
-            await session.CreatePageAsync(child, "Inherits the child's", Reviewed(LongAgo), Cancel);
+            await session.CreatePageAsync(section, "Own owner", new Dictionary<string, object?> { ["contentOwner"] = b.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
 
             var summary = await session.SummaryAsync(Seeded.Site, Cancel);
 
-            summary.Owners[sectionOwner].ShouldBe(2, "the section and the page that sets no owner");
-            summary.Owners[childOwner].ShouldBe(2, "the page that sets its own owner and the page beneath it");
+            summary.Owners[sectionOwner].ShouldBe(2, "the section, which sets its own owner, and the page beneath it that sets none");
+            summary.Owners[childOwner].ShouldBe(1, "the page that sets its own owner");
         }
         finally
         {
@@ -49,7 +49,7 @@ public sealed class InheritanceTests(SiteFixture site)
         using var session = await SignInAsync(site.Web, site, Cancel);
         var owner = Unique("Owner");
         var a = await session.CreateEditorAsync(owner, Cancel);
-        var section = await session.CreatePageAsync(Seeded.Home, Unique("Section"), new Dictionary<string, object?> { ["contentOwner"] = a.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
+        var section = await session.CreateSectionAsync(Unique("Section"), new Dictionary<string, object?> { ["contentOwner"] = a.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
         try
         {
             // Seven months ago: current on the 12-month default, overdue on any shorter cycle.
@@ -69,7 +69,7 @@ public sealed class InheritanceTests(SiteFixture site)
         using var session = await SignInAsync(site.Web, site, Cancel);
         var owner = Unique("Owner");
         var a = await session.CreateEditorAsync(owner, Cancel);
-        var section = await session.CreatePageAsync(Seeded.Home, Unique("Section"), new Dictionary<string, object?> { ["contentOwner"] = a.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
+        var section = await session.CreateSectionAsync(Unique("Section"), new Dictionary<string, object?> { ["contentOwner"] = a.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
         try
         {
             await session.CreatePageAsync(section, "Inherits", Reviewed(LongAgo), Cancel);
@@ -97,8 +97,8 @@ public sealed class InheritanceTests(SiteFixture site)
         var second = Unique("Second owner");
         var a = await session.CreateEditorAsync(first, Cancel);
         var b = await session.CreateEditorAsync(second, Cancel);
-        var from = await session.CreatePageAsync(Seeded.Home, Unique("From"), new Dictionary<string, object?> { ["contentOwner"] = a.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
-        var to = await session.CreatePageAsync(Seeded.Home, Unique("To"), new Dictionary<string, object?> { ["contentOwner"] = b.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
+        var from = await session.CreateSectionAsync(Unique("From"), new Dictionary<string, object?> { ["contentOwner"] = a.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
+        var to = await session.CreateSectionAsync(Unique("To"), new Dictionary<string, object?> { ["contentOwner"] = b.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
         try
         {
             var page = await session.CreatePageAsync(from, "Moves", Reviewed(LongAgo), Cancel);
@@ -173,7 +173,7 @@ public sealed class InheritanceTests(SiteFixture site)
         using var session = await SignInAsync(site.Web, site, Cancel);
         var owner = Unique("Owner");
         var a = await session.CreateEditorAsync(owner, Cancel);
-        var section = await session.CreatePageAsync(Seeded.Home, Unique("Section"), new Dictionary<string, object?> { ["contentOwner"] = a.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
+        var section = await session.CreateSectionAsync(Unique("Section"), new Dictionary<string, object?> { ["contentOwner"] = a.ToString(), ["lastReviewed"] = LongAgo }, Cancel);
         try
         {
             await session.CreatePageAsync(section, "Old review date", new Dictionary<string, object?>

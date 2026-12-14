@@ -54,7 +54,7 @@ public sealed class PublishWarningTests(SiteFixture site)
     {
         using var session = await SignInAsync(site.Web, site, Cancel);
         var owner = await session.CreateEditorAsync(Unique("Owner"), Cancel);
-        var section = await session.CreatePageAsync(Seeded.Home, Unique("Section"), new Dictionary<string, object?> { ["contentOwner"] = owner.ToString() }, Cancel);
+        var section = await session.CreateSectionAsync(Unique("Section"), new Dictionary<string, object?> { ["contentOwner"] = owner.ToString() }, Cancel);
         var page = await session.CreatePageAsync(section, Unique("Inherits"), new Dictionary<string, object?>(), Cancel);
         try
         {

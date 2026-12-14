@@ -21,7 +21,7 @@ public sealed class DueDateTests(SiteFixture site)
         using var session = await SignInAsync(site.Web, site, Cancel);
         var owner = Unique("Owner");
         var a = await session.CreateEditorAsync(owner, Cancel);
-        var section = await session.CreatePageAsync(Seeded.Home, Unique("Section"), new Dictionary<string, object?>
+        var section = await session.CreateSectionAsync(Unique("Section"), new Dictionary<string, object?>
         {
             ["contentOwner"] = a.ToString(),
             ["lastReviewed"] = Date(Today.AddMonths(-1)),
@@ -60,7 +60,7 @@ public sealed class DueDateTests(SiteFixture site)
         using var session = await SignInAsync(site.Web, site, Cancel);
         var owner = Unique("Owner");
         var a = await session.CreateEditorAsync(owner, Cancel);
-        var section = await session.CreatePageAsync(Seeded.Home, Unique("Section"), new Dictionary<string, object?>
+        var section = await session.CreateSectionAsync(Unique("Section"), new Dictionary<string, object?>
         {
             ["contentOwner"] = a.ToString(),
             ["reviewCycle"] = Cycle(3),

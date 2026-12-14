@@ -42,6 +42,8 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
         public static readonly Guid People = Guid.Parse("fb852937-ca98-401b-9ca3-4827688ddfb3");
         public static readonly Guid ContentPageType = Guid.Parse("8d78d502-038c-48ed-b9e4-e0701263265b");
         public static readonly Guid ContentPageTemplate = Guid.Parse("ecd5d985-976c-4966-bcf2-d42a024bd9f7");
+        public static readonly Guid LandingType = Guid.Parse("d898dfdd-a5bd-4f4b-8f34-dec4abfdbe85");
+        public static readonly Guid LandingTemplate = Guid.Parse("cbf57f85-bee9-4716-9ceb-fde59e7c8bdc");
         public static readonly Guid HomeType = Guid.Parse("9a963fbc-3f8e-46ca-8812-0e22cb93b82f");
         public static readonly Guid HomeTemplate = Guid.Parse("381829ba-eb27-4974-b37f-f9a552d27e49");
         public static readonly Guid EditorGroup = Guid.Parse("44dc260e-b4d4-4dd9-9081-eec5598f1641");
@@ -80,7 +82,17 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
         (await SummaryAsync(cancellationToken))[site];
 
     /// <summary>Creates and publishes a content page, hidden from search and the sitemap; returns its key.</summary>
-    public async Task<Guid> CreatePageAsync(Guid parent, string name, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken)
+    public Task<Guid> CreatePageAsync(Guid parent, string name, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken) =>
+        CreateAsync(Seeded.ContentPageType, Seeded.ContentPageTemplate, parent, name, values, cancellationToken);
+
+    /// <summary>
+    /// Creates and publishes a section under the home page: a landing page, the type that holds content pages (a content
+    /// page holds none), hidden from search and the sitemap; returns its key.
+    /// </summary>
+    public Task<Guid> CreateSectionAsync(string name, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken) =>
+        CreateAsync(Seeded.LandingType, Seeded.LandingTemplate, Seeded.Home, name, values, cancellationToken);
+
+    private async Task<Guid> CreateAsync(Guid type, Guid template, Guid parent, string name, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken)
     {
         var key = Guid.NewGuid();
         var all = new Dictionary<string, object?>(values) { ["title"] = name, ["hideFromSearch"] = true, ["hideFromSitemap"] = true };
@@ -88,8 +100,8 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
         {
             id = key,
             parent = new { id = parent },
-            documentType = new { id = Seeded.ContentPageType },
-            template = new { id = Seeded.ContentPageTemplate },
+            documentType = new { id = type },
+            template = new { id = template },
             values = Values(all),
             variants = new[] { new { culture = (string?)null, segment = (string?)null, name } },
             culturesToPublish = Array.Empty<string>(),
