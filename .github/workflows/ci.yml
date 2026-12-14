@@ -19,6 +19,10 @@ env:
   CI: "true"
   GITLEAKS_VERSION: "8.30.1"
   GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+  # Pinned to a cumulative-update tag and its digest (ES-013); the AppHost pins the same image for local runs, and a
+  # policy test keeps the two equal. The image job runs it directly; the integration and e2e jobs pull it here, bounded,
+  # before Aspire starts it, so Aspire finds it local instead of pulling it with no deadline.
+  SQL_IMAGE: mcr.microsoft.com/mssql/server:2022-CU27-GDR2-ubuntu-22.04@sha256:11927f5edc5122658e90b3a80ee36e8aef779310bf771415c1d89271859c73fd
 
 jobs:
   validate:
@@ -102,6 +106,9 @@ jobs:
       - run: make frontend
       - run: make restore
       - run: make build
+      - name: Pull SQL Server (bounded, retried)
+        timeout-minutes: 14
+        run: scripts/pull-image.sh "${SQL_IMAGE}"
       # Starts SQL Server and the site through the AppHost; content is the synthetic uSync seed (ES-027). Also writes the
       # sites' coverage under these tests to the job summary, with each file's lines no test ran (ES-002, no floor).
       - run: make test-integration
@@ -138,9 +145,6 @@ jobs:
             home_marker: 'class="skip-link"'
             own_not_found: "false"
     env:
-      # Pinned to a cumulative-update tag and its digest (ES-013); the AppHost pins the same image for local runs and
-      # the integration job. A policy test keeps the two equal.
-      SQL_IMAGE: mcr.microsoft.com/mssql/server:2022-CU27-GDR2-ubuntu-22.04@sha256:11927f5edc5122658e90b3a80ee36e8aef779310bf771415c1d89271859c73fd
       HOST_NAME: ${{ matrix.host }}
       IMAGE_TAG: ${{ matrix.tag }}
     steps:
@@ -174,28 +178,11 @@ jobs:
           format: spdx-json
           artifact-name: ${{ matrix.sbom }}
 
-      # A pull with no deadline once stalled on one layer until the job's 25 minutes ran out (ES-043). A healthy pull
-      # takes well under a minute, so each attempt gets four, and a stalled or failed one is retried after a growing,
-      # jittered wait (ES-044).
+      # Bounded and retried (scripts/pull-image.sh, ES-043, ES-044): an unbounded pull once stalled until the job's 25
+      # minutes ran out.
       - name: Pull SQL Server (bounded, retried)
         timeout-minutes: 14
-        run: |
-          for attempt in 1 2 3; do
-            status=0
-            timeout -k 10 240 docker pull "${SQL_IMAGE}" || status=$?
-            if [ "${status}" -eq 0 ]; then
-              exit 0
-            elif [ "${status}" -eq 124 ]; then
-              echo "Pull attempt ${attempt} of 3 did not finish within 4 minutes." >&2
-            else
-              echo "Pull attempt ${attempt} of 3 failed with exit ${status}." >&2
-            fi
-            if [ "${attempt}" -lt 3 ]; then
-              sleep $(( attempt * 15 + RANDOM % 10 ))
-            fi
-          done
-          echo "The SQL Server image could not be pulled in 3 attempts." >&2
-          exit 1
+        run: scripts/pull-image.sh "${SQL_IMAGE}"
 
       - name: Run the image against SQL Server
         run: |
@@ -349,16 +336,22 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      # Pull the pinned Playwright image while the site starts; scripts/e2e.sh runs it once the site is ready.
+      # Pull the pinned Playwright image while the site starts; scripts/e2e.sh runs it once the site is ready. Bounded
+      # and retried like the SQL Server pull below.
       - name: Pull the Playwright image in the background
         run: |
           image="$(sed -n 's/^FROM[[:space:]]\{1,\}//p' e2e/Dockerfile | head -n 1)"
-          nohup docker pull --platform linux/amd64 "${image}" > playwright-pull.log 2>&1 &
+          nohup scripts/pull-image.sh "${image}" > playwright-pull.log 2>&1 &
 
       - run: make frontend
       # No `make build`: the Aspire CLI builds the AppHost's Debug configuration itself (ADR 0012), so a Release build
       # here went unused. The validate job builds Release with warnings as errors.
       - run: make restore
+
+      # Both sites wait for SQL Server, so a stalled pull here once looked like sites that never became ready.
+      - name: Pull SQL Server (bounded, retried)
+        timeout-minutes: 14
+        run: scripts/pull-image.sh "${SQL_IMAGE}"
 
       - name: Start the site (Aspire, SQL Server, synthetic seed content)
         run: |
@@ -373,7 +366,8 @@ jobs:
             nohup dotnet run --project src/UmbracoSample.AppHost --launch-profile http > apphost.log 2>&1 &
           # Ready means the runtime is up; the seeded fixture page answering means the uSync import has finished too.
           # The multi-site host's sites answer on *.localhost (port 43836), which curl resolves to this machine.
-          for _ in $(seq 1 60); do
+          deadline=$(( SECONDS + 300 ))
+          while (( SECONDS < deadline )); do
             if curl -sf --max-time 5 http://localhost:43835/health/ready > /dev/null \
               && curl -sf --max-time 10 http://localhost:43835/fixture-maximal/ > /dev/null \
               && curl -sf --max-time 5 http://site-a.localhost:43836/health/ready > /dev/null \
@@ -381,7 +375,6 @@ jobs:
             sleep 5
           done
           echo "The sites and their seed content were not ready within 5 minutes." >&2
-          tail -n 100 apphost.log
           exit 1
 
       # Also writes the site module's coverage by source line to the job summary (ES-002, no floor).
@@ -405,11 +398,20 @@ jobs:
           LIGHTHOUSE_SHARD: ${{ matrix.shard }}
         run: make lighthouse
 
-      - name: Show the site log on failure
+      # The AppHost log shows only the Aspire CLI; each resource's state and its own log say why a site did not start.
+      - name: Show the stack's state and logs on failure
         if: failure()
         run: |
+          apphost=src/UmbracoSample.AppHost/UmbracoSample.AppHost.csproj
           tail -n 200 apphost.log || true
           tail -n 20 playwright-pull.log || true
+          docker ps -a || true
+          timeout 60 dotnet aspire describe --apphost "${apphost}" --format Table --non-interactive --nologo || true
+          for resource in sql web multisite map-stub; do
+            echo "::group::${resource} log (last 100 lines)"
+            timeout 60 dotnet aspire logs "${resource}" --apphost "${apphost}" --tail 100 --non-interactive --nologo || true
+            echo "::endgroup::"
+          done
 
   # The one required check for the e2e suites (ruleset main-2 requires this name). It passes only when every
   # Playwright and Lighthouse leg passed, so adding or renaming a leg needs no ruleset change.
