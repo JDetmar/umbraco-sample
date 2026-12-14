@@ -5,7 +5,7 @@
 // checks that the committed files are exactly what it returns. Run `node scripts/multisite-content.mjs` after editing.
 import { readdirSync, writeFileSync, unlinkSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { build, key, SCHEMA_USYNC } from './sample-content.mjs';
+import { build, key, GOVERNANCE, SCHEMA_USYNC } from './sample-content.mjs';
 
 const REPOSITORY = join(dirname(new URL(import.meta.url).pathname), '..');
 /** The multi-site host's own uSync folder: its content and media. */
@@ -64,6 +64,8 @@ export function generate(schemaRoot) {
     content({
       file: `${site.name}-home`, k: root, title: site.title, parent: '00000000-0000-0000-0000-000000000000', parentName: '', path: `/${pascal}`, level: 1, sort: index, type: 'home', template: 'Home',
       props: {
+        // Each site's home page is owned by the unattended administrator, so every page has an owner by inheritance.
+        contentOwner: GOVERNANCE.admin,
         title: site.title,
         metaDescription: site.intro,
         blocks: blockList(`multisite/${site.name}/home`, [
@@ -91,14 +93,15 @@ export function generate(schemaRoot) {
     content({
       ...page('about', 'About us', 'AboutUs', 1), k: keys.about, type: 'contentPage', template: 'ContentPage',
       props: {
-        ...gov, title: 'About us', metaDescription: site.about,
+        // Each site's about page was last reviewed long ago, so it is overdue on any day.
+        ...gov, lastReviewed: GOVERNANCE.reviewed(GOVERNANCE.longAgo), title: 'About us', metaDescription: site.about,
         blocks: blockList(`multisite/${site.name}/about`, [['richTextBlock', { text: rich(`<p>${site.about}</p>`) }]]),
       },
     });
 
     content({
       ...page('news', 'News', 'News', 2), k: keys.news, type: 'articleListing', template: 'ArticleListing',
-      props: { ...gov, title: 'News', intro: `News from the ${site.title}, newest first.`, metaDescription: '' },
+      props: { ...gov, reviewCycle: GOVERNANCE.cycle(24), title: 'News', intro: `News from the ${site.title}, newest first.`, metaDescription: '' },
     });
     site.articles.forEach(([title, type, date], i) => {
       const slug = title.replace(/[^A-Za-z0-9]+/g, '');
