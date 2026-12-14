@@ -43,6 +43,7 @@ public readonly record struct OwnerId
 /// </summary>
 public sealed record Owner
 {
+    /// <summary>Makes an owner from a back-office user, keeping only the display form of the name.</summary>
     /// <param name="id">The user's id.</param>
     /// <param name="name">The user's name as Umbraco holds it; only its display form is kept.</param>
     /// <param name="active">False when the account is disabled; a deleted account has no <see cref="Owner"/> at all (FR-005).</param>
