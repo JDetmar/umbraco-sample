@@ -19,7 +19,7 @@ Run them on a local stack (`make run`, or `make run ISOLATED=1` beside another c
 3. Save a draft of the same page: no warning.
 4. Set an owner on the home page and publish the page again: no warning.
 5. Remove that owner again and use Publish with descendants on the page's section: the publish succeeds, and no warning appears, because Umbraco runs that publish in the background (research R10); the page shows in the summary's no-owner count.
-   Record what the back office shows, for the owner's decision on FR-020.
+   This is the behaviour FR-020 allows (owner decision, 2026-12-13).
 
 ## 3. The summary (administrator)
 

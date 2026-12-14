@@ -1,6 +1,6 @@
 # 0033. The governance list's address, and authentication with Umbraco's exposed back-office cookie (amends 0018)
 
-- Status: Proposed, waiting for the owner's approval
+- Status: Accepted by the owner on 2026-12-13 in the planning session ([PR #174](https://github.com/JDetmar/umbraco-sample/pull/174))
 - Date: 2026-12-13
 - Decider: owner
 - Clauses: ES-019, ES-023, ES-025, ES-026, ES-030, ES-043; framework GOV-02, GOV-03

@@ -206,7 +206,7 @@ Saving a draft raises no published notification, so it gives no warning.
 The back office reads that header and shows each message as a notification (`src/Umbraco.Web.UI.Client/src/packages/core/resources/api-interceptor.controller.ts:281-315`).
 **Unverified** end to end: an integration test asserts the header on the publish response, and the quickstart's manual check confirms the editor sees it.
 
-**What this reaches, and what it does not (an open question for the owner)**:
+**What this reaches, and what it does not (decided by the owner on 2026-12-13)**:
 
 - **Reaches the editor**: publishing one page, from its Publish, Save and publish, or Create and publish action (`PublishDocumentController`, `UpdateAndPublishDocumentController`, `CreateAndPublishDocumentController`), in one or several cultures.
   These publish inside the request, so the warning rides on that request's `Umb-Notifications` header.
@@ -219,14 +219,14 @@ The back office reads that header and shows each message as a notification (`src
 
 So FR-020 and SC-009 hold for publishing one page, and not for publishing a section with its descendants or on a schedule.
 Pages published those ways are still counted by the summary (US3), listed by the export (US4) and counted by the daily check (FR-021), so no ownerless page goes unseen; what is lost is the warning at the moment of publishing.
-The plan does not decide whether that is enough: it is the owner's to decide before implementation starts (tasks T005), among:
+The owner decided on 2026-12-13 (tasks T005) among these options, and chose option 1; FR-020 and SC-009 are amended to match:
 
 1. Accept that the warning covers single-page publishing, and amend FR-020 and SC-009 to say so.
 2. Keep FR-020 as written, and add a back-office extension that, after a branch publish finishes, asks the site for the ownerless pages under the published section and shows a warning.
    ADR 0018 chose no back-office JavaScript, so this needs an ADR of its own, and it adds a client build the repository does not have today.
 3. Record the branch and scheduled paths as a gap in the ledger, to be closed if Umbraco later returns messages from the result endpoint.
 
-Tasks T027 and T029 build and test what this design reaches; option 2 would add tasks to the user story 1 phase, and option 3 a ledger entry, before that phase starts.
+Tasks T027 and T029 build and test what this design reaches.
 
 **Alternatives considered**: blocking the publish (rejected by the owner, FR-020); a `ContentPublishingNotification` handler, which runs before the publish is known to succeed.
 

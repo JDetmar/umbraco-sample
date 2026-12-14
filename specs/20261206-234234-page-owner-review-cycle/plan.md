@@ -72,7 +72,7 @@ Re-checked after Phase 1 on 2026-12-13: the design adds the export's change of a
 | ES-034 | Failure is surfaced | Unset start date and ownerless home page are errors in the summary and the signal; a failed scheduled run logs an error and its gauges go quiet after 25 hours, which the alert catches | No | No |
 | ES-035 | Accessible behaviour of interfaces | Summary distinguishes findings by words and counts in Umbraco's health-check screen; CSV is a plain table with a heading row (spec, Accessibility) | No | No |
 | ES-037 | Completion: behaviour, checks, review, documentation | `make validate` each pull request; `docs/editors.md`, `docs/traceability.md`, ADR index, ledger and threat model updated in the pull request that changes each | No | No |
-| ES-038 | Every known gap recorded | DEV-020 to name the export's audit once the owner confirms it; the FR-020 branch and scheduled publishing paths go to the owner (research R10), and anything found unmet goes to the ledger, not this plan | No | No |
+| ES-038 | Every known gap recorded | DEV-020 names the export's audit (confirmed by the owner); the FR-020 branch and scheduled publishing paths were settled by the owner by amending the spec (research R10); anything found unmet goes to the ledger, not this plan | No | No |
 | ES-043 | Deadlines on asynchronous work | Two-minute deadline on each scheduled run; 30 seconds on each export | No | No |
 | ES-046 | Scheduled work defines missed, overlapping and interrupted execution | Missed run: next run after start; overlap: none, the runner awaits each run; interrupted by shutdown: the run stops, keeps the previous values, logs no error, and runs again after the next start (research R11; unit test in T059) | No | No |
 | ES-047 | Bounded work | One walk per request or run over a finite tree; owners in one batch | No | No |
@@ -93,7 +93,7 @@ Re-checked after Phase 1 on 2026-12-13: the design adds the export's change of a
 - **ADR**: an amendment to ADR 0018, drafted in this pull request for the owner's approval.
   It records the owner's decisions of 2026-12-12 (FR-020, FR-021, folders that hold pages) and the two-step retirement of Review date under ADR 0031 (FR-007, FR-022).
   The new decision the spike forced, the export's address and authentication (research R1, R2), is a record of its own, ADR 0033, which amends ADR 0018, because the ADR index supersedes accepted records with new ones rather than rewriting them.
-- **Owner decision on FR-020**: Publish with descendants and scheduled publishing cannot show the editor the warning (research R10); the owner chooses among the options there before the user story 1 phase starts.
+- **Owner decision on FR-020** (2026-12-13): Publish with descendants and scheduled publishing cannot show the editor the warning (research R10); the owner limited FR-020 and SC-009 to publishing a single page.
 - **Threat model**: threat model 0002 gains T18 (the authenticated CSV export) and T19 (the scheduled signal), in this pull request, for the owner's acceptance.
 - **Dependency**: None.
 
@@ -138,7 +138,7 @@ specs/20261206-234234-page-owner-review-cycle/
 The feature ships in six pull requests, each revertable and each linking the spec:
 
 1. **Decisions** (this pull request): plan, research, data model, contracts, quickstart, tasks, the ADR 0018 amendment, ADR 0033 and threat model 0002 rows T18 and T19.
-   Implementation waits for the owner's approval of the amendment, ADR 0033 and the threat model update, and the owner's decision on FR-020 (research R10).
+   The owner approved the amendment and ADR 0033, accepted the threat model update and decided FR-020 on 2026-12-13, so implementation can start once this pull request merges.
 2. **Rules**: the Domain model and its properties, with no schema or runtime change.
 3. **Fields and summary (US1, US2, US3 on demand)**: the schema additions and relabel, the tree reader, the rewritten health check, the publish warning, the start date setting, seed content; GOV-02 to met.
    The old check stops reading Review date in the same pull request that adds the new fields (FR-007).
@@ -150,6 +150,6 @@ The feature ships in six pull requests, each revertable and each linking the spe
 
 | Rule | Kind | Ledger entry or record | Gate |
 |---|---|---|---|
-| ES-026, tamper-evident audit evidence of exports | Existing gap | DEV-020 lists exports; the export writes to Umbraco's audit trail like other back-office actions, so it adds one more action to the gap | Owner to confirm the addition (T005) |
+| ES-026, tamper-evident audit evidence of exports | Existing gap | DEV-020 lists exports; the export writes to Umbraco's audit trail like other back-office actions, so it adds one more action to the gap; the owner confirmed the addition on 2026-12-13 | Passes |
 | ES-025, encryption in transit before the edge exists | Existing gap (accepted for dev only) | DEV-010; the export and its cookie travel over the same HTTPS ingress as the back office | Passes |
-| Spec FR-020 and SC-009, the warning for Publish with descendants and scheduled publishing | Open question for the owner, not a decision of this plan | research R10 lists the options; the owner's choice is recorded in T005 | Blocks the user story 1 phase until decided |
+| Spec FR-020 and SC-009, the warning for Publish with descendants and scheduled publishing | Settled by the owner, no deviation | The owner amended FR-020 and SC-009 to single-page publishing on 2026-12-13 (research R10) | Passes |

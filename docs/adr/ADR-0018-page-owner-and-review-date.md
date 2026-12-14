@@ -1,8 +1,8 @@
 # 0018. Page owner and review cycle, inherited down the tree
 
 - Status: Accepted by the owner on 2026-11-26 (project thread), with the 12-month default cycle as written. Amended on 2026-11-26 after review (missing cycle uses the default, first due date from the later of start and creation date, unset start date is an error, no owner fallback), confirmed by the owner on 2026-11-26 (decision card in the project thread)
-- Amendment of 2026-12-13 (below): **proposed, waiting for the owner's approval**. It records the owner's decisions of 2026-12-12; nothing in it applies until the owner approves it. The export's address and authentication, a new decision the planning spike forced, is proposed separately in [ADR 0033](ADR-0033-governance-export-authentication.md), which amends this record
-- Date: 2026-11-25; revised 2026-11-26 for a site of about 1,500 pages; amendment proposed 2026-12-13
+- Amendment of 2026-12-13 (below): accepted by the owner on 2026-12-13 in the planning session ([PR #174](https://github.com/JDetmar/umbraco-sample/pull/174)), with item 1 limited to publishing a single page and item 3's conversion rule corrected. The export's address and authentication is decided in [ADR 0033](ADR-0033-governance-export-authentication.md), which amends this record
+- Date: 2026-11-25; revised 2026-11-26 for a site of about 1,500 pages; amended 2026-12-13
 - Decider: owner
 - Clauses: ES-002, ES-019, ES-020, ES-023, ES-025, ES-047, ES-058; the amendment adds ES-014, ES-030, ES-043 and ES-046; framework GOV-02, GOV-03, ARC-03
 - Spec: [specs/20261206-234234-page-owner-review-cycle](../../specs/20261206-234234-page-owner-review-cycle/spec.md)
@@ -145,12 +145,12 @@ Threat model 0002 models the back office at the internet boundary (row 1, T6); t
 - The check is bounded by the tree size.
   At ten times the current site it is still one pass over the cache, but the export should be measured again before the site grows that much.
 
-## Amended 2026-12-13 (proposed; owner decisions of 2026-12-12)
+## Amended 2026-12-13 (owner decisions of 2026-12-12 and 2026-12-13)
 
-**Status of this section: proposed, waiting for the owner's approval.**
-Items 1 to 4 record what the owner decided on 2026-12-12 in [PR #143](https://github.com/JDetmar/umbraco-sample/pull/143), when approving the [spec](../../specs/20261206-234234-page-owner-review-cycle/spec.md) (FR-020, FR-021, FR-007 and FR-022, and the assumption about folders); approving this section confirms that the record is right.
-The export's address and authentication, which the planning spike showed must change, is a new decision and is proposed in [ADR 0033](ADR-0033-governance-export-authentication.md) instead; it replaces this record's export address once approved.
-Where this section and the text above differ, this section wins once approved.
+**Status of this section: accepted by the owner on 2026-12-13** in the planning session ([PR #174](https://github.com/JDetmar/umbraco-sample/pull/174)).
+Items 1 to 4 record what the owner decided on 2026-12-12 in [PR #143](https://github.com/JDetmar/umbraco-sample/pull/143), when approving the [spec](../../specs/20261206-234234-page-owner-review-cycle/spec.md) (FR-020, FR-021, FR-007 and FR-022, and the assumption about folders), and the owner's decision of 2026-12-13 on item 1's limit.
+The export's address and authentication, which the planning spike showed must change, is decided in [ADR 0033](ADR-0033-governance-export-authentication.md), which replaces this record's export address.
+Where this section and the text above differ, this section wins.
 The plan, research and contracts behind it are in the spec's folder.
 
 ### 1. A warning when a page is published with no effective owner (FR-020)
@@ -165,10 +165,10 @@ Do nothing at publish: the gap is invisible to the person who can fix it.
 Saving a draft shows no warning.
 The warning is a message added by a handler of Umbraco's published notification, which the back office already shows as a notification (research R10); it adds no back-office front-end code.
 
-**Limit, for the owner's decision.** This reaches the editor when one page is published, and not for Publish with descendants or scheduled publishing.
+**Limit (owner decision, 2026-12-13).** The warning covers publishing one page, and not Publish with descendants or scheduled publishing.
 Umbraco 17 always runs Publish with descendants as a background operation that answers with a task id, and the scheduled publisher runs with no editor, so the published notification's messages reach no one on those paths (research R10).
 Pages published those ways are still counted by the summary, the list and the scheduled check.
-The owner chooses before implementation among: accepting the warning for single-page publishing and amending FR-020 to match; a back-office extension, which needs its own ADR because this record chose no back-office JavaScript; or recording the other paths as a gap in the ledger.
+The owner chose this over a back-office extension, which would need its own ADR and a client build, and over recording the other paths as a gap; FR-020 and SC-009 are amended to match.
 
 **Consequences.** Editors who publish one page learn about a missing owner at the moment they can fix it.
 Nothing is enforced: a page can still be published without an owner, and the health check still counts it.
@@ -205,9 +205,12 @@ A stack that scales to zero (dev) runs the job only while it is awake and has no
 - **Step 2**, a later release: Review date is removed from the schema and the seed content as a declared contraction under ADR 0031, in a release that contains nothing else, leaving the new fields and their values untouched.
   It waits for the ADR 0031 checks to exist.
 
+**Converting real values.** Review date held a due date, so a site with real values converts each into Last reviewed as the review date minus the page's effective cycle, as the Consequences above say.
+It does so as part of taking Step 1, before relying on the new due dates: Step 1 stops reading Review date, so a page left unconverted would get a computed first due date in place of its real one.
+This repository's seed values are empty, so it converts nothing.
+
 **Consequences.** Editors see an unused field for at least one release.
 The removal costs one more release.
-A site with real review dates would copy them into Last reviewed between the two steps; this repository has only empty synthetic values.
 
 ### 4. Folders that hold pages carry an owner and a cycle
 
