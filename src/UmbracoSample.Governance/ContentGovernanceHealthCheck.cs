@@ -9,7 +9,7 @@ namespace UmbracoSample.Governance;
 /// Owners and review cycles are inherited down the tree (ADR 0018); the rules are in the domain and run once per call
 /// through <see cref="GovernanceEvaluator"/>, over the published cache only.
 /// </summary>
-[HealthCheck("4f1c2a7e-8d3b-4c55-9a61-2e7f0b9d3c18", "Content governance", Description = "Every published page has an active owner and is not overdue for review.", Group = "Content")]
+[HealthCheck("4f1c2a7e-8d3b-4c55-9a61-2e7f0b9d3c18", "Content governance", Description = "Checks, for each site, that every published page has an active owner and is not overdue for review.", Group = "Content")]
 public sealed class ContentGovernanceHealthCheck(GovernanceEvaluator evaluator) : HealthCheck
 {
     public override Task<IEnumerable<HealthCheckStatus>> GetStatusAsync() =>
