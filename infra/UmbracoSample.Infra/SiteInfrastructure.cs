@@ -422,6 +422,13 @@ public sealed class SiteInfrastructure
             siteEnv.Add(new EnvironmentVarArgs { Name = "Site__Themes__Default", Value = theme });
         }
 
+        // The day content governance began here (ADR 0018): never-reviewed pages get first due dates spread across the cycle
+        // that starts on it. Without it the site reports the missing decision and works out no due dates.
+        if (settings.GovernanceStartDate is { } governanceStart)
+        {
+            siteEnv.Add(new EnvironmentVarArgs { Name = "Governance__StartDate", Value = governanceStart });
+        }
+
         if (settings.MapStub)
         {
             DeclareMapStub(name, settings, group, environment, vault, identity, client, secrets, tags, siteSecrets, siteEnv);

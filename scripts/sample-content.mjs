@@ -33,6 +33,22 @@ const PEOPLE_KEYS = [
 ];
 const CREATED = '2026-11-30T00:00:00';
 
+/**
+ * The seeded governance values (ADR 0018, docs/sample-site.md), shared with the multi-site generator. The owner is the
+ * unattended administrator, the only user a fresh install has; a user id that no account has stands for a deleted owner,
+ * whose pages count as having no owner. Last-reviewed dates are either long past, so those pages are overdue on any day,
+ * or recent on a 24-month cycle, so they stay current for nearly two years; the seeded findings do not depend on the day
+ * the stack runs, apart from never-reviewed pages, whose first due dates fall across their first cycle.
+ */
+export const GOVERNANCE = {
+  admin: '-1',
+  deletedUser: '999',
+  cycle: (months) => json([`${months} months`]),
+  reviewed: (date) => json({ date: `${date}T00:00:00+00:00`, timeZone: null }),
+  longAgo: '2025-01-15',
+  recently: '2026-11-20',
+};
+
 /** A stable key for a name: the first 16 bytes of its SHA-1, shaped as a version 5 UUID. */
 export function key(name) {
   const bytes = createHash('sha1').update(`umbraco-sample:${name}`).digest().subarray(0, 16);
@@ -47,7 +63,9 @@ const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 const pascal = (name) => name.replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 // uSync writes these characters escaped in JSON values, so the generated files read the same way as the exported ones.
 const escape = (json) => json.replace(/[<>&'+]/g, (c) => `\\u${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
-const json = (value) => escape(JSON.stringify(value, null, 2));
+function json(value) {
+  return escape(JSON.stringify(value, null, 2));
+}
 const cdata = (text) => `<![CDATA[${text}]]>`;
 
 /**
@@ -317,13 +335,15 @@ export function sampleFiles(schemaRoot) {
     content({ file: `sample-topic-${slug(topic)}`, k: topicKeys[topic], title: topic, parent: TAXONOMY, parentName: 'Taxonomy', path: `/Home/Taxonomy/${pascal(topic)}`, level: 3, sort: 10 + i, type: 'topic', props: { description: `Articles about ${topic.toLowerCase()}.` } }));
 
   // ---- People: the leadership, with abstract portraits ----
-  content({ file: 'sample-people', k: PEOPLE, title: 'People', parent: HOME, parentName: 'Home', path: '/Home/People', level: 2, sort: 9, type: 'peopleFolder', props: {} });
+  content({ file: 'sample-people', k: PEOPLE, title: 'People', parent: HOME, parentName: 'Home', path: '/Home/People', level: 2, sort: 9, type: 'peopleFolder', props: { contentOwner: GOVERNANCE.admin, reviewCycle: GOVERNANCE.cycle(24) } });
   PEOPLE_DATA.forEach(([name, job], i) => {
     const first = name.split(' ')[0];
     content({
       file: `sample-person-${String(i + 1).padStart(2, '0')}`, k: PEOPLE_KEYS[i], title: name, parent: PEOPLE, parentName: 'People', path: `/Home/People/${pascal(name)}`, level: 3, sort: i, type: 'person', template: 'Person',
       props: {
         ...gov, hideFromSearch: '', hideFromSitemap: '', metaDescription: '', title: name, jobTitle: job,
+        // Half the people were reviewed recently; under the folder's 24-month cycle they stay current.
+        ...(i % 2 === 0 ? { lastReviewed: GOVERNANCE.reviewed(GOVERNANCE.recently) } : {}),
         shortBio: `${first} is a synthetic person who leads part of the sample organisation.`,
         fullBio: i % 2 === 0 ? rich(`<p>${first} is a synthetic person. Every word of this biography is written for the sample site.</p><h2>Background</h2><p>${first} joined Example Advisory Group in ${2012 + i}.</p>`) : '',
         // Two people have no photo, so bio and leadership pages without one stay exercised.
@@ -392,7 +412,7 @@ export function sampleFiles(schemaRoot) {
   content({
     file: 'sample-enterprise-advisory', k: ea.key, title: 'Enterprise advisory', parent: HOME, parentName: 'Home', path: '/Home/EnterpriseAdvisory', level: 2, sort: 20, type: 'landing', template: 'Landing',
     props: {
-      ...gov, title: 'Enterprise advisory', metaDescription: '', summary: 'Strategy, risk, finance, operations and technology advice for large organisations.', listingImage: image('ea/listing', sample('hero-enterprise.png')),
+      ...gov, reviewCycle: GOVERNANCE.cycle(6), title: 'Enterprise advisory', metaDescription: '', summary: 'Strategy, risk, finance, operations and technology advice for large organisations.', listingImage: image('ea/listing', sample('hero-enterprise.png')),
       showChildren: '1', childrenHeading: 'Industries and services',
       blocks: blockList('ea', [
         ['pageHeaderBlock', { eyebrow: 'Business line', intro: 'Advice for leadership teams on strategy, risk, finance, operations and technology.' }],
@@ -467,6 +487,8 @@ export function sampleFiles(schemaRoot) {
       file: `sample-article-${String(i + 1).padStart(2, '0')}`, k: articleKeys[i], title, parent: keys.listing, parentName: 'News and insights', path: `/Home/NewsAndInsights/${pascal(title)}`, level: 3, sort: i, type: 'article', template: 'Article',
       props: {
         ...gov, hideFromSearch: '', hideFromSitemap: '', title, articleType: json([type]), publishDate: `${date}T00:00:00`,
+        // The first two articles were last reviewed long ago, so they are overdue on any day.
+        ...(i < 2 ? { lastReviewed: GOVERNANCE.reviewed(GOVERNANCE.longAgo) } : {}),
         summary: `A synthetic summary of “${title}”, written for the sample site.`,
         listingImage: i % 3 === 0 ? image(`article/${i}`, sample(`card-${1 + (i % 6)}.png`)) : '',
         author: udi(PEOPLE_KEYS[author]), authorLine: '', topics: topics.map((t) => udi(topicKeys[t] ?? HAND_TOPICS[t])).join(','), services: servicePicks, industries: industryPicks,
@@ -506,7 +528,8 @@ export function sampleFiles(schemaRoot) {
   content({
     file: 'sample-careers', k: keys.careers, title: 'Careers', parent: HOME, parentName: 'Home', path: '/Home/Careers', level: 2, sort: 32, type: 'landing', template: 'Landing',
     props: {
-      ...gov, title: 'Careers', metaDescription: '', summary: 'Join Example Advisory Group.', listingImage: '', showChildren: '1', childrenHeading: 'Find your way in',
+      // Careers names an owner whose account is gone, so it and its pages have no owner and the summary reports them.
+      ...gov, contentOwner: GOVERNANCE.deletedUser, title: 'Careers', metaDescription: '', summary: 'Join Example Advisory Group.', listingImage: '', showChildren: '1', childrenHeading: 'Find your way in',
       blocks: blockList('careers', [
         ['pageHeaderBlock', { eyebrow: 'Careers', intro: 'Work in small teams on problems that matter to our clients. Every vacancy here is fictional.', link: external('Search jobs', 'https://careers.example.org/', '_blank') }],
         ['keyFiguresBlock', { heading: 'Working here', figures: nested(['keyFigureItem', { value: '2', label: 'volunteering days a year' }], ['keyFigureItem', { value: '25', label: 'offices to work from' }], ['keyFigureItem', { value: '30', label: 'days of leave' }]) }],
@@ -555,11 +578,18 @@ export function sampleFiles(schemaRoot) {
   return { files: g.files, homeBlocks, settingsBlocks, keys, doc, docs };
 }
 
-/** Rewrites one property of an existing uSync content file, keeping everything else. */
+/**
+ * Sets one property of an existing uSync content file, keeping everything else. A property the file does not hold yet
+ * is added in alias order, as uSync writes them.
+ */
 export function withProperty(text, alias, value) {
   const pattern = new RegExp(`(    <${alias}>\\n      <Value><!\\[CDATA\\[)[\\s\\S]*?(\\]\\]></Value>\\n    </${alias}>)`);
-  if (!pattern.test(text)) throw new Error(`No ${alias} property`);
-  return text.replace(pattern, (_, open, close) => `${open}${value}${close}`);
+  if (pattern.test(text)) return text.replace(pattern, (_, open, close) => `${open}${value}${close}`);
+  const block = `    <${alias}>\n      <Value><![CDATA[${value}]]></Value>\n    </${alias}>\n`;
+  const next = [...text.matchAll(/^    <([A-Za-z0-9]+)>\n      <Value>/gm)].find((m) => m[1] > alias);
+  const at = next ? next.index : text.indexOf('  </Properties>');
+  if (at < 0) throw new Error('No Properties element');
+  return text.slice(0, at) + block + text.slice(at);
 }
 
 /** Every file the generator owns, with its text: the new sample files and the rewritten home and site settings. */
@@ -569,6 +599,7 @@ export function generate(root, schemaRoot) {
 
   let home = read('Content/home.config');
   home = withProperty(home, 'blocks', json(homeBlocks));
+  home = withProperty(home, 'contentOwner', GOVERNANCE.admin);
   home = withProperty(home, 'metaDescription', 'Example Advisory Group is a fictional advisory firm. This sample site shows a component-based Umbraco build.');
   files.set('Content/home.config', home);
 

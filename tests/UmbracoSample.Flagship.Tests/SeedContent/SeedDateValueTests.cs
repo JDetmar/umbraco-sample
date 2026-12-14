@@ -9,17 +9,19 @@ using Umbraco.Cms.Infrastructure.Serialization;
 namespace UmbracoSample.Flagship.Tests.SeedContent;
 
 /// <summary>
-/// Every date in the seeded uSync content must parse for the editor its property uses. The two date editors store
+/// Every date in the seeded uSync content must parse for the editor its property uses. The three date editors store
 /// different shapes: <c>Umbraco.DateTime</c> a plain ISO date, <c>Umbraco.DateTimeWithTimeZone</c> a JSON object with a
-/// date and a time zone. A plain date under the second editor imports without complaint, then logs a parse error on
-/// every index pass and reads back as empty, so the site silently ignores it.
+/// date and a time zone, and <c>Umbraco.DateOnly</c> a JSON object with a date at midnight and no time zone. A plain
+/// date under either JSON editor imports without complaint, then logs a parse error on every index pass and reads back
+/// as empty, so the site silently ignores it.
 /// </summary>
 public sealed class SeedDateValueTests
 {
     private const string DateTimeEditor = "Umbraco.DateTime";
     private const string DateTimeWithTimeZoneEditor = "Umbraco.DateTimeWithTimeZone";
+    private const string DateOnlyEditor = "Umbraco.DateOnly";
 
-    private static readonly string[] CheckedEditors = [DateTimeEditor, DateTimeWithTimeZoneEditor];
+    private static readonly string[] CheckedEditors = [DateTimeEditor, DateTimeWithTimeZoneEditor, DateOnlyEditor];
 
     private static readonly Lazy<Schema> Seed = new(Schema.Load);
 
@@ -28,7 +30,7 @@ public sealed class SeedDateValueTests
     [Fact]
     public void Every_date_or_time_editor_in_the_schema_is_one_this_test_checks()
     {
-        // Umbraco also has DateOnly, TimeOnly and DateTimeUnspecified editors, each with its own stored shape.
+        // Umbraco also has TimeOnly and DateTimeUnspecified editors, each with its own stored shape.
         // A property on one of them must extend this test before its seed values can be trusted.
         Seed.Value.Properties()
             .Where(property => property.Editor.Contains("Date", StringComparison.Ordinal) || property.Editor.Contains("Time", StringComparison.Ordinal))
@@ -76,6 +78,35 @@ public sealed class SeedDateValueTests
             .Select(value => value.ToString());
 
         failures.ShouldBeEmpty("store {\"date\": \"<ISO date with offset>\", \"timeZone\": \"<IANA id>\"}, not a plain date");
+    }
+
+    [Fact]
+    public void Date_only_values_parse_with_the_editors_own_converter()
+    {
+        var converter = new DateOnlyValueConverter(new SystemTextJsonSerializer(new DefaultJsonSerializerEncoderFactory()), NullLogger<DateOnlyValueConverter>.Instance);
+
+        var failures = Seed.Value.DateValues()
+            .Where(value => value.Editor == DateOnlyEditor)
+            .Where(value => converter.ConvertSourceToIntermediate(null!, null!, value.Value, preview: false) is null || !IsDateAtMidnightWithNoTimeZone(value.Value))
+            .Select(value => value.ToString());
+
+        failures.ShouldBeEmpty("store {\"date\": \"<ISO date>T00:00:00+00:00\", \"timeZone\": null}, not a plain date");
+    }
+
+    /// <summary>
+    /// As for the time-zone editor, <c>{}</c> would pass the converter with a default date. A date-only value is the
+    /// day at midnight UTC, with no time zone, as the back office saves it.
+    /// </summary>
+    private static bool IsDateAtMidnightWithNoTimeZone(string value)
+    {
+        using var json = JsonDocument.Parse(value);
+        var root = json.RootElement;
+        return root.TryGetProperty("date", out var date)
+            && date.ValueKind == JsonValueKind.String
+            && DateTimeOffset.TryParseExact(date.GetString(), "yyyy-MM-dd'T'HH:mm:ssK", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+            && parsed.Offset == TimeSpan.Zero
+            && parsed.TimeOfDay == TimeSpan.Zero
+            && (!root.TryGetProperty("timeZone", out var zone) || zone.ValueKind == JsonValueKind.Null);
     }
 
     /// <summary>

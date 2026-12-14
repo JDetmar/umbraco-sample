@@ -61,12 +61,35 @@ To place an image, use the **Image** or **Media and text** component; to highlig
 
 ## Page ownership and review dates
 
-Every page has a **Content owner** and a **Review date** (ADR 0018).
-The owner is the person accountable for the page being accurate, and the review date is when they next check it.
+Every page has an owner and is checked on a cycle (ADR 0018).
+You set them once for a section, and every page in it uses them.
+They are in the **Governance** group of every page.
 
-Published pages with no owner, with no review date, or with a review date that has passed or falls within 30 days are listed in the back office under **Settings**, **Health Check**, **Content**.
-That list is in the Settings section, so if you cannot open it, ask an administrator.
-Items that are not pages, such as **Site settings** and the taxonomy and people folders, need neither field.
+- **Content owner** is the person answerable for the page being correct.
+  Leave it empty and the page uses the owner of the section it sits in, or of the home page.
+  A page that names its own owner passes it down to the pages beneath it.
+- **Review cycle** is how often the owner checks the page: 3, 6, 12 or 24 months.
+  Leave it empty and the page uses the cycle of its section, or 12 months.
+- **Last reviewed** is the date the page was last checked.
+  When you have reviewed a page, set it to today and publish the page.
+  The page is then due again one cycle later.
+
+A page that has never been reviewed is given a first due date within its first cycle, so that a whole site does not fall due on one day.
+
+Person pages take their owner and cycle from the **People** folder, which has the same two fields.
+Other items that are not pages, such as **Site settings** and the taxonomy, have none of the fields and pass their section's values through.
+
+When you publish a page that has no owner, the back office warns you, and the page still publishes.
+A page whose owner's account is disabled or deleted counts as having no owner; it does not take the owner of the section above.
+Publishing a section with all its pages, or publishing on a schedule, gives no warning; those pages are still counted in the summary.
+Saving a draft never warns.
+
+The field **Review date (no longer used)** is the old review date.
+Nothing reads it any more, and it will be removed.
+Use **Last reviewed** instead.
+
+Administrators see a summary for each site in the back office under **Settings**, **Health Check**, **Content**: how many pages have no owner, are overdue, or are due within 30 days, and the ten sections and the ten owners with the most pages to look at.
+That summary is in the Settings section, so if you cannot open it, ask an administrator.
 
 ## Search engines and site search
 

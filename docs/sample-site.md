@@ -41,6 +41,18 @@ They had to move: a site root holds one people folder and one taxonomy (`OnePerS
 
 The `/contact/` page and its form are unchanged.
 
+### Owners, cycles and review dates (ADR 0018)
+
+The seeded governance values are chosen so the Content governance check has something to report, and so its findings do not depend on the day the stack runs.
+The owner is the unattended administrator (user -1), the only user a fresh install has.
+The home page and the People folder name that owner, and every other page inherits it.
+Careers names user 999, an account that does not exist, so Careers and its three pages count as having no owner.
+The People folder sets a 24-month cycle and Enterprise advisory a 6-month one; every other page uses the default of 12 months.
+The first two articles were last reviewed on 2025-01-15, so they are overdue on any day; half the people were reviewed on 2026-11-20, so under People's cycle they stay current until late 2028.
+Every other page has never been reviewed, so its first due date falls somewhere in its first cycle, counted from the later of its creation and the stack's start date.
+On the multi-site host each site's home page names the administrator, each About page was last reviewed on 2025-01-15, and each News listing sets a 24-month cycle.
+`scripts/sample-content.mjs` (`GOVERNANCE`) and `scripts/multisite-content.mjs` hold these values.
+
 ## How it is generated
 
 `scripts/sample-content.mjs` (Node built-ins only) writes the uSync files: `uSync/v17/Content/sample-*.config`, `uSync/v17/Media/sample-*.config`, and the home page's and site settings' properties.
