@@ -103,6 +103,9 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      # A head start while the build runs; the bounded step below waits for it, so nothing pulls without a deadline.
+      - name: Pull SQL Server in the background
+        run: nohup scripts/pull-image.sh "${SQL_IMAGE}" > sql-pull.log 2>&1 &
       - run: make frontend
       - run: make restore
       - run: make build
@@ -336,12 +339,14 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      # Pull the pinned Playwright image while the site starts; scripts/e2e.sh runs it once the site is ready. Bounded
-      # and retried like the SQL Server pull below.
-      - name: Pull the Playwright image in the background
+      # Head starts for the two images while the site builds and starts. The bounded steps below wait for each before
+      # it is used, so neither Aspire nor scripts/e2e.sh ever pulls without a deadline (ES-043).
+      - name: Pull SQL Server and the Playwright image in the background
         run: |
           image="$(sed -n 's/^FROM[[:space:]]\{1,\}//p' e2e/Dockerfile | head -n 1)"
-          nohup scripts/pull-image.sh "${image}" > playwright-pull.log 2>&1 &
+          echo "PLAYWRIGHT_IMAGE=${image}" >> "${GITHUB_ENV}"
+          nohup scripts/pull-image.sh "${SQL_IMAGE}" > sql-pull.log 2>&1 &
+          nohup scripts/pull-image.sh "${image}" --platform linux/amd64 > playwright-pull.log 2>&1 &
 
       - run: make frontend
       # No `make build`: the Aspire CLI builds the AppHost's Debug configuration itself (ADR 0012), so a Release build
@@ -364,10 +369,15 @@ jobs:
           echo "::add-mask::${admin_password}"
           ASPIRE_ALLOW_UNSECURED_TRANSPORT=true env "Parameters__umbraco-admin-password=${admin_password}" \
             nohup dotnet run --project src/UmbracoSample.AppHost --launch-profile http > apphost.log 2>&1 &
+          apphost_pid=$!
           # Ready means the runtime is up; the seeded fixture page answering means the uSync import has finished too.
           # The multi-site host's sites answer on *.localhost (port 43836), which curl resolves to this machine.
           deadline=$(( SECONDS + 300 ))
           while (( SECONDS < deadline )); do
+            if ! kill -0 "${apphost_pid}" 2> /dev/null; then
+              echo "The AppHost exited before the sites were ready." >&2
+              exit 1
+            fi
             if curl -sf --max-time 5 http://localhost:43835/health/ready > /dev/null \
               && curl -sf --max-time 10 http://localhost:43835/fixture-maximal/ > /dev/null \
               && curl -sf --max-time 5 http://site-a.localhost:43836/health/ready > /dev/null \
@@ -376,6 +386,10 @@ jobs:
           done
           echo "The sites and their seed content were not ready within 5 minutes." >&2
           exit 1
+
+      - name: Pull the Playwright image (bounded, retried)
+        timeout-minutes: 14
+        run: scripts/pull-image.sh "${PLAYWRIGHT_IMAGE}" --platform linux/amd64
 
       # Also writes the site module's coverage by source line to the job summary (ES-002, no floor).
       - name: Playwright in the pinned image
@@ -404,12 +418,13 @@ jobs:
         run: |
           apphost=src/UmbracoSample.AppHost/UmbracoSample.AppHost.csproj
           tail -n 200 apphost.log || true
+          tail -n 20 sql-pull.log || true
           tail -n 20 playwright-pull.log || true
           docker ps -a || true
-          timeout 60 dotnet aspire describe --apphost "${apphost}" --format Table --non-interactive --nologo || true
+          timeout -k 5 30 dotnet aspire describe --apphost "${apphost}" --format Table --non-interactive --nologo || true
           for resource in sql web multisite map-stub; do
             echo "::group::${resource} log (last 100 lines)"
-            timeout 60 dotnet aspire logs "${resource}" --apphost "${apphost}" --tail 100 --non-interactive --nologo || true
+            timeout -k 5 30 dotnet aspire logs "${resource}" --apphost "${apphost}" --tail 100 --non-interactive --nologo || true
             echo "::endgroup::"
           done
 
