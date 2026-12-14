@@ -17,5 +17,6 @@ public sealed class GovernanceComposer : IComposer
         builder.Services.AddSingleton<PublishedTreeReader>();
         builder.Services.AddSingleton<OwnerDirectory>();
         builder.Services.AddSingleton<GovernanceEvaluator>();
+        builder.AddNotificationHandler<Umbraco.Cms.Core.Notifications.ContentPublishedNotification, MissingOwnerWarning>();
     }
 }
