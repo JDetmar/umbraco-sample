@@ -45,7 +45,8 @@ public sealed class PublishedTreeReaderTests
     {
         var tree = new FakeTree().Root(Page(Home, "Site A")).Root(Page(About, "Site B")).Child(About, Page(Team, "B child"));
 
-        PublishedTreeReader.Walk(tree).Select(node => (node.Name, node.ParentKey)).ShouldBe([("Site A", null), ("Site B", null), ("B child", (Guid?)About)]);
+        Guid? about = About;
+        PublishedTreeReader.Walk(tree).Select(node => (node.Name, node.ParentKey)).ShouldBe([("Site A", null), ("Site B", null), ("B child", about)]);
     }
 
     [Fact]
@@ -68,7 +69,7 @@ public sealed class PublishedTreeReaderTests
             .Child(Home, Page(About, "About", (GovernanceAliases.Owner, 42L)))
             .Child(Home, Folder(People, "People", (GovernanceAliases.Owner, "7"))));
 
-        nodes.Select(node => node.Owner?.Value).ShouldBe(["-1", "42", "7"]);
+        nodes.Select(node => node.Owner.ShouldNotBeNull().Value).ShouldBe(["-1", "42", "7"]);
     }
 
     [Theory]

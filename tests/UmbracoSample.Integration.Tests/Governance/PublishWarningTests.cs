@@ -37,7 +37,7 @@ public sealed class PublishWarningTests(SiteFixture site)
                 Warning(updated).ShouldContain(name);
             }
 
-            using (var published = await session.BackOffice.SendAsync(HttpMethod.Put, $"/document/{key}/publish", new { publishSchedules = new[] { new { culture = (string?)null } } }, Cancel))
+            using (var published = await session.BackOffice.SendAsync(HttpMethod.Put, $"/document/{key}/publish", new { publishSchedules = new[] { new PublishSchedule() } }, Cancel))
             {
                 published.StatusCode.ShouldBe(HttpStatusCode.OK);
                 Warning(published).ShouldContain(name);
@@ -89,7 +89,7 @@ public sealed class PublishWarningTests(SiteFixture site)
             using var saved = await session.BackOffice.SendAsync(HttpMethod.Put, $"/document/{key}", new
             {
                 values = Values(name),
-                variants = new[] { new { culture = (string?)null, segment = (string?)null, name } },
+                variants = new[] { new DocumentVariant(name) },
                 template = new { id = Seeded.ContentPageTemplate },
             }, Cancel);
 
@@ -160,17 +160,17 @@ public sealed class PublishWarningTests(SiteFixture site)
         documentType = new { id = Seeded.ContentPageType },
         template = new { id = Seeded.ContentPageTemplate },
         values = owner is { } id
-            ? [.. Values(name), new { culture = (string?)null, segment = (string?)null, alias = "contentOwner", value = (object)id.ToString() }]
+            ? [.. Values(name), new DocumentValue("contentOwner", id.ToString())]
             : Values(name),
-        variants = new[] { new { culture = (string?)null, segment = (string?)null, name } },
+        variants = new[] { new DocumentVariant(name) },
         culturesToPublish = Array.Empty<string>(),
     };
 
-    private static object[] Values(string name) =>
+    private static DocumentValue[] Values(string name) =>
     [
-        new { culture = (string?)null, segment = (string?)null, alias = "title", value = (object)name },
-        new { culture = (string?)null, segment = (string?)null, alias = "hideFromSearch", value = (object)true },
-        new { culture = (string?)null, segment = (string?)null, alias = "hideFromSitemap", value = (object)true },
+        new DocumentValue("title", name),
+        new DocumentValue("hideFromSearch", true),
+        new DocumentValue("hideFromSitemap", true),
     ];
 
     /// <summary>The missing-owner warnings in the response's <c>Umb-Notifications</c> header.</summary>

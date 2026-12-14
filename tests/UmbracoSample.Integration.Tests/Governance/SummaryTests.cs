@@ -61,8 +61,8 @@ public sealed class SummaryTests(SiteFixture site)
             parent = new { id = Seeded.Careers },
             documentType = new { id = Seeded.ContentPageType },
             template = new { id = Seeded.ContentPageTemplate },
-            values = new[] { new { culture = (string?)null, segment = (string?)null, alias = "title", value = name } },
-            variants = new[] { new { culture = (string?)null, segment = (string?)null, name } },
+            values = new[] { new DocumentValue("title", name) },
+            variants = new[] { new DocumentVariant(name) },
         }, Cancel);
         try
         {
@@ -84,18 +84,18 @@ public sealed class SummaryTests(SiteFixture site)
         await session.BackOffice.CallAsync(HttpMethod.Post, "/document/create-and-publish", new
         {
             id = root,
-            parent = (object?)null,
+            parent = default(Reference),
             documentType = new { id = Seeded.HomeType },
             template = new { id = Seeded.HomeTemplate },
-            values = new object[]
+            values = new DocumentValue[]
             {
-                new { culture = (string?)null, segment = (string?)null, alias = "title", value = (object)name },
-                new { culture = (string?)null, segment = (string?)null, alias = "hideFromSearch", value = (object)true },
-                new { culture = (string?)null, segment = (string?)null, alias = "hideFromSitemap", value = (object)true },
-                new { culture = (string?)null, segment = (string?)null, alias = "contentOwner", value = (object)(await AdminKeyAsync(session)) },
-                new { culture = (string?)null, segment = (string?)null, alias = "lastReviewed", value = Date(Today) },
+                new DocumentValue("title", name),
+                new DocumentValue("hideFromSearch", true),
+                new DocumentValue("hideFromSitemap", true),
+                new DocumentValue("contentOwner", await AdminKeyAsync(session)),
+                new DocumentValue("lastReviewed", Date(Today)),
             },
-            variants = new[] { new { culture = (string?)null, segment = (string?)null, name } },
+            variants = new[] { new DocumentVariant(name) },
             culturesToPublish = Array.Empty<string>(),
         }, Cancel);
         try

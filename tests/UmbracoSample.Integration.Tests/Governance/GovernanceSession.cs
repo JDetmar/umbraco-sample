@@ -103,7 +103,7 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
             documentType = new { id = type },
             template = new { id = template },
             values = Values(all),
-            variants = new[] { new { culture = (string?)null, segment = (string?)null, name } },
+            variants = new[] { new DocumentVariant(name) },
             culturesToPublish = Array.Empty<string>(),
         }, cancellationToken);
         return key;
@@ -115,14 +115,14 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
         var document = await BackOffice.CallAsync(HttpMethod.Get, $"/document/{key}", null, cancellationToken);
         var values = document!["values"]!.AsArray()
             .Where(value => !changes.ContainsKey((string)value!["alias"]!))
-            .Select(value => new { culture = (string?)null, segment = (string?)null, alias = (string)value!["alias"]!, value = value["value"]?.DeepClone() })
+            .Select(value => new DocumentValue((string)value!["alias"]!, value["value"]?.DeepClone()))
             .Concat(Values(changes))
             .ToList();
         var variant = document["variants"]!.AsArray().Single()!;
         return await BackOffice.SendAsync(HttpMethod.Put, $"/document/{key}/update-and-publish", new
         {
             values,
-            variants = new[] { new { culture = (string?)null, segment = (string?)null, name = (string)variant["name"]! } },
+            variants = new[] { new DocumentVariant((string)variant["name"]!) },
             template = document["template"] is { } template ? new { id = (Guid)template["id"]! } : null,
             culturesToPublish = Array.Empty<string>(),
         }, cancellationToken);
@@ -138,10 +138,10 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
         BackOffice.CallAsync(HttpMethod.Put, $"/document/{key}/move", new { target = new { id = target } }, cancellationToken);
 
     public Task UnpublishAsync(Guid key, CancellationToken cancellationToken) =>
-        BackOffice.CallAsync(HttpMethod.Put, $"/document/{key}/unpublish", new { cultures = (string[]?)null }, cancellationToken);
+        BackOffice.CallAsync(HttpMethod.Put, $"/document/{key}/unpublish", new UnpublishRequest(), cancellationToken);
 
     public Task PublishAsync(Guid key, CancellationToken cancellationToken) =>
-        BackOffice.CallAsync(HttpMethod.Put, $"/document/{key}/publish", new { publishSchedules = new[] { new { culture = (string?)null } } }, cancellationToken);
+        BackOffice.CallAsync(HttpMethod.Put, $"/document/{key}/publish", new { publishSchedules = new[] { new PublishSchedule() } }, cancellationToken);
 
     /// <summary>Moves a page and everything under it to the recycle bin.</summary>
     public Task TrashAsync(Guid key, CancellationToken cancellationToken) =>
@@ -178,7 +178,7 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
     }
 
     /// <summary>The editor value of a date-only field.</summary>
-    public static object Date(DateOnly date) => new { date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), timeZone = (string?)null };
+    public static DateOnlyValue Date(DateOnly date) => new(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
     /// <summary>The editor value of a review cycle.</summary>
     public static object Cycle(int months) => new[] { $"{months} months" };
@@ -191,8 +191,8 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
 
     public void Dispose() => BackOffice.Dispose();
 
-    private static IEnumerable<object> Values(IReadOnlyDictionary<string, object?> values) =>
-        values.Select(pair => new { culture = (string?)null, segment = (string?)null, alias = pair.Key, value = pair.Value });
+    private static IEnumerable<DocumentValue> Values(IReadOnlyDictionary<string, object?> values) =>
+        values.Select(pair => new DocumentValue(pair.Key, pair.Value));
 
     private static SiteGovernance Parse(string site, List<(string Result, string Message)> statuses)
     {

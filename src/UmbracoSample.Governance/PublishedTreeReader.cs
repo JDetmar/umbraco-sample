@@ -54,7 +54,7 @@ public sealed class PublishedTreeReader(IUmbracoContextFactory contexts, IDocume
         ArgumentNullException.ThrowIfNull(tree);
 
         var nodes = new List<GovernanceNode>();
-        var pending = new Stack<(PublishedItem Item, Guid? Parent)>(tree.Roots().Reverse().Select(root => (root, (Guid?)null)));
+        var pending = new Stack<(PublishedItem Item, Guid? Parent)>(tree.Roots().Reverse().Select(root => (Item: root, Parent: default(Guid?))));
         while (pending.TryPop(out var next))
         {
             nodes.Add(ToNode(next.Item, next.Parent));
