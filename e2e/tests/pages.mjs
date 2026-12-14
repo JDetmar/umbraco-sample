@@ -2,15 +2,13 @@ import { baseUrl, multiSitePort } from '../target.cjs';
 
 /**
  * The page header fixtures (docs/components/page-header.md): centred with every field on a white photograph, the title
- * alone on it, and a hidden title on a patterned one. A function, so the list can be used before it is declared below.
+ * alone on it, and a hidden title on a patterned one. Each is also checked in every other theme, below.
  */
-export function pageHeaderPages() {
-  return [
-    { name: 'fixture-page-header-on-image', path: '/fixture-page-header-on-image/' },
-    { name: 'fixture-page-header-title-only', path: '/fixture-page-header-title-only/' },
-    { name: 'fixture-page-header-hidden-title', path: '/fixture-page-header-hidden-title/' },
-  ];
-}
+const pageHeaderPages = [
+  { name: 'fixture-page-header-on-image', path: '/fixture-page-header-on-image/' },
+  { name: 'fixture-page-header-title-only', path: '/fixture-page-header-title-only/' },
+  { name: 'fixture-page-header-hidden-title', path: '/fixture-page-header-hidden-title/' },
+];
 
 // Pages under test: the synthetic seed content (ES-027). Fixture pages exist only in Development and CI.
 export const pages = [
@@ -19,7 +17,7 @@ export const pages = [
   { name: 'fixture-minimal', path: '/fixture-minimal/' },
   { name: 'fixture-maximal', path: '/fixture-maximal/' },
   // The page header's title-on-image layouts (docs/components/page-header.md), one per page.
-  ...pageHeaderPages(),
+  ...pageHeaderPages,
   // The site's own not-found page (DEV-012), answered with 404 for any unknown address.
   { name: 'not-found', path: '/this-page-does-not-exist/' },
 ];
@@ -87,7 +85,7 @@ for (const theme of otherThemes) {
   pages.push(
     { name: themedName(theme, 'fixture-maximal'), path: themeUrl(theme, '/fixture-maximal/'), theme },
     { name: themedName(theme, 'fixture-form'), path: themeUrl(theme, formPage.path), theme },
-    ...pageHeaderPages().map(({ name, path }) => ({ name: themedName(theme, name), path: themeUrl(theme, path), theme })),
+    ...pageHeaderPages.map(({ name, path }) => ({ name: themedName(theme, name), path: themeUrl(theme, path), theme })),
   );
 }
 

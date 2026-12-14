@@ -20,6 +20,7 @@ const contrast = (a, b) => {
   return (light + 0.05) / (dark + 0.05);
 };
 const rgbOf = (css) => css.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+const hexOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.trim().slice(i, i + 2), 16));
 
 /** The colour the browser painted at one point of the window, read from a screenshot of that point. */
 async function paintedAt(page, x, y) {
@@ -43,11 +44,17 @@ async function paintedAt(page, x, y) {
   }
 }
 
-/** Opens a fixture in a theme with every image decoded, so the banner shows its photograph and not the scrim colour. */
+/**
+ * Opens a fixture in a theme with every image decoded, so the banner shows its photograph and not the scrim colour.
+ * A photograph that failed to load would leave the scrim colour behind the text, which passes any contrast check, so
+ * the banner's photograph must have loaded.
+ */
 async function open(page, theme, path) {
   await page.goto(themeUrl(theme, path));
   await expectTheme(page, theme);
   await page.evaluate(() => Promise.all([...document.images].map((img) => img.decode().catch(() => undefined))));
+  const loaded = await page.locator('.c-page-header__image').evaluate((img) => img.complete && img.naturalWidth > 0);
+  expect(loaded, 'the banner photograph loaded').toBe(true);
   const banner = page.locator('.c-page-header');
   await banner.scrollIntoViewIfNeeded();
   return banner;
@@ -72,8 +79,23 @@ for (const theme of themes) {
         }), fixture.opacity);
         expect(Number(overlay.opacity)).toBe(Number(overlay.token));
 
+        // What is painted is the scrim over the white photograph, channel by channel as the token test blends it, so
+        // the measurement below is of the worst case and not of something darker.
         const [x, y] = await emptyPointOf(banner);
         const painted = await paintedAt(page, x, y);
+        const scrim = hexOf(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-scrim')));
+        const expected = scrim.map((channel) => Math.round(255 * (1 - Number(overlay.token)) + channel * Number(overlay.token)));
+        painted.forEach((channel, i) => expect(Math.abs(channel - expected[i]), `painted rgb(${painted}), expected rgb(${expected})`).toBeLessThanOrEqual(2));
+
+        // Every piece of text on the image is on-image, so the title stands for all of it.
+        const onImageColour = hexOf(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-on-image')));
+        const colours = await banner.locator('.c-page-header__body :is(p, h1, a)').evaluateAll((elements) =>
+          elements.map((el) => `${el.tagName.toLowerCase()}.${el.className}: ${getComputedStyle(el).color}`));
+        expect(colours.length).toBeGreaterThan(0);
+        for (const colour of colours) {
+          expect(rgbOf(colour.split(': ')[1]), colour).toEqual(onImageColour);
+        }
+
         const title = rgbOf(await page.locator('.c-page-header__title').evaluate((el) => getComputedStyle(el).color));
         const ratio = contrast(title, painted);
         expect(ratio, `title rgb(${title}) on painted rgb(${painted}) is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(fixture.minimum);

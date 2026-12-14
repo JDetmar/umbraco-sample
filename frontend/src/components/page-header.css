@@ -46,6 +46,9 @@
   height: 100%;
   border-radius: inherit;
   background: var(--color-scrim);
+  /* A photograph that fails to load would draw its alt text under the banner's own text; screen readers still read it.
+     Not a transparent colour: the minifier writes that as a raw colour, which the colour policy rejects. */
+  font-size: 0;
   object-fit: cover;
 }
 

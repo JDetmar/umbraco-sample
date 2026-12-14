@@ -227,7 +227,9 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger, Micro
                 model = panel with { Office = offices.Offices([officeKey], page) is { Count: > 0 } found ? found[0] : null };
             }
 
-            if (model is PageHeaderModel { SetAside: not PageHeaderSetAside.None } header)
+            // Only the first block renders as the page header (PageBody.Arrange); a header anywhere else is logged as
+            // misplaced instead, so what it set aside would only be noise.
+            if (models.Count == 0 && model is PageHeaderModel { SetAside: not PageHeaderSetAside.None } header)
             {
                 LogPageHeaderSetAside(block.Content.Key, page.Key, header.SetAside);
             }
