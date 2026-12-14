@@ -222,6 +222,17 @@ public sealed class InheritanceTests
             .Message.ShouldContain("more than once");
 
     [Fact]
+    public void A_cycle_that_was_never_parsed_is_refused() =>
+        // A reader that built a node with the default instance would otherwise pass a wrong cycle down unseen.
+        Should.Throw<ArgumentException>(() => Inheritance.Resolve([Page(0, null, cycle: default(ReviewCycle))]))
+            .Message.ShouldContain("one of the four cycles");
+
+    [Fact]
+    public void An_owner_id_that_was_never_parsed_is_refused() =>
+        Should.Throw<ArgumentException>(() => Inheritance.Resolve([Page(0, null), Other(1, 0, owner: default(OwnerId))]))
+            .Message.ShouldContain("TryParse");
+
+    [Fact]
     public void No_list_at_all_is_refused() =>
         Should.Throw<ArgumentNullException>(() => Inheritance.Resolve(null!));
 

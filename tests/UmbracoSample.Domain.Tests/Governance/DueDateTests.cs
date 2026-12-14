@@ -40,9 +40,23 @@ public sealed class DueDateTests
         DueDate.For(Key, Start, Today, Cycle(3), Start, Today).ShouldBe(Today.AddMonths(3));
 
     [Fact]
-    public void A_reviewed_page_is_due_one_cycle_after_the_earlier_of_its_review_and_today() =>
+    public void A_reviewed_page_is_due_one_cycle_after_its_review_and_never_more_than_one_cycle_from_today() =>
         Gen.Select(GenDate, GenDate, GenCycle).Sample((reviewed, today, cycle) =>
-            DueDate.For(Key, Start, reviewed, cycle, Start, today).ShouldBe((reviewed < today ? reviewed : today).AddMonths(cycle.Months)));
+        {
+            var due = DueDate.For(Key, Start, reviewed, cycle, Start, today);
+
+            due.ShouldNotBeNull();
+            due.Value.ShouldBeLessThanOrEqualTo(today.AddMonths(cycle.Months));
+            due.Value.ShouldBeGreaterThan(reviewed > today ? today : reviewed);
+            if (reviewed <= today)
+            {
+                due.Value.ShouldBe(reviewed.AddMonths(cycle.Months));
+            }
+            else
+            {
+                due.Value.ShouldBe(today.AddMonths(cycle.Months));
+            }
+        });
 
     // Never-reviewed pages (FR-009, FR-010)
 
@@ -82,7 +96,7 @@ public sealed class DueDateTests
     [Fact]
     public void The_same_page_always_gets_the_same_first_due_date() =>
         Gen.Select(Gen.Guid, GenDate, GenCycle, GenDate).Sample((key, anchor, cycle, today) =>
-            DueDate.For(key, anchor, null, cycle, anchor, today).ShouldBe(DueDate.For(new Guid(key.ToString()), anchor, null, cycle, anchor, Today)));
+            DueDate.For(key, anchor, null, cycle, anchor, today).ShouldBe(DueDate.For(new Guid(key.ToString()), anchor, null, cycle, anchor, today)));
 
     [Fact]
     public void The_first_due_date_does_not_depend_on_today() =>

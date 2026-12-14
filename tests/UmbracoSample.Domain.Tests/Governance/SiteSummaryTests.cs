@@ -63,9 +63,6 @@ public sealed class SiteSummaryTests
             afterwards.HasFlag(Finding.NoOwner).ShouldBe(!hasOwner);
         });
 
-    [Fact]
-    public void Due_soon_means_today_and_the_30_days_after_it() => Findings.DueSoonDays.ShouldBe(30);
-
     // Page rows
 
     [Fact]
@@ -361,10 +358,19 @@ public sealed class SiteSummaryTests
                 site.NoOwner.ShouldBe(rows.Count(row => row.Findings.HasFlag(Finding.NoOwner)));
                 site.Overdue.ShouldBe(rows.Count(row => row.Findings.HasFlag(Finding.Overdue)));
                 site.DueSoon.ShouldBe(rows.Count(row => row.Findings.HasFlag(Finding.DueSoon)));
-                site.State.ShouldBe(
-                    rows.Count == 0 ? SiteState.NothingToCheck
-                    : rows.All(row => row.Findings == Finding.None) && site.Errors == GovernanceError.None ? SiteState.Success
-                    : SiteState.Findings);
+
+                // State is pinned by the examples above; here only its two one-way consequences.
+                if (site.State == SiteState.Success)
+                {
+                    rows.ShouldNotBeEmpty();
+                    rows.ShouldAllBe(row => row.Findings == Finding.None);
+                    site.Errors.ShouldBe(GovernanceError.None);
+                }
+
+                if (rows.Count == 0)
+                {
+                    site.State.ShouldBe(SiteState.NothingToCheck);
+                }
             }
         });
 

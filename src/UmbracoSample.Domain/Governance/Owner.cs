@@ -3,6 +3,7 @@ namespace UmbracoSample.Domain.Governance;
 /// <summary>
 /// The id of a back-office user chosen as a content owner, as the user picker stores it. The Domain only compares and
 /// shows it, so it keeps the stored text, trimmed. It never holds an '@', because a display name falls back to it.
+/// The only way to get one is <see cref="TryParse"/>; the struct's default instance holds no id, and the rules refuse it.
 /// </summary>
 public readonly record struct OwnerId
 {
@@ -25,6 +26,14 @@ public readonly record struct OwnerId
     }
 
     public override string ToString() => Value;
+
+    internal void EnsureValid()
+    {
+        if (Value is null)
+        {
+            throw new ArgumentException("An owner id must come from TryParse; the default instance is not one.");
+        }
+    }
 }
 
 /// <summary>A back-office user who owns pages, as the site shows them (data-model.md, "Owner").</summary>

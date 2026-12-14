@@ -25,7 +25,7 @@ public static class Inheritance
     /// Whether an owner is still active is not decided here: a disabled owner is still the nearest setter, and the
     /// evaluation resolves it as no owner without looking further up (FR-005).
     /// </summary>
-    /// <exception cref="ArgumentException">A node comes before its parent, its parent is not among the nodes, or a key is repeated.</exception>
+    /// <exception cref="ArgumentException">A node comes before its parent, its parent is not among the nodes, a key is repeated, or a node holds an owner id or cycle that was never parsed (the types' default instances).</exception>
     public static IReadOnlyList<ResolvedNode> Resolve(IEnumerable<GovernanceNode> nodesInTreeOrder)
     {
         ArgumentNullException.ThrowIfNull(nodesInTreeOrder);
@@ -34,6 +34,9 @@ public static class Inheritance
 
         foreach (var node in nodesInTreeOrder)
         {
+            node.Cycle?.EnsureValid();
+            node.Owner?.EnsureValid();
+
             ResolvedNode result;
             if (node.ParentKey is not { } parentKey)
             {
@@ -68,5 +71,5 @@ public static class Inheritance
         node.CanSetValues && node.Owner is { } owner ? new Inherited<OwnerId>(owner, node.Ref) : null;
 
     private static Inherited<ReviewCycle>? OwnCycle(GovernanceNode node) =>
-        node.CanSetValues && node.Cycle is { } cycle && cycle.Months != 0 ? new Inherited<ReviewCycle>(cycle, node.Ref) : null;
+        node.CanSetValues && node.Cycle is { } cycle ? new Inherited<ReviewCycle>(cycle, node.Ref) : null;
 }
