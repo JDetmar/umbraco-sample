@@ -49,13 +49,14 @@ public sealed class GovernancePolicyTests
         // Umbraco's middleware for it authenticates the exposed back-office cookie on any /media/ path with ".deleted.",
         // and the cookie handler renews a sliding ticket on that response, so a copied cookie could be kept alive past
         // the half time-out that the governance list relies on (ADR 0033; threat model 0002, T18). It is off by default.
+        // Configuration keys ignore case, so the search does too; a value set outside the repository is not covered.
         const string Setting = "EnableMediaRecycleBinProtection";
         var root = RepositoryRoot.Find().FullName;
 
         RepositoryRoot.TrackedFiles()
             .Where(path => !path.StartsWith("docs/", StringComparison.Ordinal) && !path.StartsWith("specs/", StringComparison.Ordinal))
             .Where(path => path != "tests/UmbracoSample.Repository.Tests/GovernancePolicyTests.cs")
-            .Where(path => File.Exists(Path.Join(root, path)) && File.ReadAllText(Path.Join(root, path)).Contains(Setting, StringComparison.Ordinal))
+            .Where(path => File.Exists(Path.Join(root, path)) && File.ReadAllText(Path.Join(root, path)).Contains(Setting, StringComparison.OrdinalIgnoreCase))
             .ShouldBeEmpty($"Turning on {Setting} lets a copied back-office cookie be renewed outside the back office; it needs threat model 0002's T18 reviewed first.");
     }
 

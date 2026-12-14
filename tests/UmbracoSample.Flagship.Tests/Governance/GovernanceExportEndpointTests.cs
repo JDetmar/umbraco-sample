@@ -1,3 +1,5 @@
+using System.Buffers;
+using System.IO.Pipelines;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text;
@@ -41,6 +43,7 @@ public sealed class GovernanceExportEndpointTests : IDisposable
     private readonly TestTime _clock = new(SignedIn);
     private readonly ServiceProvider _services;
     private readonly List<IServiceScope> _requests = [];
+    private readonly List<Lifetime> _lifetimes = [];
 
     public GovernanceExportEndpointTests()
     {
@@ -61,14 +64,17 @@ public sealed class GovernanceExportEndpointTests : IDisposable
     {
         var (context, response) = Request(cookie: null);
         context.Request.Headers.Accept = "text/html,application/xhtml+xml";
+        var log = new RecordingLogger<GovernanceExportEndpoint>();
 
-        await Endpoint(disabled: false).HandleAsync(context);
+        await Endpoint(disabled: false, log).HandleAsync(context);
         await response.StartAsync();
 
         context.Response.StatusCode.ShouldBe(401);
         context.Response.Headers.Location.ShouldBeEmpty();
         context.Response.Headers.CacheControl.ToString().ShouldContain("no-store");
         context.Response.ContentType.ShouldBeNull();
+        // Anyone can send these, so they are logged below the production level (ES-048).
+        log.Entries.ShouldBe([(LogLevel.Debug, "Governance list refused with 401: not signed in")]);
     }
 
     [Fact]
@@ -159,10 +165,26 @@ public sealed class GovernanceExportEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task A_list_whose_response_reports_the_browser_gone_is_cut_short_and_not_audited()
+    {
+        // As Kestrel does when the connection drops: the response is completed at once, so a flush reports it without
+        // throwing, and RequestAborted is cancelled only later.
+        var (context, _, list) = await ListRequestAsync(new MemoryStream());
+        context.Features.Set<IHttpResponseBodyFeature>(new GoneResponse());
+
+        await list.Endpoint.HandleAsync(context);
+
+        list.Lifetime.Aborted.ShouldBeTrue();
+        list.Audit.Comments.ShouldBeEmpty();
+        list.Log.Messages.ShouldBe(["Governance list stopped: cancelled"]);
+    }
+
+    [Fact]
     public async Task A_write_that_fails_because_the_browser_went_away_is_cut_short_and_not_audited()
     {
-        // As the server does when the connection drops: the request is aborted and the write fails with an IOException.
+        // As a stream-based server does when the connection drops: the request is aborted and the write fails.
         var lifetime = new Lifetime();
+        _lifetimes.Add(lifetime);
         var (context, _, list) = await ListRequestAsync(new DroppedStream(lifetime), lifetime);
 
         await list.Endpoint.HandleAsync(context);
@@ -189,7 +211,12 @@ public sealed class GovernanceExportEndpointTests : IDisposable
     {
         var cookie = await SignInAsync();
         var (context, _) = Request(cookie);
-        lifetime ??= new Lifetime();
+        if (lifetime is null)
+        {
+            lifetime = new Lifetime();
+            _lifetimes.Add(lifetime);
+        }
+
         context.Features.Set<IHttpRequestLifetimeFeature>(lifetime);
         context.Response.Body = body;
         return (context, body, ListOver(lifetime));
@@ -217,6 +244,7 @@ public sealed class GovernanceExportEndpointTests : IDisposable
     public void Dispose()
     {
         _requests.ForEach(scope => scope.Dispose());
+        _lifetimes.ForEach(lifetime => lifetime.Dispose());
         _services.Dispose();
     }
 
@@ -265,7 +293,7 @@ public sealed class GovernanceExportEndpointTests : IDisposable
     /// The list with a user that exists, enabled or not. A refused request never reaches the evaluator, the audit trail
     /// or the entity service, so this test leaves them out.
     /// </summary>
-    private GovernanceExportEndpoint Endpoint(bool disabled)
+    private GovernanceExportEndpoint Endpoint(bool disabled, ILogger<GovernanceExportEndpoint>? log = null)
     {
         var user = new User(new GlobalSettings(), 7, "Ada Example", "ada@example.test", "ada@example.test", string.Empty, null, [], [], []) { IsApproved = !disabled };
         var authorization = new ExportAuthorization(
@@ -273,7 +301,7 @@ public sealed class GovernanceExportEndpointTests : IDisposable
             ExportAuthorizationTests.FakeEntityService.Create(),
             new FixedOptions<GlobalSettings>(new GlobalSettings { TimeOut = TimeOut }),
             _clock);
-        return new GovernanceExportEndpoint(authorization, evaluator: null!, audit: null!, entities: null!, _clock, NullLogger<GovernanceExportEndpoint>.Instance);
+        return new GovernanceExportEndpoint(authorization, evaluator: null!, audit: null!, entities: null!, _clock, log ?? NullLogger<GovernanceExportEndpoint>.Instance);
     }
 
     private sealed record Listing(GovernanceExportEndpoint Endpoint, RecordingAudit Audit, RecordingLogger<GovernanceExportEndpoint> Log, Lifetime Lifetime);
@@ -319,6 +347,46 @@ public sealed class GovernanceExportEndpointTests : IDisposable
             WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
     }
 
+    /// <summary>A response whose client has gone: every flush reports the response completed, as Kestrel's does.</summary>
+    private sealed class GoneResponse : IHttpResponseBodyFeature
+    {
+        public Stream Stream => Stream.Null;
+
+        public PipeWriter Writer { get; } = new GoneWriter();
+
+        public void DisableBuffering()
+        {
+        }
+
+        public Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task SendFileAsync(string path, long offset, long? count, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task CompleteAsync() => Task.CompletedTask;
+
+        private sealed class GoneWriter : PipeWriter
+        {
+            private readonly ArrayBufferWriter<byte> _buffer = new();
+
+            public override void Advance(int bytes) => _buffer.Advance(bytes);
+
+            public override Memory<byte> GetMemory(int sizeHint = 0) => _buffer.GetMemory(sizeHint);
+
+            public override Span<byte> GetSpan(int sizeHint = 0) => _buffer.GetSpan(sizeHint);
+
+            public override ValueTask<FlushResult> FlushAsync(CancellationToken cancellationToken = default) =>
+                new(new FlushResult(isCanceled: false, isCompleted: true));
+
+            public override void CancelPendingFlush()
+            {
+            }
+
+            public override void Complete(Exception? exception = null)
+            {
+            }
+        }
+    }
+
     /// <summary>The audit trail, recording each entry's text (ES-004). Any call other than adding an entry fails the test.</summary>
     public class RecordingAudit : DispatchProxy
     {
@@ -338,10 +406,12 @@ public sealed class GovernanceExportEndpointTests : IDisposable
         }
     }
 
-    /// <summary>A log that records each formatted message.</summary>
+    /// <summary>A log that records each entry's level and formatted message.</summary>
     private sealed class RecordingLogger<T> : ILogger<T>
     {
-        public List<string> Messages { get; } = [];
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IEnumerable<string> Messages => Entries.Select(entry => entry.Message);
 
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull => null;
@@ -349,7 +419,7 @@ public sealed class GovernanceExportEndpointTests : IDisposable
         public bool IsEnabled(LogLevel logLevel) => true;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-            Messages.Add(formatter(state, exception));
+            Entries.Add((logLevel, formatter(state, exception)));
     }
 
     /// <summary>

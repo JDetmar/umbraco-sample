@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO.Pipelines;
 using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -62,21 +63,32 @@ public sealed partial class GovernanceExportEndpoint(
 
         using var timeout = new CancellationTokenSource(Deadline, clock);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, context.RequestAborted);
-        IReadOnlyList<PageRow> rows;
+        IReadOnlyList<PageRow>? rows;
         try
         {
             rows = await WriteAsync(context, decision.Scope, stop.Token);
         }
         catch (Exception exception) when (stop.IsCancellationRequested && exception is OperationCanceledException or IOException)
         {
-            // Cut the response short, so the browser shows a failed download rather than a partial file as complete.
-            LogStopped(logger, timeout.IsCancellationRequested ? "timed out" : "cancelled");
-            context.Abort();
+            Stop(context, timeout.IsCancellationRequested ? "timed out" : "cancelled");
+            return;
+        }
+
+        if (rows is null)
+        {
+            Stop(context, "cancelled");
             return;
         }
 
         await AuditAsync(user, rows);
         LogSent(logger, rows.Count);
+    }
+
+    /// <summary>Cuts the response short, so the browser shows a failed download rather than a partial file as complete.</summary>
+    private void Stop(HttpContext context, string outcome)
+    {
+        LogStopped(logger, outcome);
+        context.Abort();
     }
 
     private async Task RefuseAsync(HttpContext context, ExportDecision decision)
@@ -101,7 +113,8 @@ public sealed partial class GovernanceExportEndpoint(
         }
     }
 
-    private async Task<IReadOnlyList<PageRow>> WriteAsync(HttpContext context, ExportScope scope, CancellationToken cancellationToken)
+    /// <summary>Writes the list and returns its rows, or null when the response reports the client gone.</summary>
+    private async Task<IReadOnlyList<PageRow>?> WriteAsync(HttpContext context, ExportScope scope, CancellationToken cancellationToken)
     {
         var snapshot = evaluator.Evaluate(cancellationToken);
         var rows = scope.Select(snapshot.Nodes, snapshot.Result.Rows);
@@ -112,7 +125,9 @@ public sealed partial class GovernanceExportEndpoint(
 
         // The domain leads the first piece with the byte-order mark, so the encoding adds none of its own. Every flush
         // takes the stop token: a StreamWriter would flush again without it when disposed, and a browser that stopped
-        // reading would then hold the list past its deadline.
+        // reading would then hold the list past its deadline. A flush that reports the response completed means the
+        // client has gone: the server completes the response at once and cancels RequestAborted only later, so the
+        // flush can say so before the token does.
         var body = response.BodyWriter;
         var unflushed = 0;
         foreach (var line in GovernanceCsv.Lines(rows))
@@ -120,13 +135,18 @@ public sealed partial class GovernanceExportEndpoint(
             unflushed += (int)Utf8WithoutPreamble.GetBytes(line, body);
             if (unflushed >= FlushSize)
             {
-                await body.FlushAsync(cancellationToken);
+                if (Gone(await body.FlushAsync(cancellationToken)))
+                {
+                    return null;
+                }
+
                 unflushed = 0;
             }
         }
 
-        await body.FlushAsync(cancellationToken);
-        return rows;
+        return Gone(await body.FlushAsync(cancellationToken)) ? null : rows;
+
+        static bool Gone(FlushResult flushed) => flushed.IsCompleted || flushed.IsCanceled;
     }
 
     /// <summary>
