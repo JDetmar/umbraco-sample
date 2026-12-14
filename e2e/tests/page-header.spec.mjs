@@ -20,7 +20,13 @@ const contrast = (a, b) => {
   return (light + 0.05) / (dark + 0.05);
 };
 const rgbOf = (css) => css.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
-const hexOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.trim().slice(i, i + 2), 16));
+// An opaque colour token as the stylesheet carries it: #rrggbb, or #rgb where the minifier shortened it.
+const hexOf = (value) => {
+  const hex = value.trim().slice(1);
+  const pairs = hex.length === 3 ? [...hex].map((digit) => digit + digit) : hex.match(/../g);
+  if (!/^[0-9a-f]+$/i.test(hex) || pairs?.length !== 3) throw new Error(`not an opaque hex colour: ${value}`);
+  return pairs.map((pair) => parseInt(pair, 16));
+};
 
 /** The colour the browser painted at one point of the window, read from a screenshot of that point. */
 async function paintedAt(page, x, y) {
