@@ -28,11 +28,11 @@ This is the spike FR-023 and the spec's assumptions asked for.
   A navigation carries no `Authorization` header, so OpenIddict finds no token and refuses the request.
 
 **Consequence**: the export cannot live under the Management API if editors are to open it by address.
-The spec says this comes back to the owner before code; ADR 0033, in this pull request, proposes R2 for the owner's approval.
+The spec says this comes back to the owner before code; ADR 0033 records R2; the owner accepted it on 2026-12-13.
 
 ## R2. The export authenticates with Umbraco's "exposed" back-office cookie, and checks the user again on every request
 
-**Decision (proposed to the owner in ADR 0033, which amends ADR 0018)**: the export is `GET /umbraco/governance/pages.csv`, an ordinary ASP.NET Core endpoint in the shared Governance library.
+**Decision (ADR 0033, which amends ADR 0018; accepted by the owner on 2026-12-13)**: the export is `GET /umbraco/governance/pages.csv`, an ordinary ASP.NET Core endpoint in the shared Governance library.
 It authenticates with the authentication scheme `UmbracoBackOfficeExposed`, by calling `AuthenticateAsync` itself and writing 401 or 403 itself, as Umbraco's `ProtectRecycleBinMediaMiddleware` does, so the cookie handler's default challenge (a redirect to a sign-in page) never runs.
 It refuses a ticket issued more than half the back-office time-out ago, or before the user's last password change.
 On every request it then loads the user by id through Umbraco's user service and refuses the request unless the account exists, is not disabled or locked out, and has the Content section.
@@ -217,7 +217,7 @@ The back office reads that header and shows each message as a notification (`src
 - **Does not reach the editor: scheduled publishing.**
   The scheduled publisher runs with no editor present.
 
-So FR-020 and SC-009 hold for publishing one page, and not for publishing a section with its descendants or on a schedule.
+So the warning reaches the editor for publishing one page, and not for publishing a section with its descendants or on a schedule.
 Pages published those ways are still counted by the summary (US3), listed by the export (US4) and counted by the daily check (FR-021), so no ownerless page goes unseen; what is lost is the warning at the moment of publishing.
 The owner decided on 2026-12-13 (tasks T005) among these options, and chose option 1; FR-020 and SC-009 are amended to match:
 

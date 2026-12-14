@@ -38,7 +38,8 @@ description: "Task list for page owner and review cycle, inherited down the tree
 - [x] T002 [P] Draft the amendment in docs/adr/ADR-0018-page-owner-and-review-date.md (items 1 to 4 and the clarifications), draft docs/adr/ADR-0033-governance-export-authentication.md for the export's address and authentication, and update docs/adr/README.md (this pull request)
 - [x] T003 [P] Add T18, T19 and the governance list asset to docs/threat-models/0002-azure-environment.md (this pull request)
 - [x] T004 Confirm no new dependency: the Governance library's added reference to `Umbraco.Cms.Web.Common` is already approved in docs/dependencies.md (research R16)
-- [x] T005 Owner: approve the ADR 0018 amendment and ADR 0033 (the export's address and authentication), accept T18 and T19 with their residuals, choose how FR-020 treats Publish with descendants and scheduled publishing (research R10, options 1 to 3), and confirm that DEV-020 should name the export among the actions it covers; record the decisions in docs/adr/ADR-0018-page-owner-and-review-date.md, docs/adr/ADR-0033-governance-export-authentication.md, docs/adr/README.md and docs/threat-models/0002-azure-environment.md, and in spec.md only through the owner's own amendment if option 1 is chosen. Done 2026-12-13 (PR #174): amendment and ADR 0033 approved, T18 and T19 accepted, option 1 chosen and FR-020 and SC-009 amended, DEV-020 addition confirmed
+- [x] T005 Owner: approve the ADR 0018 amendment and ADR 0033 (the export's address and authentication), accept T18 and T19 with their residuals, choose how FR-020 treats Publish with descendants and scheduled publishing (research R10, options 1 to 3), and confirm that DEV-020 should name the export among the actions it covers; record the decisions in docs/adr/ADR-0018-page-owner-and-review-date.md, docs/adr/ADR-0033-governance-export-authentication.md, docs/adr/README.md and docs/threat-models/0002-azure-environment.md, and in spec.md only through the owner's own amendment if option 1 is chosen
+  - Done 2026-12-13 (PR #174): amendment and ADR 0033 approved, T18 and T19 accepted, option 1 chosen and FR-020 and SC-009 amended, DEV-020 addition confirmed
 
 ---
 
@@ -203,7 +204,7 @@ Domain pairs are test-first: write the tests, see them fail, then implement (ES-
 
 **Purpose**: The lasting documents and the definition of done (ES-037)
 
-- [ ] T071 [P] Keep docs/traceability.md and docs/engineering-conformance.yml current in each pull request: a status changes only with evidence, and DEV-020 names (confirmed by the owner in T005) the export among the actions it covers
+- [ ] T071 [P] Keep docs/traceability.md and docs/engineering-conformance.yml current in each pull request: a status changes only with evidence, and, in the export's pull request (PR 4), add the governance export to DEV-020's actions (confirmed by the owner in T005)
 - [ ] T072 [P] Keep specs/20261206-234234-page-owner-review-cycle/research.md's implementation-time checks honest: when a check (R4, R7, R10, R11, R13) is settled, say so in the pull request that settles it, without editing the spec
 - [ ] T073 Re-approve visual baselines with `make e2e-update-snapshots` only if a public page changes, which this feature should not do (spec, "Any change to what visitors see" is out of scope)
 - [ ] T074 Run `make e2e` in PR 3 and PR 4 to show public pages are unchanged

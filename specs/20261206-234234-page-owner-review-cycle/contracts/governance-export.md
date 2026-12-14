@@ -8,7 +8,7 @@
 
 No parameters, no body.
 The address is fixed and given in the editor guide (FR-023).
-It replaces the Management API address in ADR 0018, which a browser cannot open directly (research R1); [ADR 0033](../../../docs/adr/ADR-0033-governance-export-authentication.md) proposes the change to the owner.
+It replaces the Management API address in ADR 0018, which a browser cannot open directly (research R1); [ADR 0033](../../../docs/adr/ADR-0033-governance-export-authentication.md) records the change, accepted by the owner on 2026-12-13.
 
 ## Authentication and authorization
 

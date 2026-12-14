@@ -62,7 +62,7 @@ An editor responsible for a section sets a content owner and a review cycle on t
 8. **Given** a folder that holds pages, with an owner and a cycle set on the folder, **When** the summary is produced, **Then** the pages in it take those values, and the folder is named as their section.
 9. **Given** a page that still holds an old review date, **When** its due date is worked out, **Then** the old date plays no part in it.
 10. **Given** the later step that removes the old review date, **When** an editor opens a page after it, **Then** the old review date is gone and the three new fields and their values are unchanged.
-11. **Given** a page with no effective owner (including one whose effective owner's account is disabled or deleted), **When** an editor publishes that page on its own, **Then** the page publishes and the back office warns the editor that the page has no effective owner; **and when** it is published with its parent's descendants or on a schedule, **Then** it publishes with no warning and is counted in the summary.
+11. **Given** a page with no effective owner (including one whose effective owner's account is disabled or deleted), **When** an editor publishes that page on its own, **Then** the page publishes and the back office warns the editor that the page has no effective owner; **and when** it is published with its parent's descendants or on a schedule, **Then** it publishes and is counted in the summary.
 12. **Given** a page that has an active effective owner (on itself or inherited), **When** an editor publishes it, **Then** the page publishes with no missing-owner warning; **and given** a page with no effective owner saved as a draft, **When** an editor saves it, **Then** no missing-owner warning is shown.
 
 ---
@@ -177,7 +177,7 @@ Findings, summary and list
 Decided by the owner on 2026-12-12 (FR-020 and FR-021 extend ADR 0018, which is amended before any code):
 
 - **FR-019**: The default review cycle MUST be a single 12-month default for every page type, applied whenever neither the page nor any page or folder above it sets a cycle (confirming FR-003 and ADR 0018; no per-type default).
-- **FR-020**: When an editor publishes a single page with no effective owner (including one whose effective owner's account is disabled or deleted), the site MUST allow the publish and MUST warn the editor in the back office that the page has no effective owner. Saving a draft MUST NOT raise this warning. Publishing with descendants and scheduled publishing MUST succeed and give no warning; the pages they publish are found by the summary, the list and the scheduled check (amended by the owner on 2026-12-13).
+- **FR-020**: When an editor publishes a single page with no effective owner (including one whose effective owner's account is disabled or deleted), the site MUST allow the publish and MUST warn the editor in the back office that the page has no effective owner. Saving a draft MUST NOT raise this warning. Publishing with descendants and scheduled publishing MUST succeed and need not warn, because Umbraco gives the editor no response on those paths; the pages they publish are found by the summary, the list and the scheduled check (amended by the owner on 2026-12-13).
 - **FR-021**: In addition to running on demand for the summary and the list, the site MUST evaluate findings on a recurring schedule (on the scheduling server only, where server roles are separated) and record the per-site counts for each finding where operator monitoring can alert on them. Scheduled output MUST NOT contain owner names or email addresses, and MUST NOT send messages to owners.
 
 ### Content the Editor Manages
@@ -262,7 +262,7 @@ No third party is added: no script, host, frame or tracker. The only personal da
 - Telling owners by message which pages are due (the weekly digest). Deferred by the owner on 2026-11-26 in ADR 0018; choosing how it is delivered is a new decision.
 - A one-click "mark reviewed" action in the back office. ADR 0018 leaves it until editors find the field awkward.
 - A page of its own in the back office for the list. ADR 0018 chose the download.
-- Carrying real review dates over from the first version. A site with real dates would need that step before the old field is removed; this repository has none.
+- Carrying real review dates over from the first version. A site with real dates would need them converted when it takes the first step of the retirement (ADR 0018, amended item 3, decided by the owner on 2026-12-13); this repository has none.
 - Any change to what visitors see.
 
 ## Owner Approval
@@ -270,4 +270,5 @@ No third party is added: no script, host, frame or tracker. The only personal da
 - **Approved**: 2026-12-12, [PR #143](https://github.com/JDetmar/umbraco-sample/pull/143)
 - The owner approved this spec in the authoring session on 2026-12-12, after answering FR-019 (A), FR-020 (B) and FR-021 (B); the approval covers the assumptions and the two-step retirement of the old review date under ADR 0031 (FR-007, FR-022).
 - Recorded by the authoring agent at the owner's instruction; the agent did not approve it.
-- **Amended**: 2026-12-13, [PR #174](https://github.com/JDetmar/umbraco-sample/pull/174): the owner narrowed FR-020 and SC-009 to publishing a single page (Clarifications, session 2026-12-13). Recorded by the planning agent at the owner's instruction.
+- **Amended**: 2026-12-13, [PR #174](https://github.com/JDetmar/umbraco-sample/pull/174): the owner narrowed FR-020 and SC-009 to publishing a single page (Clarifications, session 2026-12-13), and aligned the out-of-scope note on carrying review dates over with ADR 0018's amended item 3.
+- Recorded by the planning agent at the owner's instruction; the agent did not approve it.
