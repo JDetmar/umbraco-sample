@@ -22,6 +22,7 @@ public static class Findings
     /// <summary>How many days after today a due date still counts as due soon.</summary>
     public const int DueSoonDays = 30;
 
+    /// <summary>The findings of one page, judged against today.</summary>
     /// <param name="hasOwner">Whether the page has an active effective owner.</param>
     /// <param name="due">The page's due date; null while the governance start date is not set.</param>
     /// <param name="today">Today, in UTC.</param>

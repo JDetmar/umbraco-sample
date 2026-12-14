@@ -122,12 +122,8 @@ public sealed class SiteSummaryTests
             Page(3, 0, Owner("99"), name: "Deleted owner's section"),
             Page(4, 3));
 
-        foreach (var key in new[] { Key(1), Key(2), Key(3), Key(4) })
-        {
-            var row = result.Rows.Single(row => row.Key == key);
-            row.Owner.ShouldBeNull();
-            row.Findings.HasFlag(Finding.NoOwner).ShouldBeTrue();
-        }
+        var affected = new[] { Key(1), Key(2), Key(3), Key(4) }.Select(key => result.Rows.Single(row => row.Key == key));
+        affected.ShouldAllBe(row => row.Owner == null && row.Findings.HasFlag(Finding.NoOwner));
 
         // The row still says where the owner was set, so an editor can find the page to fix.
         result.Rows.Single(row => row.Key == Key(2)).OwnerSetOn.ShouldBe(new NodeRef(Key(1), "Disabled owner's section"));

@@ -43,18 +43,16 @@ public sealed class DueDateTests
     public void A_reviewed_page_is_due_one_cycle_after_its_review_and_never_more_than_one_cycle_from_today() =>
         Gen.Select(GenDate, GenDate, GenCycle).Sample((reviewed, today, cycle) =>
         {
-            var due = DueDate.For(Key, Start, reviewed, cycle, Start, today);
-
-            due.ShouldNotBeNull();
-            due.Value.ShouldBeLessThanOrEqualTo(today.AddMonths(cycle.Months));
-            due.Value.ShouldBeGreaterThan(reviewed > today ? today : reviewed);
+            var due = DueDate.For(Key, Start, reviewed, cycle, Start, today).ShouldNotBeNull();
+            due.ShouldBeLessThanOrEqualTo(today.AddMonths(cycle.Months));
+            due.ShouldBeGreaterThan(reviewed > today ? today : reviewed);
             if (reviewed <= today)
             {
-                due.Value.ShouldBe(reviewed.AddMonths(cycle.Months));
+                due.ShouldBe(reviewed.AddMonths(cycle.Months));
             }
             else
             {
-                due.Value.ShouldBe(today.AddMonths(cycle.Months));
+                due.ShouldBe(today.AddMonths(cycle.Months));
             }
         });
 
@@ -63,22 +61,18 @@ public sealed class DueDateTests
     [Fact]
     public void A_page_created_before_the_start_gets_its_first_due_date_in_the_cycle_after_the_start()
     {
-        var due = DueDate.For(Key, created: new DateOnly(2020, 5, 5), lastReviewed: null, Cycle(12), Start, Today);
-
-        due.ShouldNotBeNull();
-        due.Value.ShouldBeGreaterThanOrEqualTo(Start);
-        due.Value.ShouldBeLessThan(Start.AddMonths(12));
+        var due = DueDate.For(Key, created: new DateOnly(2020, 5, 5), lastReviewed: null, Cycle(12), Start, Today).ShouldNotBeNull();
+        due.ShouldBeGreaterThanOrEqualTo(Start);
+        due.ShouldBeLessThan(Start.AddMonths(12));
     }
 
     [Fact]
     public void A_page_created_after_the_start_gets_its_first_due_date_in_the_cycle_after_its_creation()
     {
         var created = new DateOnly(2026, 6, 15);
-        var due = DueDate.For(Key, created, lastReviewed: null, Cycle(6), Start, Today);
-
-        due.ShouldNotBeNull();
-        due.Value.ShouldBeGreaterThanOrEqualTo(created);
-        due.Value.ShouldBeLessThan(created.AddMonths(6));
+        var due = DueDate.For(Key, created, lastReviewed: null, Cycle(6), Start, Today).ShouldNotBeNull();
+        due.ShouldBeGreaterThanOrEqualTo(created);
+        due.ShouldBeLessThan(created.AddMonths(6));
     }
 
     [Fact]
@@ -86,11 +80,9 @@ public sealed class DueDateTests
         Gen.Select(Gen.Guid, GenDate, GenDate, GenCycle).Sample((key, created, start, cycle) =>
         {
             var anchor = created > start ? created : start;
-            var due = DueDate.For(key, created, lastReviewed: null, cycle, start, Today);
-
-            due.ShouldNotBeNull();
-            due.Value.ShouldBeGreaterThanOrEqualTo(anchor);
-            due.Value.ShouldBeLessThan(anchor.AddMonths(cycle.Months));
+            var due = DueDate.For(key, created, lastReviewed: null, cycle, start, Today).ShouldNotBeNull();
+            due.ShouldBeGreaterThanOrEqualTo(anchor);
+            due.ShouldBeLessThan(anchor.AddMonths(cycle.Months));
         });
 
     [Fact]

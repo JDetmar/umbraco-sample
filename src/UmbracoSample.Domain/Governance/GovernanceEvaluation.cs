@@ -9,6 +9,7 @@ public sealed record GovernanceResult(IReadOnlyList<PageRow> Rows, IReadOnlyList
 /// </summary>
 public static class GovernanceEvaluation
 {
+    /// <summary>Evaluates every site of the walk at once.</summary>
     /// <param name="nodesInTreeOrder">The walk's nodes, every parent before its children; each root is a site.</param>
     /// <param name="owners">The owners the nodes name, by id. An id that is missing is a deleted account.</param>
     /// <param name="startDate">The environment's governance start date, if set.</param>
