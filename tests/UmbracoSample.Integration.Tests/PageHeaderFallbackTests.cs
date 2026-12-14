@@ -110,17 +110,23 @@ public sealed class PageHeaderFallbackTests(SiteFixture site)
     private static DocumentValue Value(string alias, object? value) => new(alias, value);
 
     private static object[] Media(Guid media) =>
-        [new { key = Guid.NewGuid(), mediaKey = media, mediaTypeAlias = "Image", crops = Array.Empty<object>(), focalPoint = (object?)null }];
+        [new MediaPick(Guid.NewGuid(), media, "Image", [])];
 
     /// <summary>A Block List value holding one page header, as the back office saves it.</summary>
     private static object Blocks(Guid block, DocumentValue[] values) => new
     {
         contentData = new[] { new { contentTypeKey = PageHeaderType, key = block, values } },
         settingsData = Array.Empty<object>(),
-        expose = new[] { new { contentKey = block, culture = (string?)null, segment = (string?)null } },
+        expose = new[] { new BlockExpose(block) },
         layout = new Dictionary<string, object>
         {
             ["Umbraco.BlockList"] = new[] { new { contentKey = block } },
         },
     };
 }
+
+/// <summary>One image in a media picker's value, as the back office saves it: no crops and no focal point.</summary>
+internal sealed record MediaPick(Guid Key, Guid MediaKey, string MediaTypeAlias, IReadOnlyList<object> Crops, object? FocalPoint = null);
+
+/// <summary>A block exposed for the invariant culture and segment, which stay null.</summary>
+internal sealed record BlockExpose(Guid ContentKey, string? Culture = null, string? Segment = null);

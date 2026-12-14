@@ -101,9 +101,8 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
         image.GetAttribute("sizes").ShouldBe("(min-width: 76rem) 74rem, calc(100vw - 2rem)");
         var candidates = image.GetAttribute("srcset").ShouldNotBeNull().Split(", ");
         candidates.Select(candidate => candidate[(candidate.LastIndexOf(' ') + 1)..]).ShouldBe(["400w", "800w", "1200w", "1600w"]);
-        foreach (var candidate in candidates)
+        foreach (var parts in candidates.Select(candidate => candidate.Split(' ')))
         {
-            var parts = candidate.Split(' ');
             parts[0].ShouldContain(file);
             parts[0].ShouldContain($"width={parts[1][..^1]}");
         }
