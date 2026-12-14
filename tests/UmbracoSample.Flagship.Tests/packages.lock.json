@@ -2620,7 +2620,7 @@
       "umbracosample.governance": {
         "type": "Project",
         "dependencies": {
-          "Umbraco.Cms.Core": "[17.9.0, )",
+          "Umbraco.Cms.Web.Common": "[17.9.0, )",
           "UmbracoSample.Domain": "[1.0.0, )"
         }
       },

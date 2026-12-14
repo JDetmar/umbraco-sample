@@ -32,7 +32,7 @@ public sealed class PublishedTreeReaderTests
             .Child(People, Page(Person, "Ada"))
             .Child(Home, Other(Settings, "Settings"));
 
-        var nodes = PublishedTreeReader.Walk(tree);
+        var nodes = Walk(tree);
 
         nodes.Select(node => node.Name).ShouldBe(["Home", "About", "Team", "People", "Ada", "Settings"]);
         nodes.Select(node => node.ParentKey).ShouldBe([null, Home, About, Home, People, Home]);
@@ -41,12 +41,23 @@ public sealed class PublishedTreeReaderTests
     }
 
     [Fact]
+    public void A_cancelled_walk_stops_before_reading_another_item()
+    {
+        // The list stops when its caller goes away or after its deadline (contracts/governance-export.md, "Limits").
+        var tree = new FakeTree().Root(Page(Home, "Home")).Child(Home, Page(About, "About"));
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+
+        Should.Throw<OperationCanceledException>(() => PublishedTreeReader.Walk(tree, cancelled.Token));
+    }
+
+    [Fact]
     public void Each_root_is_walked_in_turn()
     {
         var tree = new FakeTree().Root(Page(Home, "Site A")).Root(Page(About, "Site B")).Child(About, Page(Team, "B child"));
 
         Guid? about = About;
-        PublishedTreeReader.Walk(tree).Select(node => (node.Name, node.ParentKey)).ShouldBe([("Site A", null), ("Site B", null), ("B child", about)]);
+        Walk(tree).Select(node => (node.Name, node.ParentKey)).ShouldBe([("Site A", null), ("Site B", null), ("B child", about)]);
     }
 
     [Fact]
@@ -58,13 +69,13 @@ public sealed class PublishedTreeReaderTests
             tree.Child(Key(level - 1), Page(Key(level), $"Level {level}"));
         }
 
-        PublishedTreeReader.Walk(tree).Count.ShouldBe(5_000);
+        Walk(tree).Count.ShouldBe(5_000);
     }
 
     [Fact]
     public void The_stored_owner_id_is_read_whatever_number_type_the_cache_returns()
     {
-        var nodes = PublishedTreeReader.Walk(new FakeTree()
+        var nodes = Walk(new FakeTree()
             .Root(Page(Home, "Home", (GovernanceAliases.Owner, -1)))
             .Child(Home, Page(About, "About", (GovernanceAliases.Owner, 42L)))
             .Child(Home, Folder(People, "People", (GovernanceAliases.Owner, "7"))));
@@ -77,12 +88,12 @@ public sealed class PublishedTreeReaderTests
     [InlineData("")]
     [InlineData("  ")]
     public void No_stored_owner_is_no_owner(string? stored) =>
-        PublishedTreeReader.Walk(new FakeTree().Root(Page(Home, "Home", (GovernanceAliases.Owner, stored)))).Single().Owner.ShouldBeNull();
+        Walk(new FakeTree().Root(Page(Home, "Home", (GovernanceAliases.Owner, stored)))).Single().Owner.ShouldBeNull();
 
     [Fact]
     public void The_cycle_is_read_from_the_dropdown_item()
     {
-        var nodes = PublishedTreeReader.Walk(new FakeTree()
+        var nodes = Walk(new FakeTree()
             .Root(Page(Home, "Home", (GovernanceAliases.Cycle, "6 months")))
             .Child(Home, Folder(People, "People", (GovernanceAliases.Cycle, "24 months"))));
 
@@ -94,13 +105,13 @@ public sealed class PublishedTreeReaderTests
     [InlineData(null)]
     [InlineData("18 months")]
     public void An_unset_or_unknown_cycle_is_not_set_so_the_page_inherits(string? stored) =>
-        PublishedTreeReader.Walk(new FakeTree().Root(Page(Home, "Home", (GovernanceAliases.Cycle, stored)))).Single().Cycle.ShouldBeNull();
+        Walk(new FakeTree().Root(Page(Home, "Home", (GovernanceAliases.Cycle, stored)))).Single().Cycle.ShouldBeNull();
 
     [Fact]
     public void Last_reviewed_is_read_from_a_page_only()
     {
         var reviewed = new DateOnly(2026, 3, 4);
-        var nodes = PublishedTreeReader.Walk(new FakeTree()
+        var nodes = Walk(new FakeTree()
             .Root(Page(Home, "Home", (GovernanceAliases.LastReviewed, reviewed)))
             .Child(Home, Page(About, "About", (GovernanceAliases.LastReviewed, null)))
             .Child(Home, Other(Settings, "Settings", (GovernanceAliases.LastReviewed, reviewed))));
@@ -111,7 +122,7 @@ public sealed class PublishedTreeReaderTests
     [Fact]
     public void Only_pages_have_an_address()
     {
-        var nodes = PublishedTreeReader.Walk(new FakeTree()
+        var nodes = Walk(new FakeTree()
             .Root(Page(Home, "Home"))
             .Child(Home, Folder(People, "People"))
             .Child(Home, Other(Settings, "Settings")));
@@ -122,7 +133,7 @@ public sealed class PublishedTreeReaderTests
     [Fact]
     public void An_item_that_is_not_governed_passes_nothing_down_even_if_it_has_the_fields()
     {
-        var node = PublishedTreeReader.Walk(new FakeTree().Root(Other(Settings, "Settings", (GovernanceAliases.Owner, 9), (GovernanceAliases.Cycle, "3 months")))).Single();
+        var node = Walk(new FakeTree().Root(Other(Settings, "Settings", (GovernanceAliases.Owner, 9), (GovernanceAliases.Cycle, "3 months")))).Single();
 
         node.Owner.ShouldBeNull();
         node.Cycle.ShouldBeNull();
@@ -133,7 +144,7 @@ public sealed class PublishedTreeReaderTests
     {
         var item = Page(Home, "Home") with { Created = new DateTime(2026, 5, 31, 23, 30, 0, DateTimeKind.Utc) };
 
-        PublishedTreeReader.Walk(new FakeTree().Root(item)).Single().Created.ShouldBe(new DateOnly(2026, 5, 31));
+        Walk(new FakeTree().Root(item)).Single().Created.ShouldBe(new DateOnly(2026, 5, 31));
     }
 
     [Fact]
@@ -142,8 +153,10 @@ public sealed class PublishedTreeReaderTests
         var local = new DateTime(2026, 5, 31, 23, 30, 0, DateTimeKind.Local);
         var item = Page(Home, "Home") with { Created = local };
 
-        PublishedTreeReader.Walk(new FakeTree().Root(item)).Single().Created.ShouldBe(DateOnly.FromDateTime(local.ToUniversalTime()));
+        Walk(new FakeTree().Root(item)).Single().Created.ShouldBe(DateOnly.FromDateTime(local.ToUniversalTime()));
     }
+
+    private static IReadOnlyList<GovernanceNode> Walk(IPublishedTree tree) => PublishedTreeReader.Walk(tree, TestContext.Current.CancellationToken);
 
     private static Guid Key(int i) => new(i, 0, 0, new byte[8]);
 

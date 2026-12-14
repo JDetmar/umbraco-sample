@@ -23,7 +23,7 @@ public sealed class SharedLibraryPolicyTests
         { "UmbracoSample.Security", [] },
         { "UmbracoSample.Components", ["Umbraco.Cms.Web.Common"] },
         { "UmbracoSample.Views", ["Umbraco.Cms.Web.Common"] },
-        { "UmbracoSample.Governance", ["Umbraco.Cms.Core"] },
+        { "UmbracoSample.Governance", ["Umbraco.Cms.Web.Common"] },
         {
             "UmbracoSample.Hosting",
             ["Umbraco.Cms", "uSync", "Umbraco.StorageProviders.AzureBlob", "Azure.Extensions.AspNetCore.DataProtection.Blobs", "Azure.Extensions.AspNetCore.DataProtection.Keys"]

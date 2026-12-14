@@ -1,0 +1,186 @@
+using System.Globalization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
+using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Cache;
+using Umbraco.Cms.Core.Configuration.Models;
+using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Models.Membership;
+using Umbraco.Cms.Core.Services;
+using Umbraco.Extensions;
+using UmbracoSample.Domain.Governance;
+
+namespace UmbracoSample.Governance;
+
+/// <summary>Why the list was refused, for the log line, which never names the user (ES-025).</summary>
+public enum ExportRefusal
+{
+    /// <summary>Not refused.</summary>
+    None,
+
+    /// <summary>No valid back-office cookie, or one with no user id.</summary>
+    NotSignedIn,
+
+    /// <summary>The cookie was issued more than half the back-office time-out ago, or would be renewed now.</summary>
+    StaleTicket,
+
+    /// <summary>The cookie was issued before the user's password last changed.</summary>
+    PasswordChanged,
+
+    /// <summary>The cookie names a user that does not exist.</summary>
+    NoSuchUser,
+
+    /// <summary>The user is disabled or locked out.</summary>
+    UserBlocked,
+
+    /// <summary>None of the user's groups gives the Content section.</summary>
+    NoContentSection,
+}
+
+/// <summary>What the back-office cookie says, as far as the list trusts it: the user's id and the ticket's times.</summary>
+/// <param name="UserId">The user id claim, or null when it is missing or not a number.</param>
+/// <param name="Issued">When the ticket was issued (or last renewed).</param>
+/// <param name="Expires">When the ticket expires.</param>
+public sealed record ExportTicket(int? UserId, DateTimeOffset? Issued, DateTimeOffset? Expires);
+
+/// <summary>The answer to one request for the list.</summary>
+/// <param name="Refusal">Why it was refused, or <see cref="ExportRefusal.None"/>.</param>
+/// <param name="User">The user, loaded for this request, when the list is allowed.</param>
+/// <param name="Scope">The pages the user may download; nothing when refused.</param>
+public sealed record ExportDecision(ExportRefusal Refusal, IUser? User, ExportScope Scope)
+{
+    /// <summary>401 when the cookie does not prove who is asking, 403 when it does and that user may not have the list.</summary>
+    public int StatusCode => Refusal switch
+    {
+        ExportRefusal.None => StatusCodes.Status200OK,
+        ExportRefusal.NotSignedIn or ExportRefusal.StaleTicket or ExportRefusal.PasswordChanged => StatusCodes.Status401Unauthorized,
+        _ => StatusCodes.Status403Forbidden,
+    };
+
+    public static ExportDecision Refuse(ExportRefusal refusal) => new(refusal, null, ExportScope.Under([]));
+}
+
+/// <summary>
+/// Who may download the governance list, and which pages they get (ADR 0033; research R2; contracts/governance-export.md,
+/// "Authentication and authorization" and "Scope"; threat model 0002, T18). The request authenticates with Umbraco's
+/// "exposed" back-office cookie, which a browser sends when an editor opens the address directly. The cookie is trusted
+/// for the user's id and the ticket's times only: its section claims are a snapshot that outlives a disabled account, so
+/// the user, their state, their groups' sections and their start nodes are loaded again on every request.
+/// </summary>
+public sealed class ExportAuthorization(IUserService users, IEntityService entities, IOptionsMonitor<GlobalSettings> global, TimeProvider clock)
+{
+    /// <summary>Umbraco's cookie scheme for back-office users outside the back office (<c>UmbracoBackOfficeExposed</c>).</summary>
+    public const string Scheme = Constants.Security.BackOfficeExposedAuthenticationType;
+
+    /// <summary>Authenticates the request with <see cref="Scheme"/>, without a challenge, and decides.</summary>
+    public async Task<ExportDecision> AuthorizeAsync(HttpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var result = await context.AuthenticateAsync(Scheme);
+        return Decide(result.Succeeded ? Ticket(result.Principal, result.Properties) : null);
+    }
+
+    /// <summary>The ticket the list relies on: the user id claim and the issue and expiry times.</summary>
+    public static ExportTicket Ticket(ClaimsPrincipal principal, AuthenticationProperties properties)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        ArgumentNullException.ThrowIfNull(properties);
+
+        var id = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return new ExportTicket(
+            int.TryParse(id, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var userId) ? userId : null,
+            properties.IssuedUtc,
+            properties.ExpiresUtc);
+    }
+
+    /// <summary>
+    /// Checks, in the contract's order, the first failure deciding: a ticket at all; its age; the user it names exists;
+    /// the ticket is newer than the user's last password change; the user is neither disabled nor locked out; a group
+    /// gives the Content section. Then works out the scope from the user's start nodes.
+    /// </summary>
+    public ExportDecision Decide(ExportTicket? ticket)
+    {
+        if (ticket?.UserId is not { } userId)
+        {
+            return ExportDecision.Refuse(ExportRefusal.NotSignedIn);
+        }
+
+        if (!Fresh(ticket, clock.GetUtcNow(), global.CurrentValue.TimeOut))
+        {
+            return ExportDecision.Refuse(ExportRefusal.StaleTicket);
+        }
+
+        if (users.GetUserById(userId) is not { } user)
+        {
+            return ExportDecision.Refuse(ExportRefusal.NoSuchUser);
+        }
+
+        if (user.LastPasswordChangeDate is { } changed && WholeSeconds(AsUtc(changed)) > WholeSeconds(ticket.Issued!.Value))
+        {
+            return ExportDecision.Refuse(ExportRefusal.PasswordChanged);
+        }
+
+        if (user.UserState is UserState.Disabled or UserState.LockedOut)
+        {
+            return ExportDecision.Refuse(ExportRefusal.UserBlocked);
+        }
+
+        if (!user.AllowedSections.Contains(Constants.Applications.Content, StringComparer.Ordinal))
+        {
+            return ExportDecision.Refuse(ExportRefusal.NoContentSection);
+        }
+
+        return new ExportDecision(ExportRefusal.None, user, Scope(user));
+    }
+
+    /// <summary>
+    /// A ticket is fresh while it is no older than half the back-office time-out. The back office signs in to the scheme
+    /// again with every access token, a quarter of the time-out apart, so an open back office always passes, and a copied
+    /// cookie stops working within half the time-out of the last refresh (threat model 0002, T18). A ticket the cookie
+    /// handler would renew on this response (older than its remaining life) is refused as well, so the list never renews
+    /// a cookie and cannot keep a copied one alive.
+    /// </summary>
+    public static bool Fresh(ExportTicket ticket, DateTimeOffset now, TimeSpan timeOut)
+    {
+        ArgumentNullException.ThrowIfNull(ticket);
+        if (ticket.Issued is not { } issued)
+        {
+            return false;
+        }
+
+        var age = now - issued;
+        return age <= timeOut / 2 && (ticket.Expires is not { } expires || age <= expires - now);
+    }
+
+    /// <summary>
+    /// The pages under the user's content start nodes, from Umbraco's own calculation, which combines the user's start
+    /// nodes with their groups' and drops any in the recycle bin; every site when one is the content root. Computed with
+    /// no cache, so a change to the user or a group applies to the next request.
+    /// </summary>
+    private ExportScope Scope(IUser user)
+    {
+        var ids = user.CalculateContentStartNodeIds(entities, AppCaches.NoCache) ?? [];
+        if (ids.Contains(Constants.System.Root))
+        {
+            return ExportScope.AllSites;
+        }
+
+        return ExportScope.Under(ids
+            .Select(id => entities.GetKey(id, UmbracoObjectTypes.Document))
+            .Where(attempt => attempt.Success)
+            .Select(attempt => attempt.Result));
+    }
+
+    // Umbraco stores the last password change in UTC and may read it back unspecified.
+    // The cookie keeps its issue time in whole seconds (RFC 1123), so a change in the second the ticket was issued
+    // cannot be told apart from one just before it; it counts as before, or a first sign-in right after an account's
+    // password is set would be refused.
+    private static DateTimeOffset WholeSeconds(DateTimeOffset value) =>
+        value.AddTicks(-(value.UtcTicks % TimeSpan.TicksPerSecond));
+
+    private static DateTimeOffset AsUtc(DateTime value) =>
+        new(value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : DateTime.SpecifyKind(value, DateTimeKind.Utc));
+}

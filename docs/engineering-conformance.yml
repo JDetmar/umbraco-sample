@@ -543,12 +543,12 @@ deviations:
     clauses: [ES-026]
     obligations:
       - Tamper-evident audit evidence of security-relevant access, authorization, administrative actions and exports
-    summary: Back-office sign-ins, permission changes and content actions are recorded only in Umbraco's own audit tables in the site database. The site's identity can change or delete those rows, and nothing copies them to a store it cannot write.
+    summary: Back-office sign-ins, permission changes, content actions and downloads of the governance list (/umbraco/governance/pages.csv, one entry per site on its home page) are recorded only in Umbraco's own audit tables in the site database. The site's identity can change or delete those rows, and nothing copies them to a store it cannot write.
     consequence: Someone who takes over the site or its database identity could act in the back office and remove the record of it.
     compensating_controls: Dev only, with synthetic content; Azure SQL keeps point-in-time backups (ADR 0019 tests restoring them); Azure activity logs record infrastructure changes outside the site.
     owner: repository-owner
     opened: 2026-11-30
-    disposition: "Plan Phase 6. Before any environment with real editors: forward Umbraco audit and security notifications (sign-in, failed sign-in, user and group changes, publish and delete, exports) to an append-only store the site can write but not change, such as Log Analytics or an immutable blob container, with a field allowlist (ES-025)."
+    disposition: "Plan Phase 6. Before any environment with real editors: forward Umbraco audit and security notifications (sign-in, failed sign-in, user and group changes, publish and delete, exports, the governance list's download entries) to an append-only store the site can write but not change, such as Log Analytics or an immutable blob container, with a field allowlist (ES-025)."
 
   - id: DEV-021
     kind: gap

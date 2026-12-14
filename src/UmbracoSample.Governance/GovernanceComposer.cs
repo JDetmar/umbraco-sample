@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Cms.Web.Common.ApplicationBuilder;
 
 namespace UmbracoSample.Governance;
 
@@ -18,5 +20,13 @@ public sealed class GovernanceComposer : IComposer
         builder.Services.AddSingleton<OwnerDirectory>();
         builder.Services.AddSingleton<GovernanceEvaluator>();
         builder.AddNotificationHandler<Umbraco.Cms.Core.Notifications.ContentPublishedNotification, MissingOwnerWarning>();
+
+        // The list (ADR 0033): mapped with Umbraco's own endpoints, so every host that takes this library serves it.
+        builder.Services.AddSingleton<ExportAuthorization>();
+        builder.Services.AddSingleton<GovernanceExportEndpoint>();
+        builder.Services.Configure<UmbracoPipelineOptions>(options => options.AddFilter(new UmbracoPipelineFilter("Governance list")
+        {
+            Endpoints = app => app.UseEndpoints(endpoints => GovernanceExportEndpoint.Map(endpoints)),
+        }));
     }
 }

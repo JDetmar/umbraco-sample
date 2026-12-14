@@ -17,9 +17,23 @@ internal sealed class BackOffice : IDisposable
     private const string ClientId = "umbraco-back-office";
     private const string Api = "/umbraco/management/api/v1";
 
+    /// <summary>Umbraco's cookie for back-office users outside the back office, which the token step sets (ADR 0033).</summary>
+    private const string ExposedCookieName = "UMB_UCONTEXT_EXPOSED";
+
     private readonly HttpClient _client;
 
-    private BackOffice(HttpClient client) => _client = client;
+    private BackOffice(HttpClient client, string exposedCookie)
+    {
+        _client = client;
+        ExposedCookie = exposedCookie;
+    }
+
+    /// <summary>
+    /// The exposed back-office cookie as a browser sends it in a <c>Cookie</c> header. It is <c>Secure</c>, which a
+    /// browser accepts on localhost and the cookie container does not over plain HTTP, so it is read from the token
+    /// response itself.
+    /// </summary>
+    public string ExposedCookie { get; }
 
     public static async Task<BackOffice> SignInAsync(HttpClient site, string email, string password, CancellationToken cancellationToken)
     {
@@ -63,7 +77,7 @@ internal sealed class BackOffice : IDisposable
             await EnsureAsync(token, "token", cancellationToken);
             using var json = JsonDocument.Parse(await token.Content.ReadAsStringAsync(cancellationToken));
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", json.RootElement.GetProperty("access_token").GetString());
-            return new BackOffice(client);
+            return new BackOffice(client, Exposed(token));
         }
         catch
         {
@@ -102,6 +116,12 @@ internal sealed class BackOffice : IDisposable
             throw new InvalidOperationException($"{step} answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(cancellationToken)}");
         }
     }
+
+    // Every part of the cookie, in case the cookie manager splits a large one into chunks.
+    private static string Exposed(HttpResponseMessage token) =>
+        string.Join("; ", (token.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [])
+            .Where(cookie => cookie.StartsWith(ExposedCookieName, StringComparison.Ordinal))
+            .Select(cookie => cookie[..cookie.IndexOf(';', StringComparison.Ordinal)]));
 
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }
