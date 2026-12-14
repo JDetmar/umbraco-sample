@@ -36,16 +36,31 @@ public readonly record struct OwnerId
     }
 }
 
-/// <summary>A back-office user who owns pages, as the site shows them (data-model.md, "Owner").</summary>
-/// <param name="Id">The user's id.</param>
-/// <param name="Name">The user's name as Umbraco holds it, which an administrator may have typed as an email address.</param>
-/// <param name="Active">False when the account is disabled; a deleted account has no <see cref="Owner"/> at all (FR-005).</param>
-public sealed record Owner(OwnerId Id, string Name, bool Active)
+/// <summary>
+/// A back-office user who owns pages, as the site may show them (data-model.md, "Owner"). It keeps the display name and
+/// never the name as Umbraco holds it, which an administrator may have typed as an email address, so nothing that reads
+/// an owner from a row or a summary can show an email address (FR-017, ES-025).
+/// </summary>
+public sealed record Owner
 {
+    /// <param name="id">The user's id.</param>
+    /// <param name="name">The user's name as Umbraco holds it; only its display form is kept.</param>
+    /// <param name="active">False when the account is disabled; a deleted account has no <see cref="Owner"/> at all (FR-005).</param>
+    public Owner(OwnerId id, string? name, bool active)
+    {
+        id.EnsureValid();
+        Id = id;
+        DisplayName = string.IsNullOrWhiteSpace(name) || name.Contains('@', StringComparison.Ordinal) ? $"User {id}" : name;
+        Active = active;
+    }
+
+    public OwnerId Id { get; }
+
     /// <summary>
     /// The name to show in the summary and the list: the user's name, or "User <i>id</i>" when the name holds an '@' or is
-    /// blank, so no email address is ever shown (FR-017, research R7).
+    /// blank (research R7).
     /// </summary>
-    public string DisplayName =>
-        string.IsNullOrWhiteSpace(Name) || Name.Contains('@', StringComparison.Ordinal) ? $"User {Id}" : Name;
+    public string DisplayName { get; }
+
+    public bool Active { get; }
 }

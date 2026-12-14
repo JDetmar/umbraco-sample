@@ -12,10 +12,10 @@ public sealed class SiteSummaryTests
 
     private static readonly Dictionary<OwnerId, Owner> Owners = new()
     {
-        [Owner("1")] = new Owner(Owner("1"), "Ada Example", Active: true),
-        [Owner("2")] = new Owner(Owner("2"), "Bo Example", Active: true),
-        [Owner("3")] = new Owner(Owner("3"), "Cy Example", Active: false),
-        [Owner("4")] = new Owner(Owner("4"), "di@example.test", Active: true),
+        [Owner("1")] = new Owner(Owner("1"), "Ada Example", active: true),
+        [Owner("2")] = new Owner(Owner("2"), "Bo Example", active: true),
+        [Owner("3")] = new Owner(Owner("3"), "Cy Example", active: false),
+        [Owner("4")] = new Owner(Owner("4"), "di@example.test", active: true),
     };
 
     // Findings (FR-013)
@@ -297,9 +297,9 @@ public sealed class SiteSummaryTests
     {
         var owners = new Dictionary<OwnerId, Owner>
         {
-            [Owner("1")] = new Owner(Owner("1"), "Sam", Active: true),
-            [Owner("2")] = new Owner(Owner("2"), "Sam", Active: true),
-            [Owner("4")] = new Owner(Owner("4"), "di@example.test", Active: true),
+            [Owner("1")] = new Owner(Owner("1"), "Sam", active: true),
+            [Owner("2")] = new Owner(Owner("2"), "Sam", active: true),
+            [Owner("4")] = new Owner(Owner("4"), "di@example.test", active: true),
         };
 
         var site = GovernanceEvaluation.Evaluate(
@@ -372,6 +372,18 @@ public sealed class SiteSummaryTests
                     site.State.ShouldBe(SiteState.NothingToCheck);
                 }
             }
+        });
+
+    [Fact]
+    public void No_owner_name_in_a_row_or_summary_holds_an_at_sign() =>
+        // Owners named anything at all, emails included: the rows and summaries name them without an '@' (FR-017).
+        Gen.Select(Forest, Gen.String.Array[OwnerIds.Length], Gen.Bool.Array[OwnerIds.Length]).Sample((nodes, names, active) =>
+        {
+            var owners = OwnerIds.Select((id, i) => new Owner(id, i % 2 == 0 ? $"{names[i]}@example.test" : names[i], active[i])).ToDictionary(owner => owner.Id);
+            var result = GovernanceEvaluation.Evaluate(nodes, owners, Start, Today);
+
+            result.Rows.ShouldAllBe(row => row.Owner == null || !row.Owner.DisplayName.Contains('@'));
+            result.Sites.SelectMany(site => site.TopOwners).ShouldAllBe(entry => !entry.Name.Contains('@'));
         });
 
     [Fact]

@@ -12,7 +12,7 @@ internal static class TestTrees
 
     /// <summary>
     /// A generated forest in tree order (every parent before its children): one to forty nodes, a few roots, every kind,
-    /// and owners and cycles set on some nodes, unset on most.
+    /// and owners and cycles set on about half the nodes.
     /// </summary>
     public static readonly Gen<List<GovernanceNode>> Forest =
         Gen.Int[1, 40].SelectMany(count =>

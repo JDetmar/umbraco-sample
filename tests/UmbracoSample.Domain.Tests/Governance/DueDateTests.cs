@@ -110,6 +110,18 @@ public sealed class DueDateTests
         // fails here. The expected date was worked out outside .NET: 365 days, offset 36.
         DueDate.For(Key, Start, null, Cycle(12), Start, Today).ShouldBe(new DateOnly(2026, 2, 6));
 
+    [Theory]
+    [InlineData("00000000-0000-0000-0000-000000000001", "2026-01-01", 12, "2026-06-27")]
+    [InlineData("ffffffff-ffff-ffff-ffff-ffffffffffff", "2026-01-01", 3, "2026-02-01")]
+    [InlineData("0bf3d636-27bd-4add-884a-f93b31a1e223", "2026-03-15", 24, "2028-02-12")]
+    public void First_due_dates_are_pinned_for_more_keys(string key, string anchor, int months, string expected)
+    {
+        // Worked out in Python from the key's RFC 4122 bytes, so a change of byte order, which the BigInteger oracle below
+        // shares with the code, still fails here.
+        var start = DateOnly.Parse(anchor, System.Globalization.CultureInfo.InvariantCulture);
+        DueDate.For(new Guid(key), start, null, Cycle(months), start, Today).ShouldBe(DateOnly.Parse(expected, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     [Fact]
     public void The_first_due_date_matches_research_r8_for_any_key() =>
         Gen.Select(Gen.Guid, GenDate, GenCycle).Sample((key, anchor, cycle) =>

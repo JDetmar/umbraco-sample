@@ -11,7 +11,7 @@ public sealed class OwnerTests
     [InlineData("A")]
     [InlineData("Ünïcødé Name")]
     public void A_name_is_shown_as_it_is(string name) =>
-        new Owner(Id("42"), name, Active: true).DisplayName.ShouldBe(name);
+        new Owner(Id("42"), name, active: true).DisplayName.ShouldBe(name);
 
     [Theory]
     [InlineData("ada@example.test")]
@@ -19,18 +19,31 @@ public sealed class OwnerTests
     [InlineData("Ada (ada@example.test)")]
     public void A_name_that_holds_an_at_sign_is_shown_as_the_user_id(string name) =>
         // Umbraco lets an administrator type an email address as a user's name; the summary and list never show one (FR-017).
-        new Owner(Id("42"), name, Active: true).DisplayName.ShouldBe("User 42");
+        new Owner(Id("42"), name, active: true).DisplayName.ShouldBe("User 42");
 
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
     public void A_blank_name_is_shown_as_the_user_id(string name) =>
-        new Owner(Id("7"), name, Active: false).DisplayName.ShouldBe("User 7");
+        new Owner(Id("7"), name, active: false).DisplayName.ShouldBe("User 7");
 
     [Fact]
     public void A_display_name_never_holds_an_at_sign() =>
         Gen.Select(Gen.String, Gen.Int[1, int.MaxValue]).Sample((name, id) =>
-            new Owner(Id(id.ToString(System.Globalization.CultureInfo.InvariantCulture)), name, Active: true).DisplayName.ShouldNotContain('@'));
+            new Owner(Id(id.ToString(System.Globalization.CultureInfo.InvariantCulture)), name, active: true).DisplayName.ShouldNotContain('@'));
+
+    [Fact]
+    public void An_owner_keeps_no_name_but_its_display_name() =>
+        // Nothing that reads an owner can reach the name as typed, so an email address cannot leak through a row (FR-017).
+        typeof(Owner).GetProperties().Select(property => property.Name).ShouldBe(["Id", "DisplayName", "Active"], ignoreOrder: true);
+
+    [Fact]
+    public void An_owner_with_an_id_that_was_never_parsed_is_refused() =>
+        Should.Throw<ArgumentException>(() => new Owner(default, "Ada", active: true));
+
+    [Fact]
+    public void A_missing_name_is_shown_as_the_user_id() =>
+        new Owner(Id("8"), null, active: true).DisplayName.ShouldBe("User 8");
 
     [Theory]
     [InlineData(null)]

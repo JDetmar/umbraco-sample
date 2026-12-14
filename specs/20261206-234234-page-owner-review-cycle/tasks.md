@@ -63,6 +63,7 @@ Domain pairs are test-first: write the tests, see them fail, then implement (ES-
   - Done in PR 2, except the deletion: the running health check still uses PageReview.cs, and PR 2 changes nothing at runtime (plan.md, "Delivery"), so PageReview.cs and tests/UmbracoSample.Domain.Tests/Governance/PageReviewTests.cs are deleted in PR 3 with T040, which removes their last user
 - [x] T014 [P] Write owner display tests in tests/UmbracoSample.Domain.Tests/Governance/OwnerTests.cs: a name with `@` is shown as "User *id*"; any other name as is (data-model.md *Owner.Display name*; FR-017, research R7); implement in src/UmbracoSample.Domain/Governance/Owner.cs
 - [x] T015 Run `make mutation-domain` and raise the Governance tests until the Domain stays at or above the break threshold in tests/UmbracoSample.Domain.Tests/stryker-config.json (ES-002); confirm tests/UmbracoSample.Domain.Tests/ArchitectureTests.cs still passes (ES-018)
+  - Domain 87.68% against a break threshold of 75 (2026-12-14, PR #176); the five surviving mutants in the new code are equivalent
 
 ### Schema, reader and settings (PR 3)
 
