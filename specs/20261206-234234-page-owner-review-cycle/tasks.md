@@ -161,7 +161,8 @@ Domain pairs are test-first: write the tests, see them fail, then implement (ES-
 
 - [x] T042 [P] [US1] Update docs/editors.md, "Page ownership and review dates": owner and cycle inherited from the section, the folder for person pages, Last reviewed and how to mark a page reviewed, the publish warning, the old field marked as no longer used and to be removed, and that the summary is in Settings for administrators
 - [x] T043 [P] [US3] Update docs/traceability.md: GOV-02 to met with the integration tests as evidence; GOV-03 stays partly, with on-demand findings and the old review date retired
-- [ ] T044 [US3] Run quickstart.md checks 1 to 3 on a local stack and note the result in the pull request
+- [x] T044 [US3] Run quickstart.md checks 1 to 3 on a local stack and note the result in the pull request
+  - Checks 1 and 3 passed in full, and check 2 steps 1 to 3 in the back office (4 and 5 are proven by PublishWarningTests); the way to the list in check 3 comes with the list in PR 4. The check's description read as a pass above its findings, so it now says what the check checks
 - [ ] T045 [US3] Run `make validate` and `make test-integration`; open the pull request linking the spec, listing clauses and framework IDs with evidence, and get a review in a separate context (ES-028)
 - [ ] T046 [US3] Close any gap the review finds or record it in docs/engineering-conformance.yml (ES-038)
 - [ ] T047 [US3] Owner check of the seeded summary on dev after CD deploys PR 3 (quickstart.md check 3), noted in the pull request
