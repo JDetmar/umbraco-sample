@@ -8,12 +8,12 @@ This page is the specification for the page header (components [README](README.m
 
 | Property | Alias | Type | Required | Notes |
 |---|---|---|---|---|
-| Layout | `layout` | Dropdown (`Page header layout`: Panel, Title on image, start, Title on image, centred) | No | Empty or unknown is Panel |
-| Image | `image` | Image Media Picker (single) | No | Used only by the two title-on-image layouts; rendered only if the media item has alt text; requested at 400, 800, 1200 and 1600 px wide |
-| Hide the title | `hideTitle` | True/false | No | Only with a title-on-image layout and a usable image: the title stays the page's `h1` for screen readers, but is not shown |
 | Eyebrow | `eyebrow` | Textstring | No | A short label above the title, such as the section the page belongs to |
 | Intro | `intro` | Textarea | No | One or two sentences under the title |
 | Link | `link` | Single link | No | Unsafe URLs are dropped |
+| Layout | `layout` | Dropdown (`Page header layout`: Panel, Title on image, start, Title on image, centred) | No | Empty or unknown is Panel |
+| Image | `image` | Image Media Picker (single) | No | Used only by the two title-on-image layouts; rendered only if the media item has alt text; requested at 400, 800, 1200 and 1600 px wide |
+| Hide the title | `hideTitle` | True/false | No | Only with a title-on-image layout and a usable image: the title stays the page's `h1` for screen readers, but is not shown |
 
 ## How it sits around the page title
 
@@ -66,7 +66,7 @@ Its colour and strength are theme tokens:
 | Token | Type | Use | The four themes |
 |---|---|---|---|
 | `color.on-image` | Colour, opaque `#rrggbb` | Every piece of text on the image (eyebrow, title, intro and link) and the focus ring | `#ffffff` |
-| `color.scrim` | Colour, opaque `#rrggbb` | The overlay colour, and the banner's background until the image arrives | `#000000` |
+| `color.scrim` | Colour, opaque `#rrggbb` | The overlay colour, and the image's background, which the banner shows until the image arrives | `#000000` |
 | `scrim.title` | Number, 0 to 1 | The overlay's opacity when the title is the only text on the image | `0.42` |
 | `scrim.text` | Number, 0 to 1 | The overlay's opacity when the eyebrow, the intro or the link is also on the image | `0.54` |
 
