@@ -11,6 +11,11 @@ var db = sql.AddDatabase("umbracoDbDSN", "umbraco");
 
 var adminPassword = builder.AddParameter("umbraco-admin-password", secret: true);
 
+// The day content governance began (ADR 0018): never-reviewed pages get first due dates spread across the cycle from the
+// later of this date and the page's creation. A fixed past date, so every local run and every integration test run works
+// from the same setting; each Azure stack sets its own (infra, governanceStartDate).
+const string GovernanceStartDate = "2026-12-01";
+
 // Umbraco writes a generated image-URL signing key into appsettings.json on first install if none is configured.
 // Supplying one per run keeps secrets out of committed configuration (ES-024); deployed environments read theirs
 // from Key Vault.
@@ -41,6 +46,7 @@ var web = builder.AddDotnetProject("web", "../UmbracoSample.Flagship/UmbracoSamp
     .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserEmail", "admin@example.com")
     .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserPassword", adminPassword)
     .WithEnvironment("Umbraco__CMS__Imaging__HMACSecretKey", imagingKey)
+    .WithEnvironment("Governance__StartDate", GovernanceStartDate)
     .WaitFor(mapStub)
     .WithEnvironment("Leads__Enabled", "true")
     // Local runs only: e2e posts the form ten times per run (e2e/tests/form-post.mjs), and the decided 3 posts per client per 10 minutes would refuse a
@@ -83,6 +89,7 @@ var multiSite = builder.AddDotnetProject("multisite", "../UmbracoSample.MultiSit
     .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserEmail", "admin@example.com")
     .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserPassword", adminPassword)
     .WithEnvironment("Umbraco__CMS__Imaging__HMACSecretKey", imagingKey)
+    .WithEnvironment("Governance__StartDate", GovernanceStartDate)
     .WithEnvironment("AllowedHosts", string.Join(';', [.. multiSites.Select(LocalHostname), "localhost"]))
     // This callback changes every URL on the http endpoint when it runs, so it is registered before BindLocalSites adds
     // the site links, which must stay in the resource list.

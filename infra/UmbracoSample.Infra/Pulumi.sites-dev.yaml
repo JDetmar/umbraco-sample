@@ -8,6 +8,8 @@ config:
   umbraco-sample:enableEdge: "false"
   umbraco-sample:uptimeTest: "false"
   umbraco-sample:mapStub: "false"
+  # The day content governance began on this stack (ADR 0018): first due dates spread from it. Prod's is the owner's to set.
+  umbraco-sample:governanceStartDate: "2026-12-15"
   umbraco-sample:budgetContactEmail:
     secure: AAABAGsKxNcJJgeVQs2fLbsL3jRv+23qk0el20vC1uEMTPj6B6K8BeWqaxZrb3mq1w==
   umbraco-sample:adminEmail:

@@ -57,6 +57,13 @@ public sealed class SiteInfrastructureTests
         ((ImmutableArray<object>)OnlyContainer(app)["env"]).Select(Map).ToDictionary(e => (string)e["name"]);
 
     [Fact]
+    public async Task The_governance_start_date_reaches_the_site_and_without_one_none_is_set()
+    {
+        Env(await Declare(Dev with { GovernanceStartDate = "2026-12-15" }))["Governance__StartDate"]["value"].ShouldBe("2026-12-15");
+        Env(await Declare(Dev)).Keys.ShouldNotContain("Governance__StartDate", customMessage: "the site reports the missing start date itself");
+    }
+
+    [Fact]
     public async Task The_stack_theme_reaches_the_site_and_without_one_the_site_picks_its_own()
     {
         Env(await Declare(Dev with { Theme = "spruce" }))["Site__Themes__Default"]["value"].ShouldBe("spruce");
