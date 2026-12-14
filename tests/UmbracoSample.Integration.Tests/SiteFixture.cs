@@ -70,10 +70,14 @@ public sealed class SiteFixture : IAsyncLifetime
             .WithEnvironment("Leads__Form__PermitLimit", "3")
             .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", stub.GetEndpoint("http"))
             .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
-            .WithEnvironment("OTEL_BSP_SCHEDULE_DELAY", "200");
+            .WithEnvironment("OTEL_BSP_SCHEDULE_DELAY", "200")
+            // The governance tests create, change and move pages; in Development uSync would export each save into the
+            // repository's seed content (research R3 of the page owner spec), so the test stack exports nothing.
+            .WithEnvironment("uSync__Settings__ExportOnSave", "None");
 
         builder.CreateResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource>("multisite")
-            .WithEnvironment("Site__TestEditors__ClientSecret", TestEditorSecret);
+            .WithEnvironment("Site__TestEditors__ClientSecret", TestEditorSecret)
+            .WithEnvironment("uSync__Settings__ExportOnSave", "None");
 
         _app = await builder.BuildAsync(deadline.Token);
         await _app.StartAsync(deadline.Token);

@@ -40,7 +40,9 @@ public static class GovernanceReport
                 yield return Status(StatusResultType.Info, $"{name}: no published pages to check.");
                 yield break;
             case SiteState.Success:
-                yield return Status(StatusResultType.Success, $"{name}: all {Pages(site.Pages)} have an active owner, and none is overdue or due for review within {Findings.DueSoonDays} days.");
+                yield return Status(StatusResultType.Success, site.Pages == 1
+                    ? $"{name}: its one published page has an active owner and is not overdue or due for review within {Findings.DueSoonDays} days."
+                    : $"{name}: all {Pages(site.Pages)} have an active owner, and none is overdue or due for review within {Findings.DueSoonDays} days.");
                 yield break;
         }
 

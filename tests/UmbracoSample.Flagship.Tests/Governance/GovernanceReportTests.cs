@@ -24,6 +24,11 @@ public sealed class GovernanceReportTests
     }
 
     [Fact]
+    public void A_site_of_one_page_with_no_finding_is_one_success() =>
+        GovernanceReport.Summarise([Summary(pages: 1)]).ShouldHaveSingleItem().Message
+            .ShouldBe("Site A: its one published page has an active owner and is not overdue or due for review within 30 days.");
+
+    [Fact]
     public void A_site_with_no_pages_has_nothing_to_check_and_is_not_reported_as_in_order()
     {
         var status = GovernanceReport.Summarise([Summary(pages: 0)]).ShouldHaveSingleItem();
