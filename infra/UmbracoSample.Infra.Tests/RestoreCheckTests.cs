@@ -73,7 +73,9 @@ public class RestoreCheckTests
         script.ShouldContain("set -euo pipefail");
         script.ShouldContain("copy=\"${DATABASE}-restore-test\"");
         // Every Azure call is one of these; anything new fails here and needs review.
-        string[] allowed = ["az sql db delete -g \"$RESOURCE_GROUP\" -s \"$server\" -n \"$copy\" --yes", "az sql db restore -g \"$RESOURCE_GROUP\" -s \"$server\" -n \"$DATABASE\" --dest-name \"$copy\"", "az rest --method get --url \"${JOB_ID}?${api}\"", "az rest --method post --url \"${JOB_ID}/start?${api}\"", "az rest --method get --url \"${execution}?${api}\"", "az account get-access-token --resource https://database.windows.net/"];
+        string[] allowed = ["az sql db delete -g \"$RESOURCE_GROUP\" -s \"$server\" -n \"$copy\" --yes", "az sql db restore -g \"$RESOURCE_GROUP\" -s \"$server\" -n \"$DATABASE\" --dest-name \"$copy\"", "az rest --method get --url \"${JOB_ID}?${api}\"", "az rest --method post --url \"${JOB_ID}/start?${api}\"", "az rest --method get --url \"${execution}?${api}\"", "az account get-access-token --resource https://database.windows.net/",
+            // Signing in again as the identity azure/login set up, with a fresh OIDC token, once the first has lapsed.
+            "az account show --query \"[user.name, tenantId, id]\" -o tsv", "az login --service-principal -u \"$client_id\" -t \"$tenant_id\" --federated-token \"$assertion\"", "az account set --subscription \"$subscription_id\""];
         var calls = Regex.Matches(script, @"(?<![\w-])az [^\n]*").Select(m => m.Value).Where(line => !line.StartsWith("az has", StringComparison.Ordinal)).ToList();
         calls.ShouldNotBeEmpty();
         calls.ShouldAllBe(call => allowed.Any(call.StartsWith));
@@ -95,5 +97,9 @@ public class RestoreCheckTests
         script.ShouldContain("--body \"@${body}\"");
         Regex.Count(script, @"\$token\b|\$\{token\}").ShouldBe(2); // the format check and the printf argument
         script.ShouldNotContain("echo \"$token");
+        // The fresh OIDC token is checked and passed to the CLI, and goes nowhere else.
+        Regex.Count(script, @"\$assertion\b|\$\{assertion\}").ShouldBe(2);
+        script.ShouldNotContain("echo \"$assertion");
+        script.ShouldNotContain("echo \"$response");
     }
 }

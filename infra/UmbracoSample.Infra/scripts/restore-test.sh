@@ -5,7 +5,8 @@
 #    read-only command that refuses any database not named *-restore-test.
 # 3. Deletes the copy, whatever happened. Any copy a failed run left behind is deleted first.
 # It only ever creates, reads or deletes the copy. Prints no secret: the SQL token goes only into a private body file.
-# Inputs (stack outputs): RESOURCE_GROUP, SQL_SERVER_FQDN, DATABASE, JOB_ID. Needs az.
+# Inputs (stack outputs): RESOURCE_GROUP, SQL_SERVER_FQDN, DATABASE, JOB_ID. Needs az, signed in by azure/login with OIDC,
+# and the job's OIDC request variables (id-token: write), which GitHub sets for every step of the job.
 set -euo pipefail
 
 : "${RESOURCE_GROUP:?}" "${SQL_SERVER_FQDN:?}" "${DATABASE:?}" "${JOB_ID:?}"
@@ -17,13 +18,37 @@ check SQL_SERVER_FQDN "$SQL_SERVER_FQDN" '^[a-z0-9-]{1,63}\.database\.windows\.n
 check DATABASE "$DATABASE" '^[A-Za-z0-9_-]{1,115}$'
 check JOB_ID "$JOB_ID" '^/subscriptions/[0-9a-f-]{36}/resourceGroups/[A-Za-z0-9_.()-]+/providers/Microsoft\.App/jobs/[a-z0-9-]+$'
 server="${SQL_SERVER_FQDN%%.*}"
+
+# azure/login signs the CLI in with a GitHub OIDC token that Entra accepts for five minutes, and the CLI presents it again
+# whenever it needs an access token it has not cached. The restore alone takes about ten minutes, so the calls after it
+# were refused (AADSTS700024, runs 47771669635 and 49236611928). After the restore, and in the cleanup if the session has
+# lapsed, the CLI signs in again with a fresh OIDC token as the same identity. The token goes only to the CLI; it is never
+# printed.
+: "${ACTIONS_ID_TOKEN_REQUEST_URL:?the job needs id-token: write}" "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?the job needs id-token: write}"
+account="$(az account show --query "[user.name, tenantId, id]" -o tsv)"
+{ read -r client_id; read -r tenant_id; read -r subscription_id; } <<< "$account"
+check CLIENT_ID "$client_id" '^[0-9a-f-]{36}$'
+check TENANT_ID "$tenant_id" '^[0-9a-f-]{36}$'
+check SUBSCRIPTION_ID "$subscription_id" '^[0-9a-f-]{36}$'
+sign_in_again() {
+  local response assertion
+  response="$(curl -sSf --max-time 30 --retry 3 -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+    "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=api://AzureADTokenExchange")"
+  assertion="$(jq -r '.value // empty' <<< "$response")"
+  [[ "$assertion" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "could not get a GitHub OIDC token" >&2; return 1; }
+  az login --service-principal -u "$client_id" -t "$tenant_id" --federated-token "$assertion" --output none
+  az account set --subscription "$subscription_id"
+}
 copy="${DATABASE}-restore-test"
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 # Deleting a database that does not exist succeeds, so no existence check can skip a delete. The first call waits,
 # so the restore can reuse the name; the one on exit does not, so a cancelled run (which gets seconds) still sends it.
 delete_copy() { az sql db delete -g "$RESOURCE_GROUP" -s "$server" -n "$copy" --yes "$@"; }
-cleanup() { delete_copy --no-wait && echo "deletion of ${copy} requested"; }
+# A cancelled run gets seconds, so the delete is sent at once; only if the session has lapsed does it sign in and resend.
+cleanup() {
+  { delete_copy --no-wait || { sign_in_again && delete_copy --no-wait; }; } && echo "deletion of ${copy} requested"
+}
 
 delete_copy
 trap cleanup EXIT
@@ -37,6 +62,7 @@ az sql db restore -g "$RESOURCE_GROUP" -s "$server" -n "$DATABASE" --dest-name "
   --backup-storage-redundancy Local --output none
 restore_seconds=$(( SECONDS - started ))
 echo "restored ${DATABASE} as of ${point} to ${copy} in ${restore_seconds}s"
+sign_in_again
 
 image="$(az rest --method get --url "${JOB_ID}?${api}" --query "properties.template.containers[0].image" -o tsv)"
 check IMAGE "$image" '^[a-z0-9./:_-]+@sha256:[0-9a-f]{64}$'
