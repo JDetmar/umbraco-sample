@@ -508,6 +508,14 @@
         "resolved": "10.0.14",
         "contentHash": "Wz+IgL2xpg8KJ4i2VWj6uz1PmZNu4Q0Ljlwd73P9Vze5NcOBtctLii3itV0PB2MpOqwqDEGfB6RCdv94A4E5yQ=="
       },
+      "Umbraco.Cms.Core": {
+        "type": "Transitive",
+        "resolved": "17.9.0",
+        "contentHash": "HDs05Mo5oN7UTb1zZKworxfw+GANYHxGJPXEt1vuflWnYPFHmkggkSYVdTpAtQKEcteewpNLqfDCTT+1t6w6+w==",
+        "dependencies": {
+          "Microsoft.Extensions.FileProviders.Embedded": "10.0.14"
+        }
+      },
       "Umbraco.Cms.Examine.Lucene": {
         "type": "Transitive",
         "resolved": "17.9.0",
@@ -617,15 +625,6 @@
         "requested": "[10.0.16, )",
         "resolved": "10.0.16",
         "contentHash": "RwBTKBhOWE9vu8iX9RQPoEooRSaBwGdQMK+fRRjzan21cmjstnitC5d31xmxzdtXnpxXSFVhw1GZFOIo7NTHkA=="
-      },
-      "Umbraco.Cms.Core": {
-        "type": "CentralTransitive",
-        "requested": "[17.9.0, )",
-        "resolved": "17.9.0",
-        "contentHash": "HDs05Mo5oN7UTb1zZKworxfw+GANYHxGJPXEt1vuflWnYPFHmkggkSYVdTpAtQKEcteewpNLqfDCTT+1t6w6+w==",
-        "dependencies": {
-          "Microsoft.Extensions.FileProviders.Embedded": "10.0.14"
-        }
       }
     }
   }
