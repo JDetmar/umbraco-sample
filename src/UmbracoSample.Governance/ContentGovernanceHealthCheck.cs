@@ -16,5 +16,5 @@ public sealed class ContentGovernanceHealthCheck(GovernanceEvaluator evaluator) 
         Task.FromResult<IEnumerable<HealthCheckStatus>>([.. GovernanceReport.Summarise(evaluator.Evaluate().Sites)]);
 
     public override HealthCheckStatus ExecuteAction(HealthCheckAction action) =>
-        throw new InvalidOperationException("Content governance has no automatic fix: an owner sets the owner, the cycle or the review date.");
+        throw new InvalidOperationException("Content governance has no automatic fix: an editor sets Content owner, Review cycle or Last reviewed.");
 }

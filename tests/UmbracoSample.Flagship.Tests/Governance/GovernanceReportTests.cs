@@ -122,7 +122,8 @@ public sealed class GovernanceReportTests
     [Fact]
     public void At_most_twenty_names_per_site()
     {
-        var many = Enumerable.Range(1, SiteSummary.Top).Select(i => new RankedName($"Name {i}", i)).ToList();
+        // More names than the report shows, so the cut to the top ten is its own.
+        var many = Enumerable.Range(1, SiteSummary.Top + 5).Select(i => new RankedName($"Name {i}", i)).ToList();
         var statuses = GovernanceReport.Summarise([Summary(pages: 500, overdue: 400, sections: many, owners: many)]);
 
         statuses.Sum(s => s.Message.Split("Name ").Length - 1).ShouldBe(2 * SiteSummary.Top);

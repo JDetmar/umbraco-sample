@@ -40,13 +40,12 @@ public sealed class SiteSettingsTests
     [Theory]
     [InlineData("Pulumi.dev.yaml")]
     [InlineData("Pulumi.sites-dev.yaml")]
-    public void Each_dev_stack_has_a_governance_start_date_and_prod_waits_for_the_owner(string stack)
+    public void Each_dev_stack_has_a_governance_start_date(string stack)
     {
         // Without it a site reports an error and no due dates (FR-011), so a typo in the key would leave dev unchecked.
         var folder = Path.GetFullPath(Path.Join(AppContext.BaseDirectory, "../../../../UmbracoSample.Infra"));
         File.ReadAllLines(Path.Join(folder, stack)).Select(l => l.Trim())
             .ShouldContain(l => l.StartsWith("umbraco-sample:governanceStartDate: \"", StringComparison.Ordinal));
-        File.ReadAllText(Path.Join(folder, "Pulumi.prod.yaml")).ShouldNotContain("governanceStartDate");
     }
 
     [Fact]

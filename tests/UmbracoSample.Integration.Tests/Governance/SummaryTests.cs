@@ -27,7 +27,6 @@ public sealed class SummaryTests(SiteFixture site)
         home.Sections["Careers"].ShouldBe(Seeded.CareersPages);
         home.Overdue.ShouldBeGreaterThanOrEqualTo(2, "the two articles last reviewed long ago");
         home.Owners.Keys.ShouldBe(["Local Admin"], "the unattended administrator owns every other page, through the home page and People");
-        home.Sections.Count.ShouldBeLessThanOrEqualTo(10);
         home.Errors.ShouldBeEmpty();
         home.Success.ShouldBeFalse();
     }

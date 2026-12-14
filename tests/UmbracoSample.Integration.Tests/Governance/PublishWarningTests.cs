@@ -103,25 +103,65 @@ public sealed class PublishWarningTests(SiteFixture site)
     }
 
     [Fact]
+    public async Task A_page_that_names_its_own_active_owner_does_not_warn_under_an_ownerless_section()
+    {
+        using var session = await SignInAsync(site.Web, site, Cancel);
+        var owner = await session.CreateEditorAsync(Unique("Owner"), Cancel);
+        var key = Guid.NewGuid();
+        try
+        {
+            // Careers names an owner whose account does not exist; the page's own owner is read as it is published.
+            using var created = await session.BackOffice.SendAsync(HttpMethod.Post, "/document/create-and-publish", Page(key, Seeded.Careers, Unique("Own owner"), owner), Cancel);
+
+            created.StatusCode.ShouldBe(HttpStatusCode.Created);
+            Warnings(created).ShouldBeEmpty("a page's own active owner is an owner");
+        }
+        finally
+        {
+            await session.TrashAsync(key, Cancel);
+        }
+    }
+
+    [Fact]
     public async Task Publishing_a_section_with_its_descendants_still_succeeds()
     {
         using var session = await SignInAsync(site.Web, site, Cancel);
+        var before = await session.SummaryAsync(Seeded.Site, Cancel);
 
-        // Careers and its pages have no active owner. The back office gets the outcome from a later GET, which carries no
-        // messages (research R10), so this path only has to succeed.
-        using var response = await session.BackOffice.SendAsync(HttpMethod.Put, $"/document/{Seeded.Careers}/publish-with-descendants",
+        // Careers and its pages have no active owner. Umbraco runs this publish in the background and the back office
+        // gets the outcome from a later GET, which carries no messages (research R10), so this path only has to succeed.
+        // The test waits for the background task, so it proves the publish completed and leaves nothing running.
+        var started = await session.BackOffice.CallAsync(HttpMethod.Put, $"/document/{Seeded.Careers}/publish-with-descendants",
             new { cultures = Array.Empty<string>(), includeUnpublishedDescendants = false }, Cancel);
+        var task = (Guid)started!["taskId"]!;
 
-        response.IsSuccessStatusCode.ShouldBeTrue(await response.Content.ReadAsStringAsync(Cancel));
+        var deadline = DateTime.UtcNow.AddMinutes(1);
+        while (true)
+        {
+            var result = await session.BackOffice.CallAsync(HttpMethod.Get, $"/document/{Seeded.Careers}/publish-with-descendants/result/{task}", null, Cancel);
+            if ((bool)result!["isComplete"]!)
+            {
+                break;
+            }
+
+            DateTime.UtcNow.ShouldBeLessThan(deadline, "the publish with descendants did not complete within a minute");
+            await Task.Delay(TimeSpan.FromMilliseconds(250), Cancel);
+        }
+
+        var after = await session.SummaryAsync(Seeded.Site, Cancel);
+        after.NoOwner.ShouldBe(before.NoOwner, "Careers and its pages are still published and still have no owner");
+        after.Sections["Careers"].ShouldBe(Seeded.CareersPages);
     }
 
-    private static object Page(Guid key, Guid parent, string name) => new
+    private static object Page(Guid key, Guid parent, string name, Guid? owner = null) => new
     {
         id = key,
         parent = new { id = parent },
         documentType = new { id = Seeded.ContentPageType },
         template = new { id = Seeded.ContentPageTemplate },
-        values = Values(name),
+        values = owner is { } id
+            ? [.. Values(name), new { culture = (string?)null, segment = (string?)null, alias = "contentOwner", value = (object)id.ToString() }]
+            : Values(name),
         variants = new[] { new { culture = (string?)null, segment = (string?)null, name } },
         culturesToPublish = Array.Empty<string>(),
     };
