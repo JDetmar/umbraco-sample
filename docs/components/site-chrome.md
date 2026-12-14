@@ -20,7 +20,7 @@ They are not blocks: editors fill them in once per site, on a `siteSettings` nod
 
 A document type with no template, allowed only under `home`, so it is never served as a page.
 `OnePerSiteRoot` refuses to save, copy or move a second one beside it, because Umbraco can restrict which child types a node allows but not how many.
-The content governance health check counts only nodes with a template, so the settings node needs no owner or review date.
+Content governance counts only pages, which have a template, so the settings node needs no owner or review cycle.
 
 | Property | Alias | Type | Notes |
 |---|---|---|---|

@@ -27,6 +27,28 @@ public sealed class SiteSettingsTests
         Should.Throw<ArgumentException>(() => (Valid() with { Theme = theme }).Validate()).Message.ShouldContain("theme");
 
     [Fact]
+    public void A_governance_start_date_passes() => Should.NotThrow(() => (Valid() with { GovernanceStartDate = "2026-12-15" }).Validate());
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("15/12/2026")]
+    [InlineData("2026-02-30")]
+    [InlineData("2026-12-15T00:00:00Z")]
+    public void A_malformed_governance_start_date_is_refused(string date) =>
+        Should.Throw<ArgumentException>(() => (Valid() with { GovernanceStartDate = date }).Validate()).Message.ShouldContain("governanceStartDate");
+
+    [Theory]
+    [InlineData("Pulumi.dev.yaml")]
+    [InlineData("Pulumi.sites-dev.yaml")]
+    public void Each_dev_stack_has_a_governance_start_date(string stack)
+    {
+        // Without it a site reports an error and no due dates (FR-011), so a typo in the key would leave dev unchecked.
+        var folder = Path.GetFullPath(Path.Join(AppContext.BaseDirectory, "../../../../UmbracoSample.Infra"));
+        File.ReadAllLines(Path.Join(folder, stack)).Select(l => l.Trim())
+            .ShouldContain(l => l.StartsWith("umbraco-sample:governanceStartDate: \"", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void The_map_stub_is_allowed_in_dev_without_an_edge() => Should.NotThrow(() => (Valid() with { MapStub = true }).Validate());
 
     [Theory]

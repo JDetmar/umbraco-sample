@@ -32,6 +32,15 @@ public sealed class SiteFixture : IAsyncLifetime
     /// </summary>
     public string TestEditorSecret { get; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 
+    /// <summary>The unattended administrator's email, as the AppHost sets it.</summary>
+    public const string AdminEmail = "admin@example.com";
+
+    /// <summary>
+    /// The unattended administrator's password for this run only, a throwaway generated here; never logged or persisted.
+    /// Tests sign in with it through the back office's own flow (<see cref="BackOffice"/>).
+    /// </summary>
+    public string AdminPassword { get; } = $"It-{Convert.ToHexString(RandomNumberGenerator.GetBytes(16))}!";
+
     private DistributedApplication? _app;
 
     public HttpClient Web { get; private set; } = null!;
@@ -48,10 +57,8 @@ public sealed class SiteFixture : IAsyncLifetime
     {
         using var deadline = new CancellationTokenSource(StartupDeadline);
 
-        // A throwaway admin password for this run only; never logged or persisted.
-        var password = $"It-{Convert.ToHexString(RandomNumberGenerator.GetBytes(16))}!";
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.UmbracoSample_AppHost>(
-            [$"Parameters:umbraco-admin-password={password}"],
+            [$"Parameters:umbraco-admin-password={AdminPassword}"],
             deadline.Token);
 
         // The site's spans go to the MAP stub's OTLP sink, quickly, so a test can search them (threat model 0001,
@@ -63,10 +70,14 @@ public sealed class SiteFixture : IAsyncLifetime
             .WithEnvironment("Leads__Form__PermitLimit", "3")
             .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", stub.GetEndpoint("http"))
             .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
-            .WithEnvironment("OTEL_BSP_SCHEDULE_DELAY", "200");
+            .WithEnvironment("OTEL_BSP_SCHEDULE_DELAY", "200")
+            // The governance tests create, change and move pages; in Development uSync would export each save into the
+            // repository's seed content (research R3 of the page owner spec), so the test stack exports nothing.
+            .WithEnvironment("uSync__Settings__ExportOnSave", "None");
 
         builder.CreateResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource>("multisite")
-            .WithEnvironment("Site__TestEditors__ClientSecret", TestEditorSecret);
+            .WithEnvironment("Site__TestEditors__ClientSecret", TestEditorSecret)
+            .WithEnvironment("uSync__Settings__ExportOnSave", "None");
 
         _app = await builder.BuildAsync(deadline.Token);
         await _app.StartAsync(deadline.Token);

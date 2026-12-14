@@ -16,7 +16,8 @@ public sealed partial record SiteSettings(
     string SiteSlug = SiteSettings.DefaultSiteSlug,
     bool MapStub = false,
     string? Theme = null,
-    IReadOnlyList<string>? Hostnames = null)
+    IReadOnlyList<string>? Hostnames = null,
+    string? GovernanceStartDate = null)
 {
     /// <summary>At most this many custom hostnames per app: each needs two DNS records added by hand (ADR 0024, R5).</summary>
     public const int MaxHostnames = 5;
@@ -42,7 +43,8 @@ public sealed partial record SiteSettings(
             SiteSlug: config.Get("siteSlug") ?? DefaultSiteSlug,
             MapStub: bool.Parse(config.Get("mapStub") ?? "false"),
             Theme: config.Get("theme"),
-            Hostnames: ParseHostnames(config.Get("hostnames")));
+            Hostnames: ParseHostnames(config.Get("hostnames")),
+            GovernanceStartDate: config.Get("governanceStartDate"));
 
         settings.Validate();
         return settings;
@@ -131,6 +133,14 @@ public sealed partial record SiteSettings(
         }
 
         ValidateHostnames();
+
+        // The site refuses to start on a start date that is not an ISO date (research R9 of the page owner spec); this
+        // refuses it before anything is deployed. Unset is allowed: the site then reports the missing decision itself.
+        if (GovernanceStartDate is not null
+            && !DateOnly.TryParseExact(GovernanceStartDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        {
+            throw new ArgumentException($"governanceStartDate must be a date in the form yyyy-MM-dd, not '{GovernanceStartDate}'.");
+        }
 
         if (MonthlyBudget <= 0)
         {

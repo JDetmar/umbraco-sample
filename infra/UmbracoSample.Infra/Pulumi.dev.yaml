@@ -19,6 +19,8 @@ config:
   umbraco-sample:mapStub: "true"
   # The sample site's theme (docs/themes.md). Without it the site renders plain.
   umbraco-sample:theme: spruce
+  # The day content governance began on this stack (ADR 0018): first due dates spread from it. Prod's is the owner's to set.
+  umbraco-sample:governanceStartDate: "2026-12-15"
   umbraco-sample:umbracoAdminPassword:
     secure: AAABANTqdqztk/wLTk67t3OxwscTqRc4tbX42iKrGSO6kR82yPsB7f4UgI8lTg==
   umbraco-sample:imagingHmacKey:
