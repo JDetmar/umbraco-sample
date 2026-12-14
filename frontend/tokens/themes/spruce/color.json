@@ -21,6 +21,8 @@
     "error": { "$value": "{color.accent-ink}", "$description": "Error text, the error summary edge and invalid field borders: copper ink, AA as text on every light band." },
     "focus": { "$value": "{color.accent}", "$description": "Focus outline on light bands." },
     "focus-inverse": { "$value": "{color.inverse-accent}", "$description": "Focus outline on spruce bands." },
+    "on-image": { "$value": "#ffffff", "$description": "Text and the focus ring on a photograph, under the scrim (docs/components/page-header.md)." },
+    "scrim": { "$value": "#000000", "$description": "The overlay between a photograph and the text on it; its opacity is scrim.title or scrim.text." },
     "cta": {
       "$description": "The call to action (docs/components/call-to-action.md): an accent band with a light button.",
       "band": { "$value": "{color.accent}" },

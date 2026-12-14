@@ -1,0 +1,8 @@
+{
+  "scrim": {
+    "$type": "number",
+    "$description": "The scrim's opacity over a photograph (docs/components/page-header.md). tokens.test.mjs checks color.on-image over color.scrim at each, over every photograph from black to white, so a theme may raise them or tint the scrim, but not weaken it.",
+    "title": { "$value": 0.42, "$description": "When the title, large text, is the only text on the image: 3:1 over a white photograph." },
+    "text": { "$value": 0.54, "$description": "When the eyebrow, the intro or the link is also on the image: 4.5:1 over a white photograph." }
+  }
+}
