@@ -7,9 +7,10 @@ namespace UmbracoSample.Flagship.Tests.Governance;
 /// <summary>
 /// The walk over the published tree (research R4, R5, R7): every published item once, parents before children, each
 /// classified by its type's composition, with the stored owner id, cycle item and last-reviewed date as the published
-/// cache returns them in 17.9.0. The value shapes are pinned here: the user picker has no value converter and stores an
-/// integer user id, the single-choice dropdown converts to a string (empty when unset), and the date-only editor converts
-/// to a <see cref="DateOnly"/>.
+/// cache returns them in 17.9.0. The value shapes are pinned here: the user picker stores an integer user id, which
+/// Umbraco's integer converter returns as an int (and as 0 when empty, so the tree asks whether the property has a value
+/// first and gives null), the single-choice dropdown converts to a string (empty when unset), and the date-only editor
+/// converts to a <see cref="DateOnly"/>.
 /// </summary>
 public sealed class PublishedTreeReaderTests
 {

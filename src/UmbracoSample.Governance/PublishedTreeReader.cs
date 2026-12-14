@@ -12,7 +12,7 @@ namespace UmbracoSample.Governance;
 /// <param name="Compositions">The aliases of the item's type and its compositions.</param>
 /// <param name="Created">When the item was created; converted to a UTC day.</param>
 /// <param name="Address">The item's absolute address; asked for pages only.</param>
-/// <param name="Value">The published value of a property, by alias, or null when the type has no such property.</param>
+/// <param name="Value">The published value of a property, by alias, or null when it holds none or the type has no such property.</param>
 public sealed record PublishedItem(
     Guid Key,
     string Name,
@@ -92,7 +92,7 @@ public sealed class PublishedTreeReader(IUmbracoContextFactory contexts, IDocume
         : compositions.Contains(GovernanceAliases.FolderComposition) ? NodeKind.Folder
         : NodeKind.Other;
 
-    // The user picker has no value converter in 17.9.0 and stores the user's integer id (research R7).
+    // The user picker stores the user's integer id, which the published cache returns as an int (research R7).
     private static OwnerId? OwnerOf(object? stored) =>
         OwnerId.TryParse(Convert.ToString(stored, CultureInfo.InvariantCulture), out var owner) ? owner : null;
 
@@ -118,7 +118,9 @@ public sealed class PublishedTreeReader(IUmbracoContextFactory contexts, IDocume
             Compositions(content.ContentType),
             content.CreateDate,
             () => urls.GetUrl(content, UrlMode.Absolute),
-            alias => content.GetProperty(alias)?.GetValue());
+            // HasValue first: Umbraco converts every INT-stored editor, the user picker included, to an int, so an empty owner
+            // would read as user 0 (IntegerValueTypeConverter).
+            alias => content.GetProperty(alias) is { } property && property.HasValue() ? property.GetValue() : null);
 
         private static HashSet<string> Compositions(IPublishedContentType type) =>
             new([type.Alias, .. type.CompositionAliases], StringComparer.Ordinal);
