@@ -11,7 +11,7 @@ Their topics come from a taxonomy under each site root.
 | Topic | `topic` | None | `taxonomy` | `description` (Textarea, optional, for editors) |
 
 Neither has a template, so neither is ever served as a page: both answer 404, as the `siteSettings` node does.
-The content governance check counts only nodes with a template, so topics need no owner or review date.
+Content governance counts only pages, which have a template, so topics need no owner or review cycle; the taxonomy passes its section's values through.
 `OnePerSiteRoot` refuses a second `taxonomy` (or `siteSettings`) under the same parent on save, copy or move.
 A topic's slug, used by the listing filter, is its name in lower-case ASCII words joined by hyphens, made unique within the site.
 
