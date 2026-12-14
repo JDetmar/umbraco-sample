@@ -202,7 +202,8 @@ Domain pairs are test-first: write the tests, see them fail, then implement (ES-
   - Run on the integration fixture's stack, held open, with a throwaway editor (Content, no Settings) and a throwaway admin, each with a generated password and disabled afterwards, because the owner's admin password is never used. All six steps passed; the pull request gives the results
   - Found and fixed on the way: the back office's router cancels a click on a plain link, so the summary's link opens in a new tab (T041); and the 17.9.0 history shows a Custom entry's parameters, not its comment, so the download's entry read "null" until the endpoint passed its text as both
   - **Open for the owner, found in review and reproduced in a browser:** research R2 and ADR 0033 say an open back office always passes, because it gets a new access token every quarter of the time-out. In 17.9.0 it asks for one only on its first API call after the last one expired (unless `Umbraco:CMS:Security:KeepUserLoggedIn` is on), and an idle back office calls nothing. An editor signed in at 20:39:58 whose open back office then sat idle got the list at 20:40:10 and a 401 at 20:51:18, while the back office still showed them signed in; one click in the content tree refreshed the token and the list came back. So US4 scenario 7 ("while signed in") does not hold for an editor idle for more than half the time-out, and possibly from a quarter. The guide, the code comment and threat model T18 now say what happens; ADR 0033 and the rule are unchanged, pending the owner's choice, recorded as gap DEV-030 in the ledger with the options
-- [ ] T058 [US4] Run `make validate` and `make test-integration`; open the pull request with review in a separate context (ES-028)
+- [x] T058 [US4] Run `make validate` and `make test-integration`; open the pull request with review in a separate context (ES-028)
+  - Both pass on the final commit (`make test-integration` 421/421 on a fresh Release build); pull request #181, reviewed twice in separate contexts. Its merge waits for the owner's choice on DEV-030
 
 **Checkpoint**: All four stories work on their own
 
@@ -245,6 +246,7 @@ Domain pairs are test-first: write the tests, see them fail, then implement (ES-
 - [x] T074 Run `make e2e` in PR 3 and PR 4 to show public pages are unchanged
   - PR 4: 570 passed, 33 skipped, no baseline changed
 - [ ] T075 In each pull request, link the spec, give the reviewer the spec with the diff, and check the change against the acceptance scenarios it covers
+  - PR 4 (#181): done; its table maps US4's scenarios to tests, with scenario 7 open as DEV-030
 
 ---
 
