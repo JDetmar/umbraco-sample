@@ -73,7 +73,9 @@ public class RestoreCheckTests
         script.ShouldContain("set -euo pipefail");
         script.ShouldContain("copy=\"${DATABASE}-restore-test\"");
         // Every Azure call is one of these; anything new fails here and needs review.
-        string[] allowed = ["az sql db delete -g \"$RESOURCE_GROUP\" -s \"$server\" -n \"$copy\" --yes", "az sql db restore -g \"$RESOURCE_GROUP\" -s \"$server\" -n \"$DATABASE\" --dest-name \"$copy\"", "az rest --method get --url \"${JOB_ID}?${api}\"", "az rest --method post --url \"${JOB_ID}/start?${api}\"", "az rest --method get --url \"${execution}?${api}\"", "az account get-access-token --resource https://database.windows.net/"];
+        string[] allowed = ["az sql db delete -g \"$RESOURCE_GROUP\" -s \"$server\" -n \"$copy\" --yes", "az sql db restore -g \"$RESOURCE_GROUP\" -s \"$server\" -n \"$DATABASE\" --dest-name \"$copy\"", "az rest --method get --url \"${JOB_ID}?${api}\"", "az rest --method post --url \"${JOB_ID}/start?${api}\"", "az rest --method get --url \"${execution}?${api}\"", "az account get-access-token --resource https://database.windows.net/",
+            // Signing in again as the identity azure/login set up, with a fresh OIDC token, once the first has lapsed.
+            "az account show --query \"[user.name, tenantId, id]\" -o tsv", "az login --service-principal -u \"$client_id\" -t \"$tenant_id\" --federated-token \"$assertion\"", "az account set --subscription \"$subscription_id\""];
         var calls = Regex.Matches(script, @"(?<![\w-])az [^\n]*").Select(m => m.Value).Where(line => !line.StartsWith("az has", StringComparison.Ordinal)).ToList();
         calls.ShouldNotBeEmpty();
         calls.ShouldAllBe(call => allowed.Any(call.StartsWith));
@@ -95,5 +97,17 @@ public class RestoreCheckTests
         script.ShouldContain("--body \"@${body}\"");
         Regex.Count(script, @"\$token\b|\$\{token\}").ShouldBe(2); // the format check and the printf argument
         script.ShouldNotContain("echo \"$token");
+        // The fresh OIDC token is checked, masked and passed to the CLI, and goes nowhere else.
+        Regex.Count(script, @"\$assertion\b|\$\{assertion\}").ShouldBe(3);
+        script.ShouldContain("echo \"::add-mask::${assertion}\"");
+        script.ShouldNotContain("echo \"$assertion");
+        script.ShouldNotContain("echo \"$response");
+        // The one other outbound call fetches that token from the job's own endpoint, for Azure's audience.
+        Regex.Matches(script, @"(?<![\w-])curl [^\n]*").Select(m => m.Value)
+            .ShouldBe(["curl -sSf --max-time 30 --retry 3 -H @- \"${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=api://AzureADTokenExchange\" \\"]);
+        // The sign-in is as the identity azure/login set up, read once and never reassigned.
+        Regex.Count(script, @"\b(client_id|tenant_id|subscription_id)=").ShouldBe(0);
+        Regex.Count(script, @"\bread -r (client_id|tenant_id|subscription_id);").ShouldBe(3);
+        script.ShouldContain("account=\"$(az account show --query \"[user.name, tenantId, id]\" -o tsv)\"");
     }
 }
