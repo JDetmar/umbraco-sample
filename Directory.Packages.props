@@ -17,7 +17,7 @@
     <PackageVersion Include="Umbraco.Cms" Version="17.9.0" />
     <!-- A part of Umbraco.Cms, at its version, for the shared libraries that need Umbraco but not the web host (ADR 0020). -->
     <PackageVersion Include="Umbraco.Cms.Web.Common" Version="17.9.0" />
-    <PackageVersion Include="uSync" Version="17.6.4" />
+    <PackageVersion Include="uSync" Version="17.6.5" />
   </ItemGroup>
   <ItemGroup Label="Azure">
     <PackageVersion Include="Azure.Extensions.AspNetCore.DataProtection.Blobs" Version="1.5.5" />
@@ -43,8 +43,8 @@
   </ItemGroup>
   <ItemGroup Label="Service defaults">
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />

@@ -95,15 +95,15 @@
       },
       "uSync": {
         "type": "Direct",
-        "requested": "[17.6.4, )",
-        "resolved": "17.6.4",
-        "contentHash": "ooyuEbd3EttqMiVLYPjtCSFACMrTqZ4JP2JTKC+cFbUk3h4aTJOzEImQFUoxRfPASfCjevylGSn0FqV9907PaQ==",
+        "requested": "[17.6.5, )",
+        "resolved": "17.6.5",
+        "contentHash": "B8bzB/4mvMNnVNX6D1w85DPK+Hp11k5iTAPe9DDxw1L4RvnBOvrAoGUW4/5fCObABdmuj/9WOErBz9xsJXUHgw==",
         "dependencies": {
-          "uSync.BackOffice": "17.6.4",
-          "uSync.BackOffice.Targets": "17.6.4",
-          "uSync.Backoffice.Management.Api": "17.6.4",
-          "uSync.Backoffice.Management.Client": "17.6.4",
-          "uSync.History": "17.6.4"
+          "uSync.BackOffice": "17.6.5",
+          "uSync.BackOffice.Targets": "17.6.5",
+          "uSync.Backoffice.Management.Api": "17.6.5",
+          "uSync.Backoffice.Management.Client": "17.6.5",
+          "uSync.History": "17.6.5"
         }
       },
       "Apache.Arrow": {
@@ -933,26 +933,26 @@
       },
       "OpenTelemetry": {
         "type": "Transitive",
-        "resolved": "1.21.0",
-        "contentHash": "ynAzNO/ebDTPxARbz4z/HgL8azMk/iDk4GXFuIRQ6krr1+a5QMC4eoiXRl+e7COd+3RLyL/yTuE6bevwqbv4Bw==",
+        "resolved": "1.22.0",
+        "contentHash": "2If8d0CrCh4QP8xyYCt5vqP/fgtNB6aTAbT/nmsCO05YrP0WTMY1rSSE/BoQR52O3c7cwIPuTb85XQzvHrgtDw==",
         "dependencies": {
-          "OpenTelemetry.Api.ProviderBuilderExtensions": "1.21.0"
+          "OpenTelemetry.Api.ProviderBuilderExtensions": "1.22.0"
         }
       },
       "OpenTelemetry.Api": {
         "type": "Transitive",
-        "resolved": "1.21.0",
-        "contentHash": "KptD6ThegQORUzwot75zW2AUH6IDyKXH1R2yhovJPYfrzqSgHQidMfVfKLjaYEnJa5ySQgQm0RjuM6X+TCJ9yw==",
+        "resolved": "1.22.0",
+        "contentHash": "jwdJu1EkhXpWXtWGrCXR+/pfp0LgmDnuozKYBrf4qzq89ZMTcCLArMRV0AaNipOv418bSJPIxZlN7fNYNSMQVw==",
         "dependencies": {
           "System.Diagnostics.DiagnosticSource": "11.0.0"
         }
       },
       "OpenTelemetry.Api.ProviderBuilderExtensions": {
         "type": "Transitive",
-        "resolved": "1.21.0",
-        "contentHash": "ZcBCBTGbzjj8Y+9UnZKbSjnRyKc2ub2IvvU68fFHKmyKzTS4hU+4/f0PO1GoIf7FTYLKTyw+l/EwLL/PPIDkxg==",
+        "resolved": "1.22.0",
+        "contentHash": "pHPXlxF2+beanv9Nvt0YwxLxWNojQ22wiPnXFbd0MG3QyV8sw5V0TdiFdRySobaAu1X2i5m89+TMCx9zQ/EeVA==",
         "dependencies": {
-          "OpenTelemetry.Api": "1.21.0"
+          "OpenTelemetry.Api": "1.22.0"
         }
       },
       "OpenTelemetry.PersistentStorage.Abstractions": {
@@ -1861,48 +1861,48 @@
       },
       "uSync.BackOffice": {
         "type": "Transitive",
-        "resolved": "17.6.4",
-        "contentHash": "ZgHUatQ9eGnSxJprx6HGhOCgcycMPWZdzRhkJqAuavjfYzrrF79B3tLP21MU3thME8nlDxiyfkoJthzbQZASPA==",
+        "resolved": "17.6.5",
+        "contentHash": "lFPSkCjtFAlmok+FPGLZAkfxKggWSl573FrVlBuphHxg0Sg6axrzuVfHAVe2I334+DbUYWST0GHnMGumItQKHA==",
         "dependencies": {
-          "uSync.Community.Contrib": "17.6.4",
-          "uSync.Core": "17.6.4",
-          "uSync.FolderChecks": "17.6.4"
+          "uSync.Community.Contrib": "17.6.5",
+          "uSync.Core": "17.6.5",
+          "uSync.FolderChecks": "17.6.5"
         }
       },
       "uSync.Backoffice.Management.Api": {
         "type": "Transitive",
-        "resolved": "17.6.4",
-        "contentHash": "0JuZIGqsk4SNLTp0vbm4IF3xJ92/KuqtF+TB40iHi5Bar9aKD0/sAhN+KEwW70dNLalZWt3pUazMAQn6kETsxQ==",
+        "resolved": "17.6.5",
+        "contentHash": "5Iatzw+Swg8nn3G3Sm9ItcE75h+D12MLvW0Foc16pWmfL41zXhYH3M2O5oIF8exXTgwHg2S77ebAg+cjaLOX4w==",
         "dependencies": {
           "Umbraco.Cms.Api.Management": "17.3.0",
-          "uSync.BackOffice": "17.6.4"
+          "uSync.BackOffice": "17.6.5"
         }
       },
       "uSync.Backoffice.Management.Client": {
         "type": "Transitive",
-        "resolved": "17.6.4",
-        "contentHash": "A1EKM1LHBnYWClS5fBlvS1+XVmCAchwpFWV5rZ1J0eAmYqQof0XtsBEblgu7foCOzPyX2UejoR/4K0ap/aXB2A==",
+        "resolved": "17.6.5",
+        "contentHash": "WRQTkOLa+q4WaXm/+oqzlqW1FPYULsGvjXmFVrz08oKiPbK+P4y8k8VY80wfPNc87t+wL/NgiiQ8ZTb1VGpTbw==",
         "dependencies": {
-          "uSync.BackOffice": "17.6.4"
+          "uSync.BackOffice": "17.6.5"
         }
       },
       "uSync.BackOffice.Targets": {
         "type": "Transitive",
-        "resolved": "17.6.4",
-        "contentHash": "NZ5rgMCuOELLbfS0Goz9ro/NzMLFiDMo01uJeRsmG/DPa4t7Gn3SWOxJjmgf+oK+9aM/IpP3Bk1hDurQBx7OPA=="
+        "resolved": "17.6.5",
+        "contentHash": "twIpkxxOW0ax+iNrpz5wQPEY/c0ilvTQhMOwvEnscwNiEjHosNI/03Mt08GUHg3KBHJX7TE1Jupr1rhM8xBRCg=="
       },
       "uSync.Community.Contrib": {
         "type": "Transitive",
-        "resolved": "17.6.4",
-        "contentHash": "RKhRSKyw6vuq/RNonhGjB+jP6Ld5njE1L/tfyJgx4vMreQlH/y56swVP72XvJnk+s0OaWOdyv3wc4g6AprE8nQ==",
+        "resolved": "17.6.5",
+        "contentHash": "AxPJoVP5bjSCOQQeuBQk5yZE8zq4IK+4cNJ4Vkn/Wps6eFvnaxusgrC8NyHrGvts1lkfo8QIZgD7wMG+HYTSNg==",
         "dependencies": {
-          "uSync.Core": "17.6.4"
+          "uSync.Core": "17.6.5"
         }
       },
       "uSync.Core": {
         "type": "Transitive",
-        "resolved": "17.6.4",
-        "contentHash": "oelB7K6SaHjEB8C+PRNI27WPfNLm55EsFO63bnyNK+0ggypNrhhoEayt65NeennoE/CgCFghKQKxo9+KaOx5xg==",
+        "resolved": "17.6.5",
+        "contentHash": "2Ps/9v4SLUcXol3BcvN2GVYKzRa2LMKCDc6pKQRz01a7WNCVlk9gyfKuKudZT1FcjHl8F2hhjOYtTErqS1thaQ==",
         "dependencies": {
           "Umbraco.Cms.Api.Management": "17.3.0",
           "Umbraco.Cms.Web.Website": "17.3.0"
@@ -1910,16 +1910,16 @@
       },
       "uSync.FolderChecks": {
         "type": "Transitive",
-        "resolved": "17.6.4",
-        "contentHash": "2FDsZn1bCOdXEmaMfnb/n5GDMfxMQhbWG7US2fe+9YLPQECK2AGB9k/MQwOFrb6nc9aiQOuhbEt3fN7Hb/w1QQ=="
+        "resolved": "17.6.5",
+        "contentHash": "nq7B1b/iBnt3BAeAdNCz8deJi7uQ9Wv60xwG+c58N3fuj7rK+GBZsmhPTT/LeYaOu0laQ3FObpyBWr/zt0cEcg=="
       },
       "uSync.History": {
         "type": "Transitive",
-        "resolved": "17.6.4",
-        "contentHash": "S5ovO9E77dKEkp9zCzzOhRrRG6Ym1yKD3qVNTInumrXH9cXNC0ZDxjGw1JZkhraEcEHxZ4S4c4lJhRen/1WFmQ==",
+        "resolved": "17.6.5",
+        "contentHash": "NUlLVhGdaC1LszvRhd7SYmfPHtbQ3ZwEx6vsYoA5tiOxM36YCzA4DrcaSqgZLER0eSVmSlIju9HJYRZDJGwsfQ==",
         "dependencies": {
-          "uSync.BackOffice": "17.6.4",
-          "uSync.Backoffice.Management.Api": "17.6.4"
+          "uSync.BackOffice": "17.6.5",
+          "uSync.Backoffice.Management.Api": "17.6.5"
         }
       },
       "umbracosample.components": {
@@ -1942,8 +1942,8 @@
           "Azure.Identity": "[1.21.0, )",
           "Azure.Monitor.OpenTelemetry.Exporter": "[1.10.0, )",
           "Microsoft.Extensions.Http.Resilience": "[10.11.1, )",
-          "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
-          "OpenTelemetry.Extensions.Hosting": "[1.21.0, )",
+          "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.22.0, )",
+          "OpenTelemetry.Extensions.Hosting": "[1.22.0, )",
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Http": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
@@ -1987,20 +1987,20 @@
       },
       "OpenTelemetry.Exporter.OpenTelemetryProtocol": {
         "type": "CentralTransitive",
-        "requested": "[1.21.0, )",
-        "resolved": "1.21.0",
-        "contentHash": "Xo/3lqiZhv+an00t5N9Jxt3U2vIOcY6/bu0wo5LiQrrRIwd/8dv9FdlIVB3k3ypiyG1VkbCXhWH1tiC48HQS4w==",
+        "requested": "[1.22.0, )",
+        "resolved": "1.22.0",
+        "contentHash": "sSj6QVRBSBfpMJXjJFJRJPr42YInUSXJz2jyFqTpVwM1EOdwOwxblFOoXqqyZYgyxd8FDwShhmarBbLeW1nyxw==",
         "dependencies": {
-          "OpenTelemetry": "1.21.0"
+          "OpenTelemetry": "1.22.0"
         }
       },
       "OpenTelemetry.Extensions.Hosting": {
         "type": "CentralTransitive",
-        "requested": "[1.21.0, )",
-        "resolved": "1.21.0",
-        "contentHash": "+cOZFDBLktHT8V/aUb2SXQVFNP5JrcX/F24TgHcbD2kd4SFcKlBMChYeU/K+Tg3nuL+4HAS7dcR7Y2+tcSnFbQ==",
+        "requested": "[1.22.0, )",
+        "resolved": "1.22.0",
+        "contentHash": "carHs4AXV6LbGN0R72tV3nEuwGCg5E4oxfPLbroijAF2CXq2+aXnmJG85/9sV78s3vW+Dc3x85zdwlQbJ9TWXg==",
         "dependencies": {
-          "OpenTelemetry": "1.21.0"
+          "OpenTelemetry": "1.22.0"
         }
       },
       "OpenTelemetry.Instrumentation.AspNetCore": {
