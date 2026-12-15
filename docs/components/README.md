@@ -68,7 +68,7 @@ Patterns that several components share live in `frontend/src/patterns.css`: the 
 Each pattern lists the component selectors that use it, so no markup carries a utility class and nothing ships unused.
 Motion is CSS only and sits inside `prefers-reduced-motion: no-preference`: cards lift 4px with the hover shadow, buttons rise 1px, link underlines draw in, the accordion chevron turns, and where the browser supports cross-document view transitions one page fades into the next (`frontend/src/base.css`).
 A site's theme supplies the values: see [themes.md](../themes.md) for how themes are built, configured per site and tested.
-`/fixture-maximal/` and `/fixture-form/` are scanned by axe and compared with visual baselines in every theme, and one page of every other template is scanned by axe in every theme, so a new block is checked in every theme once it is on the fixture (themes.md, "Every component in every theme").
+`/fixture-maximal/`, `/fixture-form/` and the page header's three title-on-image fixtures are scanned by axe and compared with visual baselines in every theme, and one page of every other template is scanned by axe in every theme, so a new block is checked in every theme once it is on the fixture (themes.md, "Every component in every theme").
 
 ## Rules every component follows
 
@@ -94,16 +94,19 @@ Synthetic seed content, imported only in Development and CI (`uSync/v17/Content/
 | Page | State |
 |---|---|
 | `/fixture-empty/` | No blocks |
-| `/fixture-minimal/` | Every component with required fields only, except the in-page navigation and the form (reasons in `tests/Shared/PageComponents.cs`) |
+| `/fixture-minimal/` | Every component with required fields only, except the in-page navigation and the form (reasons in `tests/Shared/PageComponents.cs`); its page header, whose fields are all optional, holds the title alone |
 | `/fixture-maximal/` | Every component except the form, with every field (the in-page navigation keeps its default title), long text, new-tab links, a hero image with alt text, a hero whose image has none, and an encoding check |
 | `/fixture-form/` | The lead form (`form.md`) |
+| `/fixture-page-header-on-image/` | The page header centred on the all-white photograph, with every field and the longest intro ([page-header.md](page-header.md)) |
+| `/fixture-page-header-title-only/` | The page header with only its title, at the start, on the all-white photograph |
+| `/fixture-page-header-hidden-title/` | The page header with a hidden title and no other text, on a patterned photograph |
 
-The fixture images point at files that do not exist: uSync carries media metadata, not files, and the tests check markup, not pixels. These pages are the targets for the Phase 3 end-to-end, accessibility and visual-regression tests.
+uSync carries media metadata, not files; seed media puts the fixture images at their paths ([seed-media.md](../seed-media.md)). The visual baselines mask images, apart from the page header's, whose text is drawn on it. These pages are the targets for the Phase 3 end-to-end, accessibility and visual-regression tests.
 
 ## Tests
 
 - `tests/UmbracoSample.Flagship.Tests/Components`: contract tests for empty, minimal and maximal content per component, plus the link and image rules. They are fast and need no containers.
-- `tests/UmbracoSample.Flagship.Tests/Components/ComponentFixtureCoverageTests.cs`: fails when a block in the `Page blocks` data type is missing from `tests/Shared/PageComponents.cs`, or from the fixture pages listed there, or when its view lacks the listed root class. It reads the uSync files, so it is fast. A component is on both `/fixture-minimal/` and `/fixture-maximal/` unless its entry gives a reason; the test also fails when that reason is stale.
+- `tests/UmbracoSample.Flagship.Tests/Components/ComponentFixtureCoverageTests.cs`: fails when a block in the `Page blocks` data type is missing from `tests/Shared/PageComponents.cs`, or from the fixture pages listed there, or when its view lacks the listed root class. It reads the uSync files, so it is fast. A component is on both `/fixture-minimal/` and `/fixture-maximal/`, and on no page of its own, unless its entry gives a reason; the test also fails when that reason is stale.
 - `tests/UmbracoSample.Integration.Tests/ComponentFixtureTests.cs`: renders the fixtures through the real stack and checks that each component listed in `PageComponents` for `/fixture-minimal/` or `/fixture-maximal/` renders its root element there. The form on `/fixture-form/` is rendered by `LeadFormTests` and the end-to-end suites.
 - `ContentComponentFixtureTests`, `ListAndContactComponentFixtureTests` and `InteractiveComponentFixtureTests` in the same project: what each component shows on the fixtures, field by field. `RenderedPage` parses the page with AngleSharp, and `main.Component("c-callout", "Note callout")` returns the one callout with that heading inside it (`Only` when the page has one of that kind). A check that something is shown reads inside its component and asserts what the reader gets, such as an element's tag, its text or an attribute, not markup strings, so it survives attribute order and white space and cannot pass on a neighbouring block. A check that something must not appear anywhere stays page-wide.
 

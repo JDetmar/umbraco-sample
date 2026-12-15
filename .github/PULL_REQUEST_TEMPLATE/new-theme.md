@@ -13,7 +13,7 @@
 
 Tokens and stylesheets
 
-- [ ] `frontend/tokens/themes/<name>/`: `color.json`, `font.json`, `mark.json`, `shadow.json`, `shape.json` and `type.json`: every token the shared stylesheets use (copy an existing theme's files as a start; `make frontend-test` fails if the theme sets a different set of tokens from the others apart from `mark.*`, defines one twice, or redefines a base token)
+- [ ] `frontend/tokens/themes/<name>/`: `color.json`, `font.json`, `mark.json`, `scrim.json`, `shadow.json`, `shape.json` and `type.json`: every token the shared stylesheets use (copy an existing theme's files as a start; `make frontend-test` fails if the theme sets a different set of tokens from the others apart from `mark.*`, defines one twice, or redefines a base token)
 - [ ] `frontend/src/themes/<name>/site.css` and `theme.css`; `theme.css` styles only the site chrome and stays under 1.5 KB gzipped (`frontend/test/theme-css.test.mjs`)
 - [ ] `frontend/src/themes/<name>/icon.svg`: the theme's tab icon, its wordmark mark with colours named as tokens, distinct from every other theme's and readable at 16 pixels (`frontend/test/icons.test.mjs` fails until it is there and follows docs/themes.md, "The tab icon"; how it looks is manual)
 - [ ] The theme's own contrast pairs in `themePairs` in `frontend/test/tokens.test.mjs` (`make frontend-test` fails on a missing pair)

@@ -7,7 +7,7 @@ namespace UmbracoSample.Integration.Tests;
 
 /// <summary>
 /// Collects the site's console logs from now on. The log stream only starts once someone watches, so the collector
-/// must start before the posts it is meant to see.
+/// must start before the requests it is meant to see.
 /// </summary>
 internal sealed class SiteLogs : IAsyncDisposable
 {

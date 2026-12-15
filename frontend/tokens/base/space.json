@@ -12,7 +12,8 @@
   "size": {
     "$type": "dimension",
     "target": { "$value": "2.75rem", "$description": "44px: the height of buttons, pills and fields, above WCAG 2.5.8's 24px." },
-    "wordmark": { "$value": "1.3125rem", "$description": "21px: the site name in the header." }
+    "wordmark": { "$value": "1.3125rem", "$description": "21px: the site name in the header." },
+    "banner": { "$value": "clamp(15rem, 10rem + 15vw, 24rem)", "$description": "The least height of a page header with its title on an image: 240px on phones to 384px on wide screens. Text that needs more makes it taller." }
   },
   "measure": {
     "$type": "dimension",

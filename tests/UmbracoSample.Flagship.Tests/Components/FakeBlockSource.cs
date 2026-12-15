@@ -46,9 +46,17 @@ internal sealed class FakeBlockSource(string contentTypeAlias) : IBlockSource
     /// <summary>The width each image was last requested at, by property alias.</summary>
     public Dictionary<string, int> RequestedWidths { get; } = new(StringComparer.Ordinal);
 
-    public ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth)
+    /// <summary>The srcset widths each image was last requested with, by property alias; absent when none were.</summary>
+    public Dictionary<string, IReadOnlyList<int>> RequestedSrcSetWidths { get; } = new(StringComparer.Ordinal);
+
+    public ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth, IReadOnlyList<int>? srcSetWidths = null)
     {
         RequestedWidths[propertyAlias] = width;
+        if (srcSetWidths is not null)
+        {
+            RequestedSrcSetWidths[propertyAlias] = srcSetWidths;
+        }
+
         return _values.GetValueOrDefault(propertyAlias) as ImageModel;
     }
 

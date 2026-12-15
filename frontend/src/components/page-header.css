@@ -1,4 +1,5 @@
-/* docs/components/page-header.md. An inverse band (src/patterns.css): eyebrow, title, a lead and an optional link. */
+/* docs/components/page-header.md. The panel is an inverse band (src/patterns.css): eyebrow, title, a lead and an
+   optional link. With its title on an image, the image fills the banner under the scrim and the text hangs from the top. */
 .c-page-header {
   margin-block: var(--space-m) 0;
 }
@@ -22,4 +23,78 @@
 .c-page-header__link {
   margin-block: var(--space-l) 0;
   font-weight: var(--font-weight-heading);
+}
+
+/* Title on image. The banner's height is the least height and the text, never the image: the image and the scrim are
+   out of the flow and fill the whole banner, however tall the text makes it, so wrapped text is never off the scrim.
+   Until the image arrives it shows the scrim colour, which the contrast test covers as the black-photograph end. The
+   colour is the image's own background, not the banner's: under the image it would show as a dark rim on the rounded
+   corners, where the edge is only partly covered. */
+.c-page-header--on-image {
+  position: relative;
+  isolation: isolate;
+  min-height: var(--size-banner);
+  border-radius: var(--radius-band);
+  color: var(--color-on-image);
+}
+
+.c-page-header__image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-scrim);
+  /* A photograph that fails to load would draw its alt text under the banner's own text; screen readers still read it.
+     Not a transparent colour: the minifier writes that as a raw colour, which the colour policy rejects. */
+  font-size: 0;
+  object-fit: cover;
+}
+
+/* The scrim, between the image and the text. The stronger opacity is the default, so a browser without :has() keeps
+   it; with only the title on the image it lightens to the large-text opacity, and with no text at all (a hidden title
+   alone) it is not drawn. */
+.c-page-header--on-image::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-scrim);
+  opacity: var(--scrim-text);
+  pointer-events: none;
+}
+
+.c-page-header--on-image:not(:has(.c-page-header__eyebrow, .c-page-header__intro, .c-page-header__link))::before {
+  opacity: var(--scrim-title);
+}
+
+.c-page-header--on-image:not(:has(.c-page-header__title, .c-page-header__eyebrow, .c-page-header__intro, .c-page-header__link))::before {
+  content: none;
+}
+
+/* The text hangs from the top at the band's inset, so nothing rises as later lines arrive. */
+.c-page-header__body {
+  padding: var(--space-l-plus) var(--space-l);
+}
+
+/* Every piece of text on the image, and the focus ring, is on-image: the inverse colours fail over a light photograph
+   (docs/components/page-header.md, "The overlay"). Links keep their underline. */
+.c-page-header--on-image :is(.c-page-header__eyebrow, .c-page-header__title, .c-page-header__intro, a) {
+  color: var(--color-on-image);
+}
+
+.c-page-header--on-image :focus-visible {
+  outline-color: var(--color-on-image);
+}
+
+/* Centred: each block keeps its fixed maximum width and centres in the banner, so where a line starts never depends on
+   how much text has arrived. */
+.c-page-header--centred .c-page-header__body {
+  text-align: center;
+}
+
+.c-page-header--centred :is(.c-page-header__title, .c-page-header__intro) {
+  margin-inline: auto;
 }

@@ -1,11 +1,23 @@
 import { baseUrl, multiSitePort } from '../target.cjs';
 
+/**
+ * The page header fixtures (docs/components/page-header.md): centred with every field on a white photograph, the title
+ * alone on it, and a hidden title on a patterned one. Each is also checked in every other theme, below.
+ */
+const pageHeaderPages = [
+  { name: 'fixture-page-header-on-image', path: '/fixture-page-header-on-image/' },
+  { name: 'fixture-page-header-title-only', path: '/fixture-page-header-title-only/' },
+  { name: 'fixture-page-header-hidden-title', path: '/fixture-page-header-hidden-title/' },
+];
+
 // Pages under test: the synthetic seed content (ES-027). Fixture pages exist only in Development and CI.
 export const pages = [
   { name: 'home', path: '/' },
   { name: 'fixture-empty', path: '/fixture-empty/' },
   { name: 'fixture-minimal', path: '/fixture-minimal/' },
   { name: 'fixture-maximal', path: '/fixture-maximal/' },
+  // The page header's title-on-image layouts (docs/components/page-header.md), one per page.
+  ...pageHeaderPages,
   // The site's own not-found page (DEV-012), answered with 404 for any unknown address.
   { name: 'not-found', path: '/this-page-does-not-exist/' },
 ];
@@ -66,12 +78,14 @@ export const themeUrl = (theme, path = '/') =>
 /** A baseline's name in a theme: spruce keeps the original names. */
 export const themedName = (theme, name) => (theme === flagshipTheme ? name : `${theme}-${name}`);
 
-// In every other theme: a visual baseline and an axe scan of the page with every page block and of the form
-// (visual.spec.mjs, accessibility.spec.mjs); visual-states.spec.mjs adds the states a reader opens.
+// In every other theme: a visual baseline and an axe scan of the page with every page block, of the form and of the
+// page header on an image, whose overlay strength and text colour are the theme's (visual.spec.mjs,
+// accessibility.spec.mjs); visual-states.spec.mjs adds the states a reader opens.
 for (const theme of otherThemes) {
   pages.push(
     { name: themedName(theme, 'fixture-maximal'), path: themeUrl(theme, '/fixture-maximal/'), theme },
     { name: themedName(theme, 'fixture-form'), path: themeUrl(theme, formPage.path), theme },
+    ...pageHeaderPages.map(({ name, path }) => ({ name: themedName(theme, name), path: themeUrl(theme, path), theme })),
   );
 }
 

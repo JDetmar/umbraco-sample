@@ -102,7 +102,7 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
         _ => null,
     };
 
-    public ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth)
+    public ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth, IReadOnlyList<int>? srcSetWidths = null)
     {
         var media = Value(propertyAlias) switch
         {
@@ -119,7 +119,12 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
         var url = media.GetCropUrl(width: width) ?? media.Url();
         var alt = media.Content.GetProperty("altText")?.GetValue() as string;
         var size = ImageModel.ServedSize(Pixels(media, "umbracoWidth"), Pixels(media, "umbracoHeight"), width);
-        var image = ImageModel.TryCreate(url, alt, size);
+        var srcSet = srcSetWidths is null
+            ? null
+            : string.Join(", ", srcSetWidths.Select(candidate => (Url: media.GetCropUrl(width: candidate), Width: candidate))
+                .Where(candidate => !string.IsNullOrEmpty(candidate.Url))
+                .Select(candidate => $"{candidate.Url} {candidate.Width}w"));
+        var image = ImageModel.TryCreate(url, alt, size, srcSet);
         if (image is null)
         {
             LogImageWithoutAltText(logger, element.Key, media.Content.Key);
@@ -222,6 +227,13 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger, Micro
                 model = panel with { Office = offices.Offices([officeKey], page) is { Count: > 0 } found ? found[0] : null };
             }
 
+            // Only the first block renders as the page header (PageBody.Arrange); a header anywhere else is logged as
+            // misplaced instead, so what it set aside would only be noise.
+            if (models.Count == 0 && model is PageHeaderModel { SetAside: not PageHeaderSetAside.None } header)
+            {
+                LogPageHeaderSetAside(block.Content.Key, page.Key, header.SetAside);
+            }
+
             if (model is null)
             {
                 // A skipped block is an editor problem, not a failure: log enough to find it, never content values (ES-025).
@@ -245,6 +257,34 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger, Micro
 
         return body;
     }
+
+    /// <summary>One warning per choice the page header could not use, each naming the property, never content (ES-025).</summary>
+    private void LogPageHeaderSetAside(Guid blockKey, Guid pageKey, PageHeaderSetAside setAside)
+    {
+        if (setAside.HasFlag(PageHeaderSetAside.Layout))
+        {
+            LogPageHeaderLayoutWithoutImage(logger, blockKey, pageKey, "layout");
+        }
+
+        if (setAside.HasFlag(PageHeaderSetAside.Image))
+        {
+            LogPageHeaderImageOnPanel(logger, blockKey, pageKey, "image");
+        }
+
+        if (setAside.HasFlag(PageHeaderSetAside.HideTitle))
+        {
+            LogPageHeaderTitleNotHidden(logger, blockKey, pageKey, "hideTitle");
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Rendered page header {BlockKey} on page {PageKey} as the panel: its {PropertyAlias} puts the title on an image, and it has no image with alt text.")]
+    private static partial void LogPageHeaderLayoutWithoutImage(ILogger logger, Guid blockKey, Guid pageKey, string propertyAlias);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Did not render the {PropertyAlias} of page header {BlockKey} on page {PageKey}: the panel layout shows no image.")]
+    private static partial void LogPageHeaderImageOnPanel(ILogger logger, Guid blockKey, Guid pageKey, string propertyAlias);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Showed the title of page header {BlockKey} on page {PageKey} despite its {PropertyAlias}: a title is hidden only on an image.")]
+    private static partial void LogPageHeaderTitleNotHidden(ILogger logger, Guid blockKey, Guid pageKey, string propertyAlias);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Skipped {Count} page header block(s) on page {PageKey}: a page header renders only as the first block.")]
     private static partial void LogMisplacedPageHeader(ILogger logger, int count, Guid pageKey);
