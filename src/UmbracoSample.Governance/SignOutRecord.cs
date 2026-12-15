@@ -100,7 +100,7 @@ public sealed partial class SignOutRecord(
             store.SetValue(Key(userId), clock.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
         }
 #pragma warning disable CA1031 // Any failure to write is logged, and the sign-out it records goes on (see the class summary).
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not OutOfMemoryException)
 #pragma warning restore CA1031
         {
             LogNotRecorded(log, exception);

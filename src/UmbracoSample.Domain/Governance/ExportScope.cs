@@ -38,12 +38,10 @@ public sealed class ExportScope
         }
 
         var inScope = new HashSet<Guid>();
-        foreach (var node in nodesInTreeOrder)
+        // Lazily, in tree order, so a node's parent has been decided before the node is.
+        foreach (var node in nodesInTreeOrder.Where(node => _startNodes.Contains(node.Key) || (node.ParentKey is { } parent && inScope.Contains(parent))))
         {
-            if (_startNodes.Contains(node.Key) || (node.ParentKey is { } parent && inScope.Contains(parent)))
-            {
-                inScope.Add(node.Key);
-            }
+            inScope.Add(node.Key);
         }
 
         return [.. rows.Where(row => inScope.Contains(row.Key))];

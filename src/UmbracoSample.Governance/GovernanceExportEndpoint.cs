@@ -155,26 +155,33 @@ public sealed partial class GovernanceExportEndpoint(
     private async Task AuditAsync(Umbraco.Cms.Core.Models.Membership.IUser user, IReadOnlyList<PageRow> rows)
     {
         var sites = rows.GroupBy(row => row.Site).Select(site => (Site: site.Key, Pages: site.Count())).ToList();
-        var entries = sites.Count == 0
-            ? [(Umbraco.Cms.Core.Constants.System.Root, AuditComment(null, 0, 0, 0))]
-            : sites.Select(site => (Id(site.Site.Key), AuditComment(site.Site.Name, site.Pages, rows.Count, sites.Count))).ToList();
         try
         {
-            foreach (var (objectId, comment) in entries)
+            if (sites.Count == 0)
             {
-                // The 17.9.0 history shows a Custom entry's parameters, not its comment, so the text goes in both.
-                var added = await audit.AddAsync(AuditType.Custom, user.Key, objectId, nameof(UmbracoObjectTypes.Document), comment, comment);
-                if (!added.Success)
-                {
-                    LogAuditFailed(logger, added.Result.ToString(), null);
-                }
+                await AddAsync(Umbraco.Cms.Core.Constants.System.Root, AuditComment(null, 0, 0, 0));
+            }
+
+            foreach (var (site, pages) in sites)
+            {
+                await AddAsync(Id(site.Key), AuditComment(site.Name, pages, rows.Count, sites.Count));
             }
         }
 #pragma warning disable CA1031 // The list has been sent; the failure is surfaced in the log, not to the user.
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not OutOfMemoryException)
 #pragma warning restore CA1031
         {
             LogAuditFailed(logger, exception.GetType().Name, exception);
+        }
+
+        // The 17.9.0 history shows a Custom entry's parameters, not its comment, so the text goes in both.
+        async Task AddAsync(int objectId, string comment)
+        {
+            var added = await audit.AddAsync(AuditType.Custom, user.Key, objectId, nameof(UmbracoObjectTypes.Document), comment, comment);
+            if (!added.Success)
+            {
+                LogAuditFailed(logger, added.Result.ToString(), null);
+            }
         }
 
         int Id(Guid key) =>

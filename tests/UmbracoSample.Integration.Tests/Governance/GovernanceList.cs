@@ -34,6 +34,7 @@ internal static class GovernanceList
 
     public static readonly byte[] ByteOrderMark = [0xEF, 0xBB, 0xBF];
 
+    /// <summary>Downloads the list from <paramref name="host"/>, sending only the headers given.</summary>
     /// <param name="host">The host to ask.</param>
     /// <param name="cookie">The <c>Cookie</c> header to send, such as <see cref="BackOffice.ExposedCookie"/>; none when null.</param>
     /// <param name="accept">The <c>Accept</c> header to send, such as a browser's navigation; none when null.</param>
