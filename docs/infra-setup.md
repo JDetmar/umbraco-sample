@@ -4,7 +4,8 @@ These steps need the owner: they create cloud identities, store a secret and cha
 
 ## Prerequisite: the Pulumi CLI
 
-The `pulumi` commands below, `make infra-preview`, `make infra-dns-records` and `make infra-stack-init` need the Pulumi CLI 3.275.0, the version every workflow pins in `pulumi-version`.
+The `pulumi` commands below, `make infra-preview`, `make infra-dns-records` and `make infra-stack-init` need the Pulumi CLI 3.275.0, the version every Pulumi job in CI pins with `pulumi-version`.
+`make infra-preview` also needs the Azure CLI, signed in with `az login` (section 5).
 `make infra-test` does not: it runs the program against mocks with the .NET SDK alone.
 Install that version with Pulumi's script, then check it:
 
@@ -13,7 +14,7 @@ curl -fsSL https://get.pulumi.com | sh -s -- --version 3.275.0
 pulumi version   # v3.275.0
 ```
 
-When CI moves to a new version, the workflows, this page and CLAUDE.md change together; a policy test fails while they differ.
+When CI moves to a new version, the workflows, this page, CLAUDE.md and the dependency register change together; a policy test fails while they differ.
 
 ## 1. Pulumi Cloud
 

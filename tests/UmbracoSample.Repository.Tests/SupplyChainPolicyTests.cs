@@ -252,11 +252,19 @@ public sealed partial class SupplyChainPolicyTests
         version.ShouldMatch(@"^\d+\.\d+\.\d+$", "ES-013: an exact release, not a range or latest.");
 
         var root = RepositoryRoot.Find().FullName;
-        foreach (var doc in new[] { "CLAUDE.md", Path.Join("docs", "infra-setup.md") })
+        string[] installGuides = ["CLAUDE.md", Path.Join("docs", "infra-setup.md")];
+        foreach (var doc in installGuides)
         {
-            var installs = PulumiInstall().Matches(File.ReadAllText(Path.Join(root, doc))).Select(install => install.Groups["version"].Value).ToList();
-            installs.ShouldNotBeEmpty($"{doc} tells a contributor how to install the Pulumi CLI at the version CI pins.");
-            installs.ShouldAllBe(installed => installed == version, $"{doc} installs the Pulumi CLI CI pins, {version}; update it with the workflows.");
+            PulumiInstall().IsMatch(File.ReadAllText(Path.Join(root, doc)))
+                .ShouldBeTrue($"{doc} tells a contributor how to install the Pulumi CLI at the version CI pins.");
+        }
+
+        foreach (var doc in installGuides.Append(Path.Join("docs", "dependencies.md")))
+        {
+            var named = PulumiVersionNamed().Matches(File.ReadAllText(Path.Join(root, doc))).Select(mention => mention.Value).ToList();
+            named.ShouldNotBeEmpty($"{doc} names the Pulumi CLI version.");
+            named.Where(mention => !mention.EndsWith(version, StringComparison.Ordinal))
+                .ShouldBeEmpty($"{doc} names the Pulumi CLI CI pins, {version}, everywhere; update it with the workflows.");
         }
     }
 
@@ -574,8 +582,12 @@ public sealed partial class SupplyChainPolicyTests
     [GeneratedRegex(@"^\s*pulumi-version:\s*(?<version>\S+)", RegexOptions.Multiline)]
     private static partial Regex PulumiVersionInput();
 
-    [GeneratedRegex(@"get\.pulumi\.com \| sh -s -- --version (?<version>[0-9A-Za-z.-]+)")]
+    [GeneratedRegex(@"get\.pulumi\.com \| sh -s -- --version \d+\.\d+\.\d+")]
     private static partial Regex PulumiInstall();
+
+    /// <summary>Every way the docs name the CLI's version: in prose, in the install command and in its check.</summary>
+    [GeneratedRegex(@"(Pulumi CLI \(?|get\.pulumi\.com \| sh -s -- --version |pulumi version\s+#\s*v)\d+\.\d+\.\d+")]
+    private static partial Regex PulumiVersionNamed();
 
     [GeneratedRegex(@"^  ([A-Za-z0-9_-]+):\s*$")]
     private static partial Regex JobHeader();

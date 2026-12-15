@@ -37,7 +37,7 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Regenerate the Spec Kit files from the locked CLI after a version change in `tools/spec-kit/pyproject.toml` (needs `uv`; `make spec-kit-lock` re-resolves the lock first, and `make spec-kit-audit`, which this runs, fails on a known advisory; ADR 0029) | `make spec-kit-refresh` |
 
 Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` restores the pinned local tools, including the Aspire CLI that the AppHost build needs), Node.js 26 LTS (for `make frontend`; any 26.x works locally, CI uses the exact version in `.nvmrc`), Docker or Podman, and gitleaks 8.30.1 (for `make secrets` and `make validate`). The three `spec-kit-*` targets alone also need `uv`; nothing else does.
-The infra targets other than `make infra-test` (`make infra-preview`, `make infra-dns-records` and `make infra-stack-init`) also need the Pulumi CLI 3.275.0, the version CI pins in every workflow's `pulumi-version`: `curl -fsSL https://get.pulumi.com | sh -s -- --version 3.275.0` (a policy test keeps the two in step).
+The infra targets other than `make infra-test` (`make infra-preview`, `make infra-dns-records` and `make infra-stack-init`) also need the Pulumi CLI 3.275.0, the version every Pulumi job in CI pins with `pulumi-version`: `curl -fsSL https://get.pulumi.com | sh -s -- --version 3.275.0` (a policy test keeps the two in step); `make infra-preview` also needs the Azure CLI, signed in with `az login`.
 
 `make run` needs one local secret, the admin password for the unattended install:
 
