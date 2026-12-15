@@ -48,6 +48,12 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
         public static readonly Guid HomeTemplate = Guid.Parse("381829ba-eb27-4974-b37f-f9a552d27e49");
         public static readonly Guid EditorGroup = Guid.Parse("44dc260e-b4d4-4dd9-9081-eec5598f1641");
 
+        /// <summary>Umbraco's built-in Translators group: the Translation section only, no Content.</summary>
+        public static readonly Guid TranslatorGroup = Guid.Parse("f2012e4c-d232-4bd1-8eae-4384032d97d8");
+
+        /// <summary>The unattended administrator's name, the seeded owner of every flagship page outside Careers.</summary>
+        public const string AdminName = "Local Admin";
+
         /// <summary>The flagship's site name in the summary: its home page.</summary>
         public const string Site = "Home";
 
@@ -56,6 +62,13 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
 
         /// <summary>Careers and its three pages: Careers names an owner whose account does not exist.</summary>
         public const int CareersPages = 4;
+
+        /// <summary>
+        /// The flagship's published pages: the published items in src/UmbracoSample.Flagship/uSync/v17/Content whose type
+        /// has the page composition (37 offices, 35 articles, 23 content pages, 15 services, 12 people, 9 industries,
+        /// 4 landing pages, 3 leadership pages, 2 office finders, 2 article listings, search and home).
+        /// </summary>
+        public const int PublishedPages = 144;
     }
 
     private const string HealthCheckGroup = "/health-check-group/Content/check";
@@ -162,6 +175,42 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
             kind = "Default",
         }, cancellationToken);
         return key;
+    }
+
+    /// <summary>
+    /// Creates a back-office user in the given groups with a generated password, for a test that signs in as them; returns
+    /// its key and the password. Umbraco refuses to delete a user who has signed in, so the test disables it afterwards.
+    /// </summary>
+    public async Task<(Guid Key, string Email, string Password)> CreateUserAsync(string name, IEnumerable<Guid> groups, CancellationToken cancellationToken)
+    {
+        var key = Guid.NewGuid();
+        var email = $"{key:N}@example.com";
+        var password = $"It-{Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}!";
+        await BackOffice.CallAsync(HttpMethod.Post, "/user", new
+        {
+            id = key,
+            email,
+            userName = email,
+            name,
+            userGroupIds = groups.Select(group => new Reference(group)).ToArray(),
+            kind = "Default",
+        }, cancellationToken);
+        await BackOffice.CallAsync(HttpMethod.Post, $"/user/{key}/change-password", new { newPassword = password }, cancellationToken);
+        return (key, email, password);
+    }
+
+    /// <summary>The key of the user group with the given alias, such as a multi-site editor group (ADR 0027).</summary>
+    public async Task<Guid> GroupAsync(string alias, CancellationToken cancellationToken)
+    {
+        var groups = await BackOffice.CallAsync(HttpMethod.Get, "/user-group?skip=0&take=100", null, cancellationToken);
+        return (Guid)groups!["items"]!.AsArray().Single(group => (string?)group!["alias"] == alias)!["id"]!;
+    }
+
+    /// <summary>The audit entries on a document, newest first.</summary>
+    public async Task<IReadOnlyList<(Guid User, string Type, string? Comment, string? Parameters)>> AuditAsync(Guid document, CancellationToken cancellationToken)
+    {
+        var log = await BackOffice.CallAsync(HttpMethod.Get, $"/document/{document}/audit-log?orderDirection=Descending&skip=0&take=50", null, cancellationToken);
+        return [.. log!["items"]!.AsArray().Select(item => ((Guid)item!["user"]!["id"]!, (string)item["logType"]!, (string?)item["comment"], (string?)item["parameters"]))];
     }
 
     public Task DisableAsync(Guid user, CancellationToken cancellationToken) =>

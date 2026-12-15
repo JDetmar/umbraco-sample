@@ -13,7 +13,7 @@ namespace UmbracoSample.Governance;
 public sealed class ContentGovernanceHealthCheck(GovernanceEvaluator evaluator) : HealthCheck
 {
     public override Task<IEnumerable<HealthCheckStatus>> GetStatusAsync() =>
-        Task.FromResult<IEnumerable<HealthCheckStatus>>([.. GovernanceReport.Summarise(evaluator.Evaluate().Sites)]);
+        Task.FromResult<IEnumerable<HealthCheckStatus>>([.. GovernanceReport.Summarise(evaluator.Evaluate().Result.Sites)]);
 
     public override HealthCheckStatus ExecuteAction(HealthCheckAction action) =>
         throw new InvalidOperationException("Content governance has no automatic fix: an editor sets Content owner, Review cycle or Last reviewed.");

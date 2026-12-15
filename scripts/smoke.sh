@@ -157,6 +157,19 @@ check_backoffice_signin() {
   fi
   echo "ok   back-office sign-in starts"
 }
+# The governance list (ADR 0033) answers an anonymous request, a browser's included, with a 401 and nothing else: no
+# redirect to the sign-in page and no page data.
+check_governance_list_refuses_anonymous() {
+  local path="/umbraco/governance/pages.csv" response
+  response="$(curl "${curl_any_status_opts[@]}" --header "Accept: text/html" --output /dev/null \
+    --write-out '%{http_code} %{size_download} %header{location}' "$base_url$path")" \
+    || { echo "FAIL $path: no answer" >&2; exit 1; }
+  if [[ "$response" != "401 0 " ]]; then
+    echo "FAIL $path: expected an empty 401 with no redirect for an anonymous request, got '$response' (status, bytes, location)" >&2
+    exit 1
+  fi
+  echo "ok   $path refuses an anonymous request"
+}
 # An unknown address gets the site's own not-found page with a 404, not Umbraco's unstyled built-in page (DEV-012).
 check_not_found() {
   local path="/smoke-test-page-that-does-not-exist/" status body
@@ -223,6 +236,7 @@ else
   echo "skip the not-found page: this address is not one of the host's sites"
 fi
 check_backoffice_signin
+check_governance_list_refuses_anonymous
 if [[ "${SMOKE_LEAD_FORM:-false}" == true ]]; then
   check_lead_form
 fi

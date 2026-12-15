@@ -1401,6 +1401,14 @@
           "ncrontab": "3.4.0"
         }
       },
+      "Umbraco.Cms.Core": {
+        "type": "Transitive",
+        "resolved": "17.9.0",
+        "contentHash": "HDs05Mo5oN7UTb1zZKworxfw+GANYHxGJPXEt1vuflWnYPFHmkggkSYVdTpAtQKEcteewpNLqfDCTT+1t6w6+w==",
+        "dependencies": {
+          "Microsoft.Extensions.FileProviders.Embedded": "10.0.14"
+        }
+      },
       "Umbraco.Cms.Examine.Lucene": {
         "type": "Transitive",
         "resolved": "17.9.0",
@@ -1928,7 +1936,7 @@
       "umbracosample.governance": {
         "type": "Project",
         "dependencies": {
-          "Umbraco.Cms.Core": "[17.9.0, )",
+          "Umbraco.Cms.Web.Common": "[17.9.0, )",
           "UmbracoSample.Domain": "[1.0.0, )"
         }
       },
@@ -2049,15 +2057,6 @@
         "contentHash": "CpkfBbVIHR6Jn8QrGwt7RtOEDyKOHL2rs9HL+5ckzvlsvQiJ5lHD/qvB7NqJuFZIvXnACSYB7AD0ycXITPQFPg==",
         "dependencies": {
           "OpenTelemetry.Api": "[1.21.0, 2.0.0)"
-        }
-      },
-      "Umbraco.Cms.Core": {
-        "type": "CentralTransitive",
-        "requested": "[17.9.0, )",
-        "resolved": "17.9.0",
-        "contentHash": "HDs05Mo5oN7UTb1zZKworxfw+GANYHxGJPXEt1vuflWnYPFHmkggkSYVdTpAtQKEcteewpNLqfDCTT+1t6w6+w==",
-        "dependencies": {
-          "Microsoft.Extensions.FileProviders.Embedded": "10.0.14"
         }
       },
       "Umbraco.Cms.Web.Common": {
