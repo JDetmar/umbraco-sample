@@ -19,12 +19,18 @@ const contrast = (a, b) => {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (light + 0.05) / (dark + 0.05);
 };
-const rgbOf = (css) => css.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+// An opaque sRGB colour as getComputedStyle serializes it: rgb(r, g, b); rgba(...) means alpha < 1.
+const rgbOf = (css) => {
+  const match = css.trim().match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/);
+  if (!match) throw new Error(`not an opaque rgb colour: ${css}`);
+  return match.slice(1).map(Number);
+};
 // An opaque colour token as the stylesheet carries it: #rrggbb, or #rgb where the minifier shortened it.
 const hexOf = (value) => {
-  const hex = value.trim().slice(1);
+  const match = value.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!match) throw new Error(`not an opaque hex colour: ${value}`);
+  const hex = match[1];
   const pairs = hex.length === 3 ? [...hex].map((digit) => digit + digit) : hex.match(/../g);
-  if (!/^[0-9a-f]+$/i.test(hex) || pairs?.length !== 3) throw new Error(`not an opaque hex colour: ${value}`);
   return pairs.map((pair) => parseInt(pair, 16));
 };
 
@@ -179,19 +185,17 @@ for (const theme of themes) {
       }
       await expect(link).toBeFocused();
 
-      const onImageColour = await page.evaluate(() => {
-        const probe = document.createElement('div');
-        probe.style.color = getComputedStyle(document.documentElement).getPropertyValue('--color-on-image').trim();
-        document.body.append(probe);
-        const colour = getComputedStyle(probe).color;
-        probe.remove();
-        return colour;
-      });
+      const onImageColour = hexOf(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-on-image')));
       const style = await link.evaluate((el) => {
         const computed = getComputedStyle(el);
         return { colour: computed.color, line: computed.textDecorationLine, ring: computed.outlineColor, ringStyle: computed.outlineStyle };
       });
-      expect(style).toEqual({ colour: onImageColour, line: 'underline', ring: onImageColour, ringStyle: 'solid' });
+      expect({
+        colour: rgbOf(style.colour),
+        line: style.line,
+        ring: rgbOf(style.ring),
+        ringStyle: style.ringStyle,
+      }).toEqual({ colour: onImageColour, line: 'underline', ring: onImageColour, ringStyle: 'solid' });
 
       const [x, y] = await emptyPointOf(banner);
       const painted = await paintedAt(page, x, y);

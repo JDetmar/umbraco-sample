@@ -16,7 +16,7 @@ namespace UmbracoSample.Integration.Tests;
 [Collection(GovernanceSequence.Name)]
 public sealed class PageHeaderFallbackTests(SiteFixture site)
 {
-    private static readonly CancellationToken Cancel = TestContext.Current.CancellationToken;
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     // Seeded media (src/UmbracoSample.Flagship/uSync/v17/Media): one image with alt text and one without.
     private static readonly Guid ImageWithAltText = Guid.Parse("24d064ce-7638-41a1-afc4-b4d1e35a5210");
@@ -76,9 +76,9 @@ public sealed class PageHeaderFallbackTests(SiteFixture site)
             foreach (var (alias, reason) in warnings)
             {
                 var named = $"page header {block} on page {page}";
-                var line = (await logs.UntilAsync(reason)).Split('\n')
-                    .FirstOrDefault(text => text.Contains(named, StringComparison.Ordinal) && text.Contains(reason, StringComparison.Ordinal));
-                line.ShouldNotBeNull($"the warning \"{reason}\" names the block and the page ({named})");
+                var line = await logs.UntilLineAsync(
+                    text => text.Contains(named, StringComparison.Ordinal) && text.Contains(reason, StringComparison.Ordinal),
+                    $"the warning \"{reason}\" naming {named}");
                 line.ShouldContain(alias, customMessage: "the warning names the property");
             }
 

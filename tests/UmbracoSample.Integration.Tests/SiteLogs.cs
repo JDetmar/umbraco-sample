@@ -28,7 +28,7 @@ internal sealed class SiteLogs : IAsyncDisposable
                 {
                     foreach (var line in batch)
                     {
-                        _lines.AppendLine(line.Content);
+                        _lines.Append(line.Content).Append('\n');
                     }
                 }
             }
@@ -47,22 +47,36 @@ internal sealed class SiteLogs : IAsyncDisposable
     }
 
     /// <summary>Waits until <paramref name="expected"/> appears, so an absent value is really absent.</summary>
-    public async Task<string> UntilAsync(string expected)
+    public Task<string> UntilAsync(string expected) =>
+        WaitAsync(text => text.Contains(expected, StringComparison.Ordinal) ? text : null, $"\"{expected}\"");
+
+    /// <summary>
+    /// Waits until a single logged line satisfies <paramref name="match"/> and returns that line. Waiting on one line
+    /// keeps a replayed log line from an earlier test from satisfying a wait meant for the current test's request.
+    /// </summary>
+    public Task<string> UntilLineAsync(Func<string, bool> match, string description) =>
+        WaitAsync(text => text.Split('\n').FirstOrDefault(match), description);
+
+    private async Task<string> WaitAsync(Func<string, string?> probe, string description)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(30));
-        while (!Text.Contains(expected, StringComparison.Ordinal))
+        while (true)
         {
+            var text = Text;
+            if (probe(text) is { } matched)
+            {
+                return matched;
+            }
+
             if (deadline.IsCancellationRequested)
             {
-                var tail = string.Join('\n', Text.Split('\n').TakeLast(8));
-                throw new ShouldAssertException($"The site never logged \"{expected}\" ({Text.Length} characters captured). Last lines:\n{tail}");
+                var tail = string.Join('\n', text.Split('\n').TakeLast(8));
+                throw new ShouldAssertException($"The site never logged {description} ({text.Length} characters captured). Last lines:\n{tail}");
             }
 
             await Task.Delay(250, CancellationToken.None);
         }
-
-        return Text;
     }
 
     public async ValueTask DisposeAsync()
