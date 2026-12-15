@@ -85,6 +85,62 @@ public sealed class ExportTests(SiteFixture site)
         download.Body.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task A_cookie_issued_before_the_user_signed_out_is_401_and_a_new_sign_in_gets_the_list()
+    {
+        // ADR 0034: the list accepts the exposed cookie for its whole life, so signing out must end a copy of it that the
+        // browser no longer holds. Signed out through Umbraco's own end-session endpoint, as the back office does.
+        using var admin = await SignInAsync(site.Web, site, Cancel);
+        var user = await admin.CreateUserAsync(Unique("Editor"), [Seeded.EditorGroup], Cancel);
+        using var before = await BackOffice.SignInAsync(site.Web, user.Email, user.Password, Cancel);
+        (await GovernanceList.DownloadAsync(site.Web, before.ExposedCookie, null, Cancel)).Status.ShouldBe(HttpStatusCode.OK);
+
+        await before.SignOutAsync(Cancel);
+
+        var copy = await GovernanceList.DownloadAsync(site.Web, before.ExposedCookie, null, Cancel);
+        copy.Status.ShouldBe(HttpStatusCode.Unauthorized);
+        copy.Body.ShouldBeEmpty();
+
+        // The cookie keeps its issue time in whole seconds and a sign-out in the same second counts as after it, so the
+        // next sign-in waits for the next second, as any person's would.
+        await Task.Delay(TimeSpan.FromSeconds(1.1), Cancel);
+        using var after = await BackOffice.SignInAsync(site.Web, user.Email, user.Password, Cancel);
+        (await GovernanceList.DownloadAsync(site.Web, after.ExposedCookie, null, Cancel)).Status.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task A_cookie_issued_before_a_token_revocation_is_401_without_the_sign_in_cookie()
+    {
+        // ADR 0034: after one time-out from signing in, Umbraco's end-session endpoint no longer knows who is signing
+        // out, because the back-office sign-in cookie has expired. The back office revokes its token first, and Umbraco
+        // signs the exposed scheme out in that request, which carries the exposed cookie: that alone must end a copy.
+        using var admin = await SignInAsync(site.Web, site, Cancel);
+        var user = await admin.CreateUserAsync(Unique("Editor"), [Seeded.EditorGroup], Cancel);
+        using var editor = await BackOffice.SignInAsync(site.Web, user.Email, user.Password, Cancel);
+        (await GovernanceList.DownloadAsync(site.Web, editor.ExposedCookie, null, Cancel)).Status.ShouldBe(HttpStatusCode.OK);
+
+        await editor.RevokeWithoutTheSignInCookieAsync(Cancel);
+
+        var copy = await GovernanceList.DownloadAsync(site.Web, editor.ExposedCookie, null, Cancel);
+        copy.Status.ShouldBe(HttpStatusCode.Unauthorized);
+        copy.Body.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Opening_the_revocation_address_from_a_link_does_not_end_the_cookie()
+    {
+        // ADR 0034: Umbraco signs the exposed scheme out on every answer from the revocation endpoint, errors included,
+        // and a link from another site sends the exposed cookie with a GET. Only a revocation, a form post, may record a
+        // sign-out, or any page could stop an editor's list by sending them to that address.
+        using var admin = await SignInAsync(site.Web, site, Cancel);
+        var user = await admin.CreateUserAsync(Unique("Editor"), [Seeded.EditorGroup], Cancel);
+        using var editor = await BackOffice.SignInAsync(site.Web, user.Email, user.Password, Cancel);
+
+        (await editor.OpenTheRevocationAddressAsync(Cancel)).ShouldBe(HttpStatusCode.BadRequest);
+
+        (await GovernanceList.DownloadAsync(site.Web, editor.ExposedCookie, null, Cancel)).Status.ShouldBe(HttpStatusCode.OK);
+    }
+
     // The list (scenarios 1 to 3, 7)
 
     [Fact]

@@ -1,16 +1,20 @@
 using System.Buffers;
+using System.Globalization;
 using System.IO.Pipelines;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Shouldly;
+using Umbraco.Cms.Api.Management.Configuration;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Models;
@@ -27,10 +31,11 @@ using UmbracoSample.Governance;
 namespace UmbracoSample.Flagship.Tests.Governance;
 
 /// <summary>
-/// The list's refusals through ASP.NET Core's real cookie handler, configured as Umbraco configures the exposed scheme
-/// (sliding expiration): a refusal is a status and an empty body, never a redirect to a sign-in page (SC-006), and the
-/// handler never renews a cookie on the list's response, so a copied cookie cannot be kept alive through it (ADR 0033;
-/// threat model 0002, T18). A list that is stopped, by its deadline or by the browser going away, is cut short and
+/// The list against ASP.NET Core's real cookie handler, configured by Umbraco's own options for the exposed scheme
+/// (sliding expiration) and by the host's sign-out record: a cookie is accepted for its whole life and never renewed on
+/// the list's response, whatever address reaches it, so a copied cookie cannot be kept alive through it; signing the
+/// scheme out, as Umbraco does on every token revocation, records a sign-out, and a cookie issued before it is refused;
+/// a refusal is a status and an empty body, never a redirect to a sign-in page (SC-006) (ADR 0034; threat model 0002, T18). A list that is stopped, by its deadline or by the browser going away, is cut short and
 /// never audited (contracts/governance-export.md, "Limits"; ES-043, ES-046). The list's rows and audit entries are
 /// proven against the real stack (ExportTests in the integration tests).
 /// </summary>
@@ -41,6 +46,8 @@ public sealed class GovernanceExportEndpointTests : IDisposable
     private static readonly TimeSpan TimeOut = TimeSpan.FromMinutes(20);
 
     private readonly TestTime _clock = new(SignedIn);
+    private readonly MemoryKeyValues _signOuts = new();
+    private readonly RecordingLogger<SignOutRecord> _signOutLog = new();
     private readonly ServiceProvider _services;
     private readonly List<IServiceScope> _requests = [];
     private readonly List<Lifetime> _lifetimes = [];
@@ -49,14 +56,26 @@ public sealed class GovernanceExportEndpointTests : IDisposable
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddOptions<SecuritySettings>();
         services.AddDataProtection().UseEphemeralDataProtectionProvider();
-        services.AddAuthentication().AddCookie(ExportAuthorization.Scheme, options =>
-        {
-            options.Cookie.Name = CookieName;
-            options.SlidingExpiration = true;
-            options.TimeProvider = _clock;
-        });
+        services.AddAuthentication().AddCookie(ExportAuthorization.Scheme, options => options.TimeProvider = _clock);
+        services.ConfigureOptions<ConfigureBackOfficeExposedCookieOptions>();
+        services.AddSingleton(new SignOutRecord(
+            _signOuts, EmptyContent.Proxy<IUserService>(), new FixedOptions<GlobalSettings>(new GlobalSettings { TimeOut = TimeOut }), _clock, _signOutLog));
+        SignOutRecord.RecordExposedSignOuts(services);
         _services = services.BuildServiceProvider();
+    }
+
+    [Fact]
+    public void The_scheme_is_configured_as_Umbraco_configures_it()
+    {
+        // The sign-out record wraps the scheme's events, which relies on Umbraco setting no events type of its own; this
+        // version sets the name, the flags and a sliding expiry.
+        var options = _services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(ExportAuthorization.Scheme);
+
+        options.Cookie.Name.ShouldBe(CookieName);
+        options.SlidingExpiration.ShouldBeTrue();
+        options.EventsType.ShouldBeNull();
     }
 
     [Fact]
@@ -77,25 +96,29 @@ public sealed class GovernanceExportEndpointTests : IDisposable
         log.Entries.ShouldBe([(LogLevel.Debug, "Governance list refused with 401: not signed in")]);
     }
 
-    [Fact]
-    public async Task A_cookie_older_than_half_the_time_out_is_401_and_removed_rather_than_renewed()
+    [Theory]
+    [InlineData(11)]
+    [InlineData(19)]
+    public async Task A_cookie_past_half_its_life_gets_the_list_and_is_not_renewed(int minutesOld)
     {
-        var cookie = await SignInAsync();
-        _clock.Advance(TimeSpan.FromMinutes(11));
-        var (context, response) = Request(cookie);
+        // An open back office left idle asks for no new token, so its cookie ages for as long as the session lasts
+        // (ADR 0034). The handler renews a sliding ticket past half its life on any request that authenticates it; the
+        // list reads the ticket instead and never runs the handler, so no address that routes here can renew it.
+        var (context, _, list) = await ListRequestAsync(new MemoryStream(), age: TimeSpan.FromMinutes(minutesOld));
 
-        await Endpoint(disabled: false).HandleAsync(context);
-        await response.StartAsync();
+        await list.Endpoint.HandleAsync(context);
+        await ((StartingResponse)context.Features.Get<IHttpResponseFeature>()!).StartAsync();
 
-        context.Response.StatusCode.ShouldBe(401);
-        Renewed(context).ShouldBeFalse("the list must not give a stale cookie a fresh ticket");
-        context.Response.Headers.SetCookie.ShouldContain(header => header != null && header.StartsWith($"{CookieName}=;", StringComparison.Ordinal));
+        context.Response.StatusCode.ShouldBe(200);
+        Renewed(context).ShouldBeFalse("the list must not give a cookie a fresh ticket");
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task The_cookie_handler_on_its_own_would_renew_that_cookie()
+    public async Task Authenticating_the_scheme_would_renew_that_cookie()
     {
-        // The control for the test above: authenticating alone, as a plain endpoint would, renews the stale ticket.
+        // The control for the test above: the same request, authenticated through the cookie handler as Umbraco's own
+        // uses of the scheme do, renews the ticket.
         var cookie = await SignInAsync();
         _clock.Advance(TimeSpan.FromMinutes(11));
         var (context, response) = Request(cookie);
@@ -104,6 +127,122 @@ public sealed class GovernanceExportEndpointTests : IDisposable
         await response.StartAsync();
 
         Renewed(context).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_cookie_past_the_time_out_is_401_and_left_alone()
+    {
+        var cookie = await SignInAsync();
+        _clock.Advance(TimeOut + TimeSpan.FromMinutes(1));
+        var (context, response) = Request(cookie);
+        var log = new RecordingLogger<GovernanceExportEndpoint>();
+
+        await Endpoint(disabled: false, log).HandleAsync(context);
+        await response.StartAsync();
+
+        context.Response.StatusCode.ShouldBe(401);
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+        log.Entries.ShouldBe([(LogLevel.Information, "Governance list refused with 401: StaleTicket")]);
+    }
+
+    [Fact]
+    public async Task Signing_the_scheme_out_as_Umbraco_does_on_a_token_revocation_refuses_an_earlier_copy_of_the_cookie()
+    {
+        // The back office revokes its token first when signing out, and Umbraco signs the exposed scheme out in that
+        // request, which carries the cookie. A copy taken before then, sent from another browser, is refused after it.
+        var cookie = await SignInAsync();
+        _clock.Advance(TimeSpan.FromMinutes(3));
+        var (revocation, revoked) = Revocation(cookie);
+        await revocation.SignOutAsync(ExportAuthorization.Scheme);
+        await revoked.StartAsync();
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        var (context, response) = Request(cookie);
+        var log = new RecordingLogger<GovernanceExportEndpoint>();
+
+        await Endpoint(disabled: false, log).HandleAsync(context);
+        await response.StartAsync();
+
+        _signOuts.Values.Keys.ShouldBe([SignOutRecord.KeyPrefix + "7"]);
+        context.Response.StatusCode.ShouldBe(401);
+        log.Entries.ShouldBe([(LogLevel.Information, "Governance list refused with 401: SignedOut")]);
+        // Refused cookies are left in the browser: signing one out would record a sign-out of its user.
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_cookie_issued_after_the_sign_out_gets_the_list()
+    {
+        // The user signed out and in again: the new session's cookie works.
+        var earlier = await SignInAsync();
+        var (revocation, _) = Revocation(earlier);
+        await revocation.SignOutAsync(ExportAuthorization.Scheme);
+        _signOuts.Values.ShouldNotBeEmpty();
+        _clock.Advance(TimeSpan.FromMinutes(1));
+
+        var (context, _, list) = await ListRequestAsync(new MemoryStream());
+        await list.Endpoint.HandleAsync(context);
+
+        context.Response.StatusCode.ShouldBe(200);
+    }
+
+    [Fact]
+    public async Task Signing_the_scheme_out_with_no_cookie_records_nothing()
+    {
+        var (revocation, _) = Revocation(cookie: null);
+
+        await revocation.SignOutAsync(ExportAuthorization.Scheme);
+
+        _signOuts.Values.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Signing_the_scheme_out_on_a_GET_records_nothing_and_still_deletes_the_cookie()
+    {
+        // Umbraco signs the scheme out on every answer from the revocation endpoint, errors included, and a link from
+        // another site sends the cookie with a GET. Only the back office's form post records a sign-out.
+        var cookie = await SignInAsync();
+        var (opened, response) = Revocation(cookie);
+        opened.Request.Method = "GET";
+
+        await opened.SignOutAsync(ExportAuthorization.Scheme);
+        await response.StartAsync();
+
+        _signOuts.Values.ShouldBeEmpty();
+        Deleted(opened).ShouldBeTrue();
+        var (context, _, list) = await ListRequestAsync(new MemoryStream());
+        await list.Endpoint.HandleAsync(context);
+        context.Response.StatusCode.ShouldBe(200);
+    }
+
+    [Theory]
+    [InlineData(21)]
+    [InlineData(90)]
+    public async Task Signing_the_scheme_out_with_a_cookie_the_list_would_refuse_records_nothing(int minutesOld)
+    {
+        // An old copy of a cookie, still unprotected by the key ring, cannot end the user's later cookies.
+        var cookie = await SignInAsync();
+        _clock.Advance(TimeSpan.FromMinutes(minutesOld));
+        var (revocation, _) = Revocation(cookie);
+
+        await revocation.SignOutAsync(ExportAuthorization.Scheme);
+
+        _signOuts.Values.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_sign_out_that_cannot_be_recorded_is_logged_and_still_deletes_the_cookie()
+    {
+        // Failing the revocation would leave the cookie in the browser that signed out; the record is best effort and an
+        // error that says what it costs.
+        var cookie = await SignInAsync();
+        _signOuts.Unavailable = true;
+        var (revocation, response) = Revocation(cookie);
+
+        await revocation.SignOutAsync(ExportAuthorization.Scheme);
+        await response.StartAsync();
+
+        Deleted(revocation).ShouldBeTrue();
+        _signOutLog.Entries.ShouldBe([(LogLevel.Error, "Governance list: a back-office sign-out was not recorded, so a copy of that user's exposed cookie stays valid until it expires")]);
     }
 
     [Fact]
@@ -207,9 +346,10 @@ public sealed class GovernanceExportEndpointTests : IDisposable
         GovernanceExportEndpoint.AuditComment(new string('x', 5000), 9, 9, 1).Length.ShouldBe(4000);
 
     /// <summary>A fresh request for the list from an enabled user with the Content section, writing to <paramref name="body"/>.</summary>
-    private async Task<(HttpContext Context, Stream Body, Listing List)> ListRequestAsync(Stream body, Lifetime? lifetime = null)
+    private async Task<(HttpContext Context, Stream Body, Listing List)> ListRequestAsync(Stream body, Lifetime? lifetime = null, TimeSpan age = default)
     {
         var cookie = await SignInAsync();
+        _clock.Advance(age);
         var (context, _) = Request(cookie);
         if (lifetime is null)
         {
@@ -231,6 +371,8 @@ public sealed class GovernanceExportEndpointTests : IDisposable
         var authorization = new ExportAuthorization(
             ExportAuthorizationTests.FakeUserService.Create(ExportAuthorizationTests.Editor()),
             ExportAuthorizationTests.FakeEntityService.Create(),
+            _services.GetRequiredService<SignOutRecord>(),
+            _services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>(),
             new FixedOptions<GlobalSettings>(new GlobalSettings { TimeOut = TimeOut }),
             _clock);
         var reader = new PublishedTreeReader(EmptyContent.Contexts(), EmptyContent.Proxy<IDocumentNavigationQueryService>(), EmptyContent.Proxy<IPublishedUrlProvider>());
@@ -271,6 +413,15 @@ public sealed class GovernanceExportEndpointTests : IDisposable
         return header[..header.IndexOf(';', StringComparison.Ordinal)];
     }
 
+    /// <summary>A token revocation as the back office sends it: a form post to Umbraco's revocation endpoint, with the browser's cookie.</summary>
+    private (HttpContext Context, StartingResponse Response) Revocation(string? cookie)
+    {
+        var (context, response) = Request(cookie);
+        context.Request.Method = "POST";
+        context.Request.Path = "/umbraco/management/api/v1/security/back-office/revoke";
+        return (context, response);
+    }
+
     private (HttpContext Context, StartingResponse Response) Request(string? cookie)
     {
         var response = new StartingResponse();
@@ -286,6 +437,9 @@ public sealed class GovernanceExportEndpointTests : IDisposable
         return (context, response);
     }
 
+    private static bool Deleted(HttpContext context) =>
+        context.Response.Headers.SetCookie.Any(header => header != null && header.StartsWith($"{CookieName}=;", StringComparison.Ordinal));
+
     private static bool Renewed(HttpContext context) =>
         context.Response.Headers.SetCookie.Any(header => header != null && header.StartsWith($"{CookieName}=", StringComparison.Ordinal) && !header.StartsWith($"{CookieName}=;", StringComparison.Ordinal));
 
@@ -299,6 +453,8 @@ public sealed class GovernanceExportEndpointTests : IDisposable
         var authorization = new ExportAuthorization(
             ExportAuthorizationTests.FakeUserService.Create(user),
             ExportAuthorizationTests.FakeEntityService.Create(),
+            _services.GetRequiredService<SignOutRecord>(),
+            _services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>(),
             new FixedOptions<GlobalSettings>(new GlobalSettings { TimeOut = TimeOut }),
             _clock);
         return new GovernanceExportEndpoint(authorization, evaluator: null!, audit: null!, entities: null!, _clock, log ?? NullLogger<GovernanceExportEndpoint>.Instance);

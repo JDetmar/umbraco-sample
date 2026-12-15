@@ -1,4 +1,7 @@
+using System.Globalization;
 using System.Reflection;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Shouldly;
 using Umbraco.Cms.Core;
@@ -14,9 +17,9 @@ using UmbracoSample.Governance;
 namespace UmbracoSample.Flagship.Tests.Governance;
 
 /// <summary>
-/// Who may download the list and which pages they get (ADR 0033; research R2; contracts/governance-export.md,
-/// "Authentication and authorization" and "Scope"; data-model.md, "Export scope"). The checks run in the contract's order
-/// and the first that fails decides. The cookie gives only the user id and the ticket's times; the user, their state,
+/// Who may download the list and which pages they get (ADR 0033 as amended by ADR 0034; research R2; contracts/governance-export.md,
+/// "Authentication and authorization" and "Scope"; data-model.md, "Export scope"). The checks run in the contract's order,
+/// with ADR 0034's sign-out check after the ticket's age, and the first that fails decides. The cookie gives only the user id and the ticket's times; the user, their state,
 /// their groups' sections and their start nodes are loaded on each request. The scope comes from Umbraco's own
 /// <c>CalculateContentStartNodeIds</c>, run here on Umbraco's real user and group types.
 /// </summary>
@@ -44,12 +47,15 @@ public sealed class ExportAuthorizationTests
 
     [Theory]
     [InlineData(0, true)]
-    [InlineData(5, true)]
     [InlineData(10, true)]
-    [InlineData(11, false)]
-    [InlineData(19, false)]
-    public void A_ticket_older_than_half_the_time_out_is_401(int minutesOld, bool allowed)
+    [InlineData(11, true)]
+    [InlineData(19, true)]
+    [InlineData(20, false)]
+    [InlineData(21, false)]
+    public void A_ticket_is_accepted_for_the_whole_time_out_after_the_back_office_last_refreshed_it(int minutesOld, bool allowed)
     {
+        // ADR 0034: an idle back office asks for no new token, so its cookie keeps the last refresh's issue time for as
+        // long as the session lasts. Past half the time-out is where ADR 0033 refused it (DEV-030).
         var issued = Now.AddMinutes(-minutesOld);
 
         var decision = Authorization(Editor()).Decide(new ExportTicket(UserId, issued, issued + TimeOut));
@@ -59,12 +65,68 @@ public sealed class ExportAuthorizationTests
     }
 
     [Fact]
-    public void A_ticket_the_cookie_handler_would_renew_now_is_401_even_within_half_the_time_out()
+    public void A_ticket_older_than_the_time_out_is_401_even_if_it_has_not_expired()
     {
-        // Issued five minutes ago with four left: the handler renews a ticket older than what it has left.
-        var decision = Authorization(Editor()).Decide(new ExportTicket(UserId, Now.AddMinutes(-5), Now.AddMinutes(4)));
+        // The age alone, apart from the expiry: a ticket with a later expiry, or none, is still refused.
+        var issued = Now - TimeOut - TimeSpan.FromMinutes(1);
 
-        decision.Refusal.ShouldBe(ExportRefusal.StaleTicket);
+        Authorization(Editor()).Decide(new ExportTicket(UserId, issued, Now.AddMinutes(10))).Refusal.ShouldBe(ExportRefusal.StaleTicket);
+        Authorization(Editor()).Decide(new ExportTicket(UserId, issued, null)).Refusal.ShouldBe(ExportRefusal.StaleTicket);
+    }
+
+    [Fact]
+    public void An_expired_ticket_is_401_even_within_the_time_out() =>
+        Authorization(Editor()).Decide(new ExportTicket(UserId, Now.AddMinutes(-5), Now.AddMinutes(-1))).Refusal.ShouldBe(ExportRefusal.StaleTicket);
+
+    [Fact]
+    public void A_ticket_issued_before_the_user_last_signed_out_is_401()
+    {
+        var store = new MemoryKeyValues();
+        store.SetValue(SignOutRecord.KeyPrefix + UserId, Now.AddMinutes(-1).ToString("O", CultureInfo.InvariantCulture));
+
+        var decision = Authorization(Editor(), store).Decide(new ExportTicket(UserId, Now.AddMinutes(-2), Now.AddMinutes(18)));
+
+        decision.Refusal.ShouldBe(ExportRefusal.SignedOut);
+        decision.StatusCode.ShouldBe(401);
+    }
+
+    [Fact]
+    public void A_ticket_issued_after_the_user_last_signed_out_passes()
+    {
+        // Signed out, then signed in again: the new session's cookie works.
+        var store = new MemoryKeyValues();
+        store.SetValue(SignOutRecord.KeyPrefix + UserId, Now.AddMinutes(-3).ToString("O", CultureInfo.InvariantCulture));
+
+        Authorization(Editor(), store).Decide(Fresh()).Refusal.ShouldBe(ExportRefusal.None);
+    }
+
+    [Fact]
+    public void A_sign_out_in_the_second_the_ticket_was_issued_is_401()
+    {
+        // The cookie keeps whole seconds, so a sign-out 300 ms after the token was issued reads as in the same second.
+        var issued = new DateTimeOffset(Now.Year, Now.Month, Now.Day, Now.Hour, Now.Minute, Now.Second, TimeSpan.Zero).AddMinutes(-2);
+        var store = new MemoryKeyValues();
+        store.SetValue(SignOutRecord.KeyPrefix + UserId, issued.AddMilliseconds(300).ToString("O", CultureInfo.InvariantCulture));
+
+        Authorization(Editor(), store).Decide(new ExportTicket(UserId, issued, issued + TimeOut)).Refusal.ShouldBe(ExportRefusal.SignedOut);
+    }
+
+    [Fact]
+    public void Another_user_s_sign_out_does_not_refuse_this_user()
+    {
+        var store = new MemoryKeyValues();
+        store.SetValue(SignOutRecord.KeyPrefix + (UserId + 1), Now.ToString("O", CultureInfo.InvariantCulture));
+
+        Authorization(Editor(), store).Decide(Fresh()).Refusal.ShouldBe(ExportRefusal.None);
+    }
+
+    [Fact]
+    public void A_sign_out_time_that_cannot_be_read_refuses_every_ticket_of_that_user()
+    {
+        var store = new MemoryKeyValues();
+        store.SetValue(SignOutRecord.KeyPrefix + UserId, "not a time");
+
+        Authorization(Editor(), store).Decide(Fresh()).Refusal.ShouldBe(ExportRefusal.SignedOut);
     }
 
     [Fact]
@@ -225,8 +287,14 @@ public sealed class ExportAuthorizationTests
 
     private static ExportTicket Fresh() => new(UserId, Now.AddMinutes(-1), Now.AddMinutes(19));
 
-    private static ExportAuthorization Authorization(User? user = null) =>
-        new(FakeUserService.Create(user), FakeEntityService.Create(), new FixedOptions<GlobalSettings>(new GlobalSettings { TimeOut = TimeOut }), new TestTime(Now));
+    private static ExportAuthorization Authorization(User? user = null, MemoryKeyValues? signOuts = null)
+    {
+        var users = FakeUserService.Create(user);
+        var clock = new TestTime(Now);
+        return new(users, FakeEntityService.Create(), new SignOutRecord(signOuts ?? new MemoryKeyValues(), users, new FixedOptions<GlobalSettings>(new GlobalSettings { TimeOut = TimeOut }), clock, NullLogger<SignOutRecord>.Instance),
+            new FixedOptions<CookieAuthenticationOptions>(new CookieAuthenticationOptions()),
+            new FixedOptions<GlobalSettings>(new GlobalSettings { TimeOut = TimeOut }), clock);
+    }
 
     /// <summary>An enabled user with the given groups, or with one group that gives Content from the content root.</summary>
     internal static User Editor(params IReadOnlyUserGroup[] groups) => Editor([], groups);
@@ -364,4 +432,49 @@ internal sealed class FixedOptions<T>(T value) : IOptionsMonitor<T>
     public T Get(string? name) => value;
 
     public IDisposable? OnChange(Action<T, string?> listener) => null;
+}
+
+/// <summary>Umbraco's key-value store in memory, with its documented behaviour (ES-004), and a database that can go away.</summary>
+internal sealed class MemoryKeyValues : IKeyValueService
+{
+    private readonly Dictionary<string, string> _values = new(StringComparer.Ordinal);
+
+    public IReadOnlyDictionary<string, string> Values => _values;
+
+    /// <summary>While set, every write fails, as when the site database cannot be reached.</summary>
+    public bool Unavailable { get; set; }
+
+    public string? GetValue(string key) => _values.GetValueOrDefault(key);
+
+    public IReadOnlyDictionary<string, string?>? FindByKeyPrefix(string keyPrefix) =>
+        _values.Where(pair => pair.Key.StartsWith(keyPrefix, StringComparison.Ordinal)).ToDictionary(pair => pair.Key, string? (pair) => pair.Value);
+
+    public void SetValue(string key, string value)
+    {
+        if (Unavailable)
+        {
+            throw new InvalidOperationException("The site database cannot be reached.");
+        }
+
+        _values[key] = value;
+    }
+
+    public void SetValue(string key, string originValue, string newValue)
+    {
+        if (!TrySetValue(key, originValue, newValue))
+        {
+            throw new InvalidOperationException($"The value of {key} has changed.");
+        }
+    }
+
+    public bool TrySetValue(string key, string originValue, string newValue)
+    {
+        if (GetValue(key) != originValue)
+        {
+            return false;
+        }
+
+        _values[key] = newValue;
+        return true;
+    }
 }

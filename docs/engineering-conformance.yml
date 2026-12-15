@@ -9,7 +9,7 @@
 standard_version: "6.2"
 repository: umbraco-sample
 owner: repository-owner
-updated: 2026-12-10
+updated: 2026-12-14
 
 clauses:
   ES-001:
@@ -138,16 +138,11 @@ clauses:
       - "tests/UmbracoSample.Repository.Tests/SharedSchemaPolicyTests.cs keeps the shared schema shared (ADR 0025): a host's uSync folder holds only content and media, every host publishes and copies the shared folder, no shared type offers a colour picker or names a host, and every shared component view is rendered. Each rule was seen failing on a deliberately broken tree."
       - "tests/UmbracoSample.Domain.Tests/ArchitectureTests.cs (NetArchTest) fails the fast gate if UmbracoSample.Domain depends on any of: Umbraco, ASP.NET Core, Microsoft.Extensions, EF Core, Microsoft.Data, System.Data, System.Net or System.IO. A committed negative test shows that the same rule rejects a probe type using File and HttpClient. A second test fails if the Domain project file gains any package, project, assembly or framework reference."
   ES-019:
-    status: deviation
-    obligations:
-      - obligation: Significant architectural decisions have an ADR recording context, alternatives, decision and consequences
-        status: compliant
-        evidence:
-          - Every docs/adr/ADR-NNNN-*.md records context, alternatives, decision and consequences; the policy test Every_record_is_named_ADR_NNNN_and_listed_in_the_index checks naming, the index and unique numbers. Records_from_0900_are_indexed_only_under_the_downstream_heading keeps 0900 and up for repositories built on the reference implementation, indexed under their own heading (docs/adr/README.md), and The_numbering_rule_tells_the_ranges_apart sees each half of that rule fail.
-          - docs/architecture.md keeps runtime and delivery diagrams of the deployed system, updated with any infra change that alters them.
-      - obligation: An ADR's recorded consequences hold for what is built
-        status: deviation
-        deviation: DEV-030
+    status: compliant
+    evidence:
+      - Every docs/adr/ADR-NNNN-*.md records context, alternatives, decision and consequences; the policy test Every_record_is_named_ADR_NNNN_and_listed_in_the_index checks naming, the index and unique numbers. Records_from_0900_are_indexed_only_under_the_downstream_heading keeps 0900 and up for repositories built on the reference implementation, indexed under their own heading (docs/adr/README.md), and The_numbering_rule_tells_the_ranges_apart sees each half of that rule fail.
+      - docs/architecture.md keeps runtime and delivery diagrams of the deployed system, updated with any infra change that alters them.
+      - "ADR 0034 amends ADR 0033 after review of the governance list found that one of ADR 0033's recorded consequences did not hold for what was built: an idle back office does not re-issue the exposed cookie, so a signed-in editor was refused (DEV-030, opened and closed on 2026-12-14 in PR #181, reproduced in a browser). The owner chose the replacement rule; GovernanceExportEndpointTests and ExportTests check it."
   ES-020:
     status: compliant
     evidence:
@@ -265,15 +260,10 @@ clauses:
         status: deviation
         deviation: DEV-008
   ES-037:
-    status: deviation
-    obligations:
-      - obligation: Changes pass applicable checks, receive final review and update affected documentation
-        status: compliant
-        evidence:
-          - .github/PULL_REQUEST_TEMPLATE.md carries the definition of done; main requires the six CI checks for non-admins (ruleset main-2; the admin bypass is accepted risk DEV-001); agent pull requests record an independent review in the pull request, by practice rather than by a check.
-      - obligation: Every change satisfies its intended behavior
-        status: deviation
-        deviation: DEV-030
+    status: compliant
+    evidence:
+      - .github/PULL_REQUEST_TEMPLATE.md carries the definition of done; main requires the six CI checks for non-admins (ruleset main-2; the admin bypass is accepted risk DEV-001); agent pull requests record an independent review in the pull request, by practice rather than by a check.
+      - "Since 2026-12-14 (DEV-030 closed): the governance list's spec scenario 7 (an editor who opens the address while signed in gets it) holds for an idle back office, seen in a browser on the build that reads the ticket without the cookie handler: a throwaway editor's back office made its last API call at 06:14:24 UTC on 2026-12-15, and the list answered 200 at 06:14:26 and again at 06:26:54 with no call between; signing out through the user menu then gave 401. The changes after that run touch only how a sign-out is recorded, which ExportTests checks on the final build. ADR 0034 accepts the exposed cookie for its whole life, reads its ticket without the cookie handler so nothing renews it, and refuses one issued before the user's last sign-out, recorded on token revocation and at the end-session endpoint. GovernanceExportEndpointTests runs ASP.NET Core's cookie handler with Umbraco's own options for the scheme and shows a cookie 11 and 19 minutes old gets the list unrenewed, because the handler never runs on the list's request, while authenticating the scheme renews it; ExportTests signs out through Umbraco's end-session endpoint, and revokes a token without the sign-in cookie, and shows the earlier cookie gets 401, and that a GET to the revocation address, as a link from another site makes, leaves it working. Each test was seen failing with its rule undone."
   ES-049:
     status: unknown
     obligations:
@@ -653,16 +643,3 @@ deviations:
       - A secret is found in a committed uSync file.
       - uSync or the shared schema moves to another folder or file format.
       - gitleaks adds a rule that reports uSync item keys differently, or the generic-api-key rule changes.
-
-  - id: DEV-030
-    kind: gap
-    clauses: [ES-037, ES-019]
-    obligations:
-      - Every change satisfies its intended behavior
-      - An ADR's recorded consequences hold for what is built
-    summary: "The governance list (GET /umbraco/governance/pages.csv, ADR 0033) refuses a ticket older than half the back-office time-out. ADR 0033 and the spec's research R2 assumed an open back office re-issues the exposed cookie every quarter of the time-out, so that it always passes. In Umbraco 17.9.0 the back office asks for a new access token, and so re-issues the cookie, only on its first API call after the last token expired, unless Umbraco:CMS:Security:KeepUserLoggedIn is on; an idle back office calls nothing. Reproduced in a browser on 2026-12-14 (spec tasks.md, T057): an editor whose open back office sat idle got the list at 20:40:10 and a 401 at 20:51:18 while the back office still showed them signed in; one click in the content tree brought the list back. So spec US4 scenario 7 (an editor who opens the address while signed in gets the list) does not hold for an editor idle for more than half the time-out (ten minutes by default), and may fail from a quarter of it."
-    consequence: "An editor who opens the address after leaving the back office alone gets an empty 401, which the browser shows as an error page, although they are still signed in. No data is exposed: the failure is a refusal."
-    compensating_controls: "docs/editors.md tells editors the address works within five minutes of their last action in the back office and to click anything in it and retry; threat model 0002, T18, describes the behaviour; the security property of ADR 0033 (a copied cookie stops working within half the time-out of the last refresh) is unchanged."
-    owner: repository-owner
-    opened: 2026-12-14
-    disposition: "The owner chooses, and a new ADR supersedes ADR 0033 if the rule changes: (a) keep the rule and amend US4 scenario 7 to say the address works within a quarter of the time-out of the editor's last action in the back office; (b) turn on KeepUserLoggedIn, so an open back office refreshes its token on its own, which also stops an open back office ever timing out; or (c) accept a ticket for the whole time-out while keeping the cookie handler from renewing it on the list's path, so the list works exactly while the back office's session lasts and a copied cookie works for up to the full time-out after the last refresh. Close when the chosen option is in place and an integration or browser test shows an idle, signed-in editor gets the list, or when the spec is amended to the behaviour that ships."

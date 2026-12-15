@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core;
@@ -23,8 +24,11 @@ public enum ExportRefusal
     /// <summary>No valid back-office cookie, or one with no user id.</summary>
     NotSignedIn,
 
-    /// <summary>The cookie was issued more than half the back-office time-out ago, or would be renewed now.</summary>
+    /// <summary>The cookie has expired, or was issued longer ago than the back-office time-out.</summary>
     StaleTicket,
+
+    /// <summary>The cookie was issued before the user last signed out of the back office.</summary>
+    SignedOut,
 
     /// <summary>The cookie was issued before the user's password last changed.</summary>
     PasswordChanged,
@@ -55,7 +59,7 @@ public sealed record ExportDecision(ExportRefusal Refusal, IUser? User, ExportSc
     public int StatusCode => Refusal switch
     {
         ExportRefusal.None => StatusCodes.Status200OK,
-        ExportRefusal.NotSignedIn or ExportRefusal.StaleTicket or ExportRefusal.PasswordChanged => StatusCodes.Status401Unauthorized,
+        ExportRefusal.NotSignedIn or ExportRefusal.StaleTicket or ExportRefusal.SignedOut or ExportRefusal.PasswordChanged => StatusCodes.Status401Unauthorized,
         _ => StatusCodes.Status403Forbidden,
     };
 
@@ -63,24 +67,47 @@ public sealed record ExportDecision(ExportRefusal Refusal, IUser? User, ExportSc
 }
 
 /// <summary>
-/// Who may download the governance list, and which pages they get (ADR 0033; research R2; contracts/governance-export.md,
+/// Who may download the governance list, and which pages they get (ADR 0033 as amended by ADR 0034; research R2; contracts/governance-export.md,
 /// "Authentication and authorization" and "Scope"; threat model 0002, T18). The request authenticates with Umbraco's
 /// "exposed" back-office cookie, which a browser sends when an editor opens the address directly. The cookie is trusted
 /// for the user's id and the ticket's times only: its section claims are a snapshot that outlives a disabled account, so
 /// the user, their state, their groups' sections and their start nodes are loaded again on every request.
 /// </summary>
-public sealed class ExportAuthorization(IUserService users, IEntityService entities, IOptionsMonitor<GlobalSettings> global, TimeProvider clock)
+public sealed class ExportAuthorization(
+    IUserService users,
+    IEntityService entities,
+    SignOutRecord signOuts,
+    IOptionsMonitor<CookieAuthenticationOptions> cookies,
+    IOptionsMonitor<GlobalSettings> global,
+    TimeProvider clock)
 {
     /// <summary>Umbraco's cookie scheme for back-office users outside the back office (<c>UmbracoBackOfficeExposed</c>).</summary>
     public const string Scheme = Constants.Security.BackOfficeExposedAuthenticationType;
 
-    /// <summary>Authenticates the request with <see cref="Scheme"/>, without a challenge, and decides.</summary>
-    public async Task<ExportDecision> AuthorizeAsync(HttpContext context)
+    /// <summary>Reads the request's exposed cookie (<see cref="ReadTicket"/>) and decides.</summary>
+    public ExportDecision Authorize(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var result = await context.AuthenticateAsync(Scheme);
-        return Decide(result.Succeeded ? Ticket(result.Principal, result.Properties) : null);
+        return Decide(ReadTicket(context, cookies.Get(Scheme)) is { } ticket ? Ticket(ticket.Principal, ticket.Properties) : null);
+    }
+
+    /// <summary>
+    /// The ticket in the request's exposed cookie, read with the scheme's own cookie name, cookie manager and data protection, or null
+    /// when there is none or it does not unprotect (ADR 0034). The list reads it rather than authenticating the scheme,
+    /// because the cookie handler renews a sliding ticket past half its life on any request that authenticates it; read
+    /// here, nothing on the list's request can renew the cookie, whatever address routes to it and however the scheme's
+    /// events are configured, so a copied cookie cannot be kept alive by downloading the list. Expiry is checked by
+    /// <see cref="Fresh"/>. A scheme that kept its tickets in a session store would give a ticket with no user id, which
+    /// is refused.
+    /// </summary>
+    public static AuthenticationTicket? ReadTicket(HttpContext context, CookieAuthenticationOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var cookie = options.CookieManager.GetRequestCookie(context, options.Cookie.Name!);
+        return string.IsNullOrEmpty(cookie) ? null : options.TicketDataFormat.Unprotect(cookie);
     }
 
     /// <summary>The ticket the list relies on: the user id claim and the issue and expiry times.</summary>
@@ -97,8 +124,8 @@ public sealed class ExportAuthorization(IUserService users, IEntityService entit
     }
 
     /// <summary>
-    /// Checks, in the contract's order, the first failure deciding: a ticket at all; its age; the user it names exists;
-    /// the ticket is newer than the user's last password change; the user is neither disabled nor locked out; a group
+    /// Checks, the first failure deciding: a ticket at all; its age; the ticket is newer than the user's last sign-out
+    /// (ADR 0034); the user it names exists; the ticket is newer than the user's last password change; the user is neither disabled nor locked out; a group
     /// gives the Content section. Then works out the scope from the user's start nodes.
     /// </summary>
     public ExportDecision Decide(ExportTicket? ticket)
@@ -111,6 +138,13 @@ public sealed class ExportAuthorization(IUserService users, IEntityService entit
         if (!Fresh(ticket, clock.GetUtcNow(), global.CurrentValue.TimeOut))
         {
             return ExportDecision.Refuse(ExportRefusal.StaleTicket);
+        }
+
+        // In whole seconds, as the cookie keeps its issue time, and a sign-out in the second the ticket was issued counts
+        // as after it: a sign-in that follows a sign-out within the same second is not something a person does.
+        if (signOuts.LastSignOut(userId) is { } signedOut && WholeSeconds(ticket.Issued!.Value) <= WholeSeconds(signedOut))
+        {
+            return ExportDecision.Refuse(ExportRefusal.SignedOut);
         }
 
         if (users.GetUserById(userId) is not { } user)
@@ -139,14 +173,12 @@ public sealed class ExportAuthorization(IUserService users, IEntityService entit
     }
 
     /// <summary>
-    /// A ticket is fresh while it is no older than half the back-office time-out. The back office signs in to the scheme
-    /// again with every new access token, which lives a quarter of the time-out; it asks for one on its first call to the
-    /// API after the last one expired, and an idle back office calls nothing. So a back office used within the last
-    /// quarter of the time-out always passes, one left idle for half the time-out is refused while it still shows the
-    /// user signed in, and a copied cookie stops working within half the time-out of the last refresh (threat model 0002,
-    /// T18). A ticket the cookie
-    /// handler would renew on this response (older than its remaining life) is refused as well, so the list never renews
-    /// a cookie and cannot keep a copied one alive.
+    /// A ticket is fresh while it has not expired and is no older than the back-office time-out (ADR 0034). The back
+    /// office signs in to the scheme again with every new access token, and an idle back office asks for none, so its
+    /// cookie keeps the issue time of the last token for as long as the session lasts: the whole time-out after the last
+    /// refresh. The list reads the ticket itself (<see cref="ReadTicket"/>), so this is where an expired one is refused,
+    /// and it never renews the cookie, so a copied cookie stops working within the time-out of the last refresh, and
+    /// sooner when the user signs out (<see cref="SignOutRecord"/>).
     /// </summary>
     public static bool Fresh(ExportTicket ticket, DateTimeOffset now, TimeSpan timeOut)
     {
@@ -156,8 +188,7 @@ public sealed class ExportAuthorization(IUserService users, IEntityService entit
             return false;
         }
 
-        var age = now - issued;
-        return age <= timeOut / 2 && (ticket.Expires is not { } expires || age <= expires - now);
+        return now - issued <= timeOut && (ticket.Expires is not { } expires || now < expires);
     }
 
     /// <summary>

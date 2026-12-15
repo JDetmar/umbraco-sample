@@ -99,9 +99,11 @@ Open that address in the browser in which you are signed in to the back office.
 The browser saves a file named `governance-pages-` and the date, which opens in any spreadsheet program.
 You see only the sites you can edit.
 
-The address works within five minutes of your last action in the back office, such as opening the summary, whose link goes to it.
-If you have left the back office alone for longer, or closed it, the address can answer that you are not signed in, and after ten minutes it always does, even while the back office still shows you signed in.
-Click anything in the back office, such as a page in the content tree, and open the address again.
+The address works for as long as you are signed in to the back office, even when you have left it alone.
+It stops working when you sign out, or when the back office times out after you have done nothing in it for between fifteen and twenty minutes, unless a developer has changed the time-out; then the address answers that you are not signed in.
+Sign in to the back office again and open the address again.
+If you have signed out of the back office in another browser or on another computer, the address can also answer that you are not signed in here.
+Click anything in the back office here, signing in again if it asks you to, and open the address again.
 Somebody who is not signed in gets no data at all.
 
 The list has one row per published page, in the order of the content tree, and these columns:

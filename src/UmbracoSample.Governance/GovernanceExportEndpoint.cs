@@ -54,10 +54,10 @@ public sealed partial class GovernanceExportEndpoint(
         ArgumentNullException.ThrowIfNull(context);
         context.Response.Headers.CacheControl = "no-store";
 
-        var decision = await authorization.AuthorizeAsync(context);
+        var decision = authorization.Authorize(context);
         if (decision.User is not { } user)
         {
-            await RefuseAsync(context, decision);
+            Refuse(context, decision);
             return;
         }
 
@@ -91,15 +91,12 @@ public sealed partial class GovernanceExportEndpoint(
         context.Abort();
     }
 
-    private async Task RefuseAsync(HttpContext context, ExportDecision decision)
+    /// <summary>
+    /// Writes the refusal's status and one log line. A refused cookie is left in the browser: the list never renews it,
+    /// so it stays refused, and signing it out would record a sign-out of the user it names (ADR 0034).
+    /// </summary>
+    private void Refuse(HttpContext context, ExportDecision decision)
     {
-        // A cookie that authenticated but is refused is signed out, which also stops the cookie handler renewing it on
-        // this response: a stale or superseded cookie must not come back fresh (threat model 0002, T18).
-        if (decision.Refusal is ExportRefusal.StaleTicket or ExportRefusal.PasswordChanged)
-        {
-            await context.SignOutAsync(ExportAuthorization.Scheme);
-        }
-
         context.Response.StatusCode = decision.StatusCode;
         context.Response.Headers.CacheControl = "no-store";
         if (decision.Refusal is ExportRefusal.NotSignedIn)
