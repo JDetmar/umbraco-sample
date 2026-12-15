@@ -236,6 +236,31 @@ public sealed partial class SupplyChainPolicyTests
     }
 
     [Fact]
+    public void Every_pulumi_step_pins_one_cli_version_and_the_docs_install_that_version()
+    {
+        var steps = WorkflowFiles()
+            .Select(file => (file.Name, Text: File.ReadAllText(file.FullName)))
+            .Select(workflow => (workflow.Name, Steps: PulumiActionStep().Count(workflow.Text), Pins: PulumiVersionInput().Matches(workflow.Text)))
+            .ToList();
+        steps.Where(workflow => workflow.Steps != workflow.Pins.Count)
+            .Select(workflow => $"{workflow.Name}: {workflow.Steps} pulumi/actions steps, {workflow.Pins.Count} pulumi-version inputs")
+            .ShouldBeEmpty("ES-013: every pulumi/actions step pins the CLI with pulumi-version, or it installs whatever is latest.");
+
+        var pinned = steps.SelectMany(workflow => workflow.Pins.Select(pin => pin.Groups["version"].Value)).Distinct(StringComparer.Ordinal).ToList();
+        pinned.Count.ShouldBe(1, $"every Pulumi job runs the same CLI; found {string.Join(", ", pinned)}");
+        var version = pinned[0];
+        version.ShouldMatch(@"^\d+\.\d+\.\d+$", "ES-013: an exact release, not a range or latest.");
+
+        var root = RepositoryRoot.Find().FullName;
+        foreach (var doc in new[] { "CLAUDE.md", Path.Join("docs", "infra-setup.md") })
+        {
+            var installs = PulumiInstall().Matches(File.ReadAllText(Path.Join(root, doc))).Select(install => install.Groups["version"].Value).ToList();
+            installs.ShouldNotBeEmpty($"{doc} tells a contributor how to install the Pulumi CLI at the version CI pins.");
+            installs.ShouldAllBe(installed => installed == version, $"{doc} installs the Pulumi CLI CI pins, {version}; update it with the workflows.");
+        }
+    }
+
+    [Fact]
     public void Every_host_image_builds_on_the_same_base_images_and_dependabot_updates_each()
     {
         // Dependabot updates only the Dockerfiles it lists. The multi-site host's was not listed, so its base images,
@@ -542,6 +567,15 @@ public sealed partial class SupplyChainPolicyTests
 
     [GeneratedRegex(@"^FROM mcr\.microsoft\.com/playwright:v(?<version>\d+\.\d+\.\d+)-noble@sha256:[0-9a-f]{64}$")]
     private static partial Regex PlaywrightImage();
+
+    [GeneratedRegex(@"^\s*-?\s*uses:\s*pulumi/actions@", RegexOptions.Multiline)]
+    private static partial Regex PulumiActionStep();
+
+    [GeneratedRegex(@"^\s*pulumi-version:\s*(?<version>\S+)", RegexOptions.Multiline)]
+    private static partial Regex PulumiVersionInput();
+
+    [GeneratedRegex(@"get\.pulumi\.com \| sh -s -- --version (?<version>[0-9A-Za-z.-]+)")]
+    private static partial Regex PulumiInstall();
 
     [GeneratedRegex(@"^  ([A-Za-z0-9_-]+):\s*$")]
     private static partial Regex JobHeader();
