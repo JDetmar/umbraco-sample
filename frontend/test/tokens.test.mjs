@@ -9,15 +9,49 @@ import { themes } from '../scripts/themes.mjs';
 const tokensOf = (theme) => JSON.parse(readFileSync(new URL(`../build/${theme}/tokens.json`, import.meta.url), 'utf8'));
 const bundleOf = (theme) => readFileSync(new URL(`../../src/UmbracoSample.Views/wwwroot/dist/site-${theme}.css`, import.meta.url), 'utf8');
 
-function luminance(hex) {
-  const channels = hex.replace('#', '').match(/../g).map((part) => parseInt(part, 16) / 255);
+const channelsOf = (hex) => hex.replace('#', '').match(/../g).map((part) => parseInt(part, 16) / 255);
+
+/** WCAG relative luminance of gamma-encoded sRGB channels, each 0 to 1. */
+function channelLuminance(channels) {
   const [r, g, b] = channels.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+const luminance = (hex) => channelLuminance(channelsOf(hex));
+const ratioOf = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
 export function contrast(a, b) {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (light + 0.05) / (dark + 0.05);
+  return ratioOf(luminance(a), luminance(b));
+}
+
+/**
+ * The worst contrast of text over an overlay of the given colour and opacity, laid over any photograph at all
+ * (docs/themes.md, "Text on an image"). Browsers blend in gamma-encoded sRGB, channel by channel:
+ * shown = opacity × overlay + (1 − opacity) × photo. Each shown channel rises with the photo's, and luminance rises with
+ * each channel, so every photograph composites to a luminance between those of an all-black and an all-white one. If
+ * the text's luminance lies inside that range, some photograph matches it and the ratio falls to 1:1; otherwise the
+ * worst photograph is the end nearer the text.
+ */
+export function compositeContrast(text, overlay, opacity) {
+  const shown = (photo) => channelsOf(overlay).map((c) => opacity * c + (1 - opacity) * photo);
+  const [darkest, lightest] = [channelLuminance(shown(0)), channelLuminance(shown(1))];
+  const textLuminance = luminance(text);
+  if (textLuminance >= darkest && textLuminance <= lightest) return 1;
+  return ratioOf(textLuminance, textLuminance > lightest ? lightest : darkest);
+}
+
+/**
+ * Why a theme fails a composite pair, or null when it passes: text in one colour over an overlay of another colour at
+ * an opacity token, over every photograph from black to white.
+ */
+export function compositeFailure(theme, tokens, [text, overlay, opacityToken, minimum]) {
+  const opacity = tokens[opacityToken];
+  if (!tokens[text] || !tokens[overlay] || opacity === undefined) return `${theme}: missing token ${text}, ${overlay} or ${opacityToken}`;
+  if (typeof opacity !== 'number' || !(opacity >= 0 && opacity <= 1)) return `${theme}: ${opacityToken} must be a number from 0 to 1, not ${opacity}`;
+  const ratio = compositeContrast(tokens[text], tokens[overlay], opacity);
+  return ratio >= minimum
+    ? null
+    : `${theme}: ${text} ${tokens[text]} over ${overlay} ${tokens[overlay]} at ${opacityToken} ${opacity}, over a photograph from black to white, is ${ratio.toFixed(2)}:1, below ${minimum}:1`;
 }
 
 // [foreground, background, minimum ratio, why]
@@ -63,6 +97,15 @@ const sharedPairs = [
   ['ColorCalloutNote', 'ColorBackground', 3, 'note callout edge against the page'],
   ['ColorCalloutWarning', 'ColorSurface', 3, 'warning callout edge'],
   ['ColorCalloutWarning', 'ColorBackground', 3, 'warning callout edge against the page'],
+];
+
+// Text on a photograph, under an overlay (docs/components/page-header.md, docs/themes.md "Text on an image"):
+// [text, overlay colour, overlay opacity, minimum ratio, why]. The photograph can be anything, so each pair is checked
+// over every photograph from black to white (compositeContrast). The focus ring on the image is the text colour, so the
+// 4.5:1 text pair covers its 3:1 too.
+const compositePairs = [
+  ['ColorOnImage', 'ColorScrim', 'ScrimText', 4.5, 'the page header eyebrow, intro, link and focus ring on its image'],
+  ['ColorOnImage', 'ColorScrim', 'ScrimTitle', 3, 'the page header title, large text, alone on its image'],
 ];
 
 // Each theme's own pairs: those its theme.css adds, and those it promises beyond the shared ones.
@@ -132,6 +175,14 @@ for (const theme of themes) {
     });
   }
 
+  for (const pair of compositePairs) {
+    const [text, overlay, opacityToken, minimum, why] = pair;
+    test(`${theme}: ${text} over ${overlay} at ${opacityToken} meets ${minimum}:1 over any photograph (${why})`, () => {
+      const failure = compositeFailure(theme, tokens, pair);
+      assert.equal(failure, null, failure ?? undefined);
+    });
+  }
+
   test(`${theme}: colour tokens are opaque six-digit hex values`, () => {
     for (const [name, value] of Object.entries(tokens).filter(([key]) => key.startsWith('Color'))) {
       assert.match(value, /^#[0-9a-f]{6}$/i, `${name} must be #rrggbb so contrast is computed on the real colour`);
@@ -143,7 +194,7 @@ for (const theme of themes) {
   });
 
   test(`${theme}: every colour the bundle uses for text or background is covered by a contrast pair`, () => {
-    const covered = new Set(pairs.flatMap(([fg, bg]) => [fg, bg]));
+    const covered = new Set([...pairs, ...compositePairs].flatMap(([fg, bg]) => [fg, bg]));
     const toTokenName = (cssName) => cssName.replace(/(^|-)([a-z])/g, (_, __, c) => c.toUpperCase());
     const uncovered = [...coloursInUse(css)].map(toTokenName).filter((name) => !covered.has(name));
     assert.deepEqual(uncovered, [], 'add a contrast pair for each colour used as text or background');
@@ -152,7 +203,10 @@ for (const theme of themes) {
   // Appearing in some pair is not enough for text: the focus colour was covered as a 3:1 outline pair and still
   // failed axe as error text. A colour set with `color:` needs a pair at the 4.5:1 text minimum.
   test(`${theme}: every colour the bundle uses as text has a 4.5:1 text pair`, () => {
-    const textPairs = new Set(pairs.filter(([, , minimum]) => minimum >= 4.5).map(([fg]) => fg));
+    const textPairs = new Set([
+      ...pairs.filter(([, , minimum]) => minimum >= 4.5).map(([fg]) => fg),
+      ...compositePairs.filter(([, , , minimum]) => minimum >= 4.5).map(([text]) => text),
+    ]);
     const toTokenName = (cssName) => cssName.replace(/(^|-)([a-z])/g, (_, __, c) => c.toUpperCase());
     const missing = [...coloursUsedAsText(css)].map(toTokenName).filter((name) => !textPairs.has(name));
     assert.deepEqual(missing, [], 'add a 4.5:1 pair with each of these as the foreground');
@@ -168,6 +222,32 @@ for (const theme of themes) {
 test('contrast calculation matches known WCAG values', () => {
   assert.equal(contrast('#000000', '#ffffff').toFixed(1), '21.0');
   assert.equal(contrast('#777777', '#ffffff').toFixed(2), '4.48');
+});
+
+test('composite contrast is measured against the worst photograph', () => {
+  // White text over black at 0.54 and 0.42, over a white photograph: the four themes' values (docs/themes.md).
+  assert.equal(compositeContrast('#ffffff', '#000000', 0.54).toFixed(2), '4.59');
+  assert.equal(compositeContrast('#ffffff', '#000000', 0.42).toFixed(2), '3.04');
+  assert.equal(compositeContrast('#ffffff', '#000000', 0.41).toFixed(2), '2.94');
+  // Dark text is judged against the black photograph's end: a white overlay at 0.3 over a black photograph shows each
+  // channel at 0.3, luminance 0.0732, which is 2.46:1 against black.
+  assert.equal(compositeContrast('#000000', '#ffffff', 0.3).toFixed(2), '2.46');
+  // Text whose luminance falls between the two ends matches some photograph exactly.
+  assert.equal(compositeContrast('#777777', '#000000', 0.5), 1);
+  // An opaque overlay is the plain pair.
+  assert.equal(compositeContrast('#ffffff', '#1b1b1f', 1).toFixed(4), contrast('#ffffff', '#1b1b1f').toFixed(4));
+  // The tinted minimums in docs/themes.md: plain's inverse needs 0.599 for 4.5:1 and 0.467 for 3:1.
+  assert.ok(compositeContrast('#ffffff', '#1b1b1f', 0.6) >= 4.5 && compositeContrast('#ffffff', '#1b1b1f', 0.598) < 4.5);
+  assert.ok(compositeContrast('#ffffff', '#1b1b1f', 0.468) >= 3 && compositeContrast('#ffffff', '#1b1b1f', 0.466) < 3);
+});
+
+test('a theme with a weaker overlay fails and names the theme and the ratio', () => {
+  const weaker = { ColorOnImage: '#ffffff', ColorScrim: '#000000', ScrimText: 0.53, ScrimTitle: 0.42 };
+  const failure = compositeFailure('weaker', weaker, compositePairs[0]);
+  assert.match(failure ?? '', /^weaker: .* is 4\.42:1, below 4\.5:1$/);
+  assert.equal(compositeFailure('weaker', { ...weaker, ScrimText: 0.54 }, compositePairs[0]), null);
+  assert.match(compositeFailure('weaker', { ...weaker, ScrimTitle: '0.42' }, compositePairs[1]) ?? '', /must be a number from 0 to 1/);
+  assert.match(compositeFailure('weaker', { ...weaker, ScrimTitle: 1.2 }, compositePairs[1]) ?? '', /must be a number from 0 to 1/);
 });
 
 test('the colour policy catches every kind of raw colour', () => {

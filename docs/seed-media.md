@@ -14,6 +14,7 @@ Fixture images (`SeedMedia/fixtures/`) seed locally and in CI only; the sample s
   - portraits are geometric tiles of four quarter discs;
   - awards are scalloped badges with a ring and a star.
 - **The fixtures' images** keep their circles and bars in the plain theme's colours (`frontend/tokens/themes/plain/color.json`). They are unchanged, so the tests that read their alt text and files stay as they were.
+- **The white photograph** (`fixtures/page-header-white.png`, 1600 by 900) is the plain theme's background, white, all over: the lightest photograph there is, under the page header's text, so the end-to-end contrast check reads the overlay at its weakest ([page-header.md](components/page-header.md)).
 
 They hold no people, faces, logos or text.
 The script writes PNG with Node's own `zlib`, so it adds no dependency, and it is deterministic: the same name always gives the same picture, meaning the same header and the same pixels.

@@ -1,19 +1,49 @@
-@* Docs: docs/components/page-header.md. Holds the page's only h1; the label above it is grouped with it in hgroup. *@
+@* Docs: docs/components/page-header.md. Holds the page's only h1; the label above it is grouped with it in hgroup.
+   The panel's markup has no image and no wrapper. On an image, the image comes first and the text sits in a body after
+   it, under the overlay the stylesheet draws; the layout and alignment are modifier classes, never a style attribute. *@
 @model UmbracoSample.Components.PageHeaderView
+@using UmbracoSample.Components
 @{
     var header = Model.Header;
-}
-<div class="c-page-header">
-    <hgroup class="c-page-header__titles">
-        @if (header.Eyebrow is not null)
-        {
-            <p class="c-page-header__eyebrow">@header.Eyebrow</p>
-        }
-        <h1 class="c-page-header__title">@Model.Title</h1>
-    </hgroup>
-    <p class="c-page-header__intro">@header.Intro</p>
-    @if (header.Link is not null)
+    var image = header.Image;
+    var modifiers = header.Layout switch
     {
-        <p class="c-page-header__link">@await Html.PartialAsync("Components/Link", header.Link)</p>
+        PageHeaderLayout.ImageStart => " c-page-header--on-image",
+        PageHeaderLayout.ImageCentred => " c-page-header--on-image c-page-header--centred",
+        _ => string.Empty,
+    };
+
+    async Task Text()
+    {
+        <hgroup class="c-page-header__titles">
+            @if (header.Eyebrow is not null)
+            {
+                <p class="c-page-header__eyebrow">@header.Eyebrow</p>
+            }
+            @* A hidden title stays the page's h1 for screen readers and the outline; it is only not drawn. *@
+            <h1 class="@(header.HideTitle ? "visually-hidden" : "c-page-header__title")">@Model.Title</h1>
+        </hgroup>
+        @if (header.Intro is not null)
+        {
+            <p class="c-page-header__intro">@header.Intro</p>
+        }
+        @if (header.Link is not null)
+        {
+            <p class="c-page-header__link">@await Html.PartialAsync("Components/Link", header.Link)</p>
+        }
+    }
+}
+<div class="c-page-header@(modifiers)">
+    @if (image is null)
+    {
+        await Text();
+    }
+    else
+    {
+        @* Not lazy-loaded: it is usually the largest paint. It fills the banner, which takes its height from the text. *@
+        <img class="c-page-header__image" src="@image.Url" srcset="@image.SrcSet" sizes="@(image.SrcSet is null ? null : PageHeaderModel.ImageSizes)" alt="@image.Alt" width="@image.Width" height="@image.Height" decoding="async">
+        <div class="c-page-header__body">
+            @{ await Text(); }
+        </div>
     }
 </div>

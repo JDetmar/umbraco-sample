@@ -19,7 +19,6 @@ public sealed class ComponentContractTests
     [InlineData(ComponentMapper.CardGridAlias)]
     [InlineData(ComponentMapper.CtaAlias)]
     [InlineData(ComponentMapper.FormAlias)]
-    [InlineData(ComponentMapper.PageHeaderAlias)]
     [InlineData(ComponentMapper.MediaTextAlias)]
     [InlineData(ComponentMapper.ImageAlias)]
     [InlineData(ComponentMapper.QuoteAlias)]
@@ -37,6 +36,11 @@ public sealed class ComponentContractTests
     [InlineData(ComponentMapper.TabsAlias)]
     public void Empty_block_is_not_rendered(string alias) =>
         ComponentMapper.Map(new FakeBlockSource(alias)).ShouldBeNull();
+
+    /// <summary>Every field of a page header is optional: with none, it is the panel around the page title alone.</summary>
+    [Fact]
+    public void Empty_page_header_renders_the_title_alone_on_the_panel() =>
+        ComponentMapper.Map(new FakeBlockSource(ComponentMapper.PageHeaderAlias)).ShouldBe(new PageHeaderModel(null, null, null));
 
     [Fact]
     public void Mapping_without_a_block_or_reading_without_markup_is_a_programming_error()

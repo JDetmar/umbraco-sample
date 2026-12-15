@@ -1,5 +1,6 @@
 // Visual regression on the component fixtures (TST-11). Baselines are committed and were produced in the same pinned image (linux/amd64).
-// Images are masked: fixture media point at files that do not exist (docs/components/README.md).
+// Images are masked, apart from the page header's: its text is drawn over it, and a mask would hide the text too. Its
+// photographs are drawn by scripts/seed-images.mjs, so they are the same on every run (docs/components/page-header.md).
 import { expect, expectTheme, test } from './fixtures.mjs';
 import { pages } from './pages.mjs';
 
@@ -37,6 +38,6 @@ for (const { name, path, theme } of pages) {
       })),
     );
 
-    await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, mask: [page.locator('img')] });
+    await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, mask: [page.locator('img:not(.c-page-header__image)')] });
   });
 }

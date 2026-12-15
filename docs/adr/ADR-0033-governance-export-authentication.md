@@ -1,6 +1,7 @@
 # 0033. The governance list's address, and authentication with Umbraco's exposed back-office cookie (amends 0018)
 
 - Status: Accepted by the owner on 2026-12-13 in the planning session ([PR #174](https://github.com/JDetmar/umbraco-sample/pull/174))
+- Amended by [ADR 0034](ADR-0034-governance-list-cookie-lifetime-and-sign-out.md) on 2026-12-14: rule 2 below (the ticket's age) and the first two consequences are replaced, because an idle back office does not re-issue the cookie
 - Date: 2026-12-13
 - Decider: owner
 - Clauses: ES-019, ES-023, ES-025, ES-026, ES-030, ES-043; framework GOV-02, GOV-03

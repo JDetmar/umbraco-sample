@@ -384,6 +384,9 @@ const sampleImage = (file, kind, width, height) => ({ name: `sample/${file}`, pa
 export const images = [
   ...['hero-with-alt', 'hero-without-alt'].map((file) => ({ name: `fixtures/${file}.png`, path: `fixtures/${file}.png`, kind: 'fixture', width: 1200, height: 675 })),
   ...[1, 2, 3].map((n) => ({ name: `fixtures/logo-${n}.png`, path: `fixtures/logo-${n}.png`, kind: 'fixture', width: 320, height: 160 })),
+  // The lightest photograph there is, under the page header's text (docs/components/page-header.md): the worst case for
+  // light text on an image, so the end-to-end contrast check reads the overlay at its weakest.
+  { name: 'fixtures/page-header-white.png', path: 'fixtures/page-header-white.png', kind: 'white', width: 1600, height: 900 },
   // The sample site (docs/sample-site.md): heroes, card images, abstract portraits (no faces) and award marks.
   ...['home', 'enterprise', 'workforce', 'sustainability'].map((name) => sampleImage(`hero-${name}.png`, 'hero', 1200, 675)),
   ...[1, 2, 3, 4, 5, 6].map((n) => sampleImage(`card-${n}.png`, 'card', 800, 450)),
@@ -392,8 +395,17 @@ export const images = [
   ...[1, 2, 3, 4].map((n) => sampleImage(`award-${n}.png`, 'award', 320, 160)),
 ];
 
+/** An image of one colour all over: the plain theme's background, white. */
+export function drawWhite(width, height, tokens) {
+  const colour = themeColours(tokens).background;
+  const rgb = new Uint8Array(width * height * 3);
+  for (let i = 0; i < rgb.length; i += 1) rgb[i] = colour[i % 3];
+  return encodePng(width, height, rgb);
+}
+
 /** Draws one seed image: fixtures in the plain theme's colours, the sample site in the spruce theme's. */
 export function drawImage(image, themes) {
+  if (image.kind === 'white') return drawWhite(image.width, image.height, themes.plain);
   return image.kind === 'fixture'
     ? draw(image.name, image.width, image.height, palette(themes.plain))
     : drawSample(image.kind, image.name, image.width, image.height, samplePalette(themes.spruce));
