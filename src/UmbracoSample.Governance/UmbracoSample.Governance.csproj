@@ -1,12 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Shared by every site host (ADR 0020): the content governance health check (ADR 0018). The rule itself is in the
-    domain; this project only reads published pages through Umbraco.
+    Shared by every site host (ADR 0020): content governance (ADR 0018): the summary in the health check, the warning on
+    publish and the list at /umbraco/governance/pages.csv (ADR 0033). The rules are in the domain; this project only reads
+    published pages and back-office users through Umbraco and serves the results.
   -->
 
   <ItemGroup>
-    <PackageReference Include="Umbraco.Cms.Core" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The pipeline filter that maps the list's endpoint (research R16); it brings Umbraco.Cms.Core with it. -->
+    <PackageReference Include="Umbraco.Cms.Web.Common" />
     <ProjectReference Include="..\UmbracoSample.Domain\UmbracoSample.Domain.csproj" />
   </ItemGroup>
 

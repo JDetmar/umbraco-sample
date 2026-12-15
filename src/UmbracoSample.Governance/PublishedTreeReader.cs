@@ -37,19 +37,21 @@ public interface IPublishedTree
 public sealed class PublishedTreeReader(IUmbracoContextFactory contexts, IDocumentNavigationQueryService navigation, IPublishedUrlProvider urls)
 {
     /// <summary>Every published item of every site, parents before children.</summary>
-    public IReadOnlyList<GovernanceNode> Read()
+    /// <param name="cancellationToken">Stops the walk between items, such as when the list's caller goes away (ES-043).</param>
+    public IReadOnlyList<GovernanceNode> Read(CancellationToken cancellationToken = default)
     {
         using var reference = contexts.EnsureUmbracoContext();
         var cache = reference.UmbracoContext.Content
             ?? throw new InvalidOperationException("The published content cache is not available.");
-        return Walk(new UmbracoTree(cache, navigation, urls));
+        return Walk(new UmbracoTree(cache, navigation, urls), cancellationToken);
     }
 
     /// <summary>
     /// Walks <paramref name="tree"/> depth first, each item once, with an explicit stack, so a deep tree needs no deep
     /// recursion. ES-047: the work is one step per published item, about 1,500 per site.
     /// </summary>
-    public static IReadOnlyList<GovernanceNode> Walk(IPublishedTree tree)
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled before the walk ended.</exception>
+    public static IReadOnlyList<GovernanceNode> Walk(IPublishedTree tree, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(tree);
 
@@ -57,6 +59,7 @@ public sealed class PublishedTreeReader(IUmbracoContextFactory contexts, IDocume
         var pending = new Stack<(PublishedItem Item, Guid? Parent)>(tree.Roots().Reverse().Select(root => (Item: root, Parent: default(Guid?))));
         while (pending.TryPop(out var next))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             nodes.Add(ToNode(next.Item, next.Parent));
             foreach (var child in tree.Children(next.Item.Key).Reverse())
             {

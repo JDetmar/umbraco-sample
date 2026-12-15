@@ -10,7 +10,9 @@ namespace UmbracoSample.Governance;
 /// per finding with its count, the sections and owners with the most pages to look at, and success or "nothing to check".
 /// It counts pages and names at most twenty sections and owners per site, so it fits on one screen at any size (SC-007).
 /// Every status starts with the site's name, and every name is HTML-encoded, because the back office renders the message
-/// as HTML.
+/// as HTML. Each site ends with a link to the list (spec US3 scenario 4). The back office in 17.9.0 shows a status's
+/// <see cref="HealthCheckStatus.ReadMoreLink"/> as a button labelled only "Read more", so the link is in the message
+/// instead, with the address as its text, which an administrator can pass on to editors (research R13).
 /// </summary>
 public static class GovernanceReport
 {
@@ -20,7 +22,21 @@ public static class GovernanceReport
         return sites.SelectMany(Summarise);
     }
 
-    private static IEnumerable<HealthCheckStatus> Summarise(SiteSummary site)
+    /// <summary>
+    /// The last status of every site, whatever its state: where the list of pages is. The address is a constant, and the
+    /// link opens in a new tab, as the back office opens a status's own link, so the back office's router leaves it alone.
+    /// </summary>
+    public static string ListMessage(string siteName)
+    {
+        ArgumentNullException.ThrowIfNull(siteName);
+        return $"{Encode(siteName)}: the list of published pages, with each page's owner, section and due date, is at "
+            + $"<a href=\"{GovernanceExportEndpoint.Path}\" target=\"_blank\" rel=\"noopener\">{GovernanceExportEndpoint.Path}</a>.";
+    }
+
+    private static IEnumerable<HealthCheckStatus> Summarise(SiteSummary site) =>
+        Statuses(site).Append(Status(StatusResultType.Info, ListMessage(site.Site.Name)));
+
+    private static IEnumerable<HealthCheckStatus> Statuses(SiteSummary site)
     {
         var name = Encode(site.Site.Name);
 
