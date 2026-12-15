@@ -61,18 +61,22 @@ public sealed class ComponentFixtureCoverageTests
 
     [Theory]
     [MemberData(nameof(Components))]
-    public void A_component_left_off_a_default_fixture_says_why_and_is_really_absent(string alias)
+    public void A_component_off_a_default_fixture_or_on_pages_of_its_own_says_why(string alias)
     {
         var component = PageComponents.All.Single(c => c.Alias == alias);
-        var skipped = new[] { PageComponents.Minimal, PageComponents.Maximal }.Except(component.FixturePages).ToList();
+        string[] defaults = [PageComponents.Minimal, PageComponents.Maximal];
+        var skipped = defaults.Except(component.FixturePages).ToList();
+        var others = component.FixturePages.Except(defaults).ToList();
 
-        if (skipped.Count == 0)
+        if (skipped.Count == 0 && others.Count == 0)
         {
-            component.Reason.ShouldBeNull("a component on both default fixtures needs no reason");
+            component.Reason.ShouldBeNull("a component exactly on both default fixtures needs no reason");
             return;
         }
 
-        component.Reason.ShouldNotBeNullOrWhiteSpace($"{alias} is not on /{string.Join("/, /", skipped)}/: give the reason");
+        component.Reason.ShouldNotBeNullOrWhiteSpace(skipped.Count > 0
+            ? $"{alias} is not on /{string.Join("/, /", skipped)}/: give the reason"
+            : $"{alias} has pages of its own, /{string.Join("/, /", others)}/: give the reason");
         foreach (var page in skipped)
         {
             TopLevelBlocks(page).ShouldNotContain(alias, $"{alias} is now on /{page}/: list that page and drop the stale reason");

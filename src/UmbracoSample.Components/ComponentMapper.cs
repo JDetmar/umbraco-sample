@@ -38,8 +38,11 @@ public interface IBlockSource
     /// <summary>A date and time as an absolute moment, or null when empty.</summary>
     DateTimeOffset? Moment(string propertyAlias);
 
-    /// <summary>An image with alt text, requested at <paramref name="width"/> pixels wide; null without alt text.</summary>
-    ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth);
+    /// <summary>
+    /// An image with alt text, requested at <paramref name="width"/> pixels wide; null without alt text. With
+    /// <paramref name="srcSetWidths"/>, it also carries a <c>srcset</c> of the image at each of those widths.
+    /// </summary>
+    ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth, IReadOnlyList<int>? srcSetWidths = null);
 
     IReadOnlyList<IBlockSource> Blocks(string propertyAlias);
 }
@@ -159,10 +162,23 @@ public static partial class ComponentMapper
             ? new FormModel(block.Key, heading, Optional(block.Text("intro")), list, consentVersion, thankYou)
             : null;
 
-    private static PageHeaderModel? PageHeader(IBlockSource block) =>
-        Required(block.Text("intro")) is { } intro
-            ? new PageHeaderModel(Optional(block.Text("eyebrow")), intro, block.Link("link"))
-            : null;
+    /// <summary>Every field is optional, so a page header always renders; what it cannot use is in its SetAside.</summary>
+    private static PageHeaderModel PageHeader(IBlockSource block) =>
+        PageHeaderModel.Create(
+            Optional(block.Text("eyebrow")),
+            Optional(block.Text("intro")),
+            block.Link("link"),
+            LayoutOf(block.Text("layout")),
+            block.Image("image", ImageModel.DefaultWidth, PageHeaderModel.ImageWidths),
+            block.Flag("hideTitle"));
+
+    /// <summary>The layout comes from a fixed list in the back office; anything else, or nothing, is the panel.</summary>
+    public static PageHeaderLayout LayoutOf(string? layout) => layout?.Trim() switch
+    {
+        { } value when value.Equals("Title on image, start", StringComparison.OrdinalIgnoreCase) => PageHeaderLayout.ImageStart,
+        { } value when value.Equals("Title on image, centred", StringComparison.OrdinalIgnoreCase) => PageHeaderLayout.ImageCentred,
+        _ => PageHeaderLayout.Panel,
+    };
 
     /// <summary>An image without alt text is left out and the heading and text still render, as in the hero.</summary>
     private static MediaTextModel? MediaText(IBlockSource block) =>

@@ -17,16 +17,41 @@ internal sealed class BackOffice : IDisposable
     private const string ClientId = "umbraco-back-office";
     private const string Api = "/umbraco/management/api/v1";
 
-    private readonly HttpClient _client;
+    /// <summary>Umbraco's cookie for back-office users outside the back office, which the token step sets (ADR 0033).</summary>
+    private const string ExposedCookieName = "UMB_UCONTEXT_EXPOSED";
 
-    private BackOffice(HttpClient client) => _client = client;
+    /// <summary>Umbraco's back-office sign-in cookie, set by the sign-in step; it lasts one time-out and is not renewed by tokens.</summary>
+    private const string SignInCookieName = "UMB_UCONTEXT";
+
+    private readonly HttpClient _client;
+    private readonly CookieContainer _cookies;
+
+    // The access token as the token response gives it. For the back-office client Umbraco 17 answers with a placeholder
+    // and keeps the real token in a cookie, which it swaps in for the placeholder on each request, as for a browser.
+    private readonly string _tokenAsReturned;
+
+    private BackOffice(HttpClient client, CookieContainer cookies, string tokenAsReturned, string exposedCookie)
+    {
+        _client = client;
+        _cookies = cookies;
+        _tokenAsReturned = tokenAsReturned;
+        ExposedCookie = exposedCookie;
+    }
+
+    /// <summary>
+    /// The exposed back-office cookie as a browser sends it in a <c>Cookie</c> header. It is <c>Secure</c>, which a
+    /// browser accepts on localhost and the cookie container does not over plain HTTP, so it is read from the token
+    /// response itself.
+    /// </summary>
+    public string ExposedCookie { get; }
 
     public static async Task<BackOffice> SignInAsync(HttpClient site, string email, string password, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(site);
 
 #pragma warning disable CA2000 // The client owns the handler and disposes it.
-        var handler = new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() };
+        var cookies = new CookieContainer();
+        var handler = new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = cookies };
 #pragma warning restore CA2000
         var client = new HttpClient(handler, disposeHandler: true) { BaseAddress = site.BaseAddress, Timeout = TimeSpan.FromSeconds(60) };
         try
@@ -62,8 +87,9 @@ internal sealed class BackOffice : IDisposable
             using var token = await client.PostAsync(new Uri($"{Api}/security/back-office/token", UriKind.Relative), form, cancellationToken);
             await EnsureAsync(token, "token", cancellationToken);
             using var json = JsonDocument.Parse(await token.Content.ReadAsStringAsync(cancellationToken));
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", json.RootElement.GetProperty("access_token").GetString());
-            return new BackOffice(client);
+            var accessToken = json.RootElement.GetProperty("access_token").GetString()!;
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            return new BackOffice(client, cookies, accessToken, Exposed(token));
         }
         catch
         {
@@ -93,6 +119,65 @@ internal sealed class BackOffice : IDisposable
         return string.IsNullOrEmpty(text) ? null : JsonNode.Parse(text);
     }
 
+    /// <summary>
+    /// Signs out as the back office does, at the end-session endpoint with the sign-in cookie, which raises Umbraco's
+    /// sign-out notification. Like a browser that signed out, the session keeps <see cref="ExposedCookie"/> as it was,
+    /// so a test can send it afterwards as a copy would be sent.
+    /// </summary>
+    public async Task SignOutAsync(CancellationToken cancellationToken)
+    {
+        var redirect = new Uri(_client.BaseAddress!, "/umbraco/oauth_complete").ToString();
+        using var response = await _client.GetAsync(
+            new Uri($"{Api}/security/back-office/signout?post_logout_redirect_uri={Uri.EscapeDataString(redirect)}", UriKind.Relative), cancellationToken);
+        if ((int)response.StatusCode is not (>= 200 and < 400))
+        {
+            throw new InvalidOperationException($"sign-out answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(cancellationToken)}");
+        }
+    }
+
+    /// <summary>
+    /// Revokes the access token as the back office does first when it signs out, a form post with the browser's cookies,
+    /// but without the back-office sign-in cookie, as after that cookie has expired: it lasts one time-out from signing in
+    /// and the back office does not renew it while it works through tokens. Umbraco signs the exposed scheme out in the
+    /// revocation's response.
+    /// </summary>
+    public async Task RevokeWithoutTheSignInCookieAsync(CancellationToken cancellationToken)
+    {
+        var cookies = _cookies.GetCookies(_client.BaseAddress!)
+            .Where(cookie => cookie.Name is not SignInCookieName and not ExposedCookieName)
+            .Select(cookie => $"{cookie.Name}={cookie.Value}")
+            .Append(ExposedCookie);
+        using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
+        using var client = new HttpClient(handler) { BaseAddress = _client.BaseAddress, Timeout = TimeSpan.FromSeconds(60) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"{Api}/security/back-office/revoke", UriKind.Relative))
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["client_id"] = ClientId,
+                ["token"] = _tokenAsReturned,
+                ["token_type_hint"] = "access_token",
+            }),
+        };
+        request.Headers.Add("Cookie", string.Join("; ", cookies));
+        using var response = await client.SendAsync(request, cancellationToken);
+        await EnsureAsync(response, "revoke", cancellationToken);
+    }
+
+    /// <summary>
+    /// Opens the revocation address with a GET that carries only the exposed cookie, as a link or redirect from another
+    /// site would make the browser send it (the cookie is SameSite=Lax), and returns the status. It is not a revocation:
+    /// the endpoint takes only a form post, and answers this with an error.
+    /// </summary>
+    public async Task<HttpStatusCode> OpenTheRevocationAddressAsync(CancellationToken cancellationToken)
+    {
+        using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
+        using var client = new HttpClient(handler) { BaseAddress = _client.BaseAddress, Timeout = TimeSpan.FromSeconds(60) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"{Api}/security/back-office/revoke", UriKind.Relative));
+        request.Headers.Add("Cookie", ExposedCookie);
+        using var response = await client.SendAsync(request, cancellationToken);
+        return response.StatusCode;
+    }
+
     public void Dispose() => _client.Dispose();
 
     private static async Task EnsureAsync(HttpResponseMessage response, string step, CancellationToken cancellationToken)
@@ -102,6 +187,12 @@ internal sealed class BackOffice : IDisposable
             throw new InvalidOperationException($"{step} answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(cancellationToken)}");
         }
     }
+
+    // Every part of the cookie, in case the cookie manager splits a large one into chunks.
+    private static string Exposed(HttpResponseMessage token) =>
+        string.Join("; ", (token.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [])
+            .Where(cookie => cookie.StartsWith(ExposedCookieName, StringComparison.Ordinal))
+            .Select(cookie => cookie[..cookie.IndexOf(';', StringComparison.Ordinal)]));
 
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }

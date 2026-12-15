@@ -7,34 +7,72 @@ namespace UmbracoSample.Flagship.Tests.Governance;
 
 /// <summary>
 /// The summary in the health check (research R13, FR-014, FR-017): per site, one status per finding with its count, the
-/// two top-ten lists, the set-up errors, success or nothing to check, every status under the site's name, and never more
-/// than twenty names per site, so it fits on one screen at any size (SC-007).
+/// two top-ten lists, the set-up errors, success or nothing to check, every status under the site's name, never more than
+/// twenty names per site, so it fits on one screen at any size (SC-007), and a link to the list (spec US3 scenario 4).
+/// The link is in the message, because 17.9.0's back office renders a status's ReadMoreLink as a button labelled only
+/// "Read more" (target="_blank"), and renders the message as HTML (health-check-group.element.ts; research R13).
+/// Checked in the 17.9.0 back office: the back office's router cancels a click on a plain same-origin link and only
+/// changes its own address, so the list never downloads; a link with target="_blank" is left to the browser.
 /// </summary>
 public sealed class GovernanceReportTests
 {
     private static readonly NodeRef SiteA = new(Guid.NewGuid(), "Site A");
 
-    [Fact]
-    public void A_site_with_no_finding_is_one_success()
-    {
-        var status = GovernanceReport.Summarise([Summary(pages: 12)]).ShouldHaveSingleItem();
+    private const string ListLink = "Site A: the list of published pages, with each page's owner, section and due date, is at "
+        + "<a href=\"/umbraco/governance/pages.csv\" target=\"_blank\" rel=\"noopener\">/umbraco/governance/pages.csv</a>.";
 
-        status.ResultType.ShouldBe(StatusResultType.Success);
-        status.Message.ShouldBe("Site A: all 12 published pages have an active owner, and none is overdue or due for review within 30 days.");
+    [Fact]
+    public void A_site_with_no_finding_is_one_success_and_the_link_to_the_list()
+    {
+        var statuses = GovernanceReport.Summarise([Summary(pages: 12)]).ToList();
+
+        statuses.Select(s => (s.ResultType, s.Message)).ShouldBe(
+        [
+            (StatusResultType.Success, "Site A: all 12 published pages have an active owner, and none is overdue or due for review within 30 days."),
+            (StatusResultType.Info, ListLink),
+        ]);
     }
 
     [Fact]
     public void A_site_of_one_page_with_no_finding_is_one_success() =>
-        GovernanceReport.Summarise([Summary(pages: 1)]).ShouldHaveSingleItem().Message
+        GovernanceReport.Summarise([Summary(pages: 1)]).First().Message
             .ShouldBe("Site A: its one published page has an active owner and is not overdue or due for review within 30 days.");
 
     [Fact]
     public void A_site_with_no_pages_has_nothing_to_check_and_is_not_reported_as_in_order()
     {
-        var status = GovernanceReport.Summarise([Summary(pages: 0)]).ShouldHaveSingleItem();
+        var statuses = GovernanceReport.Summarise([Summary(pages: 0)]).ToList();
 
-        status.ResultType.ShouldBe(StatusResultType.Info);
-        status.Message.ShouldBe("Site A: no published pages to check.");
+        statuses.Select(s => (s.ResultType, s.Message)).ShouldBe(
+        [
+            (StatusResultType.Info, "Site A: no published pages to check."),
+            (StatusResultType.Info, ListLink),
+        ]);
+    }
+
+    [Theory]
+    [InlineData(0, 0, GovernanceError.None)]
+    [InlineData(5, 0, GovernanceError.None)]
+    [InlineData(5, 3, GovernanceError.None)]
+    [InlineData(5, 5, GovernanceError.HomePageNoOwner | GovernanceError.StartDateUnset)]
+    public void Every_site_in_any_state_ends_with_one_link_to_the_list(int pages, int noOwner, GovernanceError errors)
+    {
+        var statuses = GovernanceReport.Summarise([Summary(pages, noOwner: noOwner, errors: errors)]).ToList();
+
+        statuses[^1].ResultType.ShouldBe(StatusResultType.Info);
+        statuses[^1].Message.ShouldBe(ListLink);
+        statuses.Count(s => s.Message.Contains("pages.csv", StringComparison.Ordinal)).ShouldBe(1);
+    }
+
+    [Fact]
+    public void The_link_opens_in_a_new_tab_so_the_back_office_s_router_leaves_it_to_the_browser() =>
+        GovernanceReport.ListMessage("Site A").ShouldContain("target=\"_blank\" rel=\"noopener\"");
+
+    [Fact]
+    public void The_link_is_to_the_list_s_own_address_and_names_the_site_encoded()
+    {
+        GovernanceReport.ListMessage("Site A").ShouldContain($"href=\"{GovernanceExportEndpoint.Path}\"");
+        GovernanceReport.ListMessage("<i>Site</i>").ShouldStartWith("&lt;i&gt;Site&lt;/i&gt;: the list");
     }
 
     [Fact]
@@ -94,7 +132,7 @@ public sealed class GovernanceReportTests
     {
         var statuses = GovernanceReport.Summarise([Summary(pages: 0, errors: GovernanceError.StartDateUnset)]).ToList();
 
-        statuses.Select(s => s.ResultType).ShouldBe([StatusResultType.Error, StatusResultType.Info]);
+        statuses.Select(s => s.ResultType).ShouldBe([StatusResultType.Error, StatusResultType.Info, StatusResultType.Info]);
         statuses[0].Message.ShouldBe("Site A: the governance start date (Governance:StartDate) is not set, so no page has a due date. Set it for this environment.");
     }
 
@@ -104,7 +142,7 @@ public sealed class GovernanceReportTests
         var siteB = new NodeRef(Guid.NewGuid(), "Site B");
         var statuses = GovernanceReport.Summarise([Summary(pages: 2, noOwner: 1, sections: [new("Home", 1)]), Summary(pages: 3) with { Site = siteB }]).ToList();
 
-        statuses.Select(s => s.Message[..s.Message.IndexOf(':', StringComparison.Ordinal)]).ShouldBe(["Site A", "Site A", "Site B"]);
+        statuses.Select(s => s.Message[..s.Message.IndexOf(':', StringComparison.Ordinal)]).ShouldBe(["Site A", "Site A", "Site A", "Site B", "Site B"]);
     }
 
     [Fact]
@@ -115,7 +153,9 @@ public sealed class GovernanceReportTests
             Summary(pages: 2, overdue: 1, sections: [new("<img src=x onerror=alert(1)>", 1)], owners: [new("<b>Ada</b>", 1)]) with { Site = new NodeRef(Guid.NewGuid(), "<i>Site</i>") },
         ]).ToList();
 
-        statuses.ShouldAllBe(s => !s.Message.Contains('<'));
+        // Only the link to the list, whose markup is the report's own, holds a tag.
+        statuses.SkipLast(1).ShouldAllBe(s => !s.Message.Contains('<'));
+        statuses[^1].Message.ShouldBe(GovernanceReport.ListMessage("<i>Site</i>"));
         statuses.ShouldContain(s => s.Message.Contains("&lt;img src=x onerror=alert(1)&gt; (1)", StringComparison.Ordinal));
     }
 

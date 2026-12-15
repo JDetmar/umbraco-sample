@@ -247,6 +247,13 @@ test('the palettes come only from the theme tokens: fixtures from plain, the sam
   for (const colour of Object.values(samplePalette(themes.spruce))) assert.ok(values('spruce').includes(asHex(colour)), asHex(colour));
 });
 
+test('the white fixture photograph is the plain theme\'s background, white, all over', () => {
+  const white = images.find((image) => image.kind === 'white');
+  const { width, height, pixels } = readPng(drawImage(white, themes));
+  assert.deepEqual([width, height], [1600, 900]);
+  assert.ok(pixels.every((value) => value === 255), 'every channel of every pixel is 255');
+});
+
 test('the sample images live under the current version, so a redraw reaches environments that hold the old files', () => {
-  for (const image of images.filter((i) => i.kind !== 'fixture')) assert.ok(image.path.startsWith(`sample/${SAMPLE_VERSION}/`), image.path);
+  for (const image of images.filter((i) => i.kind !== 'fixture' && i.kind !== 'white')) assert.ok(image.path.startsWith(`sample/${SAMPLE_VERSION}/`), image.path);
 });

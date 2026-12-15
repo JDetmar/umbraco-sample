@@ -15,18 +15,126 @@ public sealed class ContentComponentContractTests
     private static readonly ImageModel SomeImage = new("/media/image.jpg?width=1600", "A described image");
     private const string Markup = "<p>Some <strong>text</strong>.</p>";
 
-    [Fact]
-    public void Page_header_minimal_has_only_its_intro() =>
-        Map(ComponentMapper.PageHeaderAlias, ("intro", "  Intro  ")).ShouldBe(new PageHeaderModel(null, "Intro", null));
+    private static readonly ImageModel Photograph = new("/media/photo.png?width=1600", "A described photograph", 1600, 900, "/media/photo.png?width=400 400w");
 
     [Fact]
-    public void Page_header_maximal_carries_every_field() =>
-        Map(ComponentMapper.PageHeaderAlias, ("eyebrow", " Section "), ("intro", "Intro"), ("link", SomeLink))
+    public void Page_header_minimal_is_the_panel_around_the_title_alone()
+    {
+        var header = Map(ComponentMapper.PageHeaderAlias).ShouldBeOfType<PageHeaderModel>();
+
+        header.ShouldBe(new PageHeaderModel(null, null, null));
+        header.Layout.ShouldBe(PageHeaderLayout.Panel);
+        header.Image.ShouldBeNull();
+        header.HideTitle.ShouldBeFalse();
+        header.SetAside.ShouldBe(PageHeaderSetAside.None);
+    }
+
+    [Fact]
+    public void Page_header_maximal_carries_every_panel_field() =>
+        Map(ComponentMapper.PageHeaderAlias, ("eyebrow", " Section "), ("intro", "  Intro  "), ("link", SomeLink))
             .ShouldBe(new PageHeaderModel("Section", "Intro", SomeLink));
 
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("")]
+    public void Page_header_without_an_intro_still_renders(string intro) =>
+        Map(ComponentMapper.PageHeaderAlias, ("eyebrow", "Section"), ("intro", intro), ("link", SomeLink))
+            .ShouldBe(new PageHeaderModel("Section", null, SomeLink));
+
+    [Theory]
+    [InlineData(null, PageHeaderLayout.Panel)]
+    [InlineData("", PageHeaderLayout.Panel)]
+    [InlineData("Panel", PageHeaderLayout.Panel)]
+    [InlineData("Title on image, start", PageHeaderLayout.ImageStart)]
+    [InlineData(" title on image, START ", PageHeaderLayout.ImageStart)]
+    [InlineData("Title on image, centred", PageHeaderLayout.ImageCentred)]
+    [InlineData("Title on image, centered", PageHeaderLayout.Panel)]
+    [InlineData("Title on image", PageHeaderLayout.Panel)]
+    [InlineData("Sideways", PageHeaderLayout.Panel)]
+    public void Page_header_reads_its_layout_and_falls_back_to_the_panel(string? stored, PageHeaderLayout layout) =>
+        ComponentMapper.LayoutOf(stored).ShouldBe(layout);
+
+    [Theory]
+    [InlineData("Title on image, start", PageHeaderLayout.ImageStart)]
+    [InlineData("Title on image, centred", PageHeaderLayout.ImageCentred)]
+    public void Page_header_on_an_image_carries_the_image(string stored, PageHeaderLayout layout)
+    {
+        var block = new FakeBlockSource(ComponentMapper.PageHeaderAlias).With("layout", stored).With("image", Photograph).With("intro", "Intro");
+
+        var header = ComponentMapper.Map(block).ShouldBeOfType<PageHeaderModel>();
+
+        header.Layout.ShouldBe(layout);
+        header.Image.ShouldBe(Photograph);
+        header.Intro.ShouldBe("Intro");
+        header.SetAside.ShouldBe(PageHeaderSetAside.None);
+        block.RequestedWidths["image"].ShouldBe(1600);
+        block.RequestedSrcSetWidths["image"].ShouldBe([400, 800, 1200, 1600]);
+    }
+
+    /// <summary>The fake returns no image for one without alt text, as the published source does.</summary>
+    [Theory]
+    [InlineData("Title on image, start")]
+    [InlineData("Title on image, centred")]
+    public void Page_header_on_an_image_without_a_usable_image_is_the_panel(string stored)
+    {
+        var header = Map(ComponentMapper.PageHeaderAlias, ("layout", stored), ("intro", "Intro")).ShouldBeOfType<PageHeaderModel>();
+
+        header.Layout.ShouldBe(PageHeaderLayout.Panel);
+        header.Image.ShouldBeNull();
+        header.Intro.ShouldBe("Intro");
+        header.SetAside.ShouldBe(PageHeaderSetAside.Layout);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Panel")]
+    [InlineData("Sideways")]
+    public void Page_header_panel_sets_its_image_aside(string? stored)
+    {
+        var header = Map(ComponentMapper.PageHeaderAlias, ("layout", stored ?? string.Empty), ("image", Photograph)).ShouldBeOfType<PageHeaderModel>();
+
+        header.Layout.ShouldBe(PageHeaderLayout.Panel);
+        header.Image.ShouldBeNull();
+        header.SetAside.ShouldBe(PageHeaderSetAside.Image);
+    }
+
     [Fact]
-    public void Page_header_without_an_intro_is_not_rendered() =>
-        Map(ComponentMapper.PageHeaderAlias, ("eyebrow", "Section"), ("intro", " "), ("link", SomeLink)).ShouldBeNull();
+    public void Page_header_panel_without_an_image_sets_nothing_aside() =>
+        Map(ComponentMapper.PageHeaderAlias, ("layout", "Panel"), ("intro", "Intro")).ShouldBeOfType<PageHeaderModel>()
+            .SetAside.ShouldBe(PageHeaderSetAside.None);
+
+    [Theory]
+    [InlineData("Title on image, start")]
+    [InlineData("Title on image, centred")]
+    public void Page_header_hides_its_title_only_on_an_image(string stored)
+    {
+        var header = Map(ComponentMapper.PageHeaderAlias, ("layout", stored), ("image", Photograph), ("hideTitle", true)).ShouldBeOfType<PageHeaderModel>();
+
+        header.HideTitle.ShouldBeTrue();
+        header.Image.ShouldBe(Photograph);
+        header.SetAside.ShouldBe(PageHeaderSetAside.None);
+    }
+
+    [Theory]
+    [InlineData("Panel", true, PageHeaderSetAside.HideTitle | PageHeaderSetAside.Image)]
+    [InlineData("Panel", false, PageHeaderSetAside.HideTitle)]
+    [InlineData("Title on image, start", false, PageHeaderSetAside.HideTitle | PageHeaderSetAside.Layout)]
+    [InlineData("Title on image, centred", false, PageHeaderSetAside.HideTitle | PageHeaderSetAside.Layout)]
+    public void Page_header_shows_a_title_it_cannot_hide(string stored, bool withImage, PageHeaderSetAside setAside)
+    {
+        var block = new FakeBlockSource(ComponentMapper.PageHeaderAlias).With("layout", stored).With("hideTitle", true);
+        if (withImage)
+        {
+            block.With("image", Photograph);
+        }
+
+        var header = ComponentMapper.Map(block).ShouldBeOfType<PageHeaderModel>();
+
+        header.HideTitle.ShouldBeFalse();
+        header.Layout.ShouldBe(PageHeaderLayout.Panel);
+        header.Image.ShouldBeNull();
+        header.SetAside.ShouldBe(setAside);
+    }
 
     [Fact]
     public void Media_and_text_minimal_puts_the_image_on_the_left()

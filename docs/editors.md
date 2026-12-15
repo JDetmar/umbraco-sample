@@ -90,6 +90,45 @@ Use **Last reviewed** instead.
 
 Administrators see a summary for each site in the back office under **Settings**, **Health Check**, **Content**: how many pages have no owner, are overdue, or are due within 30 days, and the ten sections and the ten owners with the most pages to look at.
 That summary is in the Settings section, so if you cannot open it, ask an administrator.
+It ends with a link to the list below.
+
+### The list of pages to review
+
+Any editor can download the list of published pages, with each page's owner and due date, from `/umbraco/governance/pages.csv` on the address you use for the back office, such as `https://www.example.org/umbraco/governance/pages.csv`.
+Open that address in the browser in which you are signed in to the back office.
+The browser saves a file named `governance-pages-` and the date, which opens in any spreadsheet program.
+You see only the sites you can edit.
+
+The address works for as long as you are signed in to the back office, even when you have left it alone.
+It stops working when you sign out, or when the back office times out after you have done nothing in it for between fifteen and twenty minutes, unless a developer has changed the time-out; then the address answers that you are not signed in.
+Sign in to the back office again and open the address again.
+If you have signed out of the back office in another browser or on another computer, the address can also answer that you are not signed in here.
+Click anything in the back office here, signing in again if it asks you to, and open the address again.
+Somebody who is not signed in gets no data at all.
+
+The list has one row per published page, in the order of the content tree, and these columns:
+
+| Column | What it holds |
+|---|---|
+| Site | The site's home page |
+| Page | The page's name |
+| Address | The page's full address, with the site's hostname |
+| Section | The page directly under the home page that this page sits in; for the home page, the home page |
+| Owner | The page's owner, by name; empty when the page has no owner |
+| Owner set on | The page or section whose **Content owner** field gave the owner, shown even when that owner's account is disabled |
+| Review cycle (months) | 3, 6, 12 or 24 |
+| Cycle set on | The page or section whose **Review cycle** field gave the cycle, or `(default)` for the 12 months used when none does |
+| Last reviewed | The date in **Last reviewed**, or empty |
+| Due | The date the next review is due; empty on every page until a developer sets the date reviews start from |
+| Findings | `no owner`, `overdue` or `due soon` (within 30 days), separated by semicolons, or empty |
+
+To see your own pages, filter the **Owner** column to your name.
+To see one section, filter the **Section** column.
+To see what needs doing first, sort by **Due**, or filter **Findings**.
+A page that names its own owner counts as that owner's even inside another person's section, so filtering by owner shows every page a person answers for.
+
+Downloading the list is recorded in each site's history: the site's home page shows who downloaded it and when, under **Info**, **History**.
+A value that a spreadsheet would read as a formula, such as a page named `=1+1`, starts with an apostrophe in the file, so it shows as text.
 
 ## Search engines and site search
 

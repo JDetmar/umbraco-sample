@@ -22,7 +22,7 @@ There are four themes:
 | Path | Contents |
 |---|---|
 | `frontend/tokens/base/` | Tokens every theme shares: spacing, sizes, measures, focus ring size, motion, the type scale and the body font. A theme never redefines one; `tokens.test.mjs` fails if it does, because the build would let it win without a warning |
-| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour, its shape (corner radii and the call to action's side inset, `shape.json`), the heading font family, weight and h1 tracking, the case and tracking of headings and buttons and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens apart from `mark.*`, which only themes with a mark need; `tokens.test.mjs` checks it |
+| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour (`color.on-image` and `color.scrim` included), the strength of the overlay under text on an image (`scrim.json`, see "Text on an image"), its shape (corner radii and the call to action's side inset, `shape.json`), the heading font family, weight and h1 tracking, the case and tracking of headings and buttons and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens apart from `mark.*`, which only themes with a mark need; `tokens.test.mjs` checks it |
 | `frontend/src/shared.css` | The shared stylesheets: base styles, the shared patterns (`patterns.css`: buttons, eyebrows, drawn link underlines, cards and bands), the site chrome and one file per component. They use only custom properties |
 | `frontend/src/themes/<name>/site.css` | The theme's bundle entry: its tokens, then `shared.css`, then its `theme.css` |
 | `frontend/src/themes/<name>/theme.css` | Rules only this theme has: site chrome only, at most 1.5 KB gzipped (see below) |
@@ -52,6 +52,51 @@ The names describe a role, not a hue, so each theme can fill them:
 | `color.focus`, `color.focus-inverse` | Focus ring on light and on dark bands | Copper, brass |
 | `color.error` | Form error text, the error summary edge and invalid field borders | Copper ink |
 | `color.callout.*` | Callout edges | |
+| `color.on-image`, `color.scrim` | Text and its focus ring on a photograph, and the overlay between them (see "Text on an image") | White, black |
+
+## Text on an image
+
+The page header can set its text on a photograph, under an overlay ([page-header.md](components/page-header.md)).
+The photograph is the editor's, so a theme cannot know its colours; the overlay is what keeps the text readable.
+Four tokens set it, and every theme sets all four:
+
+| Token | Type | Role | The four themes |
+|---|---|---|---|
+| `color.on-image` | Colour, opaque `#rrggbb` | Every piece of text on the image, and its focus ring | `#ffffff` |
+| `color.scrim` | Colour, opaque `#rrggbb` | The overlay's colour, and the banner's until its image arrives | `#000000` |
+| `scrim.title` | Number, 0 to 1 | The overlay's opacity when the title, large text, is the only text on the image | `0.42` |
+| `scrim.text` | Number, 0 to 1 | The overlay's opacity when other text is on the image too | `0.54` |
+
+The colours stay opaque, as every colour token does, so their contrast is computed on the real colour; the opacity is its own token.
+A theme may set a stronger overlay, or tint it, for example with its `color.inverse`, but it cannot set a weaker one, because the contrast test fails.
+The theme's inverse colours are not used on the image: over a white photograph under the 54% overlay, `color.focus-inverse` and `color.inverse-accent` reach only 2.0:1 to 3.3:1 in the four themes.
+
+### The composite pair
+
+`tokens.test.mjs` checks a third kind of pair besides a text pair and a non-text pair: text over an overlay of one colour at one opacity, over any photograph at all.
+Browsers blend the overlay in gamma-encoded sRGB, channel by channel: shown = opacity × overlay + (1 − opacity) × photograph.
+Each shown channel rises with the photograph's, so every photograph composites to a luminance between those of an all-black and an all-white one.
+The test computes that range.
+If the text's luminance lies inside it, some photograph matches the text exactly and the ratio is 1:1, so the pair fails; otherwise the pair is measured against the end nearer the text.
+
+| Pair | Minimum | Why |
+|---|---|---|
+| `color.on-image` over `color.scrim` at `scrim.text` | 4.5:1 | The eyebrow, the intro and the link, and the focus ring, which the 4.5:1 also covers at 3:1 |
+| `color.on-image` over `color.scrim` at `scrim.title` | 3:1 | The title alone: large text, 38 to 60 px |
+
+White text on black needs an opacity of at least 0.53468 for 4.5:1 and 0.41617 for 3:1, so the four themes' 0.54 and 0.42 give 4.59:1 and 3.04:1; at 0.53 the test fails, naming the theme and 4.42:1.
+A tinted overlay needs more; with each theme's `color.inverse` as the overlay and white text, the least opacities, rounded up, are:
+
+| Theme | `color.inverse` | For 4.5:1 | For 3:1 |
+|---|---|---|---|
+| plain | `#1b1b1f` | 0.599 | 0.467 |
+| spruce | `#0e3b36` | 0.666 | 0.518 |
+| heather | `#4b1f40` | 0.647 | 0.502 |
+| harbour | `#0b2545` | 0.619 | 0.481 |
+
+The coverage checks count `color.on-image` and `color.scrim` as covered by these pairs, with `color.on-image` at the 4.5:1 text minimum.
+The token test proves the values; `e2e/tests/page-header.spec.mjs` proves the page uses them, reading the colour the browser paints over the all-white photograph against the title's colour in every theme.
+This extends ADR 0007's rule that every colour pair is contrast-tested to a composite pair; it relaxes nothing.
 
 ## Shape and type
 
@@ -256,7 +301,7 @@ The chrome is where brands legitimately differ in shape, such as the wordmark's 
 
 | Check | Covers | Where |
 |---|---|---|
-| Contrast | Every pair the shared stylesheets use, plus each theme's own pairs, for every theme | `frontend/test/tokens.test.mjs` |
+| Contrast | Every pair the shared stylesheets use, plus each theme's own pairs, for every theme; text on an image over every photograph from black to white ("Text on an image"), and as painted over a white photograph | `frontend/test/tokens.test.mjs`; `e2e/tests/page-header.spec.mjs` |
 | Raw colours | No colour outside the tokens in any theme's bundle | `frontend/test/tokens.test.mjs`, `frontend/scripts/colour-policy.mjs` |
 | Coverage | Every colour a bundle uses as text or background is in one of its pairs, and every colour used as text has a 4.5:1 text pair | `frontend/test/tokens.test.mjs` |
 | Motion | Every transition and animation, and every `@view-transition` and `::view-transition-*` rule, sits inside `prefers-reduced-motion: no-preference` | `frontend/test/tokens.test.mjs` |
@@ -285,7 +330,8 @@ Because of them, the flagship runs locally and in CI with `Site:Hostnames` confi
 
 In each of those themes the e2e suite:
 
-- scans and screenshots `/fixture-maximal/`, which holds every page block, and `/fixture-form/`, at both viewport sizes;
+- scans and screenshots `/fixture-maximal/`, which holds every page block, `/fixture-form/` and the page header's three title-on-image fixtures, whose overlay and text colours are the theme's, at both viewport sizes;
+- checks the page header's text against the colour painted over a white photograph, its title's size, its hidden title and its link's focus ring (`page-header.spec.mjs`);
 - repeats each state baseline (`visual-states.spec.mjs`), because a theme changes the colours of open items, focus rings and errors;
 - scans one page of every other template, without a baseline: home, the minimal fixture, the not-found page, the article listing (plain and filtered), an article, leadership, a bio, the office finder, an office, a landing, service and industry page, and search with and without results. These hold the components that are not page blocks, such as listing filters and paging, people, offices and search results.
 
