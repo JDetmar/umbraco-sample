@@ -48,7 +48,7 @@ internal sealed class BackOffice : IDisposable
     /// <summary>
     /// Signs in to the back office on <paramref name="site"/>'s host as the back-office client does: the login, then
     /// the authorization code flow with PKCE. The sites refuse concurrent logins, so this ends any other session the same
-    /// user has; tests that sign in as the admin run in the governance collection.
+    /// user has on that host; tests that sign in as the admin run in the governance collection.
     /// </summary>
     /// <param name="handler">
     /// Makes the session's handler around its cookie container, such as one that reaches a <c>*.localhost</c> host as a

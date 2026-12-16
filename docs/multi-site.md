@@ -25,7 +25,7 @@ A site's name is the first label of its hostname (ADR 0026).
    The Aspire dashboard links each site on the `multisite` row, labelled `site-a` and `site-b`.
    `localhost` names no site, so it shows site-a's pages without site-a's theme; the dashboard keeps that link, which still reaches the back office, on the resource's details page only.
    The row's back-office link, labelled with the admin email, opens the back office on `site-a.localhost` instead, so signing in there does not sign the flagship's back office on `localhost` out: browsers keep cookies per hostname, not per port.
-   The integration tests (`DashboardLinkTests`) check that every hostname the AppHost configures has a link, that each link opens its site in its theme, and that each host's back-office link names its admin and signs in on its own host.
+   The integration tests (`DashboardLinkTests`) check that every hostname the AppHost configures has a link and that each link opens its site in its theme; `BackOfficeLinkTests` checks that each host's back-office link names its admin and signs in on its own host.
 3. `Site:Roots` in `appsettings.json` maps each site name to the keys of its root, media folder and page-not-found page. It names no hostname, so it is committed.
 4. Once Umbraco has started, `SiteBinding` binds each site's hostnames to its root as Umbraco domains, and Umbraco routes by them. It changes only what differs, so every start converges on configuration. Nobody sets a hostname by hand in the back office, and uSync's domain handler is off for this host, so no hostname is ever exported into its folder.
 

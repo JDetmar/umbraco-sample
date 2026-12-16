@@ -2,20 +2,17 @@ using System.Net;
 using System.Net.Sockets;
 using Aspire.Hosting.ApplicationModel;
 using Shouldly;
-using UmbracoSample.Integration.Tests.Governance;
 
 namespace UmbracoSample.Integration.Tests;
 
 /// <summary>
 /// Under <c>make run</c> the sites answer only on their own <c>*.localhost</c> hostnames (ADR 0026, docs/themes.md), so
 /// the Aspire dashboard links each one, and each host's back office with the admin email it signs in with. These tests
-/// read the links the running AppHost publishes, compare them with the hostnames and the admin it gives each host, and
+/// read the site links the running AppHost publishes, compare them with the hostnames it gives each host, and
 /// open every link the way a browser would, by its hostname.
-/// Following a back-office link signs in as the admin, which ends the admin's other sessions, so these tests run in the
-/// governance collection, one at a time with the other tests that sign in as the admin.
+/// <see cref="BackOfficeLinkTests"/> follows each back-office link and signs in.
 /// </summary>
 [Trait("Category", "Integration")]
-[Collection(GovernanceSequence.Name)]
 public sealed class DashboardLinkTests(SiteFixture site)
 {
     private static readonly string[] SiteHosts = ["web", "multisite"];
@@ -91,40 +88,10 @@ public sealed class DashboardLinkTests(SiteFixture site)
         html.ShouldContain(bundle);
     }
 
-    [Theory]
-    [InlineData("web")]
-    [InlineData("multisite")]
-    public async Task The_back_office_link_names_the_admin_and_signs_in_on_its_host(string resource)
-    {
-        var snapshot = Snapshot(resource);
-        var links = SummaryLinks(snapshot).Where(IsBackOffice).ToList();
-        links.Count.ShouldBe(1, $"{resource} lists one back-office link in the resource list");
-        var link = links[0];
-        var email = snapshot.EnvironmentVariables.Single(variable => variable.Name == "Umbraco__CMS__Unattended__UnattendedUserEmail").Value;
-        email.ShouldBe(SiteFixture.AdminEmail);
-        link.Label.ShouldBe($"Back office ({email})", "the label names the admin the AppHost installs, and nothing secret");
-
-        using (var client = new HttpClient(BrowserLikeHandler()) { Timeout = TimeSpan.FromSeconds(60) })
-        using (var response = await client.GetAsync(link.Uri, Cancel))
-        {
-            response.StatusCode.ShouldBe(HttpStatusCode.OK, $"{link.Uri} answers");
-            (await response.Content.ReadAsStringAsync(Cancel)).ShouldContain("<umb-app", customMessage: "the link opens the back office");
-        }
-
-        // Signs in on the link's own host, as a developer who follows it does: the multi-site host's AllowedHosts accepts it
-        // and the back-office client takes the redirect back to it.
-        using var origin = new HttpClient { BaseAddress = new Uri(link.Uri.GetLeftPart(UriPartial.Authority)) };
-        using var session = await BackOffice.SignInAsync(origin, email!, site.AdminPassword, Cancel, cookies => BrowserLikeHandler(cookies));
-        var current = await session.CallAsync(HttpMethod.Get, "/user/current", null, Cancel);
-        current?["email"]?.GetValue<string>().ShouldBe(email);
-    }
-
-    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
-
-    private static bool IsBackOffice((Uri Uri, string? Label) link) => link.Uri.AbsolutePath == "/umbraco";
+    internal static bool IsBackOffice((Uri Uri, string? Label) link) => link.Uri.AbsolutePath == "/umbraco";
 
     /// <summary>A handler that reaches a dashboard link's host as a browser does; with cookies, it follows no redirects.</summary>
-    private static SocketsHttpHandler BrowserLikeHandler(CookieContainer? cookies = null) => new()
+    internal static SocketsHttpHandler BrowserLikeHandler(CookieContainer? cookies = null) => new()
     {
         UseProxy = false,
         AllowAutoRedirect = cookies is null,
@@ -147,7 +114,10 @@ public sealed class DashboardLinkTests(SiteFixture site)
         },
     };
 
-    private CustomResourceSnapshot Snapshot(string resource)
+    private CustomResourceSnapshot Snapshot(string resource) => Snapshot(site, resource);
+
+    /// <summary>The state the running AppHost publishes for a resource, its links and environment included.</summary>
+    internal static CustomResourceSnapshot Snapshot(SiteFixture site, string resource)
     {
         site.App.ResourceNotifications.TryGetCurrentState(resource, out var state).ShouldBeTrue($"{resource} is running");
         return state!.Snapshot;
@@ -158,7 +128,7 @@ public sealed class DashboardLinkTests(SiteFixture site)
         [.. SummaryLinks(snapshot).Where(link => !IsBackOffice(link))];
 
     /// <summary>The links the dashboard shows in the resource list: active, and not kept to the details view.</summary>
-    private static List<(Uri Uri, string? Label)> SummaryLinks(CustomResourceSnapshot snapshot) =>
+    internal static List<(Uri Uri, string? Label)> SummaryLinks(CustomResourceSnapshot snapshot) =>
         [.. snapshot.Urls
             .Where(url => !url.IsInternal && !url.IsInactive)
             .Select(url => (new Uri(url.Url), url.DisplayProperties.DisplayName))];
