@@ -72,20 +72,65 @@ public sealed partial class SupplyChainPolicyTests
     [Fact]
     public void The_job_that_holds_the_lock_file_app_token_runs_no_repository_code()
     {
-        // ADR 0035: the commit job holds a GitHub App token that can push. It applies a diff of lock files and never runs
-        // the pull request's code; the job that runs it holds no write token. pull_request_target would hand the pull
-        // request's code a write token and the repository's secrets (ES-017).
+        // ADR 0035: the commit job holds a GitHub App token that can push. It may run only the actions and commands listed
+        // here, and the diff guard only as the base commit's copy, so the pull request's code never runs with the token.
+        // pull_request_target would hand the pull request's code a write token and the repository's secrets (ES-017).
         var lines = File.ReadAllLines(Path.Join(RepositoryRoot.Find().FullName, ".github", "workflows", "dependabot-lockfiles.yml"));
         lines.ShouldNotContain(line => line.Contains("pull_request_target", StringComparison.Ordinal));
 
         var commitJob = lines.SkipWhile(line => line != "  commit:").Skip(1).TakeWhile(line => !JobHeader().IsMatch(line))
             .Where(line => !line.TrimStart().StartsWith('#'))
             .ToList();
-        commitJob.ShouldContain(line => line.Contains("uses: actions/create-github-app-token@", StringComparison.Ordinal));
-        commitJob.Where(line => RepositoryCode().IsMatch(line))
-            .ShouldBeEmpty("ES-017: the job holding the App token runs no build tool, script or local action from the repository.");
+        commitJob.Select(line => UsesAction().Match(line)).Where(match => match.Success).Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal).ToList()
+            .ShouldBe(["actions/checkout", "actions/create-github-app-token", "actions/download-artifact"], customMessage: "ES-017: the job holding the App token uses only these actions.");
+
+        string[] allowedCommands = ["git", "gh"];
+        const string guard = "bash \"$GUARD\" \"$PATCH\"";
+        var commands = RunBlockLines(commitJob)
+            .Where(line => line != guard)
+            .SelectMany(line => ShellSeparator().Split(SingleQuoted().Replace(line, "''")))
+            .Select(segment => segment.Trim().TrimStart('!').Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).SkipWhile(word => Assignment().IsMatch(word)).FirstOrDefault())
+            .OfType<string>()
+            .ToList();
+        commands.ShouldNotBeEmpty();
+        commands.Where(command => !allowedCommands.Contains(command))
+            .ShouldBeEmpty("ES-017: the job holding the App token runs only git and gh, and the diff guard as the base commit's copy.");
+        commitJob.ShouldContain(line => line.Trim() == guard);
+        commitJob.ShouldContain(line => line.Trim() == "git show \"${BASE_SHA}:scripts/lockfiles-apply.sh\" > \"$GUARD\"");
+        commitJob.ShouldContain(line => line.Trim() == "BASE_SHA: ${{ github.event.pull_request.base.sha }}");
+
         lines.Where(line => line.Contains("LOCKFILES_APP_", StringComparison.Ordinal)).Except(commitJob)
             .ShouldBeEmpty("ES-017: only the commit job reads the App's credentials.");
+    }
+
+    // The trimmed lines of every `run: |` block in a job's lines, and the command of every one-line `run:`.
+    private static IEnumerable<string> RunBlockLines(List<string> job)
+    {
+        for (var index = 0; index < job.Count; index++)
+        {
+            var trimmed = job[index].Trim().TrimStart('-').Trim();
+            if (!trimmed.StartsWith("run:", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var inline = trimmed["run:".Length..].Trim();
+            if (inline != "|" && inline != ">")
+            {
+                yield return inline;
+                continue;
+            }
+
+            var indent = job[index].Length - job[index].TrimStart().Length;
+            while (index + 1 < job.Count && (job[index + 1].Trim().Length == 0 || job[index + 1].Length - job[index + 1].TrimStart().Length > indent))
+            {
+                index++;
+                if (job[index].Trim().Length > 0)
+                {
+                    yield return job[index].Trim();
+                }
+            }
+        }
     }
 
     [Fact]
@@ -565,9 +610,18 @@ public sealed partial class SupplyChainPolicyTests
     [GeneratedRegex(@"^  ([A-Za-z0-9_-]+):\s*$")]
     private static partial Regex JobHeader();
 
-    // A build tool, interpreter, repository script or local action: anything that would run the pull request's code.
-    [GeneratedRegex(@"(?:^|[\s;&|(`$])(?:make|dotnet|npm|npx|node|bash|sh|python3?|pwsh|uv)(?:\s|$)|\./|scripts/")]
-    private static partial Regex RepositoryCode();
+    [GeneratedRegex(@"uses:\s*([^@\s]+)@")]
+    private static partial Regex UsesAction();
+
+    // Where one shell command ends and another begins: a pipe, a list operator, a command substitution or a subshell.
+    [GeneratedRegex(@"\|\||&&|[|;&`]|\$\(|\(")]
+    private static partial Regex ShellSeparator();
+
+    [GeneratedRegex(@"'[^']*'")]
+    private static partial Regex SingleQuoted();
+
+    [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]*=")]
+    private static partial Regex Assignment();
 
     [GeneratedRegex(@"^\s+([a-z-]+):\s*write\s*(#.*)?$")]
     private static partial Regex WriteGrant();

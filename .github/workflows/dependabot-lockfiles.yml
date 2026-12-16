@@ -8,7 +8,8 @@ name: dependabot-lockfiles
 # Two jobs, so that no job both runs repository code and holds a write token (ES-017):
 # - regenerate runs `make lockfiles-refresh` on the pull request's code with a read-only token and hands the lock-file
 #   diff on as an artifact;
-# - commit holds the GitHub App token, never runs repository code, applies the diff only if it touches nothing but
+# - commit holds the GitHub App token and never runs the pull request's code: it applies the diff with the copy of
+#   scripts/lockfiles-apply.sh in the pull request's base commit, which refuses anything but added or modified regular
 #   packages.lock.json files, and pushes it. A push with that token starts ci.yml for the new head, which the
 #   built-in GITHUB_TOKEN would not, so the required checks run on the commit that is merged.
 # The commit message carries [dependabot skip], so Dependabot still rebases the branch; a rebase drops the commit and
@@ -24,8 +25,9 @@ on:
 permissions:
   contents: read
 
+# Keyed by actor too: the App's own push starts a run whose jobs are skipped, and it must not cancel the run that pushed.
 concurrency:
-  group: dependabot-lockfiles-${{ github.event.pull_request.number }}
+  group: dependabot-lockfiles-${{ github.event.pull_request.number }}-${{ github.actor }}
   cancel-in-progress: true
 
 env:
@@ -35,8 +37,8 @@ env:
 jobs:
   regenerate:
     name: regenerate lock files
-    # Only Dependabot's own pushes to its own branches in this repository; the commit job's push comes from the App,
-    # so it does not start this workflow again.
+    # Only Dependabot's own pushes to its own branches in this repository. The commit job's push comes from the App, so
+    # the run it starts skips both jobs.
     if: >-
       github.actor == 'dependabot[bot]'
       && github.event.pull_request.user.login == 'dependabot[bot]'
@@ -107,13 +109,13 @@ jobs:
       - name: Apply the diff if it touches only lock files
         env:
           PATCH: ${{ runner.temp }}/lockfiles/lockfiles.patch
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GUARD: ${{ runner.temp }}/lockfiles-apply.sh
         run: |
-          outside="$(git apply --numstat -- "$PATCH" | cut -f3 | grep -Ev '(^|/)packages\.lock\.json$' || true)"
-          if [ -n "$outside" ]; then
-            echo "::error::The regenerated diff touches files other than packages.lock.json: $outside"
-            exit 1
-          fi
-          git apply --index -- "$PATCH"
+          # The guard as reviewed on the base branch, never the pull request's copy of it.
+          git fetch --quiet --no-tags --depth=1 origin "$BASE_SHA"
+          git show "${BASE_SHA}:scripts/lockfiles-apply.sh" > "$GUARD"
+          bash "$GUARD" "$PATCH"
 
       - name: Commit and push
         env:
@@ -122,8 +124,6 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           user_id="$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)"
-          git -c user.name="${APP_SLUG}[bot]" -c user.email="${user_id}+${APP_SLUG}[bot]@users.noreply.github.com" \
-            commit --quiet --message "Regenerate the NuGet lock files [dependabot skip]" \
-            --message "make lockfiles-refresh, for the projects Dependabot does not restore (ADR 0035)."
+          git -c user.name="${APP_SLUG}[bot]" -c user.email="${user_id}+${APP_SLUG}[bot]@users.noreply.github.com" commit --quiet --message 'Regenerate the NuGet lock files [dependabot skip]' --message 'make lockfiles-refresh, for the projects Dependabot does not restore (ADR 0035).'
           # Not forced: if the branch moved since this run started, the push fails and the run for the new head commits.
           git push origin "HEAD:refs/heads/${BRANCH}"

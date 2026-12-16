@@ -48,8 +48,8 @@ The fix must keep three properties:
   The new head commit would have no checks, and the strict ruleset would block the merge.
 - **The same, then start `ci.yml` with `workflow_dispatch`.**
   This would start checks on the new commit, but they would test the branch head rather than the merge result.
-  `ci.yml` would need a new trigger and `actions: write`.
-  Worst, the dispatched run would read the repository's Actions secrets while running Dependabot's code, which a Dependabot-triggered run is deliberately denied.
+  `ci.yml` would need a new trigger and `actions: write`, and the runs would not belong to the pull request.
+  It would also still need a push to land the files, with the same token question as the item above.
 - **`pull_request_target`.**
   It runs with base-repository secrets and a write token.
   Combined with checking out the pull request's code, it is the well-known "pwn request" pattern.
@@ -69,13 +69,15 @@ It has two jobs, both with a read-only `GITHUB_TOKEN`:
 - `regenerate` checks out the pull request's head with no stored credentials.
   It runs `make lockfiles-refresh` (`dotnet restore --force-evaluate` for both solutions), and uploads the diff of the lock files as an artifact.
 - `commit` runs only if there is a diff.
-  It mints a GitHub App installation token with Contents write, checks out the same commit, and applies the diff only if every path in it ends in `packages.lock.json`.
-  It then commits and pushes to the branch, without force.
-  It never runs `make`, `dotnet` or anything else from the repository; a policy test keeps it that way.
+  It mints a GitHub App installation token with Contents write and checks out the same commit.
+  It applies the diff with `scripts/lockfiles-apply.sh`, taken from the pull request's base commit, never the pull request's copy.
+  That script refuses a rename, copy, deletion, mode change, binary diff or symbolic link, and anything but an added or modified `packages.lock.json`, and checks the staged result as well as the diff; `scripts/test/lockfiles-apply.test.mjs` covers each case.
+  The job then commits and pushes to the branch, without force.
+  It runs only `git`, `gh` and that script, and uses only three GitHub-maintained actions; a policy test holds it to that list.
 
 The push is made with the App's token, so GitHub starts `ci.yml` and the other `pull_request` workflows for the new head, and the required checks run on the commit that is merged.
-The App's push does not start this workflow again, because the jobs run only when the actor is Dependabot.
-The commit message carries `[dependabot skip]`, so Dependabot keeps rebasing the branch (GitHub docs, "Managing pull requests for dependency updates").
+The App's push starts this workflow again, but that run skips both jobs, because they run only when the actor is Dependabot; the concurrency group includes the actor, so it does not cancel the run that pushed.
+The commit message carries `[dependabot skip]`, so Dependabot keeps rebasing the branch (GitHub docs, "Allowing Dependabot to rebase and force push over extra commits").
 A rebase drops the commit, and the next run adds it again.
 
 `make lockfiles-refresh` is also the command a person runs locally for the same purpose (ES-052).
@@ -95,13 +97,25 @@ An agent cannot do any of these steps (CLAUDE.md, delegation envelope); until th
 4. Add two Dependabot secrets (Settings, Secrets and variables, Dependabot), never Actions secrets:
    - `LOCKFILES_APP_CLIENT_ID`: the App's client ID.
    - `LOCKFILES_APP_PRIVATE_KEY`: a private key generated for the App.
-5. Accept this ADR.
+5. Rotate the private key once a year, and at once on suspected exposure (ES-024).
+   To rotate it, generate a new key in the App's settings, replace the Dependabot secret, and then delete the old key in the App's settings.
+   The key's lifetime and next rotation date go in the ledger's ES-024 evidence.
+6. Accept this ADR.
 
 ## Consequences
 
 - A Dependabot NuGet pull request gets its missing lock files within minutes, and CI then runs on the commit that will be merged. Nobody needs to restore by hand.
-- The App can write contents in this repository: it could push to any branch, and to `main` only through the ruleset's required checks. Its key is reachable only by workflows that Dependabot starts, and of those only the `commit` job reads it, which runs no repository code. Rotate the key if this workflow's commit job is ever changed to run repository code, or if the key may have leaked.
+- The App can write contents in this repository.
+  It could push to any branch, and to `main` only through the ruleset's required checks; no ruleset requires a review, so a commit with green checks could reach `main` with the key alone.
+  Its key is reachable only by workflows that Dependabot starts, and of those only the `commit` job reads it.
+  That job runs no code from the pull request.
+  The private key is a long-lived credential: it is rotated yearly and at once on suspected exposure (owner setup, step 5), and also if the commit job is ever changed to run the pull request's code.
+- The App's push starts the `pull_request` workflows with the App, not Dependabot, as the actor.
+  So those runs read the repository's Actions secrets and get the repository's default token, while they build Dependabot's code.
+  That is the same as when a person pushed the lock files by hand, which this replaces.
+  Today no `pull_request` job reads a secret: infra preview runs only on `main`, and `restore-test` and `dev-check` run only on a schedule or by hand.
+  A new `pull_request` job that reads a secret must take this into account.
 - A NuGet pull request with stale lock files takes two CI runs: one fails at `lockfiles-check` and is then superseded.
-- The diff is checked by path only. A malicious package could still change the content of a lock file, but the pull request's own code could do that anyway, and the review and CI cover it as for any Dependabot change.
+- The script checks which files the diff touches and their type, not what the lock files contain. A malicious package could still change a lock file's content, but the pull request's own code could do that anyway, and the review and CI cover it as for any Dependabot change.
 - If GitHub changes how `[dependabot skip]` works, Dependabot stops rebasing these branches. That shows up as a comment from Dependabot on the pull request, and `@dependabot recreate` still works.
 - Revisit this if Dependabot learns to restore referencing projects (dependabot-core's NuGet updater) or gains a post-update hook. The workflow can then be deleted.
