@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -32,6 +32,5 @@
 ## Notes
 
 - The security scenarios name observable HTTP behaviour (the media type, `nosniff`, byte ranges and the policy's sources), because those are the contract a visitor's browser relies on; they name no type, alias, class or file.
-- Three markers remain, for the owner: FR-018 (how video uploads are allowed), FR-015 (formats, limits and their enforcement) and FR-024 (the byte budget, and phones and data-saving visitors).
-- FR-012 (remembered pause) and FR-013 (loop until paused) are proposals that `/speckit-clarify` puts to the owner.
-- The spec cannot be approved while a marker remains (`SpecKitPolicyTests`).
+- `/speckit-clarify` put five questions to the owner on 2026-12-15, and the answers are recorded under "Clarifications" in the spec: how video uploads are allowed (FR-019, FR-020), the formats and limits and that they are fixed (FR-015, FR-016), the byte budget and data-saving visitors (FR-025), that the pause is not remembered (FR-012), and three plays before the image returns (FR-013).
+- No marker remains; the spec stays Draft until the owner approves it (`SpecKitPolicyTests`).
