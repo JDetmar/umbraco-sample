@@ -45,15 +45,29 @@ internal sealed class BackOffice : IDisposable
     /// </summary>
     public string ExposedCookie { get; }
 
-    public static async Task<BackOffice> SignInAsync(HttpClient site, string email, string password, CancellationToken cancellationToken)
+    /// <summary>
+    /// Signs in to the back office on <paramref name="site"/>'s host as the back-office client does: the login, then
+    /// the authorization code flow with PKCE. The sites refuse concurrent logins, so this ends any other session the same
+    /// user has on that host; tests that sign in as the admin run in the governance collection.
+    /// </summary>
+    /// <param name="handler">
+    /// Makes the session's handler around its cookie container, such as one that reaches a <c>*.localhost</c> host as a
+    /// browser does; it must not follow redirects. By default, an ordinary handler.
+    /// </param>
+    public static async Task<BackOffice> SignInAsync(
+        HttpClient site,
+        string email,
+        string password,
+        CancellationToken cancellationToken,
+        Func<CookieContainer, HttpMessageHandler>? handler = null)
     {
         ArgumentNullException.ThrowIfNull(site);
 
 #pragma warning disable CA2000 // The client owns the handler and disposes it.
         var cookies = new CookieContainer();
-        var handler = new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = cookies };
+        var sessionHandler = handler?.Invoke(cookies) ?? new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = cookies };
 #pragma warning restore CA2000
-        var client = new HttpClient(handler, disposeHandler: true) { BaseAddress = site.BaseAddress, Timeout = TimeSpan.FromSeconds(60) };
+        var client = new HttpClient(sessionHandler, disposeHandler: true) { BaseAddress = site.BaseAddress, Timeout = TimeSpan.FromSeconds(60) };
         try
         {
             using (var login = await client.PostAsJsonAsync(new Uri($"{Api}/security/back-office/login", UriKind.Relative), new { username = email, password }, cancellationToken))
