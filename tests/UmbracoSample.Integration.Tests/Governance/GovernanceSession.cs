@@ -9,6 +9,8 @@ namespace UmbracoSample.Integration.Tests.Governance;
 /// The governance tests change the shared stack's content and read the summary's counts, so they run one at a time in
 /// this collection, and each restores what it changes. Test pages are hidden from search and the sitemap, so the other
 /// tests, which run alongside, never see them.
+/// Every test that signs in as the admin runs here too, because the sites refuse concurrent logins
+/// (<c>Umbraco:CMS:Security:AllowConcurrentLogins</c>): each sign-in ends the admin's other sessions.
 /// </summary>
 [CollectionDefinition(Name)]
 public sealed class GovernanceSequence

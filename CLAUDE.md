@@ -37,12 +37,16 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Regenerate the Spec Kit files from the locked CLI after a version change in `tools/spec-kit/pyproject.toml` (needs `uv`; `make spec-kit-lock` re-resolves the lock first, and `make spec-kit-audit`, which this runs, fails on a known advisory; ADR 0029) | `make spec-kit-refresh` |
 
 Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` restores the pinned local tools, including the Aspire CLI that the AppHost build needs), Node.js 26 LTS (for `make frontend`; any 26.x works locally, CI uses the exact version in `.nvmrc`), Docker or Podman, and gitleaks 8.30.1 (for `make secrets` and `make validate`). The three `spec-kit-*` targets alone also need `uv`; nothing else does.
+The infra targets other than `make infra-test` (`make infra-preview`, `make infra-dns-records` and `make infra-stack-init`) also need the Pulumi CLI 3.275.0, the version every Pulumi job in CI pins with `pulumi-version`: `curl -fsSL https://get.pulumi.com | sh -s -- --version 3.275.0` (a policy test keeps the two in step); `make infra-preview` also needs the Azure CLI, signed in with `az login`.
 
 `make run` needs one local secret, the admin password for the unattended install:
 
 ```sh
 dotnet user-secrets --project src/UmbracoSample.AppHost set "Parameters:umbraco-admin-password" "<a strong local password>"
 ```
+
+The local back-office sign-in, on both hosts, is `admin@example.com` with that password.
+The Aspire dashboard links each host's back office, labelled with that email, next to the host's site links.
 
 Under `make run` and `make schema` the admin password comes only from that secret, for every stack and every checkout; never pass it to them on the command line or in the environment, which would override it and lock the owner out of that back office.
 CI and the integration tests are the exception: each passes a throwaway password of its own.

@@ -9,6 +9,10 @@ var sql = builder.AddSqlServer("sql")
     .WithImageSHA256("11927f5edc5122658e90b3a80ee36e8aef779310bf771415c1d89271859c73fd");
 var db = sql.AddDatabase("umbracoDbDSN", "umbraco");
 
+// The local back-office sign-in, for both hosts: this email, with the password from the umbraco-admin-password user secret
+// (CLAUDE.md). The dashboard names the email in each host's back-office link (LinkBackOffice); the password stays a secret
+// parameter and is never shown there (ES-024), since `dotnet user-secrets list` already gives it to whoever set it.
+const string AdminEmail = "admin@example.com";
 var adminPassword = builder.AddParameter("umbraco-admin-password", secret: true);
 
 // The day content governance began (ADR 0018): never-reviewed pages get first due dates spread across the cycle from the
@@ -43,7 +47,7 @@ var web = builder.AddDotnetProject("web", "../UmbracoSample.Flagship/UmbracoSamp
     .WithEnvironment("ConnectionStrings__umbracoDbDSN_ProviderName", "Microsoft.Data.SqlClient")
     .WithEnvironment("Umbraco__CMS__Unattended__InstallUnattended", "true")
     .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserName", "Local Admin")
-    .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserEmail", "admin@example.com")
+    .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserEmail", AdminEmail)
     .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserPassword", adminPassword)
     .WithEnvironment("Umbraco__CMS__Imaging__HMACSecretKey", imagingKey)
     .WithEnvironment("Governance__StartDate", GovernanceStartDate)
@@ -72,6 +76,8 @@ foreach (var theme in otherThemes)
     web.WithEnvironment($"Site__Themes__Sites__{theme}", theme);
 }
 
+LinkBackOffice(web, "localhost");
+
 // The multi-site host (ADR 0024): site-a and site-b in one Umbraco instance, with its own database on the same server.
 // Each site answers on a *.localhost hostname, which browsers resolve to this machine; Site:Hostnames binds each to its
 // root (by its first label, ADR 0026) and AllowedHosts refuses any other host, as in dev. localhost stays allowed for the
@@ -86,7 +92,7 @@ var multiSite = builder.AddDotnetProject("multisite", "../UmbracoSample.MultiSit
     .WithEnvironment("ConnectionStrings__umbracoDbDSN_ProviderName", "Microsoft.Data.SqlClient")
     .WithEnvironment("Umbraco__CMS__Unattended__InstallUnattended", "true")
     .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserName", "Local Admin")
-    .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserEmail", "admin@example.com")
+    .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserEmail", AdminEmail)
     .WithEnvironment("Umbraco__CMS__Unattended__UnattendedUserPassword", adminPassword)
     .WithEnvironment("Umbraco__CMS__Imaging__HMACSecretKey", imagingKey)
     .WithEnvironment("Governance__StartDate", GovernanceStartDate)
@@ -96,6 +102,11 @@ var multiSite = builder.AddDotnetProject("multisite", "../UmbracoSample.MultiSit
     .WithUrlForEndpoint("http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
     .WithHttpHealthCheck("/health/ready");
 BindLocalSites(multiSite, multiSites, site => site);
+
+// On the first site's hostname rather than localhost: browsers keep cookies per hostname, not per port, so a back-office
+// sign-in on localhost here would sign the flagship's back office, also on localhost, out. Registered after the callback
+// above, like the site links, so it stays in the resource list.
+LinkBackOffice(multiSite, LocalHostname(multiSites[0]));
 
 // `make schema` edits the shared schema (ADR 0025). uSync's Root folder mode reads and writes only the first folder,
 // src/UmbracoSample.Schema, with the lock on shared items lifted, so a back-office save rewrites the shared file instead
@@ -123,5 +134,11 @@ static void BindLocalSites<T>(IResourceBuilder<T> resource, string[] sites, Func
             .WithUrlForEndpoint("http", http => new() { Url = $"http://{LocalHostname(site)}:{http.Port}", DisplayText = label(site) });
     }
 }
+
+// Links the back office's sign-in page in the dashboard's resource list, on the host given, with the admin email in the
+// label, so a developer finds where to sign in and as whom without opening the resource's environment variables.
+static void LinkBackOffice<T>(IResourceBuilder<T> resource, string host)
+    where T : IResourceWithEndpoints =>
+    resource.WithUrlForEndpoint("http", http => new() { Url = $"http://{host}:{http.Port}/umbraco", DisplayText = $"Back office ({AdminEmail})" });
 
 static string LocalHostname(string site) => $"{site}.localhost";
