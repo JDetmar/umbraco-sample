@@ -255,6 +255,19 @@ public sealed partial class SupplyChainPolicyTests
             .Select(path => "/" + Path.GetDirectoryName(path)!.Replace('\\', '/'))
             .Where(directory => !watched.Contains(directory))
             .ShouldBeEmpty("ES-016: Dependabot proposes base image updates for every Dockerfile; add its folder to a docker entry.");
+
+        // One base image bump must reach every host's Dockerfile in one pull request, or each pull request fails the
+        // check above. Dependabot opens one per directory unless the group sets group-by: dependency-name, and a group
+        // limited by update-types never matches a digest bump on an unchanged tag, which has no semver level.
+        var hostDirectories = dockerfiles.Select(path => "/" + Path.GetDirectoryName(path)!.Replace('\\', '/')).ToHashSet(StringComparer.Ordinal);
+        var entry = DependabotEntries("docker").Single(lines => DirectoriesOf(lines).SetEquals(hostDirectories));
+        string[] entryKeys = ["directory:", "directories:", "schedule:", "allow:", "ignore:", "open-pull-requests-limit:"];
+        var groups = entry.SkipWhile(line => line != "groups:")
+            .TakeWhile(line => !entryKeys.Any(key => line.StartsWith(key, StringComparison.Ordinal)))
+            .ToList();
+        groups.ShouldContain("group-by: dependency-name", "ES-016: the host images' Dependabot group sets group-by: dependency-name, so one pull request updates every host.");
+        groups.Where(line => line.StartsWith("update-types:", StringComparison.Ordinal))
+            .ShouldBeEmpty("ES-016: the host images' Dependabot group sets no update-types; digest bumps have no semver level and would never be grouped.");
     }
 
     [Fact]
@@ -478,22 +491,47 @@ public sealed partial class SupplyChainPolicyTests
     private static partial Regex FromSecrets();
 
     // The directories of every Dependabot entry for an ecosystem, from `directory:` or `directories: [...]`.
-    private static HashSet<string> DependabotDirectories(string ecosystem)
+    private static HashSet<string> DependabotDirectories(string ecosystem) =>
+        DependabotEntries(ecosystem).SelectMany(DirectoriesOf).ToHashSet(StringComparer.Ordinal);
+
+    // The trimmed, non-comment lines of each Dependabot entry for an ecosystem, from its `- package-ecosystem:` line to the next.
+    private static List<List<string>> DependabotEntries(string ecosystem)
     {
-        var lines = File.ReadAllLines(Path.Join(RepositoryRoot.Find().FullName, ".github", "dependabot.yml")).Select(line => line.Trim()).ToList();
-        var directories = new HashSet<string>(StringComparer.Ordinal);
-        string? current = null;
+        var lines = File.ReadAllLines(Path.Join(RepositoryRoot.Find().FullName, ".github", "dependabot.yml"))
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0 && !line.StartsWith('#'));
+        var entries = new List<List<string>>();
+        List<string>? current = null;
         foreach (var line in lines)
         {
             if (line.StartsWith("- package-ecosystem:", StringComparison.Ordinal))
             {
-                current = line["- package-ecosystem:".Length..].Trim();
+                current = line["- package-ecosystem:".Length..].Trim() == ecosystem ? [] : null;
+                if (current is not null)
+                {
+                    entries.Add(current);
+                }
             }
-            else if (current == ecosystem && line.StartsWith("directory:", StringComparison.Ordinal))
+            else
+            {
+                current?.Add(line);
+            }
+        }
+
+        return entries;
+    }
+
+    // The directories of one Dependabot entry, from `directory:` or `directories: [...]`.
+    private static HashSet<string> DirectoriesOf(List<string> entry)
+    {
+        var directories = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var line in entry)
+        {
+            if (line.StartsWith("directory:", StringComparison.Ordinal))
             {
                 directories.Add(line["directory:".Length..].Trim().Trim('"'));
             }
-            else if (current == ecosystem && line.StartsWith("directories:", StringComparison.Ordinal))
+            else if (line.StartsWith("directories:", StringComparison.Ordinal))
             {
                 directories.UnionWith(line["directories:".Length..].Trim().Trim('[', ']').Split(',').Select(entry => entry.Trim().Trim('"')));
             }
