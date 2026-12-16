@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Aspire.Hosting.ApplicationModel;
 using Shouldly;
+using UmbracoSample.Integration.Tests.Governance;
 
 namespace UmbracoSample.Integration.Tests;
 
@@ -10,8 +11,11 @@ namespace UmbracoSample.Integration.Tests;
 /// the Aspire dashboard links each one, and each host's back office with the admin email it signs in with. These tests
 /// read the links the running AppHost publishes, compare them with the hostnames and the admin it gives each host, and
 /// open every link the way a browser would, by its hostname.
+/// Following a back-office link signs in as the admin, which ends the admin's other sessions, so these tests run in the
+/// governance collection, one at a time with the other tests that sign in as the admin.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(GovernanceSequence.Name)]
 public sealed class DashboardLinkTests(SiteFixture site)
 {
     private static readonly string[] SiteHosts = ["web", "multisite"];
