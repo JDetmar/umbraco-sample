@@ -43,7 +43,7 @@ public sealed partial class SupplyChainPolicyTests
     public void Write_permissions_are_granted_only_to_allowlisted_jobs()
     {
         // (workflow, job, permission): each write grant is reviewed here before it can exist (ES-017).
-        (string, string, string)[] allowed = [("ci.yml", "publish", "packages"), ("codeql.yml", "analyze", "security-events"), ("infra.yml", "preview", "id-token"), ("ci.yml", "deploy-dev", "id-token"), ("dev-check.yml", "check", "id-token"), ("restore-test.yml", "restore", "id-token")];
+        (string, string, string)[] allowed = [("ci.yml", "publish", "packages"), ("codeql.yml", "analyze", "security-events"), ("infra.yml", "preview", "id-token"), ("ci.yml", "deploy-dev", "id-token"), ("dev-check.yml", "check", "id-token"), ("restore-test.yml", "restore", "id-token"), ("dependabot-lockfiles.yml", "commit", "permission-contents")];
 
         var grants = new List<(string, string, string)>();
         foreach (var file in WorkflowFiles())
@@ -67,6 +67,25 @@ public sealed partial class SupplyChainPolicyTests
 
         grants.ShouldNotBeEmpty();
         grants.Except(allowed).ShouldBeEmpty("ES-017: a new write permission needs review; add it to this allowlist with a reason in the ledger.");
+    }
+
+    [Fact]
+    public void The_job_that_holds_the_lock_file_app_token_runs_no_repository_code()
+    {
+        // ADR 0035: the commit job holds a GitHub App token that can push. It applies a diff of lock files and never runs
+        // the pull request's code; the job that runs it holds no write token. pull_request_target would hand the pull
+        // request's code a write token and the repository's secrets (ES-017).
+        var lines = File.ReadAllLines(Path.Join(RepositoryRoot.Find().FullName, ".github", "workflows", "dependabot-lockfiles.yml"));
+        lines.ShouldNotContain(line => line.Contains("pull_request_target", StringComparison.Ordinal));
+
+        var commitJob = lines.SkipWhile(line => line != "  commit:").Skip(1).TakeWhile(line => !JobHeader().IsMatch(line))
+            .Where(line => !line.TrimStart().StartsWith('#'))
+            .ToList();
+        commitJob.ShouldContain(line => line.Contains("uses: actions/create-github-app-token@", StringComparison.Ordinal));
+        commitJob.Where(line => RepositoryCode().IsMatch(line))
+            .ShouldBeEmpty("ES-017: the job holding the App token runs no build tool, script or local action from the repository.");
+        lines.Where(line => line.Contains("LOCKFILES_APP_", StringComparison.Ordinal)).Except(commitJob)
+            .ShouldBeEmpty("ES-017: only the commit job reads the App's credentials.");
     }
 
     [Fact]
@@ -545,6 +564,10 @@ public sealed partial class SupplyChainPolicyTests
 
     [GeneratedRegex(@"^  ([A-Za-z0-9_-]+):\s*$")]
     private static partial Regex JobHeader();
+
+    // A build tool, interpreter, repository script or local action: anything that would run the pull request's code.
+    [GeneratedRegex(@"(?:^|[\s;&|(`$])(?:make|dotnet|npm|npx|node|bash|sh|python3?|pwsh|uv)(?:\s|$)|\./|scripts/")]
+    private static partial Regex RepositoryCode();
 
     [GeneratedRegex(@"^\s+([a-z-]+):\s*write\s*(#.*)?$")]
     private static partial Regex WriteGrant();

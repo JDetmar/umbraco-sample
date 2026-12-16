@@ -79,6 +79,7 @@ Status key: **Approved** (owner approved 2026-11-24), **Rejected**. New dependen
 | anchore/syft | SBOM for the container image (ES-049) | Apache-2.0 | | Approved |
 | actions/upload-artifact, download-artifact | Hand the smoke-tested image to the separate publish job, so only that job holds a registry write token (ES-017, ES-049) | MIT | GitHub-maintained | Approved by the owner on 2026-11-24 (decision in the project thread, recorded in pull request 28) |
 | Dependabot | Update discovery (ES-016) | GitHub built-in | | Approved |
+| actions/create-github-app-token (v3.4.0, `f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc`) | Mints a short-lived installation token for the GitHub App that commits regenerated lock files to Dependabot pull requests, so CI runs on that commit (ADR 0035). Used only in the `commit` job of `dependabot-lockfiles.yml`, which runs no repository code, with Contents write only | MIT | GitHub-maintained, active (v3.4.0 released 2026-11-18); node24 action; the token is revoked when the job ends | **Proposed: needs owner approval**, with the App and its two Dependabot secrets (ADR 0035, owner setup) |
 
 ## Agent tooling (vetted and pinned as a dependency, ES-017)
 

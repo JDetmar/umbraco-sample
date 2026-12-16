@@ -17,7 +17,7 @@ endif
 # The admin password comes only from the AppHost's user secret (CLAUDE.md); nothing here passes it.
 ASPIRE_RUN := dotnet aspire run --apphost src/UmbracoSample.AppHost/UmbracoSample.AppHost.csproj$(if $(ISOLATED), --isolated)
 
-.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
+.PHONY: help bootstrap restore lockfiles-check lockfiles-refresh build format format-check frontend frontend-test frontend-audit test mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-22s %s\n", $$1, $$2}'
@@ -32,6 +32,13 @@ lockfiles-check: restore ## Fail if restore changed or created a lock file (ES-0
 	git diff --exit-code -- '*packages.lock.json'
 	@untracked="$$(git ls-files --others --exclude-standard -- '*packages.lock.json')"; \
 	if [ -n "$$untracked" ]; then echo "Lock files not committed: $$untracked"; exit 1; fi
+
+# Dependabot rewrites only the lock files of the projects it updates, so after a version change in a
+# Directory.Packages.props this regenerates the rest; .github/workflows/dependabot-lockfiles.yml runs it on Dependabot's
+# pull requests (ADR 0035). Both solutions, because infra/Directory.Packages.props imports the root's central pins.
+lockfiles-refresh: ## Regenerate every NuGet lock file in both solutions after a package version change (ADR 0035)
+	dotnet restore $(SLN) --force-evaluate -p:RestoreLockedMode=false
+	dotnet restore $(INFRA_SLN) --force-evaluate -p:RestoreLockedMode=false
 
 frontend: ## Build design tokens and the site stylesheet (needs Node 26 LTS; CI uses the exact version in .nvmrc)
 	cd frontend && npm ci && npm run build

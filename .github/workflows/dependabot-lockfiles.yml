@@ -1,0 +1,129 @@
+name: dependabot-lockfiles
+
+# Regenerates every NuGet lock file on a Dependabot pull request and commits the result to its branch (ADR 0035).
+# Dependabot rewrites only the lock files of the projects it updates and of the projects they reference, so a project
+# that reaches a bumped package through a project it references, and the infrastructure solution, which imports the
+# root's central pins, keep the old version and fail locked-mode restore with NU1004.
+#
+# Two jobs, so that no job both runs repository code and holds a write token (ES-017):
+# - regenerate runs `make lockfiles-refresh` on the pull request's code with a read-only token and hands the lock-file
+#   diff on as an artifact;
+# - commit holds the GitHub App token, never runs repository code, applies the diff only if it touches nothing but
+#   packages.lock.json files, and pushes it. A push with that token starts ci.yml for the new head, which the
+#   built-in GITHUB_TOKEN would not, so the required checks run on the commit that is merged.
+# The commit message carries [dependabot skip], so Dependabot still rebases the branch; a rebase drops the commit and
+# this workflow adds it again.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "**/Directory.Packages.props"
+      - "**/packages.lock.json"
+      - "**/*.csproj"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-lockfiles-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  regenerate:
+    name: regenerate lock files
+    # Only Dependabot's own pushes to its own branches in this repository; the commit job's push comes from the App,
+    # so it does not start this workflow again.
+    if: >-
+      github.actor == 'dependabot[bot]'
+      && github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - run: make lockfiles-refresh
+
+      - name: Collect the lock-file diff
+        id: diff
+        run: |
+          git add --intent-to-add -- '*packages.lock.json'
+          git diff --binary -- '*packages.lock.json' > lockfiles.patch
+          if [ -s lockfiles.patch ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- '*packages.lock.json' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Every lock file already matches the pinned versions." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lockfiles-patch
+          path: lockfiles.patch
+          retention-days: 1
+          if-no-files-found: error
+
+  commit:
+    name: commit lock files
+    needs: regenerate
+    if: needs.regenerate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The App is installed on this repository only, with Contents read and write and nothing else; its client ID and
+      # private key are Dependabot secrets, the only secrets a Dependabot-triggered run can read (ADR 0035, owner setup).
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        with:
+          client-id: ${{ secrets.LOCKFILES_APP_CLIENT_ID }}
+          private-key: ${{ secrets.LOCKFILES_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          token: ${{ steps.app.outputs.token }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lockfiles-patch
+          path: ${{ runner.temp }}/lockfiles
+
+      - name: Apply the diff if it touches only lock files
+        env:
+          PATCH: ${{ runner.temp }}/lockfiles/lockfiles.patch
+        run: |
+          outside="$(git apply --numstat -- "$PATCH" | cut -f3 | grep -Ev '(^|/)packages\.lock\.json$' || true)"
+          if [ -n "$outside" ]; then
+            echo "::error::The regenerated diff touches files other than packages.lock.json: $outside"
+            exit 1
+          fi
+          git apply --index -- "$PATCH"
+
+      - name: Commit and push
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          user_id="$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)"
+          git -c user.name="${APP_SLUG}[bot]" -c user.email="${user_id}+${APP_SLUG}[bot]@users.noreply.github.com" \
+            commit --quiet --message "Regenerate the NuGet lock files [dependabot skip]" \
+            --message "make lockfiles-refresh, for the projects Dependabot does not restore (ADR 0035)."
+          # Not forced: if the branch moved since this run started, the push fails and the run for the new head commits.
+          git push origin "HEAD:refs/heads/${BRANCH}"
