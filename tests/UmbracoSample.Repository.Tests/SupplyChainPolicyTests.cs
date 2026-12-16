@@ -260,7 +260,8 @@ public sealed partial class SupplyChainPolicyTests
         // check above. Dependabot opens one per directory unless the group sets group-by: dependency-name, and a group
         // limited by update-types never matches a digest bump on an unchanged tag, which has no semver level.
         var hostDirectories = dockerfiles.Select(path => "/" + Path.GetDirectoryName(path)!.Replace('\\', '/')).ToHashSet(StringComparer.Ordinal);
-        var entry = DependabotEntries("docker").Single(lines => DirectoriesOf(lines).SetEquals(hostDirectories));
+        var entry = DependabotEntries("docker").Where(lines => DirectoriesOf(lines).SetEquals(hostDirectories)).ToList()
+            .ShouldHaveSingleItem("ES-016: one docker entry lists every host's directory and no other, so one pull request can update them all.");
         string[] entryKeys = ["directory:", "directories:", "schedule:", "allow:", "ignore:", "open-pull-requests-limit:"];
         var groups = entry.SkipWhile(line => line != "groups:")
             .TakeWhile(line => !entryKeys.Any(key => line.StartsWith(key, StringComparison.Ordinal)))
