@@ -2,7 +2,8 @@ namespace UmbracoSample.Tests.Support;
 
 /// <summary>
 /// A block editors can add to a page: its element type alias, its partial view, the class on the view's root element,
-/// and the fixture pages that must show it. <see cref="Reason"/> says why a component is not on both default fixtures.
+/// and the fixture pages that must show it. <see cref="Reason"/> says why a component is not exactly on the two default
+/// fixtures: left off one, or on pages of its own besides.
 /// </summary>
 public sealed record PageComponent(string Alias, string View, string Root, string[] FixturePages, string? Reason = null);
 
@@ -23,9 +24,23 @@ public static class PageComponents
 
     private static readonly string[] Both = [Minimal, Maximal];
 
+    /// <summary>The page header on an image, centred, with every field and the white photograph.</summary>
+    public const string PageHeaderOnImage = "fixture-page-header-on-image";
+
+    /// <summary>The page header on an image, at the start, with the title alone on the white photograph.</summary>
+    public const string PageHeaderTitleOnly = "fixture-page-header-title-only";
+
+    /// <summary>The page header on an image, at the start, with its title hidden and no other text.</summary>
+    public const string PageHeaderHiddenTitle = "fixture-page-header-hidden-title";
+
     public static IReadOnlyList<PageComponent> All { get; } =
     [
-        new("pageHeaderBlock", "PageHeader", "c-page-header", Both),
+        new(
+            "pageHeaderBlock",
+            "PageHeader",
+            "c-page-header",
+            [Minimal, Maximal, PageHeaderOnImage, PageHeaderTitleOnly, PageHeaderHiddenTitle],
+            "Only one page header renders per page, the first block, so each title-on-image layout has a page of its own (docs/components/page-header.md)."),
         new("heroBlock", "Hero", "c-hero", Both),
         new("richTextBlock", "RichText", "c-rich-text", Both),
         new("cardGridBlock", "CardGrid", "c-card-grid", Both),

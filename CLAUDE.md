@@ -37,12 +37,16 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Regenerate the Spec Kit files from the locked CLI after a version change in `tools/spec-kit/pyproject.toml` (needs `uv`; `make spec-kit-lock` re-resolves the lock first, and `make spec-kit-audit`, which this runs, fails on a known advisory; ADR 0029) | `make spec-kit-refresh` |
 
 Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` restores the pinned local tools, including the Aspire CLI that the AppHost build needs), Node.js 26 LTS (for `make frontend`; any 26.x works locally, CI uses the exact version in `.nvmrc`), Docker or Podman, and gitleaks 8.30.1 (for `make secrets` and `make validate`). The three `spec-kit-*` targets alone also need `uv`; nothing else does.
+The infra targets other than `make infra-test` (`make infra-preview`, `make infra-dns-records` and `make infra-stack-init`) also need the Pulumi CLI 3.275.0, the version every Pulumi job in CI pins with `pulumi-version`: `curl -fsSL https://get.pulumi.com | sh -s -- --version 3.275.0` (a policy test keeps the two in step); `make infra-preview` also needs the Azure CLI, signed in with `az login`.
 
 `make run` needs one local secret, the admin password for the unattended install:
 
 ```sh
 dotnet user-secrets --project src/UmbracoSample.AppHost set "Parameters:umbraco-admin-password" "<a strong local password>"
 ```
+
+The local back-office sign-in, on both hosts, is `admin@example.com` with that password.
+The Aspire dashboard links each host's back office, labelled with that email, next to the host's site links.
 
 Under `make run` and `make schema` the admin password comes only from that secret, for every stack and every checkout; never pass it to them on the command line or in the environment, which would override it and lock the owner out of that back office.
 CI and the integration tests are the exception: each passes a throwaway password of its own.
@@ -81,7 +85,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `src/UmbracoSample.Components` | Shared: component and site chrome view models and their mapping from blocks and the `siteSettings` node, the theme a site wears and the page structured data |
 | `src/UmbracoSample.Hosting` | Shared: site plumbing that is not about content: health checks, media and key storage, the redirect middleware, forwarded headers, compression, and the URL provider for a host that binds its sites' hostnames as domains (ADR 0024, `docs/multi-site.md`). Each host passes its own allowlist and redirect maps |
 | `src/UmbracoSample.Views` | Shared: the page templates, the layout, the component, site chrome and block partial views, and the theme bundles the layout links (Razor class library, ADR 0024). A host overrides one by placing a view at the same path under its own `Views` folder and listing it in its `view-overrides.txt` (at most five; a policy test checks the list). The form view stays in the host, because it posts to the host's controller |
-| `src/UmbracoSample.Governance` | Shared: content governance (ADR 0018): the published-tree reader, the owner directory, the health check's summary per site, the warning on publishing a page with no owner, and the `Governance:StartDate` setting |
+| `src/UmbracoSample.Governance` | Shared: content governance (ADR 0018): the published-tree reader, the owner directory, the health check's summary per site, the warning on publishing a page with no owner, the list of pages at `/umbraco/governance/pages.csv` for any back-office user with Content while signed in (ADR 0033, ADR 0034), and the `Governance:StartDate` setting |
 | `src/UmbracoSample.Leads` | Shared: the client that sends a parsed lead to the marketing automation platform (threat model 0001, `docs/map-api.md`) |
 | `src/UmbracoSample.Flagship/Security` | This site's third-party allowlist (ADR 0008) |
 | `src/UmbracoSample.Schema/uSync/Root` | Shared: the schema as code (document, element, media and data types, templates, languages), imported first by every host and checked for drift (ADR 0025). Edited only through `make schema` |

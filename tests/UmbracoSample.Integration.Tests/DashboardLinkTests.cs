@@ -7,8 +7,10 @@ namespace UmbracoSample.Integration.Tests;
 
 /// <summary>
 /// Under <c>make run</c> the sites answer only on their own <c>*.localhost</c> hostnames (ADR 0026, docs/themes.md), so
-/// the Aspire dashboard links each one. These tests read the links the running AppHost publishes, compare them with the
-/// hostnames it gives each host, and open every link the way a browser would, by its hostname.
+/// the Aspire dashboard links each one, and each host's back office with the admin email it signs in with. These tests
+/// read the site links the running AppHost publishes, compare them with the hostnames it gives each host, and
+/// open every link the way a browser would, by its hostname.
+/// <see cref="BackOfficeLinkTests"/> follows each back-office link and signs in.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class DashboardLinkTests(SiteFixture site)
@@ -26,7 +28,7 @@ public sealed class DashboardLinkTests(SiteFixture site)
             .Select(variable => variable.Value ?? "")
             .Order()
             .ToList();
-        var linked = SummaryLinks(snapshot).Select(link => link.Uri.Host).Where(host => host != "localhost").Order().ToList();
+        var linked = SiteLinks(snapshot).Select(link => link.Uri.Host).Where(host => host != "localhost").Order().ToList();
 
         hostnames.ShouldNotBeEmpty($"the AppHost gives {resource} its *.localhost hostnames");
         linked.ShouldBe(hostnames, customMessage: $"{resource} lists one dashboard link per hostname it answers on, and no other");
@@ -37,7 +39,7 @@ public sealed class DashboardLinkTests(SiteFixture site)
     {
         var snapshot = Snapshot("multisite");
 
-        SummaryLinks(snapshot).Select(link => link.Uri.Host).ShouldNotContain("localhost",
+        SiteLinks(snapshot).Select(link => link.Uri.Host).ShouldNotContain("localhost",
             customMessage: "localhost names no site, so the multi-site host keeps that link out of the resource list");
         snapshot.Urls.ShouldContain(url => url.IsInternal && !url.IsInactive && new Uri(url.Url).Host == "localhost",
             customMessage: "the details page still links localhost, which reaches the back office");
@@ -57,7 +59,7 @@ public sealed class DashboardLinkTests(SiteFixture site)
     public void Every_dashboard_link_is_opened_below()
     {
         var listed = SiteHosts
-            .SelectMany(resource => SummaryLinks(Snapshot(resource))
+            .SelectMany(resource => SiteLinks(Snapshot(resource))
                 .Where(link => link.Uri.Host != "localhost")
                 .Select(link => $"{resource} {link.Label}"))
             .Order()
@@ -71,7 +73,7 @@ public sealed class DashboardLinkTests(SiteFixture site)
     [MemberData(nameof(Links))]
     public async Task Each_link_opens_its_site_in_its_theme(string resource, string label, string siteName, string bundle)
     {
-        var labelled = SummaryLinks(Snapshot(resource)).Where(link => link.Label == label).ToList();
+        var labelled = SiteLinks(Snapshot(resource)).Where(link => link.Label == label).ToList();
         labelled.Count.ShouldBe(1, $"{resource} has one dashboard link labelled {label}");
         var link = labelled[0];
 
@@ -86,12 +88,18 @@ public sealed class DashboardLinkTests(SiteFixture site)
         html.ShouldContain(bundle);
     }
 
-    private static SocketsHttpHandler BrowserLikeHandler() => new()
+    internal static bool IsBackOffice((Uri Uri, string? Label) link) => link.Uri.AbsolutePath == "/umbraco";
+
+    /// <summary>A handler that reaches a dashboard link's host as a browser does; with cookies, it follows no redirects.</summary>
+    internal static SocketsHttpHandler BrowserLikeHandler(CookieContainer? cookies = null) => new()
     {
         UseProxy = false,
+        AllowAutoRedirect = cookies is null,
+        UseCookies = cookies is not null,
+        CookieContainer = cookies ?? new CookieContainer(),
         ConnectCallback = async (context, cancellationToken) =>
         {
-            context.DnsEndPoint.Host.ShouldEndWith(".localhost", customMessage: "a dashboard link names a *.localhost host");
+            context.DnsEndPoint.Host.ShouldMatch(@"^([a-z0-9-]+\.)?localhost$", "a dashboard link names localhost or a *.localhost host");
             var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
             try
             {
@@ -106,14 +114,21 @@ public sealed class DashboardLinkTests(SiteFixture site)
         },
     };
 
-    private CustomResourceSnapshot Snapshot(string resource)
+    private CustomResourceSnapshot Snapshot(string resource) => Snapshot(site, resource);
+
+    /// <summary>The state the running AppHost publishes for a resource, its links and environment included.</summary>
+    internal static CustomResourceSnapshot Snapshot(SiteFixture site, string resource)
     {
         site.App.ResourceNotifications.TryGetCurrentState(resource, out var state).ShouldBeTrue($"{resource} is running");
         return state!.Snapshot;
     }
 
+    /// <summary>The site links in the resource list: every one but the back office.</summary>
+    private static List<(Uri Uri, string? Label)> SiteLinks(CustomResourceSnapshot snapshot) =>
+        [.. SummaryLinks(snapshot).Where(link => !IsBackOffice(link))];
+
     /// <summary>The links the dashboard shows in the resource list: active, and not kept to the details view.</summary>
-    private static List<(Uri Uri, string? Label)> SummaryLinks(CustomResourceSnapshot snapshot) =>
+    internal static List<(Uri Uri, string? Label)> SummaryLinks(CustomResourceSnapshot snapshot) =>
         [.. snapshot.Urls
             .Where(url => !url.IsInternal && !url.IsInactive)
             .Select(url => (new Uri(url.Url), url.DisplayProperties.DisplayName))];

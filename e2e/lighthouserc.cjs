@@ -7,7 +7,9 @@ const { chromium } = require('@playwright/test');
 const { baseUrl: base, multiSitePort } = require('./target.cjs');
 // The multi-site host's pages are absolute: each site on its own *.localhost hostname (docs/multi-site.md, ADR 0024).
 const multiSitePages = ['site-a', 'site-b'].flatMap((site) => [`http://${site}.localhost:${multiSitePort}/`, `http://${site}.localhost:${multiSitePort}/news/`]);
-const allPaths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', '/fixture-articles/', '/fixture-offices/', '/fixture-expertise/manufacturing/', '/search/?q=synthetic', '/news-and-insights/'];
+// The page header's title-on-image fixtures: the banner image is usually the largest paint, so the LCP warning is its check.
+const pageHeaderPaths = ['/fixture-page-header-on-image/', '/fixture-page-header-title-only/', '/fixture-page-header-hidden-title/'];
+const allPaths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', ...pageHeaderPaths, '/fixture-articles/', '/fixture-offices/', '/fixture-expertise/manufacturing/', '/search/?q=synthetic', '/news-and-insights/'];
 
 // CI splits the pages across runners (LIGHTHOUSE_SHARD=1/2, 2/2) so the budgets run in parallel; every page is still
 // checked by exactly one shard with the same assertions, provided the CI matrix (.github/workflows/ci.yml, e2e-suite)

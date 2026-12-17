@@ -23,7 +23,7 @@ public sealed class SharedLibraryPolicyTests
         { "UmbracoSample.Security", [] },
         { "UmbracoSample.Components", ["Umbraco.Cms.Web.Common"] },
         { "UmbracoSample.Views", ["Umbraco.Cms.Web.Common"] },
-        { "UmbracoSample.Governance", ["Umbraco.Cms.Core"] },
+        { "UmbracoSample.Governance", ["Umbraco.Cms.Web.Common"] },
         {
             "UmbracoSample.Hosting",
             ["Umbraco.Cms", "uSync", "Umbraco.StorageProviders.AzureBlob", "Azure.Extensions.AspNetCore.DataProtection.Blobs", "Azure.Extensions.AspNetCore.DataProtection.Keys"]
@@ -73,8 +73,7 @@ public sealed class SharedLibraryPolicyTests
             .Descendants("PackageVersion")
             .ToDictionary(entry => (string)entry.Attribute("Include")!, entry => (string)entry.Attribute("Version")!);
 
-        // They are parts of the approved Umbraco.Cms (docs/dependencies.md), so they never drift from its version.
-        versions["Umbraco.Cms.Core"].ShouldBe(versions["Umbraco.Cms"]);
+        // It is a part of the approved Umbraco.Cms (docs/dependencies.md), so it never drifts from its version.
         versions["Umbraco.Cms.Web.Common"].ShouldBe(versions["Umbraco.Cms"]);
     }
 

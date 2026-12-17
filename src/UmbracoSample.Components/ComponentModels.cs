@@ -66,13 +66,87 @@ public sealed record FormModel(Guid BlockKey, string Heading, string? Intro, str
     public string ViewName => "Form";
 }
 
-/// <summary>
-/// A banner around the page title: an optional label above it, an introduction and a link. It renders the page's one
-/// <c>h1</c>, and only as the page's first block (<see cref="PageBody"/>). Docs: docs/components/page-header.md.
-/// </summary>
-public sealed record PageHeaderModel(string? Eyebrow, string Intro, LinkModel? Link) : IComponentModel
+/// <summary>How a page header is laid out: the panel, or the title on an image at the start or centred.</summary>
+public enum PageHeaderLayout
 {
+    Panel,
+    ImageStart,
+    ImageCentred,
+}
+
+/// <summary>What a page header set aside of the editor's choices because it could not use them, for the caller to log.</summary>
+[Flags]
+public enum PageHeaderSetAside
+{
+    None = 0,
+
+    /// <summary>A title-on-image layout without a usable image: rendered as the panel.</summary>
+    Layout = 1,
+
+    /// <summary>An image on the panel, which shows none.</summary>
+    Image = 2,
+
+    /// <summary>A hidden title without a title-on-image layout and a usable image: the title shows.</summary>
+    HideTitle = 4,
+}
+
+/// <summary>
+/// A banner around the page title: an optional label above it, an introduction and a link, as the panel or with the
+/// title on an image. It renders the page's one <c>h1</c>, and only as the page's first block (<see cref="PageBody"/>).
+/// The constructor gives the panel; <see cref="Create"/> resolves the editor's layout, image and hidden title, so a
+/// title-on-image layout always has its image and a hidden title is always on one. Docs: docs/components/page-header.md.
+/// </summary>
+public sealed record PageHeaderModel(string? Eyebrow, string? Intro, LinkModel? Link) : IComponentModel
+{
+    /// <summary>The widths the image is offered at; the largest is <see cref="ImageModel.DefaultWidth"/>.</summary>
+    public static readonly IReadOnlyList<int> ImageWidths = [400, 800, 1200, ImageModel.DefaultWidth];
+
+    /// <summary>
+    /// The image's rendered width, for its <c>sizes</c>: the page column (<c>measure.page</c>, 76rem, less its 1rem
+    /// padding each side, frontend/src/base.css). Tokens cannot reach an attribute, so a change there changes this.
+    /// </summary>
+    public const string ImageSizes = "(min-width: 76rem) 74rem, calc(100vw - 2rem)";
+
+    public PageHeaderLayout Layout { get; private init; }
+
+    /// <summary>The image the text sits on; set exactly when <see cref="Layout"/> is a title-on-image layout.</summary>
+    public ImageModel? Image { get; private init; }
+
+    /// <summary>Whether the title is visually hidden; only ever on a title-on-image layout.</summary>
+    public bool HideTitle { get; private init; }
+
+    /// <summary>The editor's choices this header could not use (docs/components/page-header.md, "Fallbacks and warnings").</summary>
+    public PageHeaderSetAside SetAside { get; private init; }
+
     public string ViewName => "PageHeader";
+
+    /// <summary>
+    /// The header the editor asked for, as far as it can be drawn: a title-on-image layout without a usable image is the
+    /// panel, the panel shows no image, and a hidden title needs a title-on-image layout. Each choice set aside is in
+    /// <see cref="SetAside"/>.
+    /// </summary>
+    public static PageHeaderModel Create(string? eyebrow, string? intro, LinkModel? link, PageHeaderLayout layout, ImageModel? image, bool hideTitle)
+    {
+        var setAside = PageHeaderSetAside.None;
+        if (layout != PageHeaderLayout.Panel && image is null)
+        {
+            layout = PageHeaderLayout.Panel;
+            setAside |= PageHeaderSetAside.Layout;
+        }
+        else if (layout == PageHeaderLayout.Panel && image is not null)
+        {
+            image = null;
+            setAside |= PageHeaderSetAside.Image;
+        }
+
+        if (hideTitle && layout == PageHeaderLayout.Panel)
+        {
+            hideTitle = false;
+            setAside |= PageHeaderSetAside.HideTitle;
+        }
+
+        return new PageHeaderModel(eyebrow, intro, link) { Layout = layout, Image = image, HideTitle = hideTitle, SetAside = setAside };
+    }
 }
 
 /// <summary>An image beside a heading and formatted text. Docs: docs/components/media-and-text.md.</summary>
@@ -517,7 +591,8 @@ public sealed record LinkModel(string Text, string Url, bool OpensInNewTab)
 /// goes on the <c>img</c> element as <c>width</c> and <c>height</c>, so the browser reserves the image's space before it
 /// loads and nothing below it moves (layout stability, Lighthouse CLS budget).
 /// </summary>
-public sealed record ImageModel(string Url, string Alt, int? Width = null, int? Height = null)
+/// <param name="SrcSet">A <c>srcset</c> of the same image at other widths, when the component offers one.</param>
+public sealed record ImageModel(string Url, string Alt, int? Width = null, int? Height = null, string? SrcSet = null)
 {
     /// <summary>Content images are requested at this width; ImageSharp resizes and caches them.</summary>
     public const int DefaultWidth = 1600;
@@ -543,8 +618,8 @@ public sealed record ImageModel(string Url, string Alt, int? Width = null, int? 
     /// Returns null when the image has no alt text: an image without a text alternative is not rendered (CMP-01, ES-035).
     /// Decorative images belong in CSS, not in content.
     /// </summary>
-    public static ImageModel? TryCreate(string? url, string? alt, (int Width, int Height)? size = null) =>
+    public static ImageModel? TryCreate(string? url, string? alt, (int Width, int Height)? size = null, string? srcSet = null) =>
         string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(alt)
             ? null
-            : new ImageModel(url, alt.Trim(), size?.Width, size?.Height);
+            : new ImageModel(url, alt.Trim(), size?.Width, size?.Height, string.IsNullOrWhiteSpace(srcSet) ? null : srcSet);
 }

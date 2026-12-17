@@ -18,6 +18,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\Rfc4180.cs" Link="Shared\Rfc4180.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="Redirects\corpus\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Leads\corpus\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

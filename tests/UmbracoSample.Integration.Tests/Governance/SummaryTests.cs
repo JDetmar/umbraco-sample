@@ -103,7 +103,11 @@ public sealed class SummaryTests(SiteFixture site)
             var summary = await session.SummaryAsync(name, Cancel);
 
             summary.Success.ShouldBeTrue(string.Join(" | ", summary.Messages));
-            summary.Messages.ShouldHaveSingleItem().ShouldBe($"{name}: its one published page has an active owner and is not overdue or due for review within 30 days.");
+            summary.Messages.ShouldBe(
+            [
+                $"{name}: its one published page has an active owner and is not overdue or due for review within 30 days.",
+                $"{name}: the list of published pages, with each page's owner, section and due date, is at <a href=\"/umbraco/governance/pages.csv\" target=\"_blank\" rel=\"noopener\">/umbraco/governance/pages.csv</a>.",
+            ]);
         }
         finally
         {
