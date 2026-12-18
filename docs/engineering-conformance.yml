@@ -297,7 +297,7 @@ clauses:
       - obligation: Action-capable agents have an explicitly delegated scope covering actions, resources, blast radius, budgets and approval thresholds
         status: compliant
         evidence:
-          - CLAUDE.md "Agent delegation envelope" records the delegated actions, exclusions, blast radius, time budget and stop conditions, delegated by the owner on 2026-11-24.
+          - CLAUDE.md "Agent delegation envelope" records the delegated actions, exclusions, blast radius, time budget and stop conditions, delegated by the owner on 2026-11-24. ADR 0038 adds one delegated action: the factory's deps workflow merging safe patch and minor Dependabot updates once their required checks pass.
       - obligation: Authorization is enforced outside model-generated text
         status: deviation
         deviation: DEV-001
