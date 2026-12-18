@@ -165,6 +165,7 @@ Agents MAY, without asking:
   1. Every required CI check is green.
   2. A reviewer in a separate agent context, given only the diff, this file, the standard and, for a feature that has one, its spec, has reviewed the change, and every finding is fixed or answered in the PR (ES-028: the same agent context is never the sole author and reviewer).
   3. The PR body lists the ES clauses and framework IDs the change touches, with the evidence for each.
+- Through the factory's `deps` workflow, merge a Dependabot pull request whose updates are all patch or minor (ADR 0038), when every required CI check is green on its head, it changes nothing under `.github/workflows/`, and a review in a separate agent context, posted on the pull request, answers `VERDICT: safe` and lists the ES clauses with evidence. Majors are never merged this way.
 
 Bounds on delegated work (ES-048, ES-054):
 - Blast radius: this repository only, apart from the dev stacks that CD deploys from `main` (`dev` and `sites-dev`, ADR 0013 and ADR 0024). No other repository, cloud subscription, package registry or external service is changed.
