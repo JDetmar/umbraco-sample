@@ -117,9 +117,14 @@ updates:
       - dependency-name: "dotnet/aspnet"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
+      # group-by: dependency-name makes one pull request per image that changes every listed Dockerfile; without it,
+      # Dependabot opens one per directory, and each fails the policy test that keeps the hosts on the same digests.
+      # The group sets no update-types: a digest bump on an unchanged tag has no semver level, so a group limited to
+      # minor and patch never matched one, and each image came alone. The ignore rules above already hold back
+      # minor and major tags. A policy test checks both settings.
       dotnet-images:
         patterns: ["dotnet/*"]
-        update-types: ["minor", "patch"]
+        group-by: dependency-name
     open-pull-requests-limit: 5
 
   # The Playwright image that e2e runs in. Its bump must land with the matching @playwright/test bump (a policy test

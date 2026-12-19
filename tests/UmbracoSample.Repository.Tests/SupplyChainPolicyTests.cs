@@ -300,6 +300,39 @@ public sealed partial class SupplyChainPolicyTests
     }
 
     [Fact]
+    public void Every_pulumi_step_pins_one_cli_version_and_the_docs_install_that_version()
+    {
+        var steps = WorkflowFiles()
+            .Select(file => (file.Name, Text: File.ReadAllText(file.FullName)))
+            .Select(workflow => (workflow.Name, Steps: PulumiActionStep().Count(workflow.Text), Pins: PulumiVersionInput().Matches(workflow.Text)))
+            .ToList();
+        steps.Where(workflow => workflow.Steps != workflow.Pins.Count)
+            .Select(workflow => $"{workflow.Name}: {workflow.Steps} pulumi/actions steps, {workflow.Pins.Count} pulumi-version inputs")
+            .ShouldBeEmpty("ES-013: every pulumi/actions step pins the CLI with pulumi-version, or it installs whatever is latest.");
+
+        var pinned = steps.SelectMany(workflow => workflow.Pins.Select(pin => pin.Groups["version"].Value)).Distinct(StringComparer.Ordinal).ToList();
+        pinned.Count.ShouldBe(1, $"every Pulumi job runs the same CLI; found {string.Join(", ", pinned)}");
+        var version = pinned[0];
+        version.ShouldMatch(@"^\d+\.\d+\.\d+$", "ES-013: an exact release, not a range or latest.");
+
+        var root = RepositoryRoot.Find().FullName;
+        string[] installGuides = ["CLAUDE.md", Path.Join("docs", "infra-setup.md")];
+        foreach (var doc in installGuides)
+        {
+            PulumiInstall().IsMatch(File.ReadAllText(Path.Join(root, doc)))
+                .ShouldBeTrue($"{doc} tells a contributor how to install the Pulumi CLI at the version CI pins.");
+        }
+
+        foreach (var doc in installGuides.Append(Path.Join("docs", "dependencies.md")))
+        {
+            var named = PulumiVersionNamed().Matches(File.ReadAllText(Path.Join(root, doc))).Select(mention => mention.Value).ToList();
+            named.ShouldNotBeEmpty($"{doc} names the Pulumi CLI version.");
+            named.Where(mention => !mention.EndsWith(version, StringComparison.Ordinal))
+                .ShouldBeEmpty($"{doc} names the Pulumi CLI CI pins, {version}, everywhere; update it with the workflows.");
+        }
+    }
+
+    [Fact]
     public void Every_host_image_builds_on_the_same_base_images_and_dependabot_updates_each()
     {
         // Dependabot updates only the Dockerfiles it lists. The multi-site host's was not listed, so its base images,
@@ -319,6 +352,20 @@ public sealed partial class SupplyChainPolicyTests
             .Select(path => "/" + Path.GetDirectoryName(path)!.Replace('\\', '/'))
             .Where(directory => !watched.Contains(directory))
             .ShouldBeEmpty("ES-016: Dependabot proposes base image updates for every Dockerfile; add its folder to a docker entry.");
+
+        // One base image bump must reach every host's Dockerfile in one pull request, or each pull request fails the
+        // check above. Dependabot opens one per directory unless the group sets group-by: dependency-name, and a group
+        // limited by update-types never matches a digest bump on an unchanged tag, which has no semver level.
+        var hostDirectories = dockerfiles.Select(path => "/" + Path.GetDirectoryName(path)!.Replace('\\', '/')).ToHashSet(StringComparer.Ordinal);
+        var entry = DependabotEntries("docker").Where(lines => DirectoriesOf(lines).SetEquals(hostDirectories)).ToList()
+            .ShouldHaveSingleItem("ES-016: one docker entry lists every host's directory and no other, so one pull request can update them all.");
+        string[] entryKeys = ["directory:", "directories:", "schedule:", "allow:", "ignore:", "open-pull-requests-limit:"];
+        var groups = entry.SkipWhile(line => line != "groups:")
+            .TakeWhile(line => !entryKeys.Any(key => line.StartsWith(key, StringComparison.Ordinal)))
+            .ToList();
+        groups.ShouldContain("group-by: dependency-name", "ES-016: the host images' Dependabot group sets group-by: dependency-name, so one pull request updates every host.");
+        groups.Where(line => line.StartsWith("update-types:", StringComparison.Ordinal))
+            .ShouldBeEmpty("ES-016: the host images' Dependabot group sets no update-types; digest bumps have no semver level and would never be grouped.");
     }
 
     [Fact]
@@ -542,22 +589,47 @@ public sealed partial class SupplyChainPolicyTests
     private static partial Regex FromSecrets();
 
     // The directories of every Dependabot entry for an ecosystem, from `directory:` or `directories: [...]`.
-    private static HashSet<string> DependabotDirectories(string ecosystem)
+    private static HashSet<string> DependabotDirectories(string ecosystem) =>
+        DependabotEntries(ecosystem).SelectMany(DirectoriesOf).ToHashSet(StringComparer.Ordinal);
+
+    // The trimmed, non-comment lines of each Dependabot entry for an ecosystem, from its `- package-ecosystem:` line to the next.
+    private static List<List<string>> DependabotEntries(string ecosystem)
     {
-        var lines = File.ReadAllLines(Path.Join(RepositoryRoot.Find().FullName, ".github", "dependabot.yml")).Select(line => line.Trim()).ToList();
-        var directories = new HashSet<string>(StringComparer.Ordinal);
-        string? current = null;
+        var lines = File.ReadAllLines(Path.Join(RepositoryRoot.Find().FullName, ".github", "dependabot.yml"))
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0 && !line.StartsWith('#'));
+        var entries = new List<List<string>>();
+        List<string>? current = null;
         foreach (var line in lines)
         {
             if (line.StartsWith("- package-ecosystem:", StringComparison.Ordinal))
             {
-                current = line["- package-ecosystem:".Length..].Trim();
+                current = line["- package-ecosystem:".Length..].Trim() == ecosystem ? [] : null;
+                if (current is not null)
+                {
+                    entries.Add(current);
+                }
             }
-            else if (current == ecosystem && line.StartsWith("directory:", StringComparison.Ordinal))
+            else
+            {
+                current?.Add(line);
+            }
+        }
+
+        return entries;
+    }
+
+    // The directories of one Dependabot entry, from `directory:` or `directories: [...]`.
+    private static HashSet<string> DirectoriesOf(List<string> entry)
+    {
+        var directories = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var line in entry)
+        {
+            if (line.StartsWith("directory:", StringComparison.Ordinal))
             {
                 directories.Add(line["directory:".Length..].Trim().Trim('"'));
             }
-            else if (current == ecosystem && line.StartsWith("directories:", StringComparison.Ordinal))
+            else if (line.StartsWith("directories:", StringComparison.Ordinal))
             {
                 directories.UnionWith(line["directories:".Length..].Trim().Trim('[', ']').Split(',').Select(entry => entry.Trim().Trim('"')));
             }
@@ -606,6 +678,19 @@ public sealed partial class SupplyChainPolicyTests
 
     [GeneratedRegex(@"^FROM mcr\.microsoft\.com/playwright:v(?<version>\d+\.\d+\.\d+)-noble@sha256:[0-9a-f]{64}$")]
     private static partial Regex PlaywrightImage();
+
+    [GeneratedRegex(@"^\s*-?\s*uses:\s*pulumi/actions@", RegexOptions.Multiline)]
+    private static partial Regex PulumiActionStep();
+
+    [GeneratedRegex(@"^\s*pulumi-version:\s*(?<version>\S+)", RegexOptions.Multiline)]
+    private static partial Regex PulumiVersionInput();
+
+    [GeneratedRegex(@"get\.pulumi\.com \| sh -s -- --version \d+\.\d+\.\d+")]
+    private static partial Regex PulumiInstall();
+
+    /// <summary>Every way the docs name the CLI's version: in prose, in the install command and in its check.</summary>
+    [GeneratedRegex(@"(Pulumi CLI \(?|get\.pulumi\.com \| sh -s -- --version |pulumi version\s+#\s*v)\d+\.\d+\.\d+")]
+    private static partial Regex PulumiVersionNamed();
 
     [GeneratedRegex(@"^  ([A-Za-z0-9_-]+):\s*$")]
     private static partial Regex JobHeader();

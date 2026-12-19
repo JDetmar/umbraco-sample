@@ -38,12 +38,16 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Regenerate the Spec Kit files from the locked CLI after a version change in `tools/spec-kit/pyproject.toml` (needs `uv`; `make spec-kit-lock` re-resolves the lock first, and `make spec-kit-audit`, which this runs, fails on a known advisory; ADR 0029) | `make spec-kit-refresh` |
 
 Prerequisites: GNU Make, the exact .NET SDK in `global.json` (`make bootstrap` restores the pinned local tools, including the Aspire CLI that the AppHost build needs), Node.js 26 LTS (for `make frontend`; any 26.x works locally, CI uses the exact version in `.nvmrc`), Docker or Podman, and gitleaks 8.30.1 (for `make secrets` and `make validate`). The three `spec-kit-*` targets alone also need `uv`; nothing else does.
+The infra targets other than `make infra-test` (`make infra-preview`, `make infra-dns-records` and `make infra-stack-init`) also need the Pulumi CLI 3.275.0, the version every Pulumi job in CI pins with `pulumi-version`: `curl -fsSL https://get.pulumi.com | sh -s -- --version 3.275.0` (a policy test keeps the two in step); `make infra-preview` also needs the Azure CLI, signed in with `az login`.
 
 `make run` needs one local secret, the admin password for the unattended install:
 
 ```sh
 dotnet user-secrets --project src/UmbracoSample.AppHost set "Parameters:umbraco-admin-password" "<a strong local password>"
 ```
+
+The local back-office sign-in, on both hosts, is `admin@example.com` with that password.
+The Aspire dashboard links each host's back office, labelled with that email, next to the host's site links.
 
 Under `make run` and `make schema` the admin password comes only from that secret, for every stack and every checkout; never pass it to them on the command line or in the environment, which would override it and lock the owner out of that back office.
 CI and the integration tests are the exception: each passes a throwaway password of its own.
@@ -101,6 +105,7 @@ Agents MUST run `make validate` before handing off a change, or record why it co
 | `.specify/` | Spec Kit: the constitution (`memory/constitution.md`), our three template overrides (`templates/overrides/`), and generated scripts and templates that are never edited by hand |
 | `.claude/skills/speckit-*` | The generated Spec Kit commands (`/speckit-specify`, `/speckit-plan` and the rest); never edited by hand |
 | `tools/spec-kit/` | The Spec Kit CLI version that generates those files, locked with hashes in `uv.lock` |
+| `.factory/` | The issue-driven factory's contract for this repository (ADR 0035): `setup.sh` (`make restore`), `test.sh` (`make validate`, its proof of done) and `wiki/`, the notes its runs write; `run/` is scratch and ignored |
 | `CONTRIBUTING.md` | Where to start for each kind of contributor: editors, component developers and platform contributors |
 | `docs/content-flow.md` | How uSync moves the schema and content between your machine, CI, dev and production, and which workflow each kind of change uses |
 | `docs/editors.md` | The editor's guide: how pages are built and what the site does with what editors enter |
@@ -161,6 +166,7 @@ Agents MAY, without asking:
   1. Every required CI check is green.
   2. A reviewer in a separate agent context, given only the diff, this file, the standard and, for a feature that has one, its spec, has reviewed the change, and every finding is fixed or answered in the PR (ES-028: the same agent context is never the sole author and reviewer).
   3. The PR body lists the ES clauses and framework IDs the change touches, with the evidence for each.
+- Through the factory's `deps` workflow, merge a Dependabot pull request whose updates are all patch or minor (ADR 0038), when every required CI check is green on its head, it changes nothing under `.github/workflows/`, and a review in a separate agent context, posted on the pull request, answers `VERDICT: safe` and lists the ES clauses with evidence. Majors are never merged this way.
 
 Bounds on delegated work (ES-048, ES-054):
 - Blast radius: this repository only, apart from the dev stacks that CD deploys from `main` (`dev` and `sites-dev`, ADR 0013 and ADR 0024). No other repository, cloud subscription, package registry or external service is changed.
