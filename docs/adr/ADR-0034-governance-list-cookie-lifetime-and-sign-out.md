@@ -1,6 +1,6 @@
 # 0034. The governance list accepts the exposed cookie for its whole life, never renews it, and refuses one issued before the user signed out (amends 0033)
 
-- Status: Accepted by the owner on 2026-12-14 in the governance list pull request ([PR #181](https://github.com/JDetmar/umbraco-sample/pull/181)), chosen over a back-office download button and over a direct reference to OpenIddict. The same day, before merge, two independent reviews changed how it is built within that choice: the list reads the cookie's ticket itself; a sign-out is also recorded on token revocation, from a form post with a cookie the list would accept; and a write that fails is logged. The consequences marked "owner to re-confirm" were found by those reviews after the owner's decision
+- Status: Accepted by the owner on 2026-12-14 in the governance list pull request ([PR #181](https://github.com/JDetmar/umbraco-sample/pull/181)), chosen over a back-office download button and over a direct reference to OpenIddict. The same day, before merge, two independent reviews changed how it is built within that choice: the list reads the cookie's ticket itself; a sign-out is also recorded on token revocation, from a form post with a cookie the list would accept; and a write that fails is logged. The four consequences those reviews found after the owner's decision were re-confirmed by the owner on 2026-12-18 ([PR #212](https://github.com/JDetmar/umbraco-sample/pull/212))
 - Date: 2026-12-14
 - Decider: owner
 - Clauses: ES-015, ES-019, ES-023, ES-037, ES-058; framework GOV-03
@@ -81,13 +81,13 @@ No new dependency is added: the notification and the key-value store are part of
   A sign-out through the back office ends every earlier copy at once, on every instance, whenever the user signed in.
   A session that times out, or a tab closed without signing out, sends no sign-out, so a copy taken before then keeps working until it expires.
   Threat model 0002, T18, records this residual, which the owner accepted with this decision.
-- (Owner to re-confirm.) The check is per user, not per session, because the cookie names no session.
+- (Re-confirmed by the owner on 2026-12-18.) The check is per user, not per session, because the cookie names no session.
   When the end-session endpoint knows the user, Umbraco also revokes all their tokens, so their other open back offices are signed out at their next call.
   When it does not, their other open back offices stay signed in, and the list refuses those back offices' cookies until their next token refresh re-issues them.
-- (Owner to re-confirm.) Anyone who holds a current copy of a user's exposed cookie can post a token revocation with it and so record a sign-out for that user, which refuses that user's cookies issued before it, the user's own included, until their back offices next refresh their tokens.
+- (Re-confirmed by the owner on 2026-12-18.) Anyone who holds a current copy of a user's exposed cookie can post a token revocation with it and so record a sign-out for that user, which refuses that user's cookies issued before it, the user's own included, until their back offices next refresh their tokens.
   A link or redirect from another site cannot, because the browser sends the cookie there only with a GET, and an expired or stale copy records nothing.
-- (Owner to re-confirm.) A sign-out that cannot be written, such as while the database cannot be reached, is logged as an error, and a copy taken before it then works until it expires, as after a time-out.
-- (Owner to re-confirm.) A clock ahead on the instance that issued a cookie, or behind on the one that records a sign-out, can let a copy issued just before the sign-out pass, by the size of the difference.
+- (Re-confirmed by the owner on 2026-12-18.) A sign-out that cannot be written, such as while the database cannot be reached, is logged as an error, and a copy taken before it then works until it expires, as after a time-out.
+- (Re-confirmed by the owner on 2026-12-18.) A clock ahead on the instance that issued a cookie, or behind on the one that records a sign-out, can let a copy issued just before the sign-out pass, by the size of the difference.
 - A disabled or locked-out user, a password change and a user without the Content section are still refused on every request, as ADR 0033 decides.
 - The key-value store holds one row per user who has signed out, with only the time, replaced on each sign-out (ES-058).
   It is personal data of low sensitivity, a staff member's last sign-out time keyed by their user id, owned like the rest of the site database by the site's owner.

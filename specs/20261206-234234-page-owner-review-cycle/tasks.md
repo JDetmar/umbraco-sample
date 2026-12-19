@@ -209,6 +209,7 @@ Domain pairs are test-first: write the tests, see them fail, then implement (ES-
   - Rerun under ADR 0034 in a browser, on the fixture's stack held open, with a throwaway editor (generated password, disabled afterwards) in a private window, on the build that reads the ticket without the cookie handler: the back office made its last API call at 06:14:24 UTC on 2026-12-15, and the list answered 200 at 06:14:26 and again at 06:26:54, 12.5 minutes later with no call between; signing out through the user menu then took the browser to the sign-in page, and the list answered 401. The second review's changes after that run touch only how a sign-out is recorded; ExportTests checks them on the final build
 - [x] T058 [US4] Run `make validate` and `make test-integration`; open the pull request with review in a separate context (ES-028)
   - Both pass on the final commit (`make test-integration` 424/424 on a fresh Release build); pull request #181, reviewed four times in separate contexts, twice before and twice after the owner chose ADR 0034. Its merge waits for the owner to re-confirm the residuals those last reviews found (threat model 0002, section 5)
+  - #181 merged on 2026-12-15 with those four residuals still marked; the owner re-confirmed them on 2026-12-18 in PR #212 (ADR 0034, threat model 0002, section 5)
 
 **Checkpoint**: All four stories work on their own
 
