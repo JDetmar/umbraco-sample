@@ -21,7 +21,7 @@ How to read the status column:
 | ES-008 | Deliberate design feedback | not assessed | |
 | ES-009 | Safety net | not assessed | |
 | ES-010 | Scope | not assessed | |
-| ES-011 | Mainline and release identity | deviation | DEV-001: admins can bypass required checks. |
+| ES-011 | Mainline and release identity | deviation | DEV-001: admins can bypass required checks, and pull requests need not be up to date with `main` before merging (ADR 0036). |
 | ES-012 | Authoritative gate | deviation | DEV-001; DEV-028 (a failed scheduled check reaches nobody but GitHub's email, and names no owner or response time). `make` targets are the gate CI runs (`.github/workflows/ci.yml`). |
 | ES-013 | Pinned builds | compliant | Central package versions, committed lock files, SDK and Actions pinned; see the ledger. |
 | ES-014 | Compatibility and recovery | deviation | DEV-003 (Umbraco upgrade migrations), DEV-005 (uSync property removal). |

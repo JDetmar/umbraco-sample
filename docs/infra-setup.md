@@ -2,6 +2,20 @@
 
 These steps need the owner: they create cloud identities, store a secret and change repository settings, which agents may not do (CLAUDE.md). Nothing here directly deploys anything. After the owner enables CD, eligible `main` revisions deploy to dev; prod deployment remains an explicit owner action.
 
+## Prerequisite: the Pulumi CLI
+
+The `pulumi` commands below, `make infra-preview`, `make infra-dns-records` and `make infra-stack-init` need the Pulumi CLI 3.275.0, the version every Pulumi job in CI pins with `pulumi-version`.
+`make infra-preview` also needs the Azure CLI, signed in with `az login` (section 5).
+`make infra-test` does not: it runs the program against mocks with the .NET SDK alone.
+Install that version with Pulumi's script, then check it:
+
+```sh
+curl -fsSL https://get.pulumi.com | sh -s -- --version 3.275.0
+pulumi version   # v3.275.0
+```
+
+When CI moves to a new version, the workflows, this page, CLAUDE.md and the dependency register change together; a policy test fails while they differ.
+
 ## 1. Pulumi Cloud
 
 **OIDC subjects in this guide.** This repository uses GitHub's immutable OIDC subjects (`gh api repos/<owner>/umbraco-sample/actions/oidc/customization/sub` shows `use_immutable_subject: true`), so tokens carry numeric IDs: `repo:<owner>@<owner id>/umbraco-sample@<repository id>:environment:<name>`. Get the two IDs with `gh api repos/<owner>/umbraco-sample --jq '"\(.owner.id) \(.id)"'`. A federated credential or Pulumi policy written as `repo:<owner>/umbraco-sample:...` never matches, and Azure's sign-in fails with AADSTS700213, which quotes the subject GitHub actually sent.

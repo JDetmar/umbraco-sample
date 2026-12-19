@@ -12,7 +12,9 @@ import { appHostPath, describeCommand, stackTarget } from '../local-stack.mjs';
 // isolated run's random ones.
 const resource = (displayName, urls, state = 'Running') => ({ name: `${displayName}-abcdefgh`, displayName, state, urls });
 const described = (...resources) => JSON.stringify({ resources });
+// The back-office link comes first here, so the target must be the endpoint's origin, not whichever localhost URL is first.
 const web = resource('web', [
+  { name: 'http', displayName: 'Back office (admin@example.com)', url: 'http://localhost:50943/umbraco' },
   { name: 'http', url: 'http://localhost:50943' },
   { name: 'http', displayName: 'plain theme', url: 'http://plain.localhost:50943' },
 ]);

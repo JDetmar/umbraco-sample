@@ -19,7 +19,7 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0013](ADR-0013-continuous-deployment-to-dev.md) | Continuous deployment to dev | Accepted |
 | [0014](ADR-0014-no-property-diff-in-ci-logs.md) | No Pulumi property diff in CI logs (amends 0013) | Accepted |
 | [0015](ADR-0015-single-server-role-and-one-active-revision.md) | Single Umbraco server role and one active revision (amends 0004) | Accepted |
-| [0016](ADR-0016-admin-bypass-for-a-single-maintainer.md) | Admin bypass of required checks for a single maintainer | Accepted |
+| [0016](ADR-0016-admin-bypass-for-a-single-maintainer.md) | Admin bypass of required checks for a single maintainer | Accepted; main-2 description amended by 0036 |
 | [0017](ADR-0017-database-user-job-in-the-network.md) | Create the site's database user from a job inside the network (amends 0010) | Accepted |
 | [0018](ADR-0018-page-owner-and-review-date.md) | Page owner and review cycle, inherited down the tree | Accepted; amended 2026-12-13 (publish warning, scheduled counts, two-step retirement of Review date, folders); export address amended by 0033 |
 | [0019](ADR-0019-scheduled-restore-test-in-dev.md) | Scheduled restore test in dev | Accepted |
@@ -38,6 +38,9 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0032](ADR-0032-local-stacks-in-aspire-isolated-mode.md) | Local stacks beside each other in Aspire's isolated mode, found through the Aspire CLI (amends 0012) | Accepted |
 | [0033](ADR-0033-governance-export-authentication.md) | The governance list's address, and authentication with Umbraco's exposed back-office cookie (amends 0018) | Accepted; ticket-age rule replaced by 0034 |
 | [0034](ADR-0034-governance-list-cookie-lifetime-and-sign-out.md) | The governance list accepts the exposed cookie for its whole life, never renews it, and refuses one issued before the user signed out (amends 0033) | Accepted |
+| [0035](ADR-0035-issue-driven-factory-runs.md) | Issue-driven factory runs, gated on `make validate`, opening draft pull requests the owner merges | Accepted; merging of safe Dependabot updates amended by 0038 |
+| [0036](ADR-0036-required-checks-without-the-up-to-date-rule.md) | Required checks without the up-to-date rule, so pull requests merge without updating from `main` (amends 0016) | Accepted |
+| [0038](ADR-0038-unattended-merge-of-safe-dependabot-updates.md) | The factory's `deps` workflow merges safe patch and minor Dependabot updates once their checks pass (amends 0035) | Proposed |
 
 New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`; a policy test checks the name and that this index lists the file.
 

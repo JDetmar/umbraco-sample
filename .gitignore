@@ -55,3 +55,6 @@ src/UmbracoSample.Flagship/wwwroot/dist/
 
 # Mutation testing reports
 StrykerOutput/
+
+# The factory's scratch files for a run (ADR 0035); the wiki beside them is committed
+.factory/run/
