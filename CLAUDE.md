@@ -19,7 +19,7 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Build | `make build` |
 | Fast tests | `make test` |
 | Fast validation before handoff | `make validate` |
-| Regenerate every NuGet lock file, both solutions, after a package version change (Dependabot pull requests get this from `.github/workflows/dependabot-lockfiles.yml`, ADR 0035) | `make lockfiles-refresh` |
+| Regenerate every NuGet lock file, both solutions, after a package version change (Dependabot pull requests get this from `.github/workflows/dependabot-lockfiles.yml`, ADR 0037) | `make lockfiles-refresh` |
 | Integration tests (starts the Aspire stack; needs Docker; reports the sites' coverage under these tests, views included) | `make test-integration` |
 | End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes; it tests the stack this checkout runs, found through the Aspire CLI, and prints it first) | `make e2e` |
 | Re-approve visual baselines and type records after an intended visual change (against this checkout's stack, as `make e2e`) | `make e2e-update-snapshots` |

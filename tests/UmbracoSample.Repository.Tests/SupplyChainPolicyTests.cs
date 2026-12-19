@@ -72,7 +72,7 @@ public sealed partial class SupplyChainPolicyTests
     [Fact]
     public void The_job_that_holds_the_lock_file_app_token_runs_no_repository_code()
     {
-        // ADR 0035: the commit job holds a GitHub App token that can push. It may run only the actions and commands listed
+        // ADR 0037: the commit job holds a GitHub App token that can push. It may run only the actions and commands listed
         // here, and the diff guard only as the base commit's copy, so the pull request's code never runs with the token.
         // pull_request_target would hand the pull request's code a write token and the repository's secrets (ES-017).
         var lines = File.ReadAllLines(Path.Join(RepositoryRoot.Find().FullName, ".github", "workflows", "dependabot-lockfiles.yml"));

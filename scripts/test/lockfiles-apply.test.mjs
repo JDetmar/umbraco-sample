@@ -1,5 +1,5 @@
 // The guard that the commit job of dependabot-lockfiles.yml runs before it pushes with the GitHub App token
-// (scripts/lockfiles-apply.sh, ADR 0035): each case builds a diff in a scratch repository the way the regenerate job
+// (scripts/lockfiles-apply.sh, ADR 0037): each case builds a diff in a scratch repository the way the regenerate job
 // does, or crafts one as a compromised regenerate job could, and checks what the guard leaves in the index.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

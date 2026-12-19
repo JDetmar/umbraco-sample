@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Applies the lock-file diff that the regenerate job of .github/workflows/dependabot-lockfiles.yml produced, to the
 # index of the current repository, and refuses anything but added or modified regular packages.lock.json files
-# (ADR 0035). The commit job runs this file as it is in the pull request's base commit, never the pull request's copy.
+# (ADR 0037). The commit job runs this file as it is in the pull request's base commit, never the pull request's copy.
 # Usage: scripts/lockfiles-apply.sh <patch>
 set -euo pipefail
 

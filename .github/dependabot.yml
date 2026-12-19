@@ -35,7 +35,7 @@ updates:
         patterns: ["OpenTelemetry.*"]
       # Everything else, Umbraco included, in one pull request. Dependabot updates only the lock files of the
       # projects it updates and the projects they reference; .github/workflows/dependabot-lockfiles.yml regenerates
-      # the rest, infra/ included, and commits them on the same branch (ADR 0035). By hand: `make lockfiles-refresh`.
+      # the rest, infra/ included, and commits them on the same branch (ADR 0037). By hand: `make lockfiles-refresh`.
       nuget-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]

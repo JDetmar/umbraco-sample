@@ -35,8 +35,8 @@ lockfiles-check: restore ## Fail if restore changed or created a lock file (ES-0
 
 # Dependabot rewrites only the lock files of the projects it updates, so after a version change in a
 # Directory.Packages.props this regenerates the rest; .github/workflows/dependabot-lockfiles.yml runs it on Dependabot's
-# pull requests (ADR 0035). Both solutions, because infra/Directory.Packages.props imports the root's central pins.
-lockfiles-refresh: ## Regenerate every NuGet lock file in both solutions after a package version change (ADR 0035)
+# pull requests (ADR 0037). Both solutions, because infra/Directory.Packages.props imports the root's central pins.
+lockfiles-refresh: ## Regenerate every NuGet lock file in both solutions after a package version change (ADR 0037)
 	dotnet restore $(SLN) --force-evaluate -p:RestoreLockedMode=false
 	dotnet restore $(INFRA_SLN) --force-evaluate -p:RestoreLockedMode=false
 

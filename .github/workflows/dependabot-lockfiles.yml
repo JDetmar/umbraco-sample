@@ -1,6 +1,6 @@
 name: dependabot-lockfiles
 
-# Regenerates every NuGet lock file on a Dependabot pull request and commits the result to its branch (ADR 0035).
+# Regenerates every NuGet lock file on a Dependabot pull request and commits the result to its branch (ADR 0037).
 # Dependabot rewrites only the lock files of the projects it updates and of the projects they reference, so a project
 # that reaches a bumped package through a project it references, and the infrastructure solution, which imports the
 # root's central pins, keep the old version and fail locked-mode restore with NU1004.
@@ -88,7 +88,7 @@ jobs:
     timeout-minutes: 5
     steps:
       # The App is installed on this repository only, with Contents read and write and nothing else; its client ID and
-      # private key are Dependabot secrets, the only secrets a Dependabot-triggered run can read (ADR 0035, owner setup).
+      # private key are Dependabot secrets, the only secrets a Dependabot-triggered run can read (ADR 0037, owner setup).
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app
         with:
@@ -124,6 +124,6 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           user_id="$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)"
-          git -c user.name="${APP_SLUG}[bot]" -c user.email="${user_id}+${APP_SLUG}[bot]@users.noreply.github.com" commit --quiet --message 'Regenerate the NuGet lock files [dependabot skip]' --message 'make lockfiles-refresh, for the projects Dependabot does not restore (ADR 0035).'
+          git -c user.name="${APP_SLUG}[bot]" -c user.email="${user_id}+${APP_SLUG}[bot]@users.noreply.github.com" commit --quiet --message 'Regenerate the NuGet lock files [dependabot skip]' --message 'make lockfiles-refresh, for the projects Dependabot does not restore (ADR 0037).'
           # Not forced: if the branch moved since this run started, the push fails and the run for the new head commits.
           git push origin "HEAD:refs/heads/${BRANCH}"
