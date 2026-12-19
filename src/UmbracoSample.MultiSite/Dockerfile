@@ -4,7 +4,7 @@
 # Build from the repository root:  docker build -f src/UmbracoSample.MultiSite/Dockerfile .
 
 # The SDK tag matches global.json exactly (rollForward disable); the digest pins it.
-FROM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:e180aaae898a345ae78ff75c972c67f5ab4ea94c20587f57f0ac11aa8a04b08a AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 WORKDIR /src
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 CI=true
 
