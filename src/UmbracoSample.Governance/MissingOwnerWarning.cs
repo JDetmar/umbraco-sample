@@ -35,7 +35,7 @@ public sealed class MissingOwnerWarning(IContentService contents, IContentTypeSe
         var directory = owners.Load(pages.Select(item => EffectiveOwner(item.Path)).OfType<OwnerId>());
         var ownerless = pages
             .Where(item => !(EffectiveOwner(item.Path) is { } owner && directory.TryGetValue(owner, out var found) && found.Active))
-            .Select(item => item.Page.Name ?? item.Page.Key.ToString())
+            .Select(item => string.IsNullOrEmpty(item.Page.Name) ? item.Page.Key.ToString() : item.Page.Name)
             .ToList();
 
         if (Message(ownerless) is { } message)
