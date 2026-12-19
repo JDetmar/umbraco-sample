@@ -28,14 +28,14 @@ updates:
     groups:
       # Aspire packages and the aspire.cli local tool move together at every update type; so do the OpenTelemetry
       # packages. A policy test also checks AspireCliVersion in the AppHost project, which Dependabot does not
-      # update, so an Aspire pull request needs that property edited on the same branch.
+      # update; the factory's deps workflow edits it on the same branch (.factory/deps-fixup.sh).
       aspire:
         patterns: ["Aspire.*", "aspire.cli"]
       opentelemetry:
         patterns: ["OpenTelemetry.*"]
       # Everything else, Umbraco included, in one pull request. Dependabot updates only the lock files of the
-      # projects that reference a package directly; if restore fails in locked mode, run
-      # `dotnet restore --force-evaluate` and commit the other lock files on the same branch.
+      # projects that reference a package directly; the factory's deps workflow regenerates the rest with
+      # .factory/deps-fixup.sh on the same branch (ADR 0038).
       nuget-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]

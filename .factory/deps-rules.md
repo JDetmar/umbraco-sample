@@ -8,7 +8,7 @@ Before the VERDICT line, add this section, with the evidence filled in from the 
 
 ## Engineering standard
 - ES-016 (update discovery): proposed by Dependabot; release notes read in this review.
-- ES-013 (pinned versions): <which lock files, global.json lines or image digests changed>; CI restores in locked mode.
+- ES-013 (pinned versions): <which lock files, global.json lines or image digests changed, and which lock files the deps fix-up commit regenerated>; CI restores in locked mode.
 - ES-028 (separate reviewer): this review ran in a separate context from the change's author (Dependabot).
 
 ## Answer VERDICT: risky, whatever the checks say, when
