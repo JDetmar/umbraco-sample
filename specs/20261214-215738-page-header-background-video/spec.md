@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-14
 
-**Status**: Draft
+**Status**: Approved
 
 <!--
   Status is one of: Draft, Approved, Implemented.
@@ -356,4 +356,6 @@ No personal data, and nothing stored in the visitor's browser: the pause choice 
 
 <!-- Filled in when the owner approves, as: 2026-01-31, [approval](link to the pull request review or message). -->
 
-- **Approved**: [not yet]
+- **Approved**: 2026-12-18, [PR #213](https://github.com/JDetmar/umbraco-sample/pull/213)
+- The owner approved this spec in the authoring session on 2026-12-18, after the spec was merged as a draft in PR #196 with the five clarification answers of 2026-12-15.
+- Recorded by the planning agent at the owner's instruction; the agent did not approve it.

@@ -1,0 +1,82 @@
+# Threat model 0003: editor-uploaded video served from the site's own origin
+
+- Status: **Proposed, for the owner's acceptance before implementation (ES-023, ES-040).**
+- Date: 2026-12-18
+- Scope: the page header background video (spec `specs/20261214-215738-page-header-background-video`, ADR 0039): uploading an MP4 to the media library, checking it, storing it, serving it to visitors, and playing it in the page header, on both hosts.
+- Clauses: ES-007, ES-021, ES-023, ES-025, ES-026, ES-034, ES-043, ES-047; framework TST-09, TST-10
+
+## 1. What is being built
+
+A back-office user uploads an MP4 to the media library and picks it on a page header.
+The site reads the file's structure and accepts it only if it is H.264 video with no other track, at most 4 MB, 20 seconds and 1920 × 1080 pixels (ADR 0039).
+The file is stored in the media store, the same as images: local disk on a developer's machine, and a private Blob container in Azure (threat model 0002, T9).
+Visitors fetch it from the site's own origin, under `/media`, after the page has loaded, unless they ask for reduced motion or to save data.
+The site's script plays it muted three times and then shows the header image again.
+
+## 2. Data flow and trust boundaries
+
+| # | Boundary | Who is on the other side | Trust |
+|---|---|---|---|
+| 1 | Back office to the upload endpoint | A signed-in back-office user with access to the Media section, or anyone holding their session | Authenticated, but the file's bytes are untrusted: the user may be careless, or the account compromised |
+| 2 | Upload endpoint to the MP4 reader | The uploaded bytes | Untrusted input to owned parser code (ES-007, ES-021) |
+| 3 | Site to the media store | Local disk, or Blob through the site's managed identity (threat model 0002, boundary 3) | Trusted |
+| 4 | Visitor's browser to `/media` | Anyone on the internet | Untrusted; the response is public |
+| 5 | The video's bytes to the visitor's browser | The browser's media decoder | The site trusts the browser to treat `video/mp4` with `nosniff` as media only |
+
+## 3. Assets
+
+| Asset | Classification | Where it lives |
+|---|---|---|
+| The site's origin, which the content security policy trusts for script and style | Integrity-critical: anything that runs from it runs as the site | Every page |
+| The site's availability: CPU, memory and request threads | Availability | The container |
+| Egress and storage spending | Cost | Azure bill (threat model 0002, T7) |
+| Uploaded video files | Public once used on a published page; may carry metadata the editor did not mean to publish | Media store |
+
+## 4. Threats and mitigations
+
+| # | Threat | Mitigation | Residual |
+|---|---|---|---|
+| V1 | Elevation of privilege: a file uploaded as `.mp4` runs as script or style, or renders as a page, from the trusted origin, by stored script in rich text (DEV-007) or by a visitor opening its URL | The file is served as `video/mp4` with `X-Content-Type-Options: nosniff`, which every response already carries (ADR 0008). Browsers never run a `video/*` response as script, and with `nosniff` never use it as a stylesheet; opening it shows a media player, not a page. The reader refuses anything that is not a well-formed MP4 of one H.264 track, so a renamed HTML or script file is refused at upload. Integration tests request a seeded video and assert the media type and `nosniff`, and upload tests refuse a renamed HTML file and an HTML-and-MP4 polyglot | Rests on browsers keeping the MIME-type blocking that the Fetch standard requires; a polyglot that is a valid MP4 is accepted, but it is still served only as `video/mp4` |
+| V2 | Denial of service: a crafted file makes the reader loop, recurse, allocate or read without end (huge or zero box sizes, 64-bit sizes, deep nesting, boxes that point outside the file) | The reader works on at most the 4 MB the limit allows plus one byte, read once; it never allocates by a size the file declares; it caps the boxes it visits and their depth; every size is checked against what remains before it is used; it refuses anything it cannot parse (fail closed). The upload is refused before reading if it is over 4 MB. Property tests with CsCheck feed generated hostile structures on every run of the fast tests, which is the generator-based fuzzing the ledger records for ES-007, and a retained corpus replays every input that ever broke it | A bug in the bounds themselves; the weekly mutation testing of the domain (`make mutation-domain`) checks that the tests would catch one |
+| V3 | Denial of wallet: visitors, bots or another site's pages download the video many times, running up egress (threat model 0002, T7) | 4 MB per file; the video is fetched only after the page's load event, and never under reduced motion or save-data; it plays three times and then stops; at most one video per page. Before the edge exists, the container serves every request (DEV-010) | Each visit that plays the video costs up to 4 MB of egress until the edge caches it. Another site can embed or hotlink the file. Decision D2 below proposes a header that stops browsers on other sites from loading it |
+| V4 | Denial of service: many or overlapping byte ranges make the site read or send far more than the file | Byte ranges are needed for Safari. The plan's spike R2 finds how the local-disk and Blob paths answer a single range and a request for many ranges; integration tests pin the local-disk answer, and the deploy smoke test requests a range on dev, which uses Blob | Until R2 is done, neither path's handling of many ranges is known |
+| V5 | Information disclosure: the uploaded video carries metadata the editor did not mean to publish, such as the place it was filmed, the device, or the author's name | The help text tells editors to export a clean file. Decision D3 below proposes refusing a file that carries location metadata | Without D3, location and author metadata are published with the file; images have the same exposure today |
+| V6 | Spoofing or elevation of privilege: someone without the right uploads or replaces a video | Only signed-in back-office users with Media access can upload, as for images; in the multi-site host each site's editors are limited to their own media folder (threat model 0002, T14) | Unchanged from images |
+| V7 | Repudiation: nobody can tell who uploaded or replaced a video | Umbraco's audit trail records media saves with the user | The audit trail is not tamper-evident (DEV-020) |
+| V8 | Tampering: a deployed environment widens the upload extensions through configuration | `UploadPolicyTests` checks both hosts' `appsettings.json`; ADR 0008 already notes that environment variables can widen the list | Unchanged from ADR 0008 |
+| V9 | Information disclosure: a video that is unpublished, unused or in the recycle bin is still reachable at its URL | Same behaviour as images: media URLs are public | Unchanged from images |
+| V10 | Tampering or elevation of privilege: a hostile file attacks the visitor's video decoder | The site never decodes video itself; the browser's decoder is sandboxed and patched by its vendor; the reader admits only H.264 in MP4, the most exercised path | A decoder bug in an unpatched browser; the same exposure exists on any site with video |
+
+The site stores nothing in the visitor's browser for the video (spec FR-012), and no third party takes part, so no visitor personal data is collected.
+No LLM reads the uploaded file, so prompt injection does not apply (ES-042).
+
+## 5. Bounds (ES-043, ES-047)
+
+| Work | Bound |
+|---|---|
+| Upload size | 4 MB; larger files are refused before they are read |
+| Reading the file | At most 4 MB plus one byte, once; a fixed number of boxes and a fixed depth, so no box size can extend its work; the check also stops, and refuses the file, after a fixed time (spec FR-016) |
+| Visitor download | At most 4 MB per page view that plays the video; nothing under reduced motion or save-data |
+| Playback | Three plays of at most 20 seconds each, then the image |
+
+## 6. Decisions for the owner
+
+Agents do not accept risks (CLAUDE.md).
+
+- **D1. Accept this model and ADR 0039, with the residuals in section 4.**
+  Recommendation: accept.
+  Implementation does not start until the owner has.
+- **D2. Send `Cross-Origin-Resource-Policy: same-site` on video responses (V3).**
+  Browsers would then refuse to load the site's videos on other sites' pages, which limits hotlinking.
+  It does not stop a server or a person downloading the file, and the site's own pages are unaffected.
+  It is a header the spec does not name, so accepting it adds an amendment to the spec.
+  Recommendation: accept, for video only; images stay as they are, because other sites legitimately show the site's share images.
+- **D3. Refuse an MP4 that carries location metadata (V5).**
+  The reader already walks the boxes, so it can refuse a file with a location box (`©xyz` or `loci`) and say so to the editor.
+  It is a refusal reason the spec does not name, so accepting it adds an amendment to the spec.
+  Recommendation: accept; a decorative background video never needs where it was filmed.
+
+## 7. What acceptance unlocks
+
+Implementation of ADR 0039: `mp4` in both hosts' upload lists, the reader and its tests, the upload check, `media-src 'self'`, and the page header video.
+Threat model 0002 then points here from T7 and T9, and the ledger's DEV-007 entry names the new compensating control, in the pull request that allows the upload.
