@@ -169,6 +169,8 @@ Domain pairs are test-first: write the tests, see them fail, then implement (ES-
 - [ ] T045 [US3] Run `make validate` and `make test-integration`; open the pull request linking the spec, listing clauses and framework IDs with evidence, and get a review in a separate context (ES-028)
 - [ ] T046 [US3] Close any gap the review finds or record it in docs/engineering-conformance.yml (ES-038)
 - [ ] T047 [US3] Owner check of the seeded summary on dev after CD deploys PR 3 (quickstart.md check 3), noted in the pull request
+  - Steps 1 and 2 passed on dev on 2026-12-14, apart from step 2's way to the list, run by the owner after CD deployed #178 (CI run 49387624721, head c3771a6); the result is recorded in #181, because #178 had merged
+  - Step 2's way to the list and step 3 are checked on dev after #181 deploys; PR 5 ticks T047 once the owner has checked them
 
 ---
 
