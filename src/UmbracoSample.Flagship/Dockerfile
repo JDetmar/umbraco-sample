@@ -2,7 +2,7 @@
 # Build from the repository root:  docker build -f src/UmbracoSample.Flagship/Dockerfile .
 
 # The SDK tag matches global.json exactly (rollForward disable); the digest pins it.
-FROM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:e180aaae898a345ae78ff75c972c67f5ab4ea94c20587f57f0ac11aa8a04b08a AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 WORKDIR /src
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 CI=true
 
@@ -46,7 +46,7 @@ RUN dotnet publish infra/UmbracoSample.Infra.DatabaseUser/UmbracoSample.Infra.Da
 COPY tests/UmbracoSample.MapStub/ tests/UmbracoSample.MapStub/
 RUN dotnet publish tests/UmbracoSample.MapStub/UmbracoSample.MapStub.csproj -c Release --no-restore -o /app/tools/map-stub /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:58897b6b156e7c62003bc29d3c7f6d1f203e29d018fa30dbe7f2bc9d4bf3e065 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:48d998547a4ababd526e52f9d11420393ca8671648025978813ec7f46feae8b4 AS final
 WORKDIR /app
 COPY --from=build /app .
 
