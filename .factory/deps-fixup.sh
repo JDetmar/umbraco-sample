@@ -18,6 +18,14 @@ if [ "$(node --version | tr -d 'v')" != "$nvmrc" ]; then
   hand_back "This moves Node to ${nvmrc}, which the factory's sandbox image does not have. Rebuild the image from fabro-factory sandbox/Dockerfile with this Node version, then merge this yourself."
 fi
 
+# Only NuGet, SDK and .NET tool updates can need the fix-ups below, and the two restores fill about 3 GB of the
+# sandbox, so an update that touches none of those files (Docker, npm, uv, GitHub Actions) stops here. If the diff
+# can't be read (a shallow checkout with no merge base), it carries on and restores as before.
+nuget_files='(^|/)(Directory\.Packages\.props|Directory\.Build\.props|[^/]+\.csproj|packages\.lock\.json|global\.json|nuget\.config|dotnet-tools\.json)$'
+if changed=$(git diff --name-only origin/main...HEAD 2>/dev/null) && ! grep -qE "$nuget_files" <<<"$changed"; then
+  exit 0
+fi
+
 # Aspire: a policy test requires AspireCliVersion in the AppHost to equal aspire.cli in the tool manifest,
 # and Dependabot updates only the manifest.
 tool=$(jq -r '.tools["aspire.cli"].version' .config/dotnet-tools.json)
