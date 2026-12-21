@@ -8,8 +8,8 @@ namespace UmbracoSample.Hosting.Web;
 /// in <c>X-Forwarded-Proto</c> that the visitor used HTTPS. Without trusting that header the site believes every request
 /// is insecure: Umbraco's back-office sign-in (OpenIddict) refuses it with ID2083, and redirect and cookie decisions use
 /// the wrong scheme. Only the scheme is taken from the proxy here. The connection address is left alone: the lead form's
-/// rate limit decides the client itself (<c>ClientIdentity</c>; in dev, where there is no Front Door, from the last
-/// <c>X-Forwarded-For</c> entry, ADR 0022).
+/// and site search's rate limits decide the client themselves (<c>ClientIdentity</c>; on a stack with no Front Door,
+/// from the last <c>X-Forwarded-For</c> entry, ADR 0022 and threat model 0002, T11).
 /// </summary>
 public static class ForwardedHttps
 {

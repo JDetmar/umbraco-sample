@@ -72,7 +72,17 @@ Prefix matches are constant-score in Lucene, so the index's own order carries no
 ## Limits
 
 The query is bounded: 100 characters, eight words, 5,000 matches ranked, ten results built per page.
-There is no per-client rate limit in the site yet, and no edge rate limit in front of it either (DEV-010); the ledger records it as DEV-021, to be closed, or the edge added, before any environment beyond dev.
+Each client may search 30 times a minute, on both hosts (`SearchRateLimiter` in `UmbracoSample.Hosting`).
+The settings are `Search:PermitLimit` (default 30) and `Search:Window` (default one minute); a limit below one or a window that is not positive stops the site at startup.
+The AppHost raises the limit to 600 for `make run` and the test stacks, whose searches all come from one machine; deployed environments keep the default.
+
+- **What counts.** Only a request Umbraco routes to a search results page whose query the page would search for: the query is read as the view reads it (`SearchParameters`: the first value of each key, keys without case), and it counts when `SearchQuery.CanSearch` is true. So `?q=word`, `?Q=word` and `?q=word&q=` count; `?q=&q=word`, `?q=*` and the bare search page do not. No other page is ever limited, with or without `q`.
+- **Over the limit.** The search gets 429 with `Cache-Control: no-store` and an empty body, at once: the limiter has no queue. A styled page is not provided. Nothing is logged.
+- **The client.** Counted as the lead form counts it (`ClientIdentity`, settings under `Leads:Edge`; threat model 0002, T11): the connection address by default; the edge's client header only on a request with this deployment's Front Door ID; on a stack with no edge, the last `X-Forwarded-For` entry, which the ingress adds. A forged header changes nothing. An IPv6 client counts as its /64. The address is a partition key only and is never logged or stored.
+- **Where counts live.** In memory, on each replica, reset with each window: N replicas allow up to N times the limit. A client's searches on every site of a host count together.
+
+The fast `SearchRateLimitTests` (`tests/UmbracoSample.Flagship.Tests/Hosting`) cover each rule above; the integration `SearchRateLimitTests` prove the limit through Umbraco's real content route on both hosts.
+There is no edge rate limit in front of the site yet (DEV-010).
 
 ## The startup rebuild
 

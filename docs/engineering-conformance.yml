@@ -9,7 +9,7 @@
 standard_version: "6.2"
 repository: umbraco-sample
 owner: repository-owner
-updated: 2026-12-14
+updated: 2026-12-21
 
 clauses:
   ES-001:
@@ -198,8 +198,9 @@ clauses:
         status: deviation
         deviation: DEV-004
       - obligation: Rate limits for public or expensive operations (site search)
-        status: deviation
-        deviation: DEV-021
+        status: compliant
+        evidence:
+          - "Since 2026-12-21 (DEV-021 closed): site search has a per-client fixed-window limit on both hosts, 30 searches per minute by default (Search:PermitLimit, Search:Window), as ASP.NET Core's global rate limiter after Umbraco's routing (SearchRateLimiter in UmbracoSample.Hosting). It counts only a request Umbraco routed to a search results page whose query, read as the view reads it (SearchParameters), would search; every other request, the bare search page included, is never limited. The client is the lead form's (ClientIdentity, now in UmbracoSample.Security; threat model 0002, T11), and every deployed app sets Leads:Edge:TrustIngressForwardedFor, kept so by the mock test The_site_counts_the_client_the_ingress_names_with_and_without_the_stub. The limiter has no queue, so a search over the limit gets 429 with Cache-Control no-store at once and waits on nothing; counts are in memory per replica and reset with each window. The fast SearchRateLimitTests (UmbracoSample.Flagship.Tests) show the 31st search refused, the bare and normal pages served, two clients counted apart in both edge modes, a forged X-Forwarded-For or X-Azure-ClientIP ignored, and the view's query rules (owner ruling 3); they were seen failing on the 429 assertion before the limiter existed. The integration SearchRateLimitTests show, on the flagship and the multi-site host through Umbraco's real content route, every search up to the configured limit served, the next refused with 429 and no-store, and the bare page still served."
       - obligation: Untrusted input does not shape crawler-facing output (the request host in robots.txt and the sitemap)
         status: deviation
         deviation: DEV-022
@@ -264,6 +265,13 @@ clauses:
     evidence:
       - .github/PULL_REQUEST_TEMPLATE.md carries the definition of done; main requires the six CI checks for non-admins (ruleset main-2; the admin bypass is accepted risk DEV-001); agent pull requests record an independent review in the pull request, by practice rather than by a check.
       - "Since 2026-12-14 (DEV-030 closed): the governance list's spec scenario 7 (an editor who opens the address while signed in gets it) holds for an idle back office, seen in a browser on the build that reads the ticket without the cookie handler: a throwaway editor's back office made its last API call at 06:14:24 UTC on 2026-12-15, and the list answered 200 at 06:14:26 and again at 06:26:54 with no call between; signing out through the user menu then gave 401. The changes after that run touch only how a sign-out is recorded, which ExportTests checks on the final build. ADR 0034 accepts the exposed cookie for its whole life, reads its ticket without the cookie handler so nothing renews it, and refuses one issued before the user's last sign-out, recorded on token revocation and at the end-session endpoint. GovernanceExportEndpointTests runs ASP.NET Core's cookie handler with Umbraco's own options for the scheme and shows a cookie 11 and 19 minutes old gets the list unrenewed, because the handler never runs on the list's request, while authenticating the scheme renews it; ExportTests signs out through Umbraco's end-session endpoint, and revokes a token without the sign-in cookie, and shows the earlier cookie gets 401, and that a GET to the revocation address, as a link from another site makes, leaves it working. Each test was seen failing with its rule undone."
+  ES-045:
+    status: unknown
+    obligations:
+      - obligation: Explicit bounds and deliberate overload behaviour for site search
+        status: compliant
+        evidence:
+          - "Since 2026-12-21 (DEV-021 closed): each search is bounded in size and work (100 characters, eight words, at most 5,000 matches ranked, ten results built per page), and the searches one client can cause are bounded at 30 per minute per replica by default, with no queue: a search over the limit is refused at once with 429 and Cache-Control no-store (SearchRateLimiter). Evidence as for ES-026's site-search obligation: the fast and integration SearchRateLimitTests. The clause stays unknown: no other boundary has been assessed against it."
   ES-049:
     status: unknown
     obligations:
@@ -552,18 +560,6 @@ deviations:
     owner: repository-owner
     opened: 2026-11-30
     disposition: "Plan Phase 6. Before any environment with real editors: forward Umbraco audit and security notifications (sign-in, failed sign-in, user and group changes, publish and delete, exports, the governance list's download entries) to an append-only store the site can write but not change, such as Log Analytics or an immutable blob container, with a field allowlist (ES-025)."
-
-  - id: DEV-021
-    kind: gap
-    clauses: [ES-026, ES-045]
-    obligations:
-      - Rate, payload and execution limits for public or expensive operations
-    summary: Site search (/search/?q=) has payload and execution limits (100 characters, eight words, at most 5,000 matches ranked, ten results built per page) but no per-client rate limit in the site, unlike the lead form.
-    consequence: One client can send many searches in a short time; each runs up to eight prefix clauses over three fields and reads up to 5,000 stored documents, so a flood costs CPU on every replica.
-    compensating_controls: The query is bounded in size and work as above; results pages are noindex, so crawlers do not walk them; dev holds only synthetic content. No edge rate limit exists yet either (DEV-010), so this gap must be closed, or the edge added, before any environment beyond dev.
-    owner: repository-owner
-    opened: 2026-11-30
-    disposition: "Add a fixed-window limiter for search requests per client, using the lead form's client identity, with limits set per environment so the test suites, which search often from one address, keep their own higher limit. Not done in the search PR, because it needs the limiter on Umbraco's content routes rather than on a controller endpoint, which the lead form's policy relies on."
 
   - id: DEV-022
     kind: gap

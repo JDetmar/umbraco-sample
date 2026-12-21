@@ -1958,7 +1958,8 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Http.Resilience": "[10.11.1, )",
-          "UmbracoSample.Domain": "[1.0.0, )"
+          "UmbracoSample.Domain": "[1.0.0, )",
+          "UmbracoSample.Security": "[1.0.0, )"
         }
       },
       "umbracosample.security": {

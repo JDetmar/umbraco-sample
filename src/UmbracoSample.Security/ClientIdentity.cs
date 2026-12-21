@@ -1,9 +1,14 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace UmbracoSample.Leads;
+namespace UmbracoSample.Security;
 
-/// <summary>Where the edge sits (threat model 0001, boundary 2). Bound from <c>Leads:Edge</c>.</summary>
+/// <summary>
+/// Where the edge sits (threat model 0001, boundary 2; threat model 0002, T11). Bound from <c>Leads:Edge</c>, a name kept
+/// from when only the lead form counted clients; site search reads the same section.
+/// </summary>
 public sealed class EdgeOptions
 {
     public const string Section = "Leads:Edge";
@@ -26,10 +31,11 @@ public sealed class EdgeOptions
 }
 
 /// <summary>
-/// The client a rate limit counts (threat model 0001, automated abuse). The edge's client IP header is believed only on a
+/// The client a rate limit counts (threat model 0001, automated abuse; threat model 0002, T11): the lead form's limit and
+/// site search's both count clients this way. The edge's client IP header is believed only on a
 /// request that carries this deployment's Front Door ID header; otherwise the connection IP is used, so a forged
 /// <c>X-Forwarded-For</c> or client IP header changes nothing. An IPv6 client counts as its /64 network, because one
-/// subscriber normally holds a whole /64 and could otherwise use a new address for every post. The value is used for
+/// subscriber normally holds a whole /64 and could otherwise use a new address for every request. The value is used for
 /// counting and is never logged.
 /// </summary>
 public static class ClientIdentity
@@ -87,4 +93,30 @@ public static class ClientIdentity
         bytes[8..].Clear();
         return $"{new IPAddress(bytes)}/64";
     }
+}
+
+public static class EdgeServiceCollectionExtensions
+{
+    /// <summary>
+    /// Binds <see cref="EdgeOptions"/> from <c>Leads:Edge</c> and stops the site at startup when a Front Door ID and
+    /// <see cref="EdgeOptions.TrustIngressForwardedFor"/> are set together. Safe to call from every feature that counts
+    /// clients: the binding is registered once.
+    /// </summary>
+    public static IServiceCollection AddEdgeOptions(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (services.Any(d => d.ServiceType == typeof(EdgeOptionsRegistered)))
+        {
+            return services;
+        }
+
+        services.AddSingleton<EdgeOptionsRegistered>();
+        services.AddOptions<EdgeOptions>().Bind(configuration.GetSection(EdgeOptions.Section))
+            .Validate(o => string.IsNullOrEmpty(o.FrontDoorId) || !o.TrustIngressForwardedFor,
+                "Leads:Edge:TrustIngressForwardedFor must not be set with a Front Door ID: behind an edge the ingress's last X-Forwarded-For entry is the edge.")
+            .ValidateOnStart();
+        return services;
+    }
+
+    private sealed class EdgeOptionsRegistered;
 }

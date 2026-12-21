@@ -76,7 +76,21 @@ public sealed class SiteInfrastructureTests
         var mocks = await Declare(Dev);
 
         mocks.Resources.ShouldNotContain(r => r.Name == "umbraco-sample-dev-map");
-        Env(mocks).Keys.ShouldNotContain(k => k.StartsWith("Leads__", StringComparison.Ordinal));
+        // The form's own keys; the edge setting is on every app (below).
+        Env(mocks).Keys.ShouldNotContain(k => k == "Leads__Enabled"
+            || k.StartsWith("Leads__Map__", StringComparison.Ordinal) || k.StartsWith("Leads__Form__", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_site_counts_the_client_the_ingress_names_with_and_without_the_stub(bool stub)
+    {
+        // Every app serves site search, whose per-client limit must not lump every visitor behind the ingress together
+        // (threat model 0002, T11).
+        var mocks = await Declare(stub ? DevWithStub : Dev);
+
+        EnvOf(App(mocks, "umbraco-sample-dev-web"))["Leads__Edge__TrustIngressForwardedFor"]["value"].ShouldBe("true");
     }
 
     [Fact]

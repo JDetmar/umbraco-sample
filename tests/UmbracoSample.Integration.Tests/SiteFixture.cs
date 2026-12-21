@@ -21,10 +21,18 @@ public sealed class SiteFixture : IAsyncLifetime
     private static readonly TimeSpan IndexPollInterval = TimeSpan.FromSeconds(1);
 
     /// <summary>
-    /// The Front Door ID the site trusts in this run only, so each lead form test can name its own client IP through
-    /// <c>X-Azure-ClientIP</c> and get its own rate-limit window. Deployed environments keep the ID unset (R2, DEV-010).
+    /// The Front Door ID both hosts trust in this run only, so each lead form or search rate-limit test can name its own
+    /// client IP through <c>X-Azure-ClientIP</c> and get its own rate-limit window. Deployed environments keep the ID unset
+    /// (R2, DEV-010).
     /// </summary>
     public string FrontDoorId { get; } = Guid.NewGuid().ToString();
+
+    /// <summary>
+    /// Site search's limit per client per minute on both hosts in this run, pinned here so the admission test knows it.
+    /// The AppHost raises the decided 30 to this for local runs (SearchRateLimitOptions). The other search tests come from
+    /// one client, this machine, and stay well under it in any minute.
+    /// </summary>
+    public const int SearchPermitLimit = 600;
 
     /// <summary>
     /// The client secret of each multi-site test editor, for this run only, so a test can sign in as one site's editor
@@ -68,6 +76,7 @@ public sealed class SiteFixture : IAsyncLifetime
             .WithEnvironment("Leads__Edge__FrontDoorId", FrontDoorId)
             // The decided limit (LeadFormOptions), which the AppHost raises for local runs; the rate-limit test needs it.
             .WithEnvironment("Leads__Form__PermitLimit", "3")
+            .WithEnvironment("Search__PermitLimit", SearchPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", stub.GetEndpoint("http"))
             .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
             .WithEnvironment("OTEL_BSP_SCHEDULE_DELAY", "200")
@@ -77,6 +86,9 @@ public sealed class SiteFixture : IAsyncLifetime
 
         builder.CreateResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource>("multisite")
             .WithEnvironment("Site__TestEditors__ClientSecret", TestEditorSecret)
+            // So a search rate-limit test is a client of its own here too.
+            .WithEnvironment("Leads__Edge__FrontDoorId", FrontDoorId)
+            .WithEnvironment("Search__PermitLimit", SearchPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .WithEnvironment("uSync__Settings__ExportOnSave", "None");
 
         _app = await builder.BuildAsync(deadline.Token);

@@ -429,6 +429,14 @@ public sealed class SiteInfrastructure
             siteEnv.Add(new EnvironmentVarArgs { Name = "Governance__StartDate", Value = governanceStart });
         }
 
+        // With no edge, the Container Apps ingress names the client in the last X-Forwarded-For entry. Every app serves
+        // site search, whose per-client limit counts that client, as the lead form's does; without this every visitor
+        // would share one limit (threat model 0002, T11). Never set behind an edge: the site refuses it with a Front Door ID.
+        if (!settings.EnableEdge)
+        {
+            siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Edge__TrustIngressForwardedFor", Value = "true" });
+        }
+
         if (settings.MapStub)
         {
             DeclareMapStub(name, settings, group, environment, vault, identity, client, secrets, tags, siteSecrets, siteEnv);
@@ -897,7 +905,6 @@ public sealed class SiteInfrastructure
         siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Enabled", Value = "true" });
         siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Map__BaseAddress", Value = environment.DefaultDomain.Apply(d => $"https://{appName}.internal.{d}/") });
         siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Map__ApiKey", SecretRef = MapStubKeySecret });
-        siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Edge__TrustIngressForwardedFor", Value = "true" });
     }
 
     /// <summary>The Key Vault and container app secret that holds the MAP stub's API key.</summary>

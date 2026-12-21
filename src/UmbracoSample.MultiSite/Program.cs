@@ -40,6 +40,9 @@ builder.CreateUmbracoBuilder()
 // One Data Protection key ring for every replica and revision when configured (ADR 0021).
 builder.Services.AddKeyRing(builder.Configuration);
 
+// Site search's per-client limit (docs/components/search.md); invalid settings stop the site here.
+builder.Services.AddSearchRateLimit(builder.Configuration);
+
 // The hostnames this host serves and the site each names (ADR 0026); an invalid list stops the site here.
 var sites = builder.Services.AddSiteNames(builder.Configuration);
 
@@ -73,6 +76,9 @@ app.UseUmbraco()
     {
         u.UseBackOffice();
         u.UseWebsite();
+
+        // After Umbraco's routing, so site search's limit sees which page a request is for.
+        u.AppBuilder.UseRateLimiter();
     })
     .WithEndpoints(u =>
     {

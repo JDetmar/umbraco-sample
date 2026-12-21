@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using UmbracoSample.Security;
 
 namespace UmbracoSample.Leads;
 
@@ -59,10 +60,7 @@ public static class LeadsServiceCollectionExtensions
         services.AddMapClient(configuration);
         services.AddOptions<LeadFormOptions>().Bind(configuration.GetSection(LeadFormOptions.Section)).ValidateDataAnnotations()
             .Validate(o => o.Window > TimeSpan.Zero, "Leads:Form:Window must be positive.").ValidateOnStart();
-        services.AddOptions<EdgeOptions>().Bind(configuration.GetSection(EdgeOptions.Section))
-            .Validate(o => string.IsNullOrEmpty(o.FrontDoorId) || !o.TrustIngressForwardedFor,
-                "Leads:Edge:TrustIngressForwardedFor must not be set with a Front Door ID: behind an edge the ingress's last X-Forwarded-For entry is the edge.")
-            .ValidateOnStart();
+        services.AddEdgeOptions(configuration);
         services.AddOptions<CaptchaOptions>().Bind(configuration.GetSection(CaptchaOptions.Section));
         services.AddSingleton<IValidateOptions<CaptchaOptions>, CaptchaNeedsAVerifier>();
         services.AddOptions<CaptchaOptions>().ValidateOnStart();

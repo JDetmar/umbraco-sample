@@ -6,7 +6,7 @@
 @inject UmbracoSample.Components.Search.SiteSearch Search
 @inject UmbracoSample.Components.SiteChrome Chrome
 @{
-    var parameters = Context.Request.Query.ToDictionary(pair => pair.Key, pair => pair.Value.FirstOrDefault(), StringComparer.OrdinalIgnoreCase);
+    var parameters = UmbracoSample.Components.Search.SearchParameters.From(Context.Request.Query);
     var results = Search.Results(Model, parameters);
     var query = results.Query;
     var url = Model.Url();

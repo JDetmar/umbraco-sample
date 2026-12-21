@@ -1,1 +1,2 @@
 # Run log
+- 2026-12-21, issue 223: search rate limit per client on both hosts (closes DEV-021); ClientIdentity moved to Security; make validate green; integration and e2e left to CI.

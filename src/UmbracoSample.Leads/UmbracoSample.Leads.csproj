@@ -10,6 +10,8 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
     <ProjectReference Include="..\UmbracoSample.Domain\UmbracoSample.Domain.csproj" />
+    <!-- The client identity that every per-client limit shares (ClientIdentity, EdgeOptions). -->
+    <ProjectReference Include="..\UmbracoSample.Security\UmbracoSample.Security.csproj" />
   </ItemGroup>
 
   <ItemGroup>
