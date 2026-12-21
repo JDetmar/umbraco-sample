@@ -77,8 +77,8 @@ app.UseUmbraco()
         u.UseBackOffice();
         u.UseWebsite();
 
-        // After Umbraco's routing, so site search's limit sees which page a request is for.
-        u.AppBuilder.UseRateLimiter();
+        // No UseRateLimiter here: AddSearchRateLimit places it right after Umbraco's routing and before its output
+        // cache, where site search's limit sees which template a request is for.
     })
     .WithEndpoints(u =>
     {

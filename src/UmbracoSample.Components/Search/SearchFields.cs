@@ -8,6 +8,12 @@ public static class SearchFields
 {
     public const string SearchResultsAlias = "searchResults";
 
+    /// <summary>
+    /// The search results template: the template a page is rendered with when it runs the site search, and the name of
+    /// its view (<c>SearchResults.cshtml</c>). Umbraco may name it without the same case, so compare it without case.
+    /// </summary>
+    public const string SearchResultsTemplateAlias = "SearchResults";
+
     /// <summary>The page property that leaves a page out of site search.</summary>
     public const string HideFromSearchAlias = "hideFromSearch";
 

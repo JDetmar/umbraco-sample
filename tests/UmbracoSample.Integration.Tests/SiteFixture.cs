@@ -28,11 +28,17 @@ public sealed class SiteFixture : IAsyncLifetime
     public string FrontDoorId { get; } = Guid.NewGuid().ToString();
 
     /// <summary>
-    /// Site search's limit per client per minute on both hosts in this run, pinned here so the admission test knows it.
+    /// Site search's limit per client per window on both hosts in this run, pinned here so the admission test knows it.
     /// The AppHost raises the decided 30 to this for local runs (SearchRateLimitOptions). The other search tests come from
-    /// one client, this machine, and stay well under it in any minute.
+    /// one client, this machine: their index polls send at most four searches a second, so under 480 in a window.
     /// </summary>
     public const int SearchPermitLimit = 600;
+
+    /// <summary>
+    /// Site search's window in this run: twice the decided minute, so the admission test has room to send its searches on a
+    /// slow runner, and short enough that the other search tests stay under <see cref="SearchPermitLimit"/> in it.
+    /// </summary>
+    public static readonly TimeSpan SearchWindow = TimeSpan.FromMinutes(2);
 
     /// <summary>
     /// The client secret of each multi-site test editor, for this run only, so a test can sign in as one site's editor
@@ -77,6 +83,7 @@ public sealed class SiteFixture : IAsyncLifetime
             // The decided limit (LeadFormOptions), which the AppHost raises for local runs; the rate-limit test needs it.
             .WithEnvironment("Leads__Form__PermitLimit", "3")
             .WithEnvironment("Search__PermitLimit", SearchPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .WithEnvironment("Search__Window", SearchWindow.ToString("c", System.Globalization.CultureInfo.InvariantCulture))
             .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", stub.GetEndpoint("http"))
             .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
             .WithEnvironment("OTEL_BSP_SCHEDULE_DELAY", "200")
@@ -89,6 +96,7 @@ public sealed class SiteFixture : IAsyncLifetime
             // So a search rate-limit test is a client of its own here too.
             .WithEnvironment("Leads__Edge__FrontDoorId", FrontDoorId)
             .WithEnvironment("Search__PermitLimit", SearchPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .WithEnvironment("Search__Window", SearchWindow.ToString("c", System.Globalization.CultureInfo.InvariantCulture))
             .WithEnvironment("uSync__Settings__ExportOnSave", "None");
 
         _app = await builder.BuildAsync(deadline.Token);

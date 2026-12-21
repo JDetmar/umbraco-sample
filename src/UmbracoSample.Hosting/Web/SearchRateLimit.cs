@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Umbraco.Cms.Web.Common.ApplicationBuilder;
 using Umbraco.Cms.Web.Common.Routing;
 using UmbracoSample.Components.Search;
 using UmbracoSample.Domain.Search;
@@ -24,9 +25,11 @@ public sealed class SearchRateLimitOptions
 }
 
 /// <summary>
-/// Site search's limiter (ES-026, ES-045; threat model 0002, T11). It counts a request only when Umbraco has routed it to a
-/// search results page and the page would search: the query read as the view reads it (<see cref="SearchParameters"/>)
-/// gives <see cref="SearchQuery.CanSearch"/>. Each client (<see cref="ClientIdentity"/>) gets a fixed window with no queue,
+/// Site search's limiter (ES-026, ES-045; threat model 0002, T11). It counts a request only when it would search: Umbraco
+/// has resolved it to the search results template, whose view runs the search, and the query read as that view reads it
+/// (<see cref="SearchParameters"/>) gives <see cref="SearchQuery.CanSearch"/>. The template decides, not the page's
+/// document type, because an alternative template (<c>?altTemplate=</c>) renders any page with any template: a page of
+/// another type rendered with the search template searches, and the search page rendered with another template does not. Each client (<see cref="ClientIdentity"/>) gets a fixed window with no queue,
 /// so a search over the limit is refused at once and waits on nothing. Every other request, the bare search page included,
 /// is never limited. Counts are kept in memory on each replica and reset with each window; the client's address is a
 /// partition key only and is never logged. A singleton, so the container disposes the limiter at shutdown.
@@ -50,15 +53,18 @@ public sealed class SearchRateLimiter : IDisposable
 
     public PartitionedRateLimiter<HttpContext> Limiter { get; }
 
-    /// <summary>True when the request is for a search results page that would search.</summary>
+    /// <summary>
+    /// True when Umbraco has resolved the request to the search results template (the name its render controller gives the
+    /// view, compared without case) and the query is one that view would search for.
+    /// </summary>
     public static bool IsSearch(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return context.Features.Get<UmbracoRouteValues>()?.PublishedRequest.PublishedContent?.ContentType.Alias == SearchFields.SearchResultsAlias
+        return string.Equals(context.Features.Get<UmbracoRouteValues>()?.TemplateName, SearchFields.SearchResultsTemplateAlias, StringComparison.OrdinalIgnoreCase)
             && SearchQuery.Parse(SearchParameters.From(context.Request.Query)).CanSearch;
     }
 
-    /// <summary>The answer to a refused search: 429, never cached, no body. Nothing is logged.</summary>
+    /// <summary>The answer to a refused search: 429, never cached, no body.</summary>
     public static ValueTask Refuse(OnRejectedContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -83,14 +89,26 @@ public sealed class SearchRateLimiter : IDisposable
 
 public static class SearchRateLimitServiceCollectionExtensions
 {
+    /// <summary>The Umbraco pipeline filter that places <c>UseRateLimiter</c>.</summary>
+    public const string PipelineFilterName = "UmbracoSample.RateLimiter";
+
     /// <summary>
-    /// Registers site search's rate limit, bound from <c>Search</c> and validated at startup, as the global limiter. The
-    /// host calls <c>UseRateLimiter</c> after Umbraco has routed the request (after <c>UseWebsite</c>), so the limit can
-    /// see which page the request is for.
+    /// Registers site search's rate limit, bound from <c>Search</c> and validated at startup, as the global limiter, and
+    /// places <c>UseRateLimiter</c> in Umbraco's pipeline right after its routing (an <see cref="UmbracoPipelineFilter"/>'s
+    /// post-routing step). There Umbraco has resolved the request's page and template, so the limit can tell a search
+    /// apart, and an endpoint's own policy, such as the lead form's, is selected. It is also before Umbraco's website
+    /// output cache, which Umbraco adds after authorization when that cache is enabled, so a cached search results page
+    /// is never served to a client over its limit. The host therefore never calls <c>UseRateLimiter</c> itself. Calling
+    /// this twice registers it once.
     /// </summary>
     public static IServiceCollection AddSearchRateLimit(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
+        if (services.Any(d => d.ServiceType == typeof(SearchRateLimiter)))
+        {
+            return services;
+        }
+
         services.AddEdgeOptions(configuration);
         services.AddOptions<SearchRateLimitOptions>().Bind(configuration.GetSection(SearchRateLimitOptions.Section)).ValidateDataAnnotations()
             .Validate(o => o.Window > TimeSpan.Zero, "Search:Window must be positive.").ValidateOnStart();
@@ -103,6 +121,10 @@ public static class SearchRateLimitServiceCollectionExtensions
             options.GlobalLimiter = search.Limiter;
             options.OnRejected = SearchRateLimiter.Refuse;
         });
+        services.Configure<UmbracoPipelineOptions>(options => options.AddFilter(new UmbracoPipelineFilter(PipelineFilterName)
+        {
+            PostRouting = app => app.UseRateLimiter(),
+        }));
         return services;
     }
 }

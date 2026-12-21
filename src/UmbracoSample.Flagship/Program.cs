@@ -70,9 +70,9 @@ app.UseUmbraco()
         u.UseBackOffice();
         u.UseWebsite();
 
-        // After Umbraco's routing, so site search's limit sees which page a request is for and the lead form's
-        // endpoint metadata selects the "lead-form" policy; endpoints without a policy are not limited.
-        u.AppBuilder.UseRateLimiter();
+        // No UseRateLimiter here: AddSearchRateLimit places it right after Umbraco's routing and before its output
+        // cache, where site search's limit sees which template a request is for and the lead form's endpoint metadata
+        // selects the "lead-form" policy; endpoints without a policy are not limited.
     })
     .WithEndpoints(u =>
     {

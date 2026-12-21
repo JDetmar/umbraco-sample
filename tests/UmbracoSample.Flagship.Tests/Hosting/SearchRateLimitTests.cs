@@ -1,5 +1,6 @@
 using System.Net;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -12,8 +13,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Shouldly;
-using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Routing;
+using Umbraco.Cms.Web.Common.ApplicationBuilder;
 using Umbraco.Cms.Web.Common.Routing;
 using UmbracoSample.Components.Search;
 using UmbracoSample.Hosting.Web;
@@ -22,9 +23,12 @@ namespace UmbracoSample.Flagship.Tests.Hosting;
 
 /// <summary>
 /// Site search's per-client limit (ES-026, ES-045, DEV-021; docs/components/search.md) on a real Kestrel server. A step
-/// in front of the limiter routes the request as Umbraco's route value transformer does: <c>/search/</c> to a page of
-/// type <c>searchResults</c>, <c>/about/</c> to another page. The connection is always loopback here, so distinct clients
-/// are made with the edge's headers once an edge mode is configured. The integration tests prove the real content route.
+/// in front of the limiter routes the request as Umbraco's route value transformer does, naming the template it resolved:
+/// <c>/search/</c> to the search results template, <c>/about/</c> to another, and either to the one an
+/// <c>altTemplate</c> query names, as Umbraco's default routing settings allow. The limiter is then placed by the Umbraco
+/// pipeline filter the registration adds, at its post-routing step, as Umbraco's pipeline runs it. The connection is
+/// always loopback here, so distinct clients are made with the edge's headers once an edge mode is configured. The
+/// integration tests prove the real content route.
 /// </summary>
 public sealed class SearchRateLimitTests
 {
@@ -62,6 +66,7 @@ public sealed class SearchRateLimitTests
     [InlineData("/search/")]
     [InlineData("/about/?q=word")]
     [InlineData("/elsewhere/?q=word")]
+    [InlineData("/search/?q=word&altTemplate=contentPage")]
     public async Task Requests_that_are_not_searches_are_never_limited(string path)
     {
         await using var site = await Site.StartAsync();
@@ -117,6 +122,8 @@ public sealed class SearchRateLimitTests
     [InlineData("/search/?q=word&q=")]
     [InlineData("/search/?Q=word")]
     [InlineData("/search/?q=word&page=2")]
+    [InlineData("/about/?q=word&altTemplate=SearchResults")]
+    [InlineData("/about/?q=word&altTemplate=searchResults")]
     public async Task A_query_the_page_would_search_for_is_counted(string path)
     {
         await using var site = await Site.StartAsync(("Search:PermitLimit", "2"));
@@ -141,6 +148,34 @@ public sealed class SearchRateLimitTests
 
         // The client's searches are all still there.
         (await site.Get(Search)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    // Umbraco adds its website output cache after authorization, behind the post-routing step; this cache serves every
+    // GET from memory once it has rendered it, so only a limiter in front of it can still refuse a search.
+    [Fact]
+    public async Task A_search_the_output_cache_holds_is_still_refused_over_the_limit()
+    {
+        await using var site = await Site.StartAsync([("Search:PermitLimit", "2")], outputCache: true);
+        (await site.Get(Search)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await site.Get(Search)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        site.Rendered.ShouldBe(1, "the second search came from the output cache");
+
+        var refused = await site.Get(Search);
+        refused.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        refused.Headers.CacheControl!.NoStore.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Registering_the_limit_twice_places_one_limiter()
+    {
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder().Build();
+        services.AddSearchRateLimit(configuration);
+        services.AddSearchRateLimit(configuration);
+        using var provider = services.BuildServiceProvider();
+
+        provider.GetRequiredService<IOptions<UmbracoPipelineOptions>>().Value.PipelineFilters
+            .Count(f => f.Name == SearchRateLimitServiceCollectionExtensions.PipelineFilterName).ShouldBe(1);
     }
 
     [Theory]
@@ -176,26 +211,55 @@ public sealed class SearchRateLimitTests
     {
         private readonly WebApplication _app;
         private readonly HttpClient _http;
+        private readonly StrongBox<int> _rendered;
 
-        private Site(WebApplication app, HttpClient http)
+        private Site(WebApplication app, HttpClient http, StrongBox<int> rendered)
         {
             _app = app;
             _http = http;
+            _rendered = rendered;
         }
 
         public IServiceProvider Services => _app.Services;
 
-        public static async Task<Site> StartAsync(params (string Key, string Value)[] settings)
+        /// <summary>How many times the page was rendered rather than served from the output cache.</summary>
+        public int Rendered => Volatile.Read(ref _rendered.Value);
+
+        public static Task<Site> StartAsync(params (string Key, string Value)[] settings) => StartAsync(settings, outputCache: false);
+
+        public static async Task<Site> StartAsync((string Key, string Value)[] settings, bool outputCache)
         {
             var builder = WebApplication.CreateSlimBuilder();
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             builder.Logging.ClearProviders();
             builder.Configuration.AddInMemoryCollection(settings.Select(s => new KeyValuePair<string, string?>(s.Key, s.Value)));
             builder.Services.AddSearchRateLimit(builder.Configuration);
+            if (outputCache)
+            {
+                builder.Services.AddOutputCache(o => o.AddBasePolicy(b => b.Cache().SetVaryByQuery("*").Expire(TimeSpan.FromMinutes(5))));
+            }
+
             var app = builder.Build();
+
+            // Umbraco's order (UmbracoApplicationBuilder): routing, the filters' post-routing steps, then authorization
+            // and, when enabled, the output cache.
             app.Use(RouteAsUmbracoDoes);
-            app.UseRateLimiter();
-            app.Run(context => context.Response.WriteAsync("page"));
+            foreach (var filter in app.Services.GetRequiredService<IOptions<UmbracoPipelineOptions>>().Value.PipelineFilters)
+            {
+                filter.OnPostRouting(app);
+            }
+
+            if (outputCache)
+            {
+                app.UseOutputCache();
+            }
+
+            var rendered = new StrongBox<int>();
+            app.Run(context =>
+            {
+                Interlocked.Increment(ref rendered.Value);
+                return context.Response.WriteAsync("page");
+            });
             try
             {
                 await app.StartAsync(TestContext.Current.CancellationToken);
@@ -207,7 +271,7 @@ public sealed class SearchRateLimitTests
             }
 
             var address = app.Services.GetRequiredService<IServer>().Features.GetRequiredFeature<IServerAddressesFeature>().Addresses.First();
-            return new Site(app, new HttpClient { BaseAddress = new Uri(address) });
+            return new Site(app, new HttpClient { BaseAddress = new Uri(address) }, rendered);
         }
 
         public async Task<HttpResponseMessage> Get(string path, params (string Name, string Value)[] headers)
@@ -227,45 +291,37 @@ public sealed class SearchRateLimitTests
             await _app.DisposeAsync();
         }
 
-        // What Umbraco's route value transformer leaves for later middleware: the page the request resolved to.
+        // What Umbraco's route value transformer leaves for later middleware: the template the request resolved to, which
+        // an altTemplate query replaces whatever the page's own template is.
         private static Task RouteAsUmbracoDoes(HttpContext context, RequestDelegate next)
         {
-            var alias = context.Request.Path.Value switch
+            var template = context.Request.Path.Value switch
             {
-                "/search/" => SearchFields.SearchResultsAlias,
-                "/about/" => "contentPage",
+                "/search/" => SearchFields.SearchResultsTemplateAlias,
+                "/about/" => "ContentPage",
                 _ => null,
             };
-            if (alias is not null)
+            if (template is not null)
             {
+                if (context.Request.Query["altTemplate"] is [{ Length: > 0 } alternative])
+                {
+                    template = alternative;
+                }
+
                 var descriptor = new ControllerActionDescriptor { ControllerName = "Render", ActionName = "Index", ControllerTypeInfo = typeof(object).GetTypeInfo() };
-                context.Features.Set(new UmbracoRouteValues(Routed.Request(alias), descriptor));
+                context.Features.Set(new UmbracoRouteValues(Routed.Request(), descriptor, template));
             }
 
             return next(context);
         }
     }
 
-    /// <summary>A routed request, its page and the page's type: only the members the limit reads answer (ES-004).</summary>
+    /// <summary>A routed request whose members the limit never reads: it decides from the template alone (ES-004).</summary>
     public class Routed : DispatchProxy
     {
-        private object? _value;
+        public static IPublishedRequest Request() => Create<IPublishedRequest, Routed>();
 
-        public static IPublishedRequest Request(string alias)
-        {
-            var type = Create<IPublishedContentType, Routed>();
-            ((Routed)(object)type)._value = alias;
-            var content = Create<IPublishedContent, Routed>();
-            ((Routed)(object)content)._value = type;
-            var request = Create<IPublishedRequest, Routed>();
-            ((Routed)(object)request)._value = content;
-            return request;
-        }
-
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod?.Name switch
-        {
-            "get_PublishedContent" or "get_ContentType" or "get_Alias" => _value,
-            _ => throw new NotSupportedException($"The search limit is not expected to read {targetMethod?.Name}."),
-        };
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            throw new NotSupportedException($"The search limit is not expected to read {targetMethod?.Name}.");
     }
 }
