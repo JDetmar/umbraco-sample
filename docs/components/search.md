@@ -82,7 +82,7 @@ The AppHost raises the limit to 600 for `make run` and the test stacks, whose se
 - **The client.** Counted as the lead form counts it (`ClientIdentity`, settings under `Leads:Edge`; threat model 0002, T11): the connection address by default; the edge's client header only on a request with this deployment's Front Door ID; on a stack with no edge, the last `X-Forwarded-For` entry, which the ingress adds. A forged header changes nothing. An IPv6 client counts as its /64. The address is a partition key only and is never logged or stored.
 - **Where counts live.** In memory, on each replica, reset with each window: N replicas allow up to N times the limit. A client's searches on every site of a host count together.
 
-The fast `SearchRateLimitTests` (`tests/UmbracoSample.Flagship.Tests/Hosting`) cover each rule above; the integration `SearchRateLimitTests` prove the limit through Umbraco's real content route on both hosts.
+The fast `SearchRateLimitTests` (`tests/UmbracoSample.Flagship.Tests/Hosting`) cover each rule above; the integration `SearchRateLimitTests` check it through Umbraco's real content route on both hosts, including that a page rendered with the search template runs the search and counts, and that the search page rendered with the content page template is still rendered over the limit.
 There is no edge rate limit in front of the site yet (DEV-010).
 
 ## The startup rebuild

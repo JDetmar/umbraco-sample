@@ -72,7 +72,8 @@ app.UseUmbraco()
 
         // No UseRateLimiter here: AddSearchRateLimit places it right after Umbraco's routing and before its output
         // cache, where site search's limit sees which template a request is for and the lead form's endpoint metadata
-        // selects the "lead-form" policy; endpoints without a policy are not limited.
+        // selects the "lead-form" policy, which AddLeadSite registers whether the form is on or off; endpoints without a
+        // policy are not limited.
     })
     .WithEndpoints(u =>
     {
