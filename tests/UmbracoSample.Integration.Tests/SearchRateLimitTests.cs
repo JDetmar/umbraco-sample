@@ -29,6 +29,10 @@ public sealed class SearchRateLimitTests(SiteFixture site)
     private const string SearchForm = "aria-label=\"New search\"";
     private const string SearchedAndFoundNothing = "class=\"c-search__none\"";
 
+    // The search page's seeded title (on the flagship and each multi-site site), which the content page template renders
+    // as its heading: no other seeded page has it.
+    private const string SearchPageHeading = "<h1>Search</h1>";
+
     private const int Batch = 10;
 
     [Fact]
@@ -78,7 +82,7 @@ public sealed class SearchRateLimitTests(SiteFixture site)
             {
                 searchAsContentPage.StatusCode.ShouldBe(HttpStatusCode.OK, "the search page rendered with another template does not search, so it is served over the limit");
                 var body = await searchAsContentPage.Content.ReadAsStringAsync(window.Token);
-                body.ShouldContain("<main", customMessage: "the search page with the content page template renders a page");
+                body.ShouldContain(SearchPageHeading, customMessage: "the search page with the content page template renders the search page itself (its seeded title as the heading)");
                 body.ShouldNotContain(SearchForm, customMessage: "the search page with the content page template renders the content page view, not the search view");
                 body.ShouldNotContain(SearchedAndFoundNothing, customMessage: "the search page with the content page template does not search");
             }

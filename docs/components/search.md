@@ -81,9 +81,19 @@ The AppHost raises the limit to 600 for `make run` and the test stacks, whose se
 - **Over the limit.** The search gets 429 with `Cache-Control: no-store` and an empty body, at once: the limiter has no queue. A styled page is not provided.
 - **The client.** Counted as the lead form counts it (`ClientIdentity`, settings under `Leads:Edge`; threat model 0002, T11): the connection address by default; the edge's client header only on a request with this deployment's Front Door ID; on a stack with no edge, the last `X-Forwarded-For` entry, which the ingress adds. A forged header changes nothing. An IPv6 client counts as its /64. The address is a partition key only and is never logged or stored.
 - **Where counts live.** In memory, on each replica, reset with each window: N replicas allow up to N times the limit. A client's searches on every site of a host count together.
+- **What the limiter keeps.** One small fixed-window limiter per client that has searched, in ASP.NET Core's partitioned limiter, which removes it about ten seconds after the client's window refills. Nothing caps how many a replica holds at once: a flood from many addresses grows them with its rate. The ledger records this as DEV-031, for the owner to choose a bound.
 
 The fast `SearchRateLimitTests` (`tests/UmbracoSample.Flagship.Tests/Hosting`) cover each rule above; the integration `SearchRateLimitTests` check it through Umbraco's real content route on both hosts, including that a page rendered with the search template runs the search and counts, and that the search page rendered with the content page template is still rendered over the limit.
 There is no edge rate limit in front of the site yet (DEV-010).
+
+### Diagnosing and verifying after a deployment
+
+This is the plan for a deployed revision. The issue that built the limit ran none of it (its evidence is the fast and integration tests), so no step below has been seen working on a deployed site yet.
+
+- **Signals that exist.** The shared service defaults add ASP.NET Core's metrics instrumentation, which includes ASP.NET Core's rate-limiting meter (`Microsoft.AspNetCore.RateLimiting`); deployed apps export metrics to Application Insights and `make run` to the Aspire dashboard. Its `aspnetcore.rate_limiting.requests` counter carries `aspnetcore.rate_limiting.result`: site search is the only global limiter, so `global_limiter` counts refused searches, while the lead form's refusals are `endpoint_limiter` with policy `lead-form`. Refused searches also show as status 429 in `http.server.request.duration`. No log line is written for a refusal, and the client's address appears in no signal.
+- **After each deployment.** The deploy's smoke test (`scripts/smoke.sh`) runs no search, so it shows only that the site serves. The check of the limit itself is by hand, from one machine against the deployed address: 30 searches with `q` inside a minute get 200, the 31st gets 429 with `Cache-Control: no-store`, the bare `/search/` still gets 200, and a search from another network at the same time gets 200. It refuses only that machine's searches, and only until the window ends.
+- **Healthy.** Refused searches are rare and stop when the window ends, and searches from other visitors are served meanwhile.
+- **Unexpected refusals.** Refusals that grow with the site's whole search traffic, rather than with one visitor's, mean that visitors share one client key. Check the app's settings (`az containerapp show`): on a stack with no edge, `Leads__Edge__TrustIngressForwardedFor` must be `true` (the infrastructure's mock test keeps it so); behind an edge (none is built yet, DEV-010), `Leads__Edge__FrontDoorId` must be that deployment's Front Door ID; and `Search__PermitLimit` and `Search__Window` must be unset or the intended values. A stack whose client is wrong is put right by redeploying it from the infrastructure, or by reverting the change.
 
 ## The startup rebuild
 

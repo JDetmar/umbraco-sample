@@ -574,6 +574,18 @@ deviations:
     disposition: "Before the edge or any environment beyond dev: set the root's Umbraco domain to the public host name, and AllowedHosts to that name and the container app's own, per environment through the infrastructure, with a test that a request for another host is refused. Revisit threat model 0002 T11 with the edge. Before relying on dev hostnames (ADR 0024), also prove on dev the binding order, that probes sending the app's own address as Host are admitted, and the scope of the verification ID (T12), and add the integration test that a probe-style host is served while an unknown host is refused."
 
 
+  - id: DEV-031
+    kind: gap
+    clauses: [ES-047]
+    obligations:
+      - Long-lived services bound their retained state (the per-client rate limiters' partitions)
+    summary: "Site search's limiter (SearchRateLimiter, since 2026-12-21) keeps one in-memory fixed-window limiter per client that searched, in ASP.NET Core's partitioned limiter, and nothing caps how many it holds on a replica. The framework adds an entry for each new client key and removes it once the client's window has refilled and it has stayed idle for about ten seconds, checking every entry every 100 ms (System.Threading.RateLimiting DefaultPartitionedRateLimiter, .NET 10). So the entries are the distinct clients that searched in roughly the last window plus ten seconds, not every client ever seen, but that number grows with the rate of searches from new addresses, and an IPv6 client can use a new /64 per request. The lead form's limiter (LeadFormRateLimitPolicy) has the same design, where the form is on (dev only). The owner's rulings for issue 223 chose this design and left cleanup to the framework; the independent review of its pull request found that it demonstrates no capacity bound. Every bound that the framework's limiters can enforce changes who is refused: a per-replica cap on searches chained ahead of the per-client limit bounds the entries, but one client flooding it refuses every client's searches on that replica; hashing client keys into a fixed number of partitions bounds them too, but clients sharing a partition share a limit. That choice, or an exception for dev, is the owner's."
+    consequence: "A flood of searches from many distinct addresses grows the replica's memory, and the limiter's 100 ms sweep, in proportion to the flood's rate, until the flood stops or the container's memory limit restarts the replica. Each admitted request from a new address also runs a search, which costs far more than its entry; no edge rate limit is in front of the site yet (DEV-010)."
+    compensating_controls: "Entries are small and are reclaimed by the framework about ten seconds after a client's window refills, so state does not accumulate past a flood; dev only, one replica (DEV-015), synthetic content; the Azure budget alerts (ADR 0030) and the replica's memory limit bound the cost; a restarted replica starts with no entries."
+    owner: repository-owner
+    opened: 2026-12-21
+    disposition: "Owner decision before this gap's pull request (issue 223) merges: choose an enforced per-replica bound (a per-replica search cap chained ahead of the per-client limit, or bucketed client keys) with its overload answer, or approve a scoped temporary exception for dev that ends before any environment beyond dev, where the edge's rate limit (DEV-010) takes the flood. Close when the chosen bound is built with a fast test that shows the limit on entries."
+
   - id: DEV-026
     kind: gap
     clauses: [ES-006, ES-030]
