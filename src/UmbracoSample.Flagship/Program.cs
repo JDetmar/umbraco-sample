@@ -33,6 +33,9 @@ builder.Services.AddKeyRing(builder.Configuration);
 
 builder.Services.AddLeadSite(builder.Configuration, builder.Environment);
 
+// A per-client limit on searches; every other request is not limited (docs/components/search.md, Limits).
+builder.Services.AddSearchRateLimit(builder.Configuration);
+
 // The hostnames this site serves and the site each names (ADR 0026); an invalid list stops the site here.
 var sites = builder.Services.AddSiteNames(builder.Configuration);
 
@@ -67,13 +70,9 @@ app.UseUmbraco()
         u.UseBackOffice();
         u.UseWebsite();
 
-        // After routing, so the lead form's endpoint metadata selects the "lead-form" policy; endpoints without a
-        // policy are not limited.
-        // The limiter's services exist only when the form is on.
-        if (builder.Configuration.GetValue<bool>($"{LeadSiteOptions.Section}:{nameof(LeadSiteOptions.Enabled)}"))
-        {
-            u.AppBuilder.UseRateLimiter();
-        }
+        // After routing, so Umbraco's route values name the search template and the lead form's endpoint metadata
+        // selects the "lead-form" policy. Only searches and the form's posts are limited.
+        u.AppBuilder.UseRateLimiter();
     })
     .WithEndpoints(u =>
     {

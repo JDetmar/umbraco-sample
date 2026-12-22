@@ -1,8 +1,9 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
 using Shouldly;
+using UmbracoSample.Security;
 
-namespace UmbracoSample.Leads.Tests;
+namespace UmbracoSample.Flagship.Tests.Security;
 
 /// <summary>Threat model 0001: the client IP header is believed only with this deployment's Front Door ID.</summary>
 public sealed class ClientIdentityTests

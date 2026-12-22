@@ -158,6 +158,7 @@ clauses:
         status: compliant
         evidence:
           - docs/threat-models/0001-lead-form.md was written and its decisions taken by the owner before any form code; docs/threat-models/0002-azure-environment.md before the first deployment, with owner decisions R1 to R4 recorded in pull requests 15 and 30.
+          - Threat model 0002's T11 and boundary 2 were extended to the site search rate limit, which trusts the ingress's X-Forwarded-For entry on every site app without an edge, before its code (issue 223, 2026-12-22).
       - obligation: Identities have the least privilege their job needs
         status: deviation
         deviation: DEV-017
@@ -198,8 +199,9 @@ clauses:
         status: deviation
         deviation: DEV-004
       - obligation: Rate limits for public or expensive operations (site search)
-        status: deviation
-        deviation: DEV-021
+        status: compliant
+        evidence:
+          - "Since 2026-12-22 (DEV-021 closed, issue 223): both hosts limit searches per client with ASP.NET Core's rate limiter as its global limiter (SearchRateLimiter, src/UmbracoSample.Hosting/Web/SearchRateLimit.cs): a request counts only when Umbraco routed it to the search results template and its query, read as the page reads it, has a word to search for; each client, named by the lead form's ClientIdentity (moved to UmbracoSample.Security), gets a fixed window of Search:RateLimit:PermitLimit searches per Search:RateLimit:Window (30 a minute by default), in memory per replica, with no queue; search 31 gets 429 with Cache-Control no-store, and every other request is never limited. SearchRateLimitTests shows search 31 refused, the bare search page and other pages never refused, two clients behind the edge counted apart, a forged X-Forwarded-For or X-Azure-ClientIP not changing the client, and repeated or differently cased q counted only when the page would search; each 429 assertion was seen failing with the global limiter unwired. The integration test Searches_past_the_limit_from_one_client_are_refused runs on both hosts' real content routes. Every site app without an edge trusts the ingress's X-Forwarded-For entry (threat model 0002, T11; infra mock test Every_site_app_counts_the_client_the_ingress_names), so visitors are counted apart in dev and sites-dev. The query's size and work bounds remain (docs/components/search.md, Limits)."
       - obligation: Untrusted input does not shape crawler-facing output (the request host in robots.txt and the sitemap)
         status: deviation
         deviation: DEV-022
@@ -552,18 +554,6 @@ deviations:
     owner: repository-owner
     opened: 2026-11-30
     disposition: "Plan Phase 6. Before any environment with real editors: forward Umbraco audit and security notifications (sign-in, failed sign-in, user and group changes, publish and delete, exports, the governance list's download entries) to an append-only store the site can write but not change, such as Log Analytics or an immutable blob container, with a field allowlist (ES-025)."
-
-  - id: DEV-021
-    kind: gap
-    clauses: [ES-026, ES-045]
-    obligations:
-      - Rate, payload and execution limits for public or expensive operations
-    summary: Site search (/search/?q=) has payload and execution limits (100 characters, eight words, at most 5,000 matches ranked, ten results built per page) but no per-client rate limit in the site, unlike the lead form.
-    consequence: One client can send many searches in a short time; each runs up to eight prefix clauses over three fields and reads up to 5,000 stored documents, so a flood costs CPU on every replica.
-    compensating_controls: The query is bounded in size and work as above; results pages are noindex, so crawlers do not walk them; dev holds only synthetic content. No edge rate limit exists yet either (DEV-010), so this gap must be closed, or the edge added, before any environment beyond dev.
-    owner: repository-owner
-    opened: 2026-11-30
-    disposition: "Add a fixed-window limiter for search requests per client, using the lead form's client identity, with limits set per environment so the test suites, which search often from one address, keep their own higher limit. Not done in the search PR, because it needs the limiter on Umbraco's content routes rather than on a controller endpoint, which the lead form's policy relies on."
 
   - id: DEV-022
     kind: gap
