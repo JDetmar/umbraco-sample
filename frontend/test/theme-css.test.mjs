@@ -11,8 +11,9 @@ import { themes } from '../scripts/themes.mjs';
 // The wordmark and its mark are c-header__brand and its ::before and ::after. Component styling stays shared.
 const chromeBlocks = ['c-header', 'c-nav', 'c-search-form', 'c-notice', 'c-footer', 'c-breadcrumbs'];
 
-// 1.5 KB gzipped per theme.css. Spruce's was 556 bytes when the cap was set (2026-12-01). Raise it only in a reviewed
-// pull request that says why the theme needs more than tokens and chrome rules.
+// 1.5 KB gzipped per theme.css, measured without comments, so a comment never uses up the budget. Spruce's was 556
+// bytes, comments included, when the cap was set (2026-12-01). Raise it only in a reviewed pull request that says why
+// the theme needs more than tokens and chrome rules.
 const capBytes = 1536;
 
 // Block at-rules a theme.css may use. Anything else, and every statement at-rule but @charset (so no @import), is refused.
@@ -60,9 +61,15 @@ export function selectorProblem(selector) {
   return null;
 }
 
+/** The stylesheet with its comments removed, as the chrome check and the size check both read it. */
+export const withoutComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+/** The size the cap is checked against: the file gzipped without its comments, which the built stylesheet drops too. */
+export const gzippedSize = (css) => gzipSync(withoutComments(css)).length;
+
 /** Every problem in a theme stylesheet: refused at-rules, and selectors at any nesting depth that leave the chrome. */
 export function themeCssProblems(css) {
-  const source = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const source = withoutComments(css);
   const problems = [];
   const stack = [];
   let buffer = '';
@@ -107,10 +114,27 @@ for (const theme of themes) {
   });
 
   test(`${theme}: theme.css is at most ${capBytes} bytes gzipped`, () => {
-    const size = gzipSync(css).length;
-    assert.ok(size <= capBytes, `theme.css is ${size} bytes gzipped`);
+    const size = gzippedSize(css);
+    assert.ok(size <= capBytes, `theme.css is ${size} bytes gzipped, measured without comments`);
   });
 }
+
+test('the size limit counts rules, not comments', () => {
+  // Varied text, so gzip cannot fold it into a few bytes.
+  const comment =
+    '/* Why this rule exists: the mark sits 0.4em before the wordmark, the band keeps 4.5:1 contrast on 3 themes, ' +
+    'focus rings stay 2px wide at 200% zoom, the footer links wrap at 18rem, the notice keeps its role, and the ' +
+    'header stripe uses the accent token #7 so a theme can retune it without touching this file (see ADR 0024). */';
+  for (const theme of themes) {
+    const css = readFileSync(new URL(`../src/themes/${theme}/theme.css`, import.meta.url), 'utf8');
+    const size = gzippedSize(css);
+    const afterFirstRule = css.indexOf('}') + 1;
+    const commented = comment + css.slice(0, afterFirstRule) + comment + css.slice(afterFirstRule);
+    assert.equal(gzippedSize(commented), size, `${theme}: a comment changed the measured size`);
+    const withRule = `${css}.c-footer__extra-probe{outline:3px dotted currentColor}`;
+    assert.ok(gzippedSize(withRule) > size, `${theme}: a rule did not change the measured size`);
+  }
+});
 
 test('the chrome check refuses everything that reaches outside the chrome', () => {
   for (const probe of [
