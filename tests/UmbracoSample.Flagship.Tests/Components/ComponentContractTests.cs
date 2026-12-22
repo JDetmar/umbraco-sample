@@ -92,9 +92,36 @@ public sealed class ComponentContractTests
     }
 
     [Theory]
+    [InlineData("<ul><li><p>One</p></li></ul><p></p>", "<ul><li><p>One</p></li></ul>")]
+    [InlineData("<p></p>\n<h2>Heading</h2><p>Text</p>", "<h2>Heading</h2><p>Text</p>")]
+    [InlineData("<blockquote><p>Quote</p></blockquote><p>&nbsp;</p><p><br></p>\n", "<blockquote><p>Quote</p></blockquote>")]
+    [InlineData("<p>One</p><p></p><p>Two</p>", "<p>One</p><p></p><p>Two</p>")]
+    [InlineData("<p>Only</p>", "<p>Only</p>")]
+    public void Rich_text_drops_empty_paragraphs_at_either_end_of_the_text(string markup, string expected)
+    {
+        var text = ComponentMapper.Map(new FakeBlockSource(ComponentMapper.RichTextAlias).With("text", markup))
+            .ShouldBeOfType<RichTextModel>();
+
+        text.Html.ToString().ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Rich_text_keeps_a_long_run_of_white_space_between_paragraphs()
+    {
+        var spaces = new string(' ', 10_000);
+        var markup = "<p>Text</p>" + spaces + "<p>More</p><p></p>";
+
+        var text = ComponentMapper.Map(new FakeBlockSource(ComponentMapper.RichTextAlias).With("text", markup))
+            .ShouldBeOfType<RichTextModel>();
+
+        text.Html.ToString().ShouldBe("<p>Text</p>" + spaces + "<p>More</p>");
+    }
+
+    [Theory]
     [InlineData("  ")]
     [InlineData("<p></p>")]
     [InlineData("<p>&nbsp;</p>\n<p> </p>")]
+    [InlineData("<p></p><p><br></p>\n<p>&nbsp;<br /></p>")]
     public void Rich_text_without_visible_text_is_not_rendered(string markup) =>
         ComponentMapper.Map(new FakeBlockSource(ComponentMapper.RichTextAlias).With("text", markup)).ShouldBeNull();
 

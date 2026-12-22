@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Html;
 using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Web;
@@ -41,6 +42,12 @@ public sealed partial class PeopleCatalog(OfficeCatalog offices, IUmbracoContext
             && Text(person.Value<string>("shortBio")) is not null;
     }
 
+    /// <summary>
+    /// The person's full bio as the bio page renders it, by the rule every rich text field follows, or null when it has no
+    /// visible text. Separate from <see cref="Build"/> so it can be tested without a published content tree.
+    /// </summary>
+    public static IHtmlContent? FullBio(IBlockSource person) => ComponentMapper.VisibleHtml(person, "fullBio");
+
     private PersonModel? Build(IPublishedContent person, bool withOffices)
     {
 
@@ -58,7 +65,7 @@ public sealed partial class PeopleCatalog(OfficeCatalog offices, IUmbracoContext
             return null;
         }
 
-        var fullBio = source.Html("fullBio") is { } html && ComponentMapper.HasVisibleText(html.ToString() ?? string.Empty) ? html : null;
+        var fullBio = FullBio(source);
 
         return new PersonModel(
             person.Id,

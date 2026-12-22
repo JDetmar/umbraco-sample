@@ -85,4 +85,13 @@ public sealed class PeopleAndOfficeContractTests
     [Fact]
     public void Leadership_with_one_group_is_a_plain_list() =>
         new LeadershipModel(Guid.NewGuid(), null, [new PeopleGroupModel("Board", [])]).AsTabs.ShouldBeFalse();
+
+    [Fact]
+    public void A_full_bio_drops_empty_paragraphs_at_either_end_of_its_text() =>
+        PeopleCatalog.FullBio(new FakeBlockSource(PeopleFields.PersonAlias).With("fullBio", "<p></p><p>Text</p><ul><li>Item</li></ul><p>&nbsp;</p>"))
+            .ShouldNotBeNull().ToString().ShouldBe("<p>Text</p><ul><li>Item</li></ul>");
+
+    [Fact]
+    public void A_full_bio_of_only_empty_paragraphs_is_not_rendered() =>
+        PeopleCatalog.FullBio(new FakeBlockSource(PeopleFields.PersonAlias).With("fullBio", "<p></p><p>&nbsp;</p>")).ShouldBeNull();
 }
