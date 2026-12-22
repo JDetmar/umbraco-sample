@@ -73,7 +73,13 @@ test('the size reader reads a progressive JPEG, past a comment', () => {
   assert.deepEqual(imageSize(jpeg(SOI, APP0, COM, sof(0xc2)), 'progressive.jpg'), { width: 1200, height: 675 });
 });
 
+test('the size reader skips FF fill bytes before a marker', () => {
+  assert.deepEqual(imageSize(jpeg(SOI, APP0, DQT, [0xff], sof(0xc0)), 'filled.jpg'), { width: 1200, height: 675 });
+  assert.deepEqual(imageSize(jpeg(SOI, [0xff, 0xff], APP0, COM, [0xff], sof(0xc2)), 'filled.jpg'), { width: 1200, height: 675 });
+});
+
 const failures = [
+  ['a JPEG that ends in fill bytes', () => jpeg(SOI, APP0, [0xff, 0xff]), /ends inside a marker/],
   ['an extended sequential JPEG (SOF1)', () => jpeg(SOI, APP0, sof(0xc1)), /SOF1/],
   ['a lossless JPEG (SOF3)', () => jpeg(SOI, APP0, sof(0xc3)), /SOF3/],
   ['a segment length of 1', () => jpeg(SOI, [0xff, 0xe0, 0x00, 0x01], sof(0xc0)), /length 1, under 2/],

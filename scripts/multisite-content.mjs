@@ -42,7 +42,7 @@ export async function loadSites(folder = SITES_FOLDER) {
     if (typeof write !== 'function') throw new Error(`${file}: exports no write function`);
     const same = sites.find((other) => other.sort === site.sort);
     if (same) throw new Error(`${same.name}.mjs and ${file} both have sort ${site.sort}`);
-    sites.push({ name, ...site, write });
+    sites.push({ ...site, name, write });
   }
   return sites.sort((a, b) => a.sort - b.sort);
 }

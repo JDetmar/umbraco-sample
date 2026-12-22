@@ -59,8 +59,11 @@ test("no hostname is committed: the host's uSync folder holds only content, medi
   assert.deepEqual(settings.uSync.Sets.Default.DisabledHandlers, ['DomainHandler']);
 });
 
-test('the site modules are site-a and site-b, in their sort order', () => {
-  assert.deepEqual(sites.map((s) => [s.name, s.sort]), [['site-a', 0], ['site-b', 1]]);
+test('every module in scripts/sites is a site, named by its file, in sort order', () => {
+  const names = readdirSync(SITES_FOLDER).filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -'.mjs'.length));
+  assert.deepEqual(sites.map((s) => s.name).sort(), names.sort());
+  assert.ok(sites.length > 0, 'there are site modules');
+  for (let i = 1; i < sites.length; i++) assert.ok(sites[i - 1].sort < sites[i].sort, `${sites[i - 1].name} sorts before ${sites[i].name}`);
 });
 
 test('every site module\'s files meet the rules: unique keys, own root, marker word, fictional contact details', () => {
@@ -125,6 +128,7 @@ test('a third site in a folder of modules is generated with no edit to the gener
   mkdirSync(join(media, 'site-c'), { recursive: true });
   copyFileSync(join(SITES_FOLDER, 'site-a.mjs'), join(folder, 'site-a.mjs'));
   copyFileSync(join(SITES_FOLDER, 'site-b.mjs'), join(folder, 'site-b.mjs'));
+  const two = await generate(SCHEMA_USYNC, { sites: folder, seedMedia: media });
   writeFileSync(join(folder, 'site-c.mjs'), SITE_C);
   writeFileSync(join(media, 'site-c', 'boat.png'), png());
 
@@ -145,8 +149,8 @@ test('a third site in a folder of modules is generated with no edit to the gener
   assert.equal(/<Parent Key="([^"]+)">/.exec(item)[1], siteKeys('site-c').media);
   assert.match(three.get('Media/site-c-media.config'), /<SortOrder>2<\/SortOrder>/);
 
-  for (const [path, text] of files) assert.equal(three.get(path), text, `${path} is the same as from scripts/sites`);
-  assert.equal(three.size, files.size + 4);
+  for (const [path, text] of two) assert.equal(three.get(path), text, `${path} is the same as without site-c`);
+  assert.equal(three.size, two.size + 4);
 
   siteRules(three, await loadSites(folder));
 });

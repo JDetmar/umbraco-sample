@@ -20,8 +20,10 @@ function pngSize(bytes, name) {
 function jpegSize(bytes, name) {
   let at = 2;
   while (at < bytes.length) {
-    if (at + 2 > bytes.length) throw new Error(`${name}: the JPEG ends inside a marker at byte ${at}`);
     if (bytes[at] !== 0xff) throw new Error(`${name}: no JPEG marker at byte ${at}`);
+    // Any number of FF fill bytes may come before a marker (ITU-T T.81, B.1.1.2): the marker code is the first byte after them.
+    while (at + 1 < bytes.length && bytes[at + 1] === 0xff) at += 1;
+    if (at + 2 > bytes.length) throw new Error(`${name}: the JPEG ends inside a marker at byte ${at}`);
     const marker = bytes[at + 1];
     if (at + 4 > bytes.length) throw new Error(`${name}: the JPEG ends inside a segment length at byte ${at + 2}`);
     const length = bytes.readUInt16BE(at + 2);
