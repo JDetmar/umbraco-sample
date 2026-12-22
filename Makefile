@@ -16,13 +16,14 @@ $(error ISOLATED must be 1 or unset, not '$(ISOLATED)')
 endif
 # The admin password comes only from the AppHost's user secret (CLAUDE.md); nothing here passes it.
 # --dry-run for scripts/run-steps.sh under make -n (or -kn, --just-print): the step lists' recipes name $(MAKE), so Make
-# runs them even then; the runner then passes -n to each sub-make, which only prints its commands. A recursive = so the
-# flags are read when the recipe runs. MFLAGS is read too, because a command-line MAKEFLAGS= empties MAKEFLAGS but not
-# MFLAGS. Only the group of single-letter flags, such as -kn, is searched for n: it comes first when there is one, and
-# without one the first word is a long option or one with an operand (--no-print-directory, -Iinclude, -j2), whose text
-# can hold an n that is not -n.
-SHORT_FLAGS = $(filter-out --% -C% -E% -f% -I% -j% -l% -o% -O% -W%,$(firstword $(1)))
-DRY_RUN = $(if $(findstring n,$(call SHORT_FLAGS,-$(MAKEFLAGS)) $(call SHORT_FLAGS,$(MFLAGS))),--dry-run)
+# runs them even then. n counts only in the first word of the flags, the group of single-letter ones such as -kn, or as
+# the word -n, which Make 3.81, the one macOS ships, puts after a long option. With no such group, the first word can be
+# a long option, an option with an operand (-Iinclude) or, in 3.81, a command-line variable (GITLEAKS=/path), whose text
+# can hold an n that is not -n: taking one for -n would report a run that checked nothing. A recursive = so the flags
+# are read when the recipe runs.
+FIRST_FLAGS = $(firstword -$(MAKEFLAGS))
+SHORT_FLAGS = $(if $(findstring =,$(FIRST_FLAGS)),,$(filter-out --% -C% -E% -f% -I% -j% -l% -o% -O% -W%,$(FIRST_FLAGS)))
+DRY_RUN = $(if $(findstring n,$(SHORT_FLAGS))$(filter -n,$(MAKEFLAGS)),--dry-run)
 ASPIRE_RUN := dotnet aspire run --apphost src/UmbracoSample.AppHost/UmbracoSample.AppHost.csproj$(if $(ISOLATED), --isolated)
 
 .PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test test-scripts coverage-report mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init

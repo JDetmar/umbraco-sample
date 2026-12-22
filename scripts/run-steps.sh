@@ -13,8 +13,7 @@
 # so no later step starts. This script does not signal, track or time out any process.
 #
 # --dry-run is passed under make -n: each step is still invoked, as "<command> -n <step>", so its sub-make only prints
-# its commands even when a command-line MAKEFLAGS= has dropped -n from what it inherits, and a step that succeeds is
-# reported as listed, never as passed.
+# its commands, and a step that succeeds is reported as listed, never as passed.
 #
 # Bash 3.2 only (the version macOS ships): no associative arrays, mapfile, wait -n or case conversion, and no expansion
 # of an array that can be empty. No -e: a failing step must not end the run.

@@ -177,10 +177,12 @@ async function makeWithStubTools(args, env = {}) {
     const allowlistCheck = join(dir, 'scripts', 'secrets-allowlist-check.sh');
     writeFileSync(allowlistCheck, `#!/usr/bin/env bash\necho secrets-allowlist-check >> "${join(dir, 'ran')}"\n`, { mode: 0o755 });
 
+    // Removed, not emptied: Make 3.81 (macOS) keeps an empty MAKEFLAGS from the environment and drops its own flags.
+    const { MAKEFLAGS, MFLAGS, MAKELEVEL, ...outside } = process.env;
     const result = await new Promise((resolve) => {
-      execFile('make', ['--no-print-directory', ...args], {
+      execFile('make', args, {
         cwd: dir,
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITLEAKS: join(bin, 'gitleaks'), MAKEFLAGS: '', MFLAGS: '', MAKELEVEL: '', ...env },
+        env: { ...outside, PATH: `${bin}:${process.env.PATH}`, GITLEAKS: join(bin, 'gitleaks'), ...env },
         timeout: 50_000,
       }, (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }));
     });
@@ -201,9 +203,8 @@ function assertEveryStep(result, status) {
   for (const step of fakeTestSteps) assert.equal(fastTests.get(step), status, `test: ${step}`);
 }
 
-// A command-line MAKEFLAGS= empties MAKEFLAGS but leaves -n in force, so the dry run must still run no tool and report
-// no step as passed (ES-037, ES-052).
-for (const args of [['-n', 'validate', 'MAKEFLAGS='], ['-I', 'include', '-n', 'validate', 'MAKEFLAGS=']]) {
+// Under -n in any form, no tool runs and no step is reported as passed (ES-037, ES-052).
+for (const args of [['-n', 'validate'], ['-kn', 'validate', 'GITLEAKS=/opt/scanner'], ['-I', 'include', '-n', 'validate']]) {
   test(`make ${args.join(' ')} runs no tool and reports every step as listed`, { timeout: 60_000 }, async () => {
     const result = await makeWithStubTools(args);
     assert.deepEqual(result.ran, [], `the dry run ran tools: ${result.ran.join(' ')}`);
@@ -212,11 +213,13 @@ for (const args of [['-n', 'validate', 'MAKEFLAGS='], ['-I', 'include', '-n', 'v
   });
 }
 
-// An option with an operand, such as -I include, has an n in its text but is not -n: validate must run the checks and
-// report them as passed, not as a dry run (ES-037, ES-052).
+// An option with an operand, such as -I include, or a variable has an n in its text but is not -n: validate must run the
+// checks and report them as passed, not as a dry run (ES-037, ES-052).
 for (const [label, args, env] of [
   ['make -I include validate', ['-I', 'include', 'validate'], {}],
   ['MAKEFLAGS=-Iinclude make validate', ['validate'], { MAKEFLAGS: '-Iinclude' }],
+  // Make 3.81 leaves a command-line variable as the first word of its flags; set by hand here, so any Make tests it.
+  ['a variable first in the flags: make validate', ['validate', 'MAKEFLAGS=SCANNER=/opt/n'], {}],
 ]) {
   test(`${label} runs the checks and reports every step as passed`, { timeout: 60_000 }, async () => {
     const result = await makeWithStubTools(args, env);
