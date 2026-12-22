@@ -11,7 +11,7 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0005](ADR-0005-test-stack.md) | Test stack | Accepted |
 | [0006](ADR-0006-dependency-policy.md) | Dependency policy | Accepted |
 | [0007](ADR-0007-front-end-build.md) | Front-end build: design tokens and one stylesheet, built outside the image | Accepted |
-| [0008](ADR-0008-security-headers-and-third-party-allowlist.md) | Security headers, content security policy and the third-party allowlist | Accepted |
+| [0008](ADR-0008-security-headers-and-third-party-allowlist.md) | Security headers, content security policy and the third-party allowlist | Accepted; upload consequence amended for MP4 by 0039 |
 | [0009](ADR-0009-redirect-map-and-domain-project.md) | Redirect map as a parsed file, and a domain project for real logic | Accepted |
 | [0010](ADR-0010-azure-environment-design.md) | Azure environment design: Container Apps, Azure SQL, Key Vault and managed identity per environment | Accepted |
 | [0011](ADR-0011-stay-on-lts-releases.md) | Stay on long-term support releases of .NET and Umbraco | Accepted |
@@ -41,6 +41,7 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0035](ADR-0035-issue-driven-factory-runs.md) | Issue-driven factory runs, gated on `make validate`, opening draft pull requests the owner merges | Accepted; merging of safe Dependabot updates amended by 0038 |
 | [0036](ADR-0036-required-checks-without-the-up-to-date-rule.md) | Required checks without the up-to-date rule, so pull requests merge without updating from `main` (amends 0016) | Accepted |
 | [0038](ADR-0038-unattended-merge-of-safe-dependabot-updates.md) | The factory's `deps` workflow merges safe patch and minor Dependabot updates once their checks pass (amends 0035) | Accepted |
+| [0039](ADR-0039-editor-uploaded-video-checked-at-upload.md) | Editors upload short MP4 video, checked at upload and served from the site's own origin (amends 0008) | Accepted |
 
 New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`; a policy test checks the name and that this index lists the file.
 
