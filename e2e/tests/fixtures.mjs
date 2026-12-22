@@ -30,10 +30,12 @@ export const test = base.extend({
 export { expect };
 
 /**
- * Fails unless the page links the stylesheet of `theme` (docs/themes.md). Every test that renders a page in a theme
- * other than spruce calls it first, so a theme hostname the running AppHost does not map, which falls back to spruce,
- * fails the test instead of being scanned, or approved as a baseline, under another theme's name.
+ * Fails unless the page's one stylesheet link is the bundle of `theme` (docs/themes.md): its path ends at `.css`,
+ * with or without the version query the layout appends. The page loops in the visual, accessibility and
+ * layout-stability specs call it for every page, spruce included, and the themed tests call it for their theme. A page
+ * that is not the site, or a theme hostname the running AppHost does not map, which falls back to spruce, therefore
+ * fails the test instead of being scanned, or approved as a baseline.
  */
 export async function expectTheme(page, theme) {
-  await expect(page.locator('link[rel="stylesheet"]')).toHaveAttribute('href', new RegExp(`^/dist/site-${theme}\\.css`));
+  await expect(page.locator('link[rel="stylesheet"]')).toHaveAttribute('href', new RegExp(`^/dist/site-${theme}\\.css(\\?|$)`));
 }
