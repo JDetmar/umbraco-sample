@@ -598,9 +598,62 @@ public sealed record ImageModel(string Url, string Alt, int? Width = null, int? 
     public const int DefaultWidth = 1600;
 
     /// <summary>
+    /// The smaller widths every content image offers below the one it is requested at: a phone needs 400 or 800, and a
+    /// common desktop screen, whose column is at most 74rem (1184 px), needs 1200 rather than the full 1600, which is
+    /// for screens of two pixels per CSS pixel. Cards (800) and portraits (480) keep the ones below their own request.
+    /// Each view gives the <c>sizes</c> that matches its stylesheet, such as <see cref="ColumnSizes"/>.
+    /// </summary>
+    public static readonly IReadOnlyList<int> CandidateWidths = [400, 800, 1200];
+
+    /// <summary>
+    /// The <c>sizes</c> of an image drawn across the page's column (<c>image.css</c>): at most 74rem (76rem less its
+    /// padding), otherwise the viewport's width, which errs a little wide so the browser never picks a file that is too
+    /// small.
+    /// </summary>
+    public const string ColumnSizes = "(min-width: 76rem) 74rem, 100vw";
+
+    /// <summary>
+    /// The <c>sizes</c> of the hero's and media and text's image (<c>hero.css</c>, <c>media-text.css</c>): half the
+    /// column from 48rem, at most 37rem, and the viewport's width below 48rem, where it stacks. Errs wide: a desktop
+    /// column draws it at 544 or 576 px.
+    /// </summary>
+    public const string HalfColumnSizes = "(min-width: 76rem) 37rem, (min-width: 48rem) 50vw, 100vw";
+
+    /// <summary>
+    /// The <c>sizes</c> of an article or page card's image (<c>articles.css</c>, <c>offerings.css</c>): one card in a
+    /// grid of 18rem-minimum columns, three of them at most 24rem in the full column, two from 42rem (a 608 px grid
+    /// with the page's padding and a classic scrollbar), one below. Errs wide: three columns draw it at 309 px.
+    /// </summary>
+    public const string CardSizes = "(min-width: 76rem) 24rem, (min-width: 42rem) 50vw, 100vw";
+
+    /// <summary>
+    /// The <c>sizes</c> of a person card's photo (<c>people-offices.css</c>): one card in a grid of 14rem-minimum
+    /// columns, four of them at most 18rem in the full column, two from 34rem (a 480 px grid with the page's padding
+    /// and a classic scrollbar), one below. Errs wide: four columns draw it at 272 px.
+    /// </summary>
+    public const string PersonCardSizes = "(min-width: 76rem) 18rem, (min-width: 34rem) 50vw, 100vw";
+
+    /// <summary>
+    /// The <c>sizes</c> of an article page's image (<c>articles.css</c>): at most the text measure, 68ch, which the
+    /// body text draws at 729 px; 50rem errs wide.
+    /// </summary>
+    public const string ArticleSizes = "(min-width: 50rem) 50rem, 100vw";
+
+    /// <summary>The <c>sizes</c> of a person page's photo (<c>people-offices.css</c>, <c>.c-person__photo</c>).</summary>
+    public const string PortraitSizes = "12rem";
+
+    /// <summary>
+    /// The width an image requested at <paramref name="requestedWidth"/> is served at when its file is
+    /// <paramref name="nativeWidth"/> pixels wide: the smaller of the two, so the image pipeline never enlarges a file,
+    /// or the requested width when the file's width is unknown or not positive.
+    /// </summary>
+    public static int ServedWidth(int requestedWidth, int? nativeWidth) =>
+        nativeWidth is > 0 ? Math.Min(requestedWidth, nativeWidth.Value) : requestedWidth;
+
+    /// <summary>
     /// The size an image of <paramref name="width"/> by <paramref name="height"/> pixels is served at when requested at
-    /// <paramref name="requestedWidth"/>: the crop URL asks ImageSharp for that width, so it is that width and the
-    /// height that keeps the aspect ratio. Only the ratio matters for layout, because stylesheets size images with
+    /// <paramref name="requestedWidth"/>: the crop URL asks ImageSharp for <see cref="ServedWidth"/>, the requested
+    /// width or the file's own when that is narrower, so it is that width and the height that keeps the aspect ratio. Only the ratio matters for layout, because stylesheets size images with
     /// <c>height: auto</c> or a set height. Null when the size is unknown or not positive.
     /// </summary>
     public static (int Width, int Height)? ServedSize(int? width, int? height, int requestedWidth)
@@ -610,8 +663,9 @@ public sealed record ImageModel(string Url, string Alt, int? Width = null, int? 
             return null;
         }
 
-        var scaled = (int)Math.Round(height.Value * (double)requestedWidth / width.Value, MidpointRounding.AwayFromZero);
-        return (requestedWidth, Math.Max(1, scaled));
+        var served = ServedWidth(requestedWidth, width);
+        var scaled = (int)Math.Round(height.Value * (double)served / width.Value, MidpointRounding.AwayFromZero);
+        return (served, Math.Max(1, scaled));
     }
 
     /// <summary>
@@ -622,4 +676,23 @@ public sealed record ImageModel(string Url, string Alt, int? Width = null, int? 
         string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(alt)
             ? null
             : new ImageModel(url, alt.Trim(), size?.Width, size?.Height, string.IsNullOrWhiteSpace(srcSet) ? null : srcSet);
+
+    /// <summary>
+    /// The widths to offer in a <c>srcset</c> for an image requested at <paramref name="requestedWidth"/> whose file is
+    /// <paramref name="nativeWidth"/> pixels wide (null when unknown): every one of <paramref name="widths"/> below both,
+    /// in order, then the smaller of the two. The file's own width ends the list when it is the smaller, so no screen is
+    /// sent a copy enlarged beyond it. Empty when that leaves one width, because a <c>srcset</c> of one candidate offers
+    /// nothing the <c>src</c> does not.
+    /// </summary>
+    public static IReadOnlyList<int> SrcSetWidths(IReadOnlyList<int>? widths, int requestedWidth, int? nativeWidth)
+    {
+        if (widths is null || requestedWidth <= 0)
+        {
+            return [];
+        }
+
+        var limit = ServedWidth(requestedWidth, nativeWidth);
+        List<int> candidates = [.. widths.Where(width => width > 0 && width < limit).Distinct().Order(), limit];
+        return candidates.Count < 2 ? [] : candidates;
+    }
 }

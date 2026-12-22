@@ -31,7 +31,7 @@ public sealed class OfferingCatalog(ArticleCatalog articles, PeopleCatalog peopl
             Text(page.Value<string>("title")) ?? page.Name,
             page.Url(),
             Text(source.Text("summary")),
-            source.Image("listingImage", ArticleCatalog.CardImageWidth));
+            source.Image("listingImage", ArticleCatalog.CardImageWidth, ImageModel.CandidateWidths));
     }
 
     /// <summary>The landing page's child grid, or null when it is switched off or there is no child page to show.</summary>

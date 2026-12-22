@@ -73,7 +73,7 @@ public sealed partial class PeopleCatalog(OfficeCatalog offices, IUmbracoContext
             Text(person.Value<string>("title")) ?? person.Name,
             person.Url(),
             jobTitle,
-            source.Image("photo", PeopleFields.PhotoWidth),
+            source.Image("photo", PeopleFields.PhotoWidth, ImageModel.CandidateWidths),
             shortBio,
             fullBio,
             ContactModel.EmailLink(source.Text("email")),
