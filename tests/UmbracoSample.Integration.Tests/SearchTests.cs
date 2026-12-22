@@ -216,7 +216,8 @@ public sealed partial class SearchTests(SiteFixture site)
     /// <summary>
     /// Both hosts limit searches per client on Umbraco's own route for the search page (docs/components/search.md,
     /// Limits): one client's searches past the limit get 429 and are not cached, while its bare search page still
-    /// loads. The client is a random address behind this run's Front Door ID, so no other test shares its window.
+    /// loads. The client is a random address behind this run's Front Door ID, so no other test shares its window. Every
+    /// request shares a deadline of one window, started before the client's first search, so the counts cannot span a reset.
     /// </summary>
     [Theory]
     [InlineData("web", null)]
@@ -225,22 +226,24 @@ public sealed partial class SearchTests(SiteFixture site)
     {
         var client = host == "web" ? site.Web : site.MultiSite;
         var address = $"10.{Random.Shared.Next(0, 256)}.{Random.Shared.Next(0, 256)}.{Random.Shared.Next(1, 255)}";
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        deadline.CancelAfter(SiteFixture.SearchWindow);
 
         for (var i = 0; i < SiteFixture.SearchPermitLimit; i++)
         {
-            using var allowed = await SendAsync(client, hostname, address, Search + "?q=zzyzx");
+            using var allowed = await SendAsync(client, hostname, address, Search + "?q=zzyzx", deadline.Token);
             allowed.StatusCode.ShouldBe(HttpStatusCode.OK, $"search {i + 1} on {host}");
         }
 
-        using var refused = await SendAsync(client, hostname, address, Search + "?q=zzyzx");
+        using var refused = await SendAsync(client, hostname, address, Search + "?q=zzyzx", deadline.Token);
         refused.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests, host);
         refused.Headers.CacheControl!.NoStore.ShouldBeTrue();
 
-        using var bare = await SendAsync(client, hostname, address, Search);
+        using var bare = await SendAsync(client, hostname, address, Search, deadline.Token);
         bare.StatusCode.ShouldBe(HttpStatusCode.OK, "the bare search page is never limited");
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpClient client, string? hostname, string address, string path)
+    private async Task<HttpResponseMessage> SendAsync(HttpClient client, string? hostname, string address, string path, CancellationToken deadline)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
         if (hostname is not null)
@@ -250,7 +253,14 @@ public sealed partial class SearchTests(SiteFixture site)
 
         request.Headers.Add("X-Azure-FDID", site.FrontDoorId);
         request.Headers.Add("X-Azure-ClientIP", address);
-        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+        try
+        {
+            return await client.SendAsync(request, deadline);
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested && !TestContext.Current.CancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"The searches took longer than one rate-limit window ({SiteFixture.SearchWindow}), so the counts would no longer be in one window.");
+        }
     }
 
     /// <summary>

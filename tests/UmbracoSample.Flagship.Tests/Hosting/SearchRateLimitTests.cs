@@ -21,6 +21,10 @@ namespace UmbracoSample.Flagship.Tests.Hosting;
 /// and placed in the pipeline as the hosts do. A stand-in for Umbraco's route transformer sets the route values after
 /// routing: <c>/search/</c> renders the search results template and <c>/about/</c> another one. The connection is always
 /// loopback here, so distinct clients are made with the Front Door headers.
+/// <para>
+/// Each test's requests share a deadline of one window from the moment the site starts, before any client's window can
+/// begin, so its counts can only pass within one window: a slow runner fails on the deadline, never on a reset window.
+/// </para>
 /// </summary>
 public sealed class SearchRateLimitTests
 {
@@ -123,7 +127,7 @@ public sealed class SearchRateLimitTests
     public async Task An_invalid_setting_stops_the_site(string key, string value) =>
         await Should.ThrowAsync<OptionsValidationException>(async () => await (await Site.Start((key, value))).DisposeAsync());
 
-    private sealed class Site(WebApplication app, HttpClient http) : IAsyncDisposable
+    private sealed class Site(WebApplication app, HttpClient http, CancellationTokenSource deadline, TimeSpan window) : IAsyncDisposable
     {
         public static async Task<Site> Start(params (string Key, string Value)[] settings)
         {
@@ -137,6 +141,8 @@ public sealed class SearchRateLimitTests
             }
 
             builder.Configuration.AddInMemoryCollection(configuration);
+            // Started before the limiter exists, so it ends no later than the first window of any client.
+            var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
             builder.Services.AddSearchRateLimit(builder.Configuration);
             var app = builder.Build();
             app.UseRouting();
@@ -156,12 +162,15 @@ public sealed class SearchRateLimitTests
             }
             catch
             {
+                deadline.Dispose();
                 await app.DisposeAsync();
                 throw;
             }
 
+            var window = app.Services.GetRequiredService<IOptions<SearchRateLimitOptions>>().Value.Window;
+            deadline.CancelAfter(window);
             var address = app.Services.GetRequiredService<IServer>().Features.GetRequiredFeature<IServerAddressesFeature>().Addresses.First();
-            return new Site(app, new HttpClient { BaseAddress = new Uri(address) });
+            return new Site(app, new HttpClient { BaseAddress = new Uri(address), Timeout = Timeout.InfiniteTimeSpan }, deadline, window);
         }
 
         public async Task Exhaust(string path, params (string Name, string Value)[] headers)
@@ -180,12 +189,20 @@ public sealed class SearchRateLimitTests
                 request.Headers.Add(name, value);
             }
 
-            return await http.SendAsync(request, TestContext.Current.CancellationToken);
+            try
+            {
+                return await http.SendAsync(request, deadline.Token);
+            }
+            catch (OperationCanceledException) when (deadline.IsCancellationRequested && !TestContext.Current.CancellationToken.IsCancellationRequested)
+            {
+                throw new TimeoutException($"The requests took longer than one rate-limit window ({window}), so the counts would no longer be in one window.");
+            }
         }
 
         public async ValueTask DisposeAsync()
         {
             http.Dispose();
+            deadline.Dispose();
             await app.DisposeAsync();
         }
     }
