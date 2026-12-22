@@ -195,6 +195,7 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
             parts[0].ShouldStartWith("/media/fixtures/photograph.jpg?", Case.Sensitive, parts[0]);
             parts[0].ShouldContain($"width={parts[1][..^1]}&", Case.Sensitive, parts[0]);
             parts[0].ShouldContain("format=webp", Case.Sensitive, parts[0]);
+            parts[0].ShouldContain("autoorient=true", Case.Sensitive, "a browser ignores the EXIF orientation of a WebP, so the pixels are turned");
             parts[0].ShouldContain("hmac=", Case.Sensitive, parts[0]);
         }
 

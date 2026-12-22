@@ -139,7 +139,7 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
         return candidates.Count == 0 || candidates.Contains(null) ? null : string.Join(", ", candidates);
     }
 
-    // The same image as WebP, the format option signed into each crop URL like the width: the srcset's widths, or the
+    // The same image as WebP, the format options signed into each crop URL like the width: the srcset's widths, or the
     // src's width alone when the image has no srcset. Null for a file that is not a JPEG (ImageModel.OffersWebp), or
     // without a crop URL.
     private static string? WebpSrcSet(MediaWithCrops media, string url, int width, IReadOnlyList<int> widths)
@@ -149,8 +149,8 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
             return null;
         }
 
-        const string option = "&" + ImageModel.WebpOption;
-        return widths.Count == 0 ? media.GetCropUrl(width: width, furtherOptions: option) : SrcSet(media, widths, option);
+        const string options = "&" + ImageModel.WebpOptions;
+        return widths.Count == 0 ? media.GetCropUrl(width: width, furtherOptions: options) : SrcSet(media, widths, options);
     }
 
     // Umbraco records an uploaded image's pixel size in these integer label properties; seeded media carry them in uSync.

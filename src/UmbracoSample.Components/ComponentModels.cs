@@ -669,8 +669,12 @@ public sealed record LinkModel(string Text, string Url, bool OpensInNewTab)
 /// </param>
 public sealed record ImageModel(string Url, string Alt, int? Width = null, int? Height = null, string? SrcSet = null, string? WebpSrcSet = null)
 {
-    /// <summary>The crop URL option that asks the image pipeline for WebP; ImageSharp, which Umbraco ships, encodes it.</summary>
-    public const string WebpOption = "format=webp";
+    /// <summary>
+    /// The crop URL options that ask the image pipeline for WebP; ImageSharp, which Umbraco ships, encodes it.
+    /// <c>autoorient</c> turns the pixels as the file's EXIF orientation says: browsers apply that tag to a JPEG but not
+    /// to a WebP, so without it a photograph from a phone could show on its side.
+    /// </summary>
+    public const string WebpOptions = "format=webp&autoorient=true";
 
     /// <summary>
     /// File types served as WebP as well: JPEG, the format of photographs. The image pipeline encodes WebP lossily, so a

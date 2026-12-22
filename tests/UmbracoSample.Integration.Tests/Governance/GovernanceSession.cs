@@ -67,10 +67,10 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
 
         /// <summary>
         /// The flagship's published pages: the published items in src/UmbracoSample.Flagship/uSync/v17/Content whose type
-        /// has the page composition (37 offices, 35 articles, 26 content pages, 15 services, 12 people, 9 industries,
+        /// has the page composition (37 offices, 35 articles, 27 content pages, 15 services, 12 people, 9 industries,
         /// 4 landing pages, 3 leadership pages, 2 office finders, 2 article listings, search and home).
         /// </summary>
-        public const int PublishedPages = 147;
+        public const int PublishedPages = 148;
     }
 
     private const string HealthCheckGroup = "/health-check-group/Content/check";
