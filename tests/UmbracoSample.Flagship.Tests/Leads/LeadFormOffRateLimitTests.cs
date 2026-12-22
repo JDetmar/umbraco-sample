@@ -39,7 +39,8 @@ public sealed class LeadFormOffRateLimitTests
 
         for (var i = 0; i < 10; i++)
         {
-            using var response = await http.PostAsync("/form", new StringContent(string.Empty), TestContext.Current.CancellationToken);
+            using var body = new StringContent(string.Empty);
+            using var response = await http.PostAsync("/form", body, TestContext.Current.CancellationToken);
             response.StatusCode.ShouldBe(HttpStatusCode.NotFound, "the form's own 404, never a 500 for a missing policy or a 429");
         }
     }

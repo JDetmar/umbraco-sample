@@ -431,12 +431,11 @@ public sealed class SiteInfrastructure
 
         // Without an edge the app sits behind the Container Apps ingress alone, so every visitor arrives from the
         // ingress's address. The per-client rate limits, the lead form's and site search's, then count the client the
-        // ingress appends to X-Forwarded-For (threat model 0002, T11). Never with an edge: behind Front Door that entry is
-        // the edge, and the site refuses to start with both settings (EdgeOptions).
-        if (!settings.EnableEdge)
-        {
-            siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Edge__TrustIngressForwardedFor", Value = "true" });
-        }
+        // ingress appends to X-Forwarded-For (threat model 0002, T11). Every stack is without an edge today: the
+        // constructor refuses enableEdge (DEV-010). When Front Door is declared, this setting must give way to the
+        // Front Door ID for those stacks: behind Front Door that entry is the edge, and the site refuses to start with
+        // both settings (EdgeOptions).
+        siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Edge__TrustIngressForwardedFor", Value = "true" });
 
         if (settings.MapStub)
         {
