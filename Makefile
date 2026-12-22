@@ -18,8 +18,11 @@ endif
 # --dry-run for scripts/run-steps.sh under make -n (or -kn, --just-print): the step lists' recipes name $(MAKE), so Make
 # runs them even then; the runner then passes -n to each sub-make, which only prints its commands. A recursive = so the
 # flags are read when the recipe runs. MFLAGS is read too, because a command-line MAKEFLAGS= empties MAKEFLAGS but not
-# MFLAGS. The filter-out stops a bare long option such as --no-print-directory from looking like -n.
-DRY_RUN = $(if $(or $(findstring n,$(filter-out --%,$(firstword -$(MAKEFLAGS)))),$(findstring n,$(filter-out --%,$(firstword $(MFLAGS))))),--dry-run)
+# MFLAGS. Only the group of single-letter flags, such as -kn, is searched for n: it comes first when there is one, and
+# without one the first word is a long option or one with an operand (--no-print-directory, -Iinclude, -j2), whose text
+# can hold an n that is not -n.
+SHORT_FLAGS = $(filter-out --% -C% -E% -f% -I% -j% -l% -o% -O% -W%,$(firstword $(1)))
+DRY_RUN = $(if $(findstring n,$(call SHORT_FLAGS,-$(MAKEFLAGS)) $(call SHORT_FLAGS,$(MFLAGS))),--dry-run)
 ASPIRE_RUN := dotnet aspire run --apphost src/UmbracoSample.AppHost/UmbracoSample.AppHost.csproj$(if $(ISOLATED), --isolated)
 
 .PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test test-scripts coverage-report mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init

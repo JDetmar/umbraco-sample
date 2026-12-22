@@ -158,15 +158,15 @@ test('a dry run passes -n to every step and reports each as listed, never as pas
 });
 
 // The real Makefile and runner, copied to a temporary folder with every tool the validate steps call replaced by a stub
-// that records its name. A command-line MAKEFLAGS= empties MAKEFLAGS but leaves -n in force, so the dry run must still
-// run no tool and report no step as passed (ES-037, ES-052).
-test('make -n validate MAKEFLAGS= runs no tool and reports every step as listed', { timeout: 60_000 }, async () => {
+// that records its name; runs make there with the given arguments and environment and returns the tools that ran.
+async function makeWithStubTools(args, env = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'run-steps-make-'));
   try {
     copyFileSync(join(root, 'Makefile'), join(dir, 'Makefile'));
     mkdirSync(join(dir, 'scripts'));
     copyFileSync(runner, join(dir, 'scripts', 'run-steps.sh'));
     mkdirSync(join(dir, 'frontend'));
+    mkdirSync(join(dir, 'include'));
     mkdirSync(join(dir, 'tests', 'Fake.Tests'), { recursive: true });
     writeFileSync(join(dir, 'tests', 'Fake.Tests', 'Fake.Tests.csproj'), '<Project />');
     const bin = join(dir, 'bin');
@@ -174,28 +174,57 @@ test('make -n validate MAKEFLAGS= runs no tool and reports every step as listed'
     for (const tool of ['dotnet', 'git', 'gitleaks', 'node', 'npm']) {
       writeFileSync(join(bin, tool), `#!/usr/bin/env bash\necho ${tool} >> "${join(dir, 'ran')}"\n`, { mode: 0o755 });
     }
+    const allowlistCheck = join(dir, 'scripts', 'secrets-allowlist-check.sh');
+    writeFileSync(allowlistCheck, `#!/usr/bin/env bash\necho secrets-allowlist-check >> "${join(dir, 'ran')}"\n`, { mode: 0o755 });
 
     const result = await new Promise((resolve) => {
-      execFile('make', ['--no-print-directory', '-n', 'validate', 'MAKEFLAGS='], {
+      execFile('make', ['--no-print-directory', ...args], {
         cwd: dir,
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MAKEFLAGS: '', MFLAGS: '', MAKELEVEL: '' },
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MAKEFLAGS: '', MFLAGS: '', MAKELEVEL: '', ...env },
         timeout: 50_000,
       }, (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }));
     });
-
     const ran = existsSync(join(dir, 'ran')) ? readFileSync(join(dir, 'ran'), 'utf8').split('\n').filter(Boolean) : [];
-    assert.deepEqual(ran, [], `the dry run ran tools: ${ran.join(' ')}`);
-    assert.equal(result.code, 0, result.stdout + result.stderr);
-    const validate = statuses(result.stdout, 'validate');
-    for (const step of validateNames) assert.equal(validate.get(step), 'listed', `validate: ${step}`);
-    const fastTests = statuses(result.stdout, 'test');
-    for (const step of ['test-project-Fake.Tests', 'test-scripts', 'coverage-report']) {
-      assert.equal(fastTests.get(step), 'listed', `test: ${step}`);
-    }
+    return { ...result, ran };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-});
+}
+
+const fakeTestSteps = ['test-project-Fake.Tests', 'test-scripts', 'coverage-report'];
+
+function assertEveryStep(result, status) {
+  assert.equal(result.code, 0, result.stdout + result.stderr);
+  const validate = statuses(result.stdout, 'validate');
+  for (const step of validateNames) assert.equal(validate.get(step), status, `validate: ${step}`);
+  const fastTests = statuses(result.stdout, 'test');
+  for (const step of fakeTestSteps) assert.equal(fastTests.get(step), status, `test: ${step}`);
+}
+
+// A command-line MAKEFLAGS= empties MAKEFLAGS but leaves -n in force, so the dry run must still run no tool and report
+// no step as passed (ES-037, ES-052).
+for (const args of [['-n', 'validate', 'MAKEFLAGS='], ['-I', 'include', '-n', 'validate', 'MAKEFLAGS=']]) {
+  test(`make ${args.join(' ')} runs no tool and reports every step as listed`, { timeout: 60_000 }, async () => {
+    const result = await makeWithStubTools(args);
+    assert.deepEqual(result.ran, [], `the dry run ran tools: ${result.ran.join(' ')}`);
+    assertEveryStep(result, 'listed');
+    assert.equal(lastLine(result.stdout), `validate: dry run, ${validateNames.length} steps listed, none run`);
+  });
+}
+
+// An option with an operand, such as -I include, has an n in its text but is not -n: validate must run the checks and
+// report them as passed, not as a dry run (ES-037, ES-052).
+for (const [label, args, env] of [
+  ['make -I include validate', ['-I', 'include', 'validate'], {}],
+  ['MAKEFLAGS=-Iinclude make validate', ['validate'], { MAKEFLAGS: '-Iinclude' }],
+]) {
+  test(`${label} runs the checks and reports every step as passed`, { timeout: 60_000 }, async () => {
+    const result = await makeWithStubTools(args, env);
+    for (const tool of ['dotnet', 'git', 'gitleaks', 'npm']) assert.ok(result.ran.includes(tool), `${tool} did not run`);
+    assertEveryStep(result, 'passed');
+    assert.equal(lastLine(result.stdout), 'validate: every step passed');
+  });
+}
 
 test('a usage error exits 2', async () => {
   assert.equal((await run(['validate', '<step>'])).code, 2);
