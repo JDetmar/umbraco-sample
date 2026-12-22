@@ -59,14 +59,33 @@ if [[ "${1:-}" == "--print-target" ]]; then
 fi
 
 # Behind a TLS-inspecting proxy, pass its CA bundle and proxy settings through to npm in the container.
-# Proxy values pass by name (-e NAME), so they never appear on the command line.
+# Proxy and bypass values pass by name (-e NAME), so they never appear on the command line. A proxy is set when any of
+# the four proxy names has a value.
 extra=()
 if [[ -n "${NODE_EXTRA_CA_CERTS:-}" && -f "${NODE_EXTRA_CA_CERTS}" ]]; then
   extra+=(-v "${NODE_EXTRA_CA_CERTS}:/etc/extra-ca.crt:ro" -e NODE_EXTRA_CA_CERTS=/etc/extra-ca.crt)
 fi
-for name in HTTPS_PROXY HTTP_PROXY NO_PROXY https_proxy http_proxy no_proxy; do
-  if [[ -n "${!name:-}" ]]; then extra+=(-e "$name"); fi
+proxy_set=false
+for name in HTTPS_PROXY HTTP_PROXY https_proxy http_proxy; do
+  if [[ -n "${!name:-}" ]]; then extra+=(-e "$name"); proxy_set=true; fi
 done
+# With a proxy, the container must still reach the site directly: it does so as site_host (host.docker.internal or
+# host.containers.internal off Linux), which the machine's NO_PROXY does not list. Each of NO_PROXY and no_proxy keeps
+# its own value (or the other's when it has none) and gets the site's names after it; '*' already bypasses everything.
+# With no proxy, neither is passed.
+bypass() {
+  case "$1" in
+    '*') printf '%s' '*' ;;
+    '') printf '%s' "localhost,.localhost,127.0.0.1,${site_host}" ;;
+    *) printf '%s' "$1,localhost,.localhost,127.0.0.1,${site_host}" ;;
+  esac
+}
+if [[ "$proxy_set" == true ]]; then
+  upper="$(bypass "${NO_PROXY:-${no_proxy:-}}")"
+  lower="$(bypass "${no_proxy:-${NO_PROXY:-}}")"
+  export NO_PROXY="$upper" no_proxy="$lower"
+  extra+=(-e NO_PROXY -e no_proxy)
+fi
 
 # Lighthouse runs the same readiness wait as Playwright's global setup (e2e/global-setup.mjs) first, so it never
 # audits listings that the start-up index rebuild has emptied or not yet filled.
