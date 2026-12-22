@@ -1,8 +1,0 @@
-# The owner's ruled one-liner `expectTheme(page, theme ?? flagshipTheme)` would have failed all eight multi-site pages in CI, because `pages.mjs` pushed them into `pages` without their site's `theme`.
-Kind: convention
-Source: https://github.com/JDetmar/umbraco-sample/issues/238 ; e2e/tests/pages.mjs (`multiSites`, the loop that pushes `site-a-*`/`site-b-*` into `pages`), e2e/tests/fixtures.mjs (`expectTheme`), e2e/tests/visual.spec.mjs, accessibility.spec.mjs, layout-stability.spec.mjs; .factory/run/plan.md; step plan_critique.plan
-
-- `pages` in `e2e/tests/pages.mjs` is not only flagship pages: it also holds the multi-site host's pages (home, news, article, not-found per site), and those render heather (site-a) or harbour (site-b), chosen by hostname, the not-found page included. Before this run those entries had no `theme`, so `theme ?? flagshipTheme` expected spruce on them.
-- The sandbox has no Docker, so `make e2e` cannot catch this; `make validate` passed either way. The only place it would have shown is the Playwright job on the PR.
-- What a later run should do: when an e2e change makes a check depend on a page entry's fields, read every producer of `pages` in `pages.mjs` (the flagship list, `themedScanPages`, the `multiSites` loop) and check each entry against the host config (`src/UmbracoSample.MultiSite/appsettings.json` for hostname-to-theme) before trusting an issue's proposed one-liner. Say in the plan when the ruling alone is not enough and why the extra change is the smallest fix; the critique and review accepted that here.
-- Since this run every `pages` entry the three page-loop specs open passes through `expectTheme`, so a new entry for a non-spruce page must carry its `theme` or the e2e job fails on it.

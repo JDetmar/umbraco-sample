@@ -1,7 +1,0 @@
-# In issue 242 the implement step silently left out one detail of the agreed plan (naming the default label "On this page" in the editor's guide), and the review had to find it and raise it as a "Consider".
-Kind: factory
-Source: https://github.com/JDetmar/umbraco-sample/issues/242 ; .factory/run/plan.md (step 2), .factory/run/review.md (Consider, ES-029); docs/editors.md (Headings); src/UmbracoSample.Views/Views/Partials/Components/InPageNav.cshtml (default label); steps implement_test.implement and implement_test.review.review
-
-- Plan step 2 said to use both the back-office name **In-page navigation** and the default visible label "On this page". The implemented paragraph uses only the back-office name. The implement summary listed what it wrote but did not say it had left part of a plan step out. The review (codex gpt-6.2-sol, 1.5 min, 467,833 input tokens per usage.md) still returned `VERDICT: ship`, so this is now an open "Consider" for the pull request.
-- This is the third run in a row where an item that an earlier step agreed on was neither done nor answered before review (see the inbox notes for issues 226 and 228, both about critique "Consider" items).
-- What a later implement step should do: before it hands off, go through plan.md's steps and critique.md's "Consider" items one by one. Say in its summary which ones it did, and give a reason for any it did not. The PR body should carry the same list, so the review checks answers instead of finding gaps.
