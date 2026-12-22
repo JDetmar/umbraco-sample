@@ -62,29 +62,52 @@ async function run({ platform, env = {} }) {
       const at = line.indexOf('=');
       if (at > 0) recordedEnv.set(line.slice(0, at), line.slice(at + 1));
     }
-    return { runtime: readFileSync(join(record, 'runtime'), 'utf8').trim(), args, container: containerEnv(args, recordedEnv) };
+    const options = envOptions(args);
+    // In every case, the proxy and bypass variables pass by name only (-e NAME), and no proxy URL is on the command line.
+    for (const { name, value } of options) {
+      if (allNames.includes(name)) assert.equal(value, undefined, `${name} is passed with its value: ${name}=${value}`);
+    }
+    for (const name of proxyNames) if (env[name]) assertNothingOnTheCommandLine(args, [env[name]]);
+    return {
+      runtime: readFileSync(join(record, 'runtime'), 'utf8').trim(),
+      args,
+      options,
+      container: containerEnv(options, recordedEnv),
+    };
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
 }
 
 /**
- * The environment the container gets, read the way Docker and Podman read it: every -e, --env and --env= option before
- * the image counts; NAME=value (even an empty value) sets NAME, and a bare NAME takes its value from the caller's
- * environment (or is left out when the caller has none).
+ * The environment options before the image, read the way Docker and Podman (both pflag) read them: -e X, -eX, -e=X,
+ * --env X and --env=X. NAME=value (even an empty value) sets NAME; a bare NAME has no value of its own.
  */
-function containerEnv(args, recordedEnv) {
-  const env = new Map();
+function envOptions(args) {
+  const options = [];
   const end = args.indexOf(image);
   assert.notEqual(end, -1, `The image ${image} is not in the arguments.`);
   for (let i = 0; i < end; i++) {
     let option;
     if (args[i] === '-e' || args[i] === '--env') option = args[++i];
     else if (args[i].startsWith('--env=')) option = args[i].slice('--env='.length);
+    else if (args[i].startsWith('-e')) option = args[i].slice(2).replace(/^=/, '');
     else continue;
     const at = option.indexOf('=');
-    if (at >= 0) env.set(option.slice(0, at), option.slice(at + 1));
-    else if (recordedEnv.has(option)) env.set(option, recordedEnv.get(option));
+    options.push(at >= 0 ? { name: option.slice(0, at), value: option.slice(at + 1) } : { name: option, value: undefined });
+  }
+  return options;
+}
+
+/**
+ * The environment the container gets: NAME=value sets NAME, and a bare NAME takes its value from the caller's
+ * environment (or is left out when the caller has none).
+ */
+function containerEnv(options, recordedEnv) {
+  const env = new Map();
+  for (const { name, value } of options) {
+    if (value !== undefined) env.set(name, value);
+    else if (recordedEnv.has(name)) env.set(name, recordedEnv.get(name));
   }
   return env;
 }
@@ -161,13 +184,8 @@ for (const name of proxyNames) {
 }
 
 test('with no proxy set the container gets no proxy variable, even when the machine has a NO_PROXY', async () => {
-  const { args, container } = await run({ platform: 'Darwin', env: { NO_PROXY: 'corp.example', no_proxy: 'corp.example' } });
+  const { options, container } = await run({ platform: 'Darwin', env: { NO_PROXY: 'corp.example', no_proxy: 'corp.example' } });
   for (const name of allNames) assert.equal(container.has(name), false, `The container was given ${name}.`);
   // Not in any form either: bare, or as an assignment with or without a value.
-  const end = args.indexOf(image);
-  for (const arg of args.slice(0, end)) {
-    for (const name of allNames) {
-      assert.ok(arg !== name && !arg.startsWith(`${name}=`) && !arg.startsWith(`--env=${name}`), `An option names ${name}: ${arg}`);
-    }
-  }
+  for (const { name } of options) assert.ok(!allNames.includes(name), `An option names ${name}.`);
 });
