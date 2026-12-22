@@ -15,9 +15,17 @@ ifneq ($(filter-out 1,$(ISOLATED)),)
 $(error ISOLATED must be 1 or unset, not '$(ISOLATED)')
 endif
 # The admin password comes only from the AppHost's user secret (CLAUDE.md); nothing here passes it.
+# --dry-run for scripts/run-steps.sh under make -n (or -kn, --just-print): the step lists' recipes name $(MAKE), so Make
+# runs them even then; the runner then passes -n to each sub-make, which only prints its commands. A recursive = so the
+# flags are read when the recipe runs. MFLAGS is read too, because a command-line MAKEFLAGS= empties MAKEFLAGS but not
+# MFLAGS. Only the group of single-letter flags, such as -kn, is searched for n: it comes first when there is one, and
+# without one the first word is a long option or one with an operand (--no-print-directory, -Iinclude, -j2), whose text
+# can hold an n that is not -n.
+SHORT_FLAGS = $(filter-out --% -C% -E% -f% -I% -j% -l% -o% -O% -W%,$(firstword $(1)))
+DRY_RUN = $(if $(findstring n,$(call SHORT_FLAGS,-$(MAKEFLAGS)) $(call SHORT_FLAGS,$(MFLAGS))),--dry-run)
 ASPIRE_RUN := dotnet aspire run --apphost src/UmbracoSample.AppHost/UmbracoSample.AppHost.csproj$(if $(ISOLATED), --isolated)
 
-.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
+.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test test-scripts coverage-report mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-22s %s\n", $$1, $$2}'
@@ -53,6 +61,7 @@ format-check: ## Fail if formatting or code style would change
 	dotnet format $(SLN) --verify-no-changes --no-restore
 
 FAST_TEST_PROJECTS := $(filter-out %Integration.Tests,$(wildcard tests/*.Tests))
+FAST_TEST_STEPS := $(addprefix test-project-,$(notdir $(FAST_TEST_PROJECTS))) test-scripts coverage-report
 
 COVERAGE_DIR := artifacts/coverage
 FLAGSHIP_TESTED_LIBRARIES := UmbracoSample.Components UmbracoSample.Views UmbracoSample.Governance UmbracoSample.Security UmbracoSample.Hosting
@@ -61,21 +70,27 @@ FLAGSHIP_TESTED_LIBRARIES := UmbracoSample.Components UmbracoSample.Views Umbrac
 # one, so a floor measures that assembly's own tests. The Flagship tests also report the shared libraries moved out of the
 # site (ADR 0020), until those get test projects of their own. Coverage is a diagnostic (ES-002): only assemblies in
 # tests/coverage-floors.json can fail the build. The stale-report cleanup names its directory literally on purpose.
-test: build ## Fast tests (builds the solution first): unit and policy tests, no containers; reports coverage (floor on the domain only)
+test: build ## Fast tests (builds the solution first): unit and policy tests, no containers; reports coverage (floor on the domain only); runs every project, then lists failures
 	@find artifacts/coverage -name '*.cobertura.*xml' -delete 2>/dev/null || true
-	@for project in $(FAST_TEST_PROJECTS); do \
-		name=$$(basename "$$project"); \
-		coverage=""; \
-		if grep -q '"coverlet.MTP"' "$$project"/*.csproj; then \
-			include="--coverlet-include [$${name%.Tests}]*"; \
-			if [ "$$name" = UmbracoSample.Flagship.Tests ]; then \
-				include="$$include $(foreach lib,$(FLAGSHIP_TESTED_LIBRARIES),--coverlet-include [$(lib)]*)"; \
-			fi; \
-			coverage="--coverlet --coverlet-output-format cobertura $$include --coverlet-file-prefix $$name --results-directory $(COVERAGE_DIR)"; \
+	@scripts/run-steps.sh $(DRY_RUN) test "$(MAKE)" $(FAST_TEST_STEPS)
+
+# The steps of make test, each run by scripts/run-steps.sh as a sub-make. None of them builds. dotnet test is the last
+# command of the project recipe, so the recipe's status is its status even where Make ignores .SHELLFLAGS (3.81).
+test-project-%: # one fast test project against the last build; a step of make test
+	@name=$*; coverage=""; \
+	if grep -q '"coverlet.MTP"' tests/$*/*.csproj; then \
+		include="--coverlet-include [$${name%.Tests}]*"; \
+		if [ "$$name" = UmbracoSample.Flagship.Tests ]; then \
+			include="$$include $(foreach lib,$(FLAGSHIP_TESTED_LIBRARIES),--coverlet-include [$(lib)]*)"; \
 		fi; \
-		set -f; dotnet test --project "$$project" -c $(CONFIG) --no-build $$coverage || exit 1; set +f; \
-	done
+		coverage="--coverlet --coverlet-output-format cobertura $$include --coverlet-file-prefix $$name --results-directory $(COVERAGE_DIR)"; \
+	fi; \
+	set -f; dotnet test --project tests/$* -c $(CONFIG) --no-build $$coverage
+
+test-scripts: # the Node tests of scripts/; a step of make test
 	node --test "scripts/test/*.test.mjs"
+
+coverage-report: # the coverage report and its floors; a step of make test
 	node scripts/coverage-report.mjs $(COVERAGE_DIR) tests/coverage-floors.json
 
 mutation: ## Mutation testing (Stryker.NET, ES-002) of the domain, then the component mapping; each fails below its break threshold
@@ -173,7 +188,12 @@ vuln: restore ## Fail on known-vulnerable NuGet packages, including transitive o
 vendor-advisories: ## Fail when a pinned NuGet version is affected by a vendor's GitHub repository advisory (needs network; ES-016)
 	node scripts/vendor-advisories.mjs
 
-validate: lockfiles-check format-check frontend frontend-test build test infra-test secrets ## Fast pre-handoff check (ES-053); CI runs the same
+# make validate runs every step, each as a sub-make through scripts/run-steps.sh, then lists each as passed, failed or not
+# run. A step:need runs only if the step it needs passed (frontend-test and build need frontend, test needs build); every
+# other step always runs. Command-line variables such as GITLEAKS= reach the sub-makes through MAKEFLAGS.
+VALIDATE_STEPS := lockfiles-check format-check frontend frontend-test:frontend build:frontend test:build infra-test secrets
+validate: ## Fast pre-handoff check (ES-053): runs every step, then lists each as passed, failed or not run
+	@scripts/run-steps.sh $(DRY_RUN) validate "$(MAKE)" $(VALIDATE_STEPS)
 
 run: frontend ## Run the whole stack locally through Aspire (sites and SQL Server); ISOLATED=1 runs it beside another checkout's
 	$(ASPIRE_RUN)
