@@ -18,7 +18,7 @@ People are bio pages kept in one folder per site, shown on [leadership pages](le
 | Short bio | `shortBio` | Textarea | Yes | Plain text, for profile cards |
 | Full bio | `fullBio` | Rich text (components) | No | Headings `h2` and `h3`, under the page's `h1`; the short bio shows when empty |
 | Email | `email` | Textstring | No | A `mailto:` link only for a plain address, as in contact cards |
-| Phone | `phone` | Textstring | No | A `tel:` link of digits only, as in contact cards |
+| Phone | `phone` | Textstring | No | A `tel:` link, by [the contact panel's phone rule](contact-panel.md#email-and-phone) |
 | Offices | `offices` | Offices picker | No | Links to the [offices](office-finder.md) they work from, only offices in the same site |
 
 A bio page composes the content governance properties and is indexed.

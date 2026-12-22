@@ -306,7 +306,10 @@ public sealed partial record ContactModel(string Name, string? Role, LinkModel? 
 
     /// <summary>
     /// The number as written is the link text; the link keeps only a leading + and the digits, so spaces, dots, dashes
-    /// and brackets never break it. Needs at least three digits and nothing else.
+    /// and brackets never break it. Needs at least three digits and nothing else, apart from one trailing extension:
+    /// <c>ext.</c>, <c>ext</c>, <c>extension</c>, <c>x</c> or <c>#</c> in any case, then 1 to 7 digits, with spaces
+    /// around the marker and at most one comma before it. The extension is linked as <c>tel:{number};ext={digits}</c>
+    /// (RFC 3966), built only from those digits, so no character of the input can add another parameter.
     /// </summary>
     public static LinkModel? PhoneLink(string? phone)
     {
@@ -316,11 +319,70 @@ public sealed partial record ContactModel(string Name, string? Role, LinkModel? 
             return null;
         }
 
+        var url = Extension(written) is ({ } number, { } extension)
+            ? Dialled(number) is { } dialled ? $"tel:{dialled};ext={extension}" : null
+            : Dialled(written) is { } whole ? $"tel:{whole}" : null;
+        return url is null ? null : LinkModel.TryCreate(written, url, target: null);
+    }
+
+    private const int MaxExtensionDigits = 7;
+
+    /// <summary>Longest first, so <c>ext.</c> is read before <c>ext</c>.</summary>
+    private static readonly string[] ExtensionMarkers = ["extension", "ext.", "ext", "x", "#"];
+
+    /// <summary>
+    /// Reads a trailing extension from the end: 1 to 7 ASCII digits, spaces, a marker, spaces and at most one comma.
+    /// Returns what is before it and its digits, or nulls when the number does not end in one.
+    /// </summary>
+    private static (string? Number, string? Extension) Extension(string written)
+    {
+        var end = written.Length;
+        var start = end;
+        while (start > 0 && char.IsAsciiDigit(written[start - 1]))
+        {
+            start--;
+        }
+
+        if (end - start is < 1 or > MaxExtensionDigits)
+        {
+            return (null, null);
+        }
+
+        var at = SkipWhitespaceBack(written, start);
+        var marker = Array.Find(ExtensionMarkers, m => m.Length <= at && System.Text.Ascii.EqualsIgnoreCase(written.AsSpan(at - m.Length, m.Length), m));
+        if (marker is null)
+        {
+            return (null, null);
+        }
+
+        at = SkipWhitespaceBack(written, at - marker.Length);
+        if (at > 0 && written[at - 1] == ',')
+        {
+            at--;
+        }
+
+        return (written[..at], written[start..end]);
+    }
+
+    private static int SkipWhitespaceBack(string text, int at)
+    {
+        while (at > 0 && char.IsWhiteSpace(text[at - 1]))
+        {
+            at--;
+        }
+
+        return at;
+    }
+
+    /// <summary>
+    /// The number to dial: a leading + and the digits, with spaces, dots, dashes and brackets dropped. Needs at least
+    /// three digits and nothing else, or returns null.
+    /// </summary>
+    private static string? Dialled(string written)
+    {
         var dialled = new string([.. written.Where(c => !char.IsWhiteSpace(c) && c is not ('.' or '-' or '(' or ')'))]);
         var digits = dialled.StartsWith('+') ? dialled[1..] : dialled;
-        return digits.Length >= 3 && digits.All(char.IsAsciiDigit)
-            ? LinkModel.TryCreate(written, $"tel:{dialled}", target: null)
-            : null;
+        return digits.Length >= 3 && digits.All(char.IsAsciiDigit) ? dialled : null;
     }
 }
 

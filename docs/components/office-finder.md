@@ -20,7 +20,7 @@ Offices are pages of their own type, listed by an office finder and shown in con
 | State or province | `stateProvince` | Textstring | No | |
 | Postal code | `postalCode` | Textstring | No | |
 | Country | `country` | Textstring | Yes | |
-| Phone | `phone` | Textstring | No | A `tel:` link of digits only |
+| Phone | `phone` | Textstring | No | A `tel:` link, by [the contact panel's phone rule](contact-panel.md#email-and-phone) |
 | Email | `email` | Textstring | No | A `mailto:` link only for a plain address |
 | Opening hours | `openingHours` | Textarea | No | Plain text, one line per row |
 | Directions link | `directionsLink` | Single link | No | A plain link out through `LinkModel`; no map is embedded and no third-party script loads |

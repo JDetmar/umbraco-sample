@@ -10,6 +10,8 @@ public sealed class LinkAndImageRuleTests
     [InlineData("http://example.com/")]
     [InlineData("mailto:someone@example.com")]
     [InlineData("tel:+15550100")]
+    [InlineData("tel:2025550132;ext=2")]
+    [InlineData("tel:+12025550132;ext=2")]
     [InlineData("/relative/path/")]
     [InlineData("#section")]
     [InlineData("?page=2")]
