@@ -30,7 +30,7 @@ With nothing to show, the grid is not rendered.
 A tile is the page tile (`PageCard`), shared with the related pages on [service and industry pages](service-and-industry.md):
 the child's title as the tile's only link, then its summary and listing image when it has them.
 A child without a summary, such as a content page, shows its title only.
-The tile's image is requested at 800 px and offers the browser a `srcset` at 400 px, then at the file's own width or 800 px, whichever is smaller, with `sizes` of `(min-width: 76rem) 24rem, (min-width: 42rem) 50vw, 100vw`, one tile in a grid of 18rem columns (`offerings.css`); a file narrower than 400 px offers none.
+The tile's image is requested at 800 px and offers the browser a `srcset` at 400 px, if that is strictly below the smaller of 800 px and the file's own width, then at that smaller width, with `sizes` of `(min-width: 76rem) 24rem, (min-width: 42rem) 50vw, 100vw`, one tile in a grid of 18rem columns (`offerings.css`); a file 400 px wide or narrower offers none, and its `src` asks for its own width.
 No width above the file's own is ever offered or requested, and `width` and `height` give the size served.
 The image is drawn above the title but comes after it in the source, so the title moves down when the image arrives: a known limit, unseen by the layout stability test while no seeded tile is in the first window (components [README](README.md), "Nothing on screen moves while the page arrives").
 

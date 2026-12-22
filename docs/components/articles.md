@@ -39,7 +39,7 @@ An article composes the content governance properties, as every page does.
 An article missing its type, summary or publish date is left out of every list and logged by key.
 
 The page shows the type label, the title, the date (`time datetime`), the author line, the summary, the topics as links to the listing filtered by each one, the image, the media link, the body, the disclaimer and share links.
-The listing image is requested at 800 px and offers the browser a `srcset` at 400 px, then at the file's own width or 800 px, whichever is smaller; a file narrower than 400 px offers none.
+The listing image is requested at 800 px and offers the browser a `srcset` at 400 px, if that is strictly below the smaller of 800 px and the file's own width, then at that smaller width; a file 400 px wide or narrower offers none, and its `src` asks for its own width.
 On a card its `sizes` is `(min-width: 76rem) 24rem, (min-width: 42rem) 50vw, 100vw`, one card in a grid of 18rem columns (`articles.css`); at the top of the article it is `(min-width: 50rem) 50rem, 100vw`, at most the text measure.
 No width above the file's own is ever offered or requested, and `width` and `height` give the size served.
 The share links are plain links, an email (`mailto:` with the title and address) and one social share address, with no script, widget or third-party request until a visitor follows one.

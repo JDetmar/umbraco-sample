@@ -26,8 +26,8 @@ A person missing a job title or short bio is left out of every list and logged b
 Their own page still renders what it has, for the editor to see, with `noindex` and no `Person` node.
 Only the bio page resolves a person's offices, once per request for the page and its structured data; leadership cards and article bylines never show offices, so they skip them.
 
-The photo offers the browser a `srcset` at 400 px, then at the file's own width or 480 px, whichever is smaller, with `sizes` of `12rem` on the bio page (`.c-person__photo`) and `(min-width: 76rem) 18rem, (min-width: 34rem) 50vw, 100vw` on a [leadership](leadership.md) card.
-A file narrower than 400 px, such as every seeded 240 px portrait, offers none: its `src` asks for its own width.
+The photo offers the browser a `srcset` at 400 px, if that is strictly below the smaller of 480 px and the file's own width, then at that smaller width, with `sizes` of `12rem` on the bio page (`.c-person__photo`) and `(min-width: 76rem) 18rem, (min-width: 34rem) 50vw, 100vw` on a [leadership](leadership.md) card.
+A file 400 px wide or narrower, such as every seeded 240 px portrait, offers none: its `src` asks for its own width.
 No width above the file's own is ever offered or requested, and `width` and `height` give the size served.
 
 The page adds a `Person` node to the JSON-LD, built only from what it shows: name, job title, the site's title as `worksFor`, the page address, and the photo, email and phone when they are shown.

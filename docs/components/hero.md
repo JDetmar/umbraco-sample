@@ -14,7 +14,7 @@ A page-opening banner. Element type `heroBlock`, view `Views/Partials/Components
 **Fixtures:** the minimal fixture has the heading only. The maximal fixture adds a long heading, an introduction, an image with alt text and a new-tab link, followed by a second hero whose image has no alt text and so renders without it.
 
 The image is not lazy-loaded, because a hero is usually above the fold.
-It offers the browser a `srcset` at 400, 800 and 1200 px below the 1600 px request, then at the file's own width or 1600 px, whichever is smaller, with `sizes` of `(min-width: 76rem) 37rem, (min-width: 48rem) 50vw, 100vw`: half the column from 48rem (`hero.css`), the whole width below it.
+It offers the browser a `srcset` of each of 400, 800 and 1200 px that is strictly below the smaller of the 1600 px request and the file's own width, then that smaller width (none when only that width remains, as for a file 400 px wide or narrower), with `sizes` of `(min-width: 76rem) 37rem, (min-width: 48rem) 50vw, 100vw`: half the column from 48rem (`hero.css`), the whole width below it.
 No width above the file's own is ever offered or requested, and `width` and `height` give the size served.
 
 The text is centred on the image, so while the page arrives it rises as its later lines come in, and until the image arrives it takes the whole row: a known limit (components [README](README.md), "Nothing on screen moves while the page arrives").

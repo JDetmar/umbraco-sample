@@ -192,7 +192,7 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
     [InlineData("/fixture-expertise/", "img.c-page-card__image", 2, new[] { 400, 800 }, 450, "(min-width: 76rem) 24rem, (min-width: 42rem) 50vw, 100vw")]
     public async Task Each_content_image_offers_its_smaller_widths_with_the_sizes_of_its_stylesheet(string path, string selector, int count, int[] widths, int height, string sizes)
     {
-        var images = (await MainWithImagesAsync(path, selector, count)).All(selector);
+        var images = (await MainShowingAsync(site, path, selector, count)).All(selector);
 
         images.Count.ShouldBe(count, $"{selector} on {path}");
         foreach (var image in images)
@@ -240,7 +240,7 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
     /// deadline so the caller's assertions name what is missing. ES-043: a bounded wait on a condition, not a sleep:
     /// article cards appear once the article index fills in the background after the first-boot import.
     /// </summary>
-    private async Task<IElement> MainWithImagesAsync(string path, string selector, int count)
+    internal static async Task<IElement> MainShowingAsync(SiteFixture site, string path, string selector, int count)
     {
         var deadline = DateTimeOffset.UtcNow + TimeSpan.FromMinutes(2);
         while (true)

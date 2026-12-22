@@ -187,33 +187,39 @@ public sealed partial class ComponentFixtureTests(SiteFixture site)
     /// <summary>
     /// No image's src or srcset candidate asks for more pixels than its file has, so the image pipeline never enlarges
     /// one. The oracle is the file itself: its width from its PNG header, not from the media item. Each candidate's own
-    /// URL is read for the width it asks for (<see cref="ContentComponentFixtureTests.SrcSetWidths"/>).
+    /// URL is read for the width it asks for (<see cref="ContentComponentFixtureTests.SrcSetWidths"/>). A route whose
+    /// cards come from the article index, or whose images are the point of the row, names what it must show first
+    /// (<paramref name="ready"/>, at least <paramref name="count"/>), so the check never passes on a page with those
+    /// images missing; the assertions run on the same response it waited for.
     /// </summary>
     [Theory]
-    [InlineData("/fixture-minimal/")]
-    [InlineData("/fixture-maximal/")]
-    [InlineData("/fixture-page-header-on-image/")]
-    [InlineData("/fixture-page-header-title-only/")]
-    [InlineData("/fixture-page-header-hidden-title/")]
-    [InlineData("/fixture-form/")]
-    [InlineData("/fixture-articles/")]
-    [InlineData("/fixture-articles/?page=2")]
-    [InlineData("/fixture-articles/designing-forms-everyone-can-finish/")]
-    [InlineData("/fixture-articles/case-study-a-faster-listing-page/")]
-    [InlineData("/fixture-articles/case-study-removing-third-party-scripts/")]
-    [InlineData("/fixture-leadership/")]
-    [InlineData("/fixture-leadership-single/")]
-    [InlineData("/fixture-offices/")]
-    [InlineData("/fixture-offices/northbridge-office/")]
-    [InlineData("/fixture-expertise/")]
-    [InlineData("/fixture-expertise/manufacturing/")]
-    [InlineData("/fixture-expertise/risk-advisory/")]
-    [InlineData("/fixture-expertise/project-delivery/")]
-    [InlineData("/fixture-search-body/")]
-    [InlineData("/people/alex-example/")]
-    public async Task No_image_asks_for_more_pixels_than_its_file_has(string path)
+    [InlineData("/fixture-minimal/", "img.c-article-card__image", 1)]
+    [InlineData("/fixture-maximal/", "img.c-hero__image", 1)]
+    [InlineData("/fixture-page-header-on-image/", "img", 0)]
+    [InlineData("/fixture-page-header-title-only/", "img", 0)]
+    [InlineData("/fixture-page-header-hidden-title/", "img", 0)]
+    [InlineData("/fixture-form/", "img", 0)]
+    [InlineData("/fixture-articles/", "img.c-article-card__image", 3)]
+    [InlineData("/fixture-articles/?page=2", ".c-article-card", 3)]
+    [InlineData("/fixture-articles/designing-forms-everyone-can-finish/", "img.c-article__image", 1)]
+    [InlineData("/fixture-articles/case-study-a-faster-listing-page/", "img", 0)]
+    [InlineData("/fixture-articles/case-study-removing-third-party-scripts/", "img", 0)]
+    [InlineData("/fixture-leadership/", "img.c-person-card__photo", 1)]
+    [InlineData("/fixture-leadership-single/", "img", 0)]
+    [InlineData("/fixture-offices/", "img", 0)]
+    [InlineData("/fixture-offices/northbridge-office/", "img", 0)]
+    [InlineData("/fixture-expertise/", "img.c-page-card__image", 2)]
+    [InlineData("/fixture-expertise/manufacturing/", ".c-article-card", 3)]
+    [InlineData("/fixture-expertise/risk-advisory/", ".c-article-card", 2)]
+    [InlineData("/fixture-expertise/project-delivery/", "img", 0)]
+    [InlineData("/fixture-expertise/data-services/", "img.c-page-card__image", 1)]
+    [InlineData("/fixture-expertise/public-sector/", "img.c-page-card__image", 1)]
+    [InlineData("/fixture-search-body/", "img", 0)]
+    [InlineData("/people/alex-example/", "img.c-person__photo", 1)]
+    public async Task No_image_asks_for_more_pixels_than_its_file_has(string path, string ready, int count)
     {
-        var main = await site.Web.MainAsync(path);
+        var main = await ContentComponentFixtureTests.MainShowingAsync(site, path, ready, count);
+        main.All(ready).Count.ShouldBeGreaterThanOrEqualTo(count, $"{path} shows {ready}");
         var files = new Dictionary<string, int>(StringComparer.Ordinal);
 
         foreach (var image in main.All("img"))

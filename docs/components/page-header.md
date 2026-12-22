@@ -12,7 +12,7 @@ This page is the specification for the page header (components [README](README.m
 | Intro | `intro` | Textarea | No | One or two sentences under the title |
 | Link | `link` | Single link | No | Unsafe URLs are dropped |
 | Layout | `layout` | Dropdown (`Page header layout`: Panel, Title on image, start, Title on image, centred) | No | Empty or unknown is Panel |
-| Image | `image` | Image Media Picker (single) | No | Used only by the two title-on-image layouts; rendered only if the media item has alt text; requested at 1600 px wide, with 400, 800 and 1200 px below it, never wider than the file |
+| Image | `image` | Image Media Picker (single) | No | Used only by the two title-on-image layouts; rendered only if the media item has alt text; requested at 1600 px wide, with those of 400, 800 and 1200 px strictly below the smaller of the request and the file's width, never wider than the file |
 | Hide the title | `hideTitle` | True/false | No | Only with a title-on-image layout and a usable image: the title stays the page's `h1` for screen readers, but is not shown |
 
 ## How it sits around the page title
@@ -54,7 +54,7 @@ The image is an `<img class="c-page-header__image">` with the media item's alt t
 The alt text describes the photograph and does not repeat the title.
 It follows the hero's rule: an image without alt text is left out.
 
-- It is requested at 1600 px and has a `srcset` at 400, 800 and 1200 px below that, then at the file's own width or 1600 px, whichever is smaller, and a `sizes` that matches the banner's width: the page column, at most `measure.page` less the column's padding.
+- It is requested at 1600 px and has a `srcset` of each of 400, 800 and 1200 px that is strictly below the smaller of 1600 px and the file's own width, then that smaller width (none when only that width remains, as for a file 400 px wide or narrower), and a `sizes` that matches the banner's width: the page column, at most `measure.page` less the column's padding.
   No width above the file's own is ever offered or requested: a 1200 px file offers 400, 800 and 1200, and its `src` asks for 1200.
   Its `width` and `height` give the size served.
 - It is not lazy-loaded, as in the hero, because it is usually the largest paint; Lighthouse's LCP warning on the fixture pages is the check.
