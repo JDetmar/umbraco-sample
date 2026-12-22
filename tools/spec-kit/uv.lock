@@ -897,7 +897,7 @@ wheels = [
 
 [[package]]
 name = "specify-cli"
-version = "1.5.0"
+version = "1.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -912,9 +912,9 @@ dependencies = [
     { name = "rich" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/98/11/db9b69bf4c14d0050bd84a41e42a49e863f5dd8b5440c6f2f784ef7e0488/specify_cli-1.5.0.tar.gz", hash = "sha256:598a295eab49b67bef7977f38f1af2c5caad40fb29908bd1dd0ed9f7701983b6", size = 5646888, upload-time = "2026-12-09T23:05:33.269Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/70/76/f452bdc0aa1415cc7ccad933d685d22ae6f986ba2a3d0f9f339872913318/specify_cli-1.5.1.tar.gz", hash = "sha256:e1c8102e8810257f6a6bd4bf7bc94813bd58e676190606b0fa7b4803ad16e7b3", size = 5655388, upload-time = "2026-12-15T17:22:08.594Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/81/db/19c1b555256e629c091ada019c1228df0154a7bfb2287223347a73f5abe6/specify_cli-1.5.0-py3-none-any.whl", hash = "sha256:120b0364644aa6db7a5b23e8c3c6d5e06ae8d547997c9499fbfd56635adfdf6b", size = 1287572, upload-time = "2026-12-09T23:05:31.295Z" },
+    { url = "https://files.pythonhosted.org/packages/4b/28/1f1d89112773188153bc68ae82681b9b5ef4c37692d58687d34740592f53/specify_cli-1.5.1-py3-none-any.whl", hash = "sha256:3b4d533ea8c08d8e005fc1cd8d3dcd45c5980ce56f24a480ff27f4b15d3b7f01", size = 1289531, upload-time = "2026-12-15T17:22:07.203Z" },
 ]
 
 [[package]]
@@ -998,7 +998,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "specify-cli", specifier = "==1.5.0" }]
+requires-dist = [{ name = "specify-cli", specifier = "==1.5.1" }]
 
 [[package]]
 name = "uvicorn"

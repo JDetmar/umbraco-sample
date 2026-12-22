@@ -37,6 +37,9 @@ A media item keeps its key, which comes from the image's stable name (`sample/he
 On dev, uSync's import at startup (`ImportAtStartup` is `All`) updates the changed media items, and the seeder writes the new files.
 The old files stay in dev's Blob storage, unreferenced; nothing deletes them.
 Each image media item also records its pixel size (`umbracoWidth`, `umbracoHeight`), as an upload would; `scripts/test/media-dimensions.test.mjs` checks that it matches the file.
+It reads the size with `imageSize` in `scripts/media-item.mjs`, the reader the multi-site generator's `imageItem` uses too ([multi-site.md](multi-site.md)).
+It reads PNG (the `IHDR` chunk) and JPEG: it skips any `FF` fill bytes before a marker, walks the segments by their stated length to the first baseline (SOF0) or progressive (SOF2) frame header and reads the size there, ignoring EXIF rotation.
+Any other format or frame type, a segment length under 2, a segment past the end of the file, or a file cut short fails with an error that names the file; it never guesses a size.
 `scripts/test/seed-images.test.mjs` checks that the committed images show exactly what the script draws, with a message that names every image that differs and whether its chunks, its header or its pixels do, and that the downloads are exactly the bytes the script makes (they hold no compressed data); it also checks that every image a media item names is seeded and none is extra, that the colours come from the tokens (fixtures from plain, the sample site from spruce), that the sample images sit under the current version with no older file left behind, and that the total stays under 300 KB.
 
 They are PNG, not SVG: uploads of SVG to `/media` are refused (ADR 0008), and the image pipeline (ImageSharp) crops and resizes PNG.

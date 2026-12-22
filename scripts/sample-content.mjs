@@ -63,7 +63,8 @@ const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 const pascal = (name) => name.replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 // uSync writes these characters escaped in JSON values, so the generated files read the same way as the exported ones.
 const escape = (json) => json.replace(/[<>&'+]/g, (c) => `\\u${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
-function json(value) {
+/** A JSON property value as uSync writes it; the multi-site generator uses it for image values too. */
+export function json(value) {
   return escape(JSON.stringify(value, null, 2));
 }
 const cdata = (text) => `<![CDATA[${text}]]>`;

@@ -16,7 +16,7 @@
 // page as it arrives is the page without it, and the module itself must move nothing (docs/components/site-chrome.md).
 import { expect, expectTheme, test } from './fixtures.mjs';
 import { launchOptions } from '../launch-options.mjs';
-import { pages } from './pages.mjs';
+import { flagshipTheme, pages } from './pages.mjs';
 
 // Classic scrollbars, which take room from the page as on Windows: Playwright hides them in headless Chromium by
 // default, and so would hide a page that moves sideways when its scrollbar appears. The phone project keeps overlay
@@ -98,7 +98,7 @@ function movesWhileArriving(exempt) {
 for (const { name, path, theme } of pages) {
   test(`${name} keeps what is on screen still while the page arrives`, async ({ page }) => {
     await page.goto(path);
-    if (theme) await expectTheme(page, theme);
+    await expectTheme(page, theme ?? flagshipTheme);
     // The finished page is the reference, so it must be finished: every image settled (as in visual.spec.mjs; a fixture
     // image that does not exist fails to decode, which settles it too) and the theme's fonts in.
     await page.evaluate(() =>

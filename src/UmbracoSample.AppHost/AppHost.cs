@@ -59,6 +59,10 @@ var web = builder.AddDotnetProject("web", "../UmbracoSample.Flagship/UmbracoSamp
     .WithEnvironment("Leads__Form__PermitLimit", "100")
     .WithEnvironment("Leads__Map__BaseAddress", mapStub.GetEndpoint("http"))
     .WithEnvironment("Leads__Map__ApiKey", mapApiKey)
+    // Local runs and the test stacks only: the integration and e2e suites search from one address (e2e/global-setup.mjs
+    // polls the search page until the index is ready), and the decided 30 searches per client per minute would refuse
+    // them. Deployed environments keep the default (SearchRateLimitOptions); the integration tests set their own limit.
+    .WithEnvironment("Search__RateLimit__PermitLimit", "1000")
     .WithHttpHealthCheck("/health/ready");
 
 // Every other theme (docs/themes.md) on a *.localhost hostname of its own, such as harbour.localhost, so the e2e suite
@@ -97,6 +101,10 @@ var multiSite = builder.AddDotnetProject("multisite", "../UmbracoSample.MultiSit
     .WithEnvironment("Umbraco__CMS__Imaging__HMACSecretKey", imagingKey)
     .WithEnvironment("Governance__StartDate", GovernanceStartDate)
     .WithEnvironment("AllowedHosts", string.Join(';', [.. multiSites.Select(LocalHostname), "localhost"]))
+    // Local runs and the test stacks only: the integration and e2e suites search from one address (e2e/global-setup.mjs
+    // polls the search page until the index is ready), and the decided 30 searches per client per minute would refuse
+    // them. Deployed environments keep the default (SearchRateLimitOptions); the integration tests set their own limit.
+    .WithEnvironment("Search__RateLimit__PermitLimit", "1000")
     // This callback changes every URL on the http endpoint when it runs, so it is registered before BindLocalSites adds
     // the site links, which must stay in the resource list.
     .WithUrlForEndpoint("http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)

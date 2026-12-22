@@ -32,6 +32,8 @@ The site module (`frontend/src/tabs.js`) applies the WAI-ARIA tabs pattern to th
 - The selected tab is marked by its border and colour, not by a heavier weight, so the tab list never changes width or wraps when the module runs.
 - The address fragment is compared as it is, never decoded, so a malformed one cannot stop the module.
 
+On paper every panel prints under its own heading and the tab list is hidden ([themes.md](../themes.md#print)).
+
 Panel ids are `tab-` followed by the first eight characters of the block's key and the tab's position, so they stay the same while the block exists.
 
 **Not rendered when** no tab has both a label and visible text. A tab missing either is skipped; when only one is left, it renders as a plain headed section with no tab list, because one tab is not a choice.

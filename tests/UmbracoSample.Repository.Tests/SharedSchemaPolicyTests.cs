@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -137,6 +138,22 @@ public sealed partial class SharedSchemaPolicyTests
     }
 
     [Fact]
+    public void No_two_properties_in_one_tab_share_a_sort_order()
+    {
+        // Two branches that each add a property can merge without a conflict into a file that gives both the same sort
+        // order. uSync imports it, then reports the type as changed on every start, so /health/schema shows drift that no
+        // editor caused. The sort order is compared as the number uSync reads, so "0" and "00" are the same order.
+        var repeated = TypeFolders
+            .SelectMany(Configs)
+            .SelectMany(type => type.Descendants("GenericProperty")
+                .GroupBy(property => ((string?)property.Element("Tab")?.Attribute("Alias"), SortOrder(property)))
+                .Where(group => group.Count() > 1)
+                .Select(group => $"{(string?)type.Attribute("Alias")}, tab '{group.Key.Item1}', sort order {group.Key.Item2}: {string.Join(", ", group.Select(property => (string?)property.Element("Alias")))}"));
+
+        repeated.ShouldBeEmpty("Give each property in a tab its own sort order: open the type under `make schema`, put the properties in order and save it (ADR 0025).");
+    }
+
+    [Fact]
     public void No_shared_alias_names_a_host()
     {
         var aliases = Directory.EnumerateFiles(SharedSchema, "*.config", SearchOption.AllDirectories)
@@ -179,6 +196,13 @@ public sealed partial class SharedSchemaPolicyTests
                 $"Every component model's view must exist, shared or (for the form, which posts to the host) in {host}.");
         }
     }
+
+    /// <summary>
+    /// A property's sort order as uSync imports it: the element's text read as an invariant integer, and 0 when the
+    /// element is missing or holds no integer (uSync.Core's <c>ValueOrDefault(0)</c>).
+    /// </summary>
+    private static int SortOrder(XElement property) =>
+        int.TryParse(property.Element("SortOrder")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var order) ? order : 0;
 
     private static IEnumerable<string> HostNames() =>
         Directory.EnumerateDirectories(Src)

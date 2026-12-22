@@ -39,6 +39,7 @@ It leaves out what it cannot show safely, so a missing value usually means somet
 | Leave a required field empty | The back office will not publish the page. Content saved before a field became required leaves its component off the page |
 | Use an image whose media item has no **alt text** | The image is not shown. Add alt text on the media item in the Media section |
 | Add a link that is not a web address, email address, phone number, or page or file on this site | The link is left out |
+| Enter a phone number with anything other than the number and one extension, such as a label, "call me" or two numbers | The phone is left out. A number may end in one extension, such as `202 555 0132 ext. 2`, which is kept and dialled; [the contact panel's rule](components/contact-panel.md#email-and-phone) lists what is accepted |
 | Tick "open in a new tab" on a link | Screen readers are told that it opens a new tab |
 | Type HTML into a text field | It is shown as text, not as formatting |
 
@@ -53,6 +54,10 @@ Component headings are the next level down, and rich text offers only the two le
 - Use a heading for a new section, not to make text bigger or bold.
 - Do not skip a level: a section's subheadings come directly below its heading.
 - Rich text inside a component that has its own heading, such as **Media and text** or **Callout**, offers only the lower heading level.
+
+On a page with an **In-page navigation**, each heading it links to has its own address, made from the heading's text.
+Renaming that heading can change its address.
+If no heading on the page has the old address any more, a link to it opens the page at the top.
 
 ## Rich text
 
@@ -157,6 +162,7 @@ You choose the list the enquiry goes to and the version of the consent wording, 
   New wording is added as a new version by a developer, and then you choose it.
 - The thank-you message appears only after the marketing platform confirms that it received the enquiry.
 - If a form does not appear on the site, the form may be switched off for that environment; ask a developer.
+- The form's fields are fixed, so a form with fields you define, file uploads or entries kept in the back office needs a developer first ([when this form is not enough](components/form.md#when-this-form-is-not-enough)).
 
 ## Sites that share one back office
 

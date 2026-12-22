@@ -107,7 +107,11 @@ internal sealed partial class GovernanceSession(BackOffice backOffice) : IDispos
     public Task<Guid> CreateSectionAsync(string name, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken) =>
         CreateAsync(Seeded.LandingType, Seeded.LandingTemplate, Seeded.Home, name, values, cancellationToken);
 
-    private async Task<Guid> CreateAsync(Guid type, Guid template, Guid parent, string name, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken)
+    /// <summary>
+    /// Creates and publishes a document of any type with the given template under <paramref name="parent"/>, hidden from
+    /// search and the sitemap; returns its key.
+    /// </summary>
+    public async Task<Guid> CreateAsync(Guid type, Guid template, Guid parent, string name, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken)
     {
         var key = Guid.NewGuid();
         var all = new Dictionary<string, object?>(values) { ["title"] = name, ["hideFromSearch"] = true, ["hideFromSitemap"] = true };

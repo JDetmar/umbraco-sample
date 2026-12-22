@@ -10,6 +10,8 @@ public sealed class LinkAndImageRuleTests
     [InlineData("http://example.com/")]
     [InlineData("mailto:someone@example.com")]
     [InlineData("tel:+15550100")]
+    [InlineData("tel:2025550132;ext=2")]
+    [InlineData("tel:+12025550132;ext=2")]
     [InlineData("/relative/path/")]
     [InlineData("#section")]
     [InlineData("?page=2")]
@@ -68,10 +70,12 @@ public sealed class LinkAndImageRuleTests
         ImageModel.TryCreate("/media/a.jpg", "A cat", (800, 450)).ShouldBe(new ImageModel("/media/a.jpg", "A cat", 800, 450));
 
     [Theory]
-    [InlineData(1200, 675, 1600, 1600, 900)] // the crop URL asks for the requested width, smaller or larger
-    [InlineData(3200, 1800, 1600, 1600, 900)]
+    [InlineData(1200, 675, 1600, 1200, 675)] // a file narrower than the request is served at its own size, never enlarged
+    [InlineData(3200, 1800, 1600, 1600, 900)] // a wider one at the requested width
     [InlineData(1000, 333, 320, 320, 107)] // the height rounds to the nearest pixel
     [InlineData(1600, 900, 1600, 1600, 900)]
+    [InlineData(240, 240, 480, 240, 240)]
+    [InlineData(1000, 333, 1600, 1000, 333)]
     public void Served_size_keeps_the_aspect_ratio(int width, int height, int requested, int servedWidth, int servedHeight) =>
         ImageModel.ServedSize(width, height, requested).ShouldBe((servedWidth, servedHeight));
 
@@ -82,4 +86,45 @@ public sealed class LinkAndImageRuleTests
     [InlineData(800, -1)]
     public void Unknown_size_gives_no_dimensions(int? width, int? height) =>
         ImageModel.ServedSize(width, height, 1600).ShouldBeNull();
+
+    [Fact]
+    public void Image_keeps_the_smaller_widths_it_offers() =>
+        ImageModel.TryCreate("/media/a.jpg", "A cat", (800, 450), "/media/a.jpg?width=400 400w, /media/a.jpg 800w")
+            .ShouldBe(new ImageModel("/media/a.jpg", "A cat", 800, 450, "/media/a.jpg?width=400 400w, /media/a.jpg 800w"));
+
+    [Theory]
+    [InlineData(1600, 1600, new[] { 400, 800, 1200, 1600 })] // the requested width ends the list once
+    [InlineData(1200, 1600, new[] { 400, 800, 1200 })] // wider than requested is never offered
+    [InlineData(1600, 1000, new[] { 400, 800, 1000 })] // nor wider than the file: its own width ends the list
+    [InlineData(1600, 500, new[] { 400, 500 })]
+    [InlineData(1600, null, new[] { 400, 800, 1200, 1600 })] // an unknown file width limits nothing
+    [InlineData(400, 1600, new int[0])] // one candidate offers nothing the src does not
+    [InlineData(1600, 300, new int[0])]
+    public void Srcset_offers_the_smaller_widths_up_to_the_requested_or_the_files_own(int requested, int? native, int[] expected) =>
+        ImageModel.SrcSetWidths([1600, 800, 400, 1200, 800, 0], requested, native).ShouldBe(expected);
+
+    [Theory]
+    [InlineData(1600, null)]
+    [InlineData(1600, 1600)]
+    [InlineData(480, 240)]
+    public void No_srcset_widths_asked_for_gives_none(int requested, int? native) =>
+        ImageModel.SrcSetWidths(null, requested, native).ShouldBeEmpty();
+
+    [Theory]
+    [InlineData(800, 1200, new[] { 400, 800 })] // a card's 800 px request keeps the candidates below it
+    [InlineData(480, 1200, new[] { 400, 480 })] // a portrait's 480 px request
+    [InlineData(480, 240, new int[0])] // a portrait file narrower than every candidate
+    public void Cards_and_portraits_offer_the_candidates_below_their_request(int requested, int? native, int[] expected) =>
+        ImageModel.SrcSetWidths(ImageModel.CandidateWidths, requested, native).ShouldBe(expected);
+
+    [Theory]
+    [InlineData(1600, 1200, 1200)] // a file narrower than the request caps it
+    [InlineData(1600, 3200, 1600)] // a wider one does not
+    [InlineData(1600, 1600, 1600)]
+    [InlineData(1600, null, 1600)] // an unknown width caps nothing
+    [InlineData(1600, 0, 1600)]
+    [InlineData(1600, -5, 1600)]
+    [InlineData(480, 240, 240)]
+    public void Served_width_is_the_requested_or_the_files_own_whichever_is_smaller(int requested, int? native, int served) =>
+        ImageModel.ServedWidth(requested, native).ShouldBe(served);
 }

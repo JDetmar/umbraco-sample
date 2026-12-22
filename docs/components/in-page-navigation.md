@@ -14,6 +14,8 @@ The navigation is left out when the page has fewer than two targets.
 
 Each target heading gets an id and `tabindex="-1"`, only on pages with an in-page navigation.
 The id is `section-` followed by the heading text in lower-case ASCII letters and digits joined by hyphens, with `-2`, `-3` and so on for repeated headings (`Anchor`).
+Renaming a heading can change its id, and so the address of its section (`#section-…`).
+A link to an id that no heading on the page has any more opens the page at the top, with no error.
 The prefix keeps them apart from the layout's own ids, such as `main`.
 Because the heading is focusable, following a link moves keyboard focus to it, with or without script, so the next Tab continues from there.
 

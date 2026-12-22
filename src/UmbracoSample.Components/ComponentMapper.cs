@@ -40,7 +40,7 @@ public interface IBlockSource
 
     /// <summary>
     /// An image with alt text, requested at <paramref name="width"/> pixels wide; null without alt text. With
-    /// <paramref name="srcSetWidths"/>, it also carries a <c>srcset</c> of the image at each of those widths.
+    /// <paramref name="srcSetWidths"/>, it also offers the browser those smaller widths (<see cref="ImageModel.SrcSetWidths"/>).
     /// </summary>
     ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth, IReadOnlyList<int>? srcSetWidths = null);
 
@@ -121,13 +121,11 @@ public static partial class ComponentMapper
 
     private static HeroModel? Hero(IBlockSource block) =>
         Required(block.Text("heading")) is { } heading
-            ? new HeroModel(heading, Optional(block.Text("intro")), block.Image("image"), block.Link("link"))
+            ? new HeroModel(heading, Optional(block.Text("intro")), block.Image("image", ImageModel.DefaultWidth, ImageModel.CandidateWidths), block.Link("link"))
             : null;
 
     private static RichTextModel? RichText(IBlockSource block) =>
-        block.Html("text") is { } html && HasVisibleText(html.ToString() ?? string.Empty)
-            ? new RichTextModel(html)
-            : null;
+        VisibleHtml(block, "text") is { } html ? new RichTextModel(html) : null;
 
     /// <summary>An emptied editor leaves markup such as <c>&lt;p&gt;&lt;/p&gt;</c>; that is not content.</summary>
     internal static bool HasVisibleText(string html) =>
@@ -183,13 +181,14 @@ public static partial class ComponentMapper
     /// <summary>An image without alt text is left out and the heading and text still render, as in the hero.</summary>
     private static MediaTextModel? MediaText(IBlockSource block) =>
         Required(block.Text("heading")) is { } heading && VisibleHtml(block, "text") is { } html
-            ? new MediaTextModel(block.Image("image"), IsRight(block.Text("imagePosition")), heading, html, block.Link("link"))
+            ? new MediaTextModel(block.Image("image", ImageModel.DefaultWidth, ImageModel.CandidateWidths), IsRight(block.Text("imagePosition")), heading, html, block.Link("link"))
             : null;
 
     private static bool IsRight(string? position) => string.Equals(position?.Trim(), "Right", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The image spans the page's column, so it offers that column's smaller widths.</summary>
     private static FigureModel? Figure(IBlockSource block) =>
-        block.Image("image") is { } image
+        block.Image("image", ImageModel.DefaultWidth, ImageModel.CandidateWidths) is { } image
             ? new FigureModel(image, Optional(block.Text("caption")), Optional(block.Text("credit")))
             : null;
 
@@ -353,8 +352,32 @@ public static partial class ComponentMapper
         where T : class =>
         [.. block.Blocks(alias).Where(child => child.ContentTypeAlias == childAlias).Select(map).OfType<T>()];
 
-    private static IHtmlContent? VisibleHtml(IBlockSource block, string alias) =>
-        block.Html(alias) is { } html && HasVisibleText(html.ToString() ?? string.Empty) ? html : null;
+    /// <summary>
+    /// A rich text field's markup as the page renders it, without the empty paragraphs at either end, or null when it has
+    /// no visible text. Every rich text field goes through here, so they all follow one rule.
+    /// </summary>
+    internal static IHtmlContent? VisibleHtml(IBlockSource block, string alias) =>
+        block.Html(alias) is { } html && HasVisibleText(html.ToString() ?? string.Empty) ? WithoutEdgeParagraphs(html) : null;
+
+    /// <summary>
+    /// The editor keeps an empty paragraph after a list or quote that ends the text, so the editor can type below it, and
+    /// saves it. Empty paragraphs at either end of the text are not content, so they are taken out; one between two
+    /// paragraphs is the editor's and stays.
+    /// </summary>
+    private static IHtmlContent WithoutEdgeParagraphs(IHtmlContent html)
+    {
+        var markup = html.ToString() ?? string.Empty;
+        var trimmed = EdgeParagraphs().Replace(markup, string.Empty);
+        return trimmed.Length == markup.Length ? html : new HtmlString(trimmed);
+    }
+
+    /// <summary>
+    /// Empty paragraphs (white space, <c>&amp;nbsp;</c> or line breaks only) at the start or the end of the markup.
+    /// <see cref="RegexOptions.NonBacktracking"/> keeps the match linear in the length of the markup: with the
+    /// backtracking engine a long run of white space makes the leading <c>\s*</c> retry from every position (ES-047).
+    /// </summary>
+    [GeneratedRegex(@"^(?:\s*<p>(?:\s|&nbsp;|<br\s*/?>)*</p>)+\s*|\s*(?:<p>(?:\s|&nbsp;|<br\s*/?>)*</p>\s*)+$", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
+    private static partial Regex EdgeParagraphs();
 
     private static string? Required(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

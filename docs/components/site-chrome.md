@@ -87,6 +87,8 @@ When the site has a [search page](search.md), the header adds a plain `GET` sear
   The trail uses the same titles as the page's `h1` and the same ancestors as the `BreadcrumbList` in the structured data; an integration test checks they match.
 - **The notice expires on its own.** The expiry is compared with the current moment on each render, as an absolute time, so the editor's time zone does not matter.
 
+On paper the skip link, the notice, the utility links, the Menu control, the navigation, the search form and the breadcrumbs are hidden; the wordmark and the footer print, the footer as body text on white ([themes.md](../themes.md#print)).
+
 ## Look
 
 The chrome's look comes from the site's theme ([themes.md](../themes.md)); the markup is the same for every theme.

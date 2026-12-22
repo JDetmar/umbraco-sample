@@ -21,8 +21,8 @@ There are four themes:
 
 | Path | Contents |
 |---|---|
-| `frontend/tokens/base/` | Tokens every theme shares: spacing, sizes, measures, focus ring size, motion, the type scale and the body font. A theme never redefines one; `tokens.test.mjs` fails if it does, because the build would let it win without a warning |
-| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour (`color.on-image` and `color.scrim` included), the strength of the overlay under text on an image (`scrim.json`, see "Text on an image"), its shape (corner radii and the call to action's side inset, `shape.json`), the heading font family, weight and h1 tracking, the case and tracking of headings and buttons and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens apart from `mark.*`, which only themes with a mark need; `tokens.test.mjs` checks it |
+| `frontend/tokens/base/` | Tokens every theme shares: spacing, sizes, measures, focus ring size, motion and the type scale. A theme never redefines one; `tokens.test.mjs` fails if it does, because the build would let it win without a warning |
+| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour (`color.on-image` and `color.scrim` included), the strength of the overlay under text on an image (`scrim.json`, see "Text on an image"), its shape (corner radii and the call to action's side inset, `shape.json`), the body and heading font families, the heading weight and h1 tracking, the case and tracking of headings and buttons and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens apart from `mark.*`, which only themes with a mark need; `tokens.test.mjs` checks it |
 | `frontend/src/shared.css` | The shared stylesheets: base styles, the shared patterns (`patterns.css`: buttons, eyebrows, drawn link underlines, cards and bands), the site chrome and one file per component. They use only custom properties |
 | `frontend/src/themes/<name>/site.css` | The theme's bundle entry: its tokens, then `shared.css`, then its `theme.css` |
 | `frontend/src/themes/<name>/theme.css` | Rules only this theme has: site chrome only, at most 1.5 KB gzipped (see below) |
@@ -145,7 +145,7 @@ Per-site entries are keyed by site name, not hostname (ADR 0026), so they can be
 
 ## Adding a theme
 
-1. Add `frontend/tokens/themes/<name>/` with every colour token the shared stylesheets use, the heading font tokens, and the shape and type tokens. Copy an existing theme's files as a start: every theme sets the same tokens (apart from `mark.*`), and `tokens.test.mjs` fails until it does.
+1. Add `frontend/tokens/themes/<name>/` with every colour token the shared stylesheets use, the body and heading font tokens, and the shape and type tokens. Copy an existing theme's files as a start: every theme sets the same tokens (apart from `mark.*`), and `tokens.test.mjs` fails until it does.
 2. Add `frontend/src/themes/<name>/site.css`, `theme.css` and `icon.svg` (see "The tab icon"); `icons.test.mjs` fails until the icon is there.
 3. Add the theme's own contrast pairs to `themePairs` in `frontend/test/tokens.test.mjs`.
 4. Add the name to `SiteTheme.Known`.
@@ -197,7 +197,8 @@ Every selector, nested ones included, must start in a chrome block.
 After that it may go down only to more chrome classes or to bare elements, through descendant or child combinators.
 Sibling combinators (`~`, `+`), `:has()`, id and attribute selectors are refused, because each can reach outside the block.
 `@import` and every other statement at-rule except `@charset` are refused, and the only block at-rules allowed are `@media`, `@supports`, `@container` and `@keyframes`.
-Each `theme.css` is at most 1.5 KB gzipped; spruce's was 556 bytes when the cap was set.
+Each `theme.css` is at most 1.5 KB gzipped; spruce's was 556 bytes, comments included, when the cap was set.
+Comments do not count: the size test strips them before it compresses the file, as the built stylesheet does, so a comment that explains a rule never uses up the budget.
 `frontend/test/theme-css.test.mjs` enforces all of this, keeps the list of chrome blocks, and tests each way round the rule that review found.
 
 The reasons are under "Decisions" below.
@@ -229,6 +230,26 @@ A theme may ship web fonts under this policy:
 - Assets are never inlined (`assetsInlineLimit: 0` in `frontend/vite.config.mjs`), because a `data:` font would need the content security policy widened.
 - Until the font arrives, headings show `Barlow Condensed Fallback`: a local bold Arial (or Liberation Sans) scaled by the ratio of the two faces' average glyph widths (`size-adjust: 89%`, from their OS/2 tables) and given the font's ascent and descent. It is an approximation, not a per-glyph match; the evidence that the swap moves the page little enough is Lighthouse's layout-shift budget on site-b's pages. Nothing is downloaded for it, and a device without either font uses `Arial Narrow` or the generic sans.
 - No `preload`: the layout stays the same for every theme, and with `swap` and the matched fallback the page passes the layout-shift budget without it. A theme whose first screen needs it can add one later through `SiteTheme`.
+
+## Print
+
+`frontend/src/print.css` holds the print rules, and `shared.css` imports it last, so every theme's bundle has them.
+Every rule is inside `@media print`, so no screen style changes.
+`!important` is allowed in that file only, where a more specific screen rule would win otherwise (an open menu, a tab panel that is not selected).
+
+- **Hidden on paper:** the skip link, the notice, the utility links, the Menu control, the main navigation, the search form, the breadcrumbs, the in-page navigation, the tab list, the lead form and the filter forms. The wordmark, the footer and the content print.
+- **Dark bands print as body text on the page background.** A `:root` rule inside `@media print` points the band tokens (`color.inverse`, `color.cta-band`) at `color.background`, and their text tokens (`color.on-inverse`, `color.on-inverse-muted`, `color.inverse-accent`, `color.cta-text`, `color.cta-heading`, `color.cta-button`) at `color.text`.
+  It changes tokens, not selectors, because each theme's `theme.css` loads after the shared styles and sets its notice and footer bands from these tokens; a selector here would lose to it.
+  A theme's dark band must therefore use the inverse tokens, as every `theme.css` band does, for print to turn it light.
+- **Buttons** and a listing's current page print as body text on the page background, with their border.
+- **A page header with its title on an image** prints its photograph and scrim (`print-color-adjust: exact`), so the title stays readable on the colours tested for screen.
+- **Breaks:** none right after a heading, or inside a table row or a card.
+- **Everything that is folded prints:** every accordion item (through `::details-content`; a browser without it prints closed items closed) and every tab panel, each under its own heading.
+- **A wide table fits the printed column:** it stops scrolling, takes the column's width, its caption and cells wrap, long words included, and its cells keep at most `space.xs` of padding on each side, so a pasted spreadsheet with many columns still fits.
+  Where the browser has `sibling-count()`, a table with many columns also shrinks its cells' text and padding until the widest letter fits each column's share of the width; a region, 52 weeks and a total print at about 9 px.
+  A browser without it keeps `space.xs` and the body text size, so the widest spreadsheets can still lose their right-hand columns there.
+
+`e2e/tests/print.spec.mjs` emulates print media on the maximal fixture and checks what hides and shows, the computed colours of the key figures band, the footer and a button against the resolved tokens, and that a wide table's last column and caption fit at A4's printable width: the seeded table, then the same table with an unbroken caption and as 26-column and 54-column spreadsheets, with no cell's text reaching past its cell.
 
 ## Decisions
 

@@ -72,7 +72,17 @@ Prefix matches are constant-score in Lucene, so the index's own order carries no
 ## Limits
 
 The query is bounded: 100 characters, eight words, 5,000 matches ranked, ten results built per page.
-There is no per-client rate limit in the site yet, and no edge rate limit in front of it either (DEV-010); the ledger records it as DEV-021, to be closed, or the edge added, before any environment beyond dev.
+
+Both hosts also limit how often one client searches (`SearchRateLimiter`, ES-026, ES-045):
+
+- A request counts when Umbraco routes it to the `SearchResults` template, an alternative template included, and its query has a word to search for, read as the page reads it: the first value of each key, keys in any case (`SiteSearch.Parameters`). So `?q=word&q=` and `?Q=word` count, while the bare search page, `?q=&q=word`, `?q=*` and every other page never do.
+- Each client gets `Search:RateLimit:PermitLimit` searches per `Search:RateLimit:Window`: 30 a minute by default. Counts are in memory on each replica and reset with each window, so N replicas allow up to N×30.
+- A search over the limit gets 429 with `Cache-Control: no-store` at once; nothing is queued. A styled page for it is not built yet.
+- The client is the one the lead form counts (`ClientIdentity`, in `UmbracoSample.Security`): the connection address, the edge's client address only with this deployment's Front Door ID, or, on a stack without an edge, the address the ingress appended to `X-Forwarded-For` (`Leads:Edge`, threat model 0002, T11). An IPv6 client counts as its /64. A forged header does not change the client, and the address is never logged.
+- The AppHost raises the limit to 1,000 for local runs and the test stacks, which search often from one address; the integration tests set their own limit to prove it. Deployed environments keep the default.
+- `SearchRateLimitTests` checks the limit on a real server; the integration test `Searches_past_the_limit_from_one_client_are_refused` checks it on both hosts' search pages.
+
+There is no edge rate limit in front of the site yet (DEV-010).
 
 ## The startup rebuild
 

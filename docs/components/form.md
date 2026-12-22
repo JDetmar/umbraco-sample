@@ -37,3 +37,19 @@ A test keeps the back-office dropdowns and these keys identical. Changing consen
 **Tests:** `FormBlockSchemaTests`, `FormBlockTests` and `LeadFormOffTests` (fast); `LeadFormTests` (integration: 400, 413 including the direct surface route and chunked bodies, 429, no-store, token per render and reuse, a token only on its own page, posted `listId` ignored, double submit, outage, no visitor values in logs or spans); `e2e/tests/form.spec.mjs` (keyboard journey, error journey with axe), `e2e/tests/visual-states.spec.mjs` (the form with a mistake), plus the axe and visual suites on `/fixture-form/`.
 
 **After a post** the page returns to the form's result by its fragment (`#f-…`): after a post the fragment id sits on the thank-you, error summary or notice (which carries `tabindex="-1"` and `autofocus`), so the browser scrolls to it and focuses it and a screen reader announces it, with no script. A browser skips `autofocus` when the fragment targets another element, which is why the id moves. The query string is kept.
+
+## When this form is not enough
+
+**What the lead form is for.** One form with fixed fields.
+Nothing is stored on the site, and each lead goes to one destination, the marketing platform.
+[Threat model 0001](../threat-models/0001-lead-form.md) ("lead form forwarded to the marketing automation platform") covers all of it.
+
+**What it is not for.** Fields that editors define, conditional or multi-page forms, file uploads, entries kept and exported in the back office, notification emails to staff, and forms that are not leads.
+A form builder stores and moves personal data in ways that threat model 0001 does not cover.
+
+**What a site needs first.** Before a site adds a form builder, it needs all of these:
+
+- an approved dependency: an entry in [`docs/dependencies.md`](../dependencies.md) with the owner's approval (ES-015);
+- an ADR in [`docs/adr/`](../adr/README.md) (ES-019);
+- a threat model in `docs/threat-models/` (ES-023), with rules for retention and deletion that cover entries wherever they are kept, including exports and backups (ES-058, ES-059);
+- a check that its markup works with the content security policy, which allows no inline script, `<style>`, `style` attribute or `on*` handler ([ADR 0008](../adr/ADR-0008-security-headers-and-third-party-allowlist.md), "Security headers, content security policy and the third-party allowlist").

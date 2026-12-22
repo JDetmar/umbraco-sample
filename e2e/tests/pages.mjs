@@ -126,11 +126,12 @@ export const multiSites = [
   { site: 'site-a', title: 'Example Garden Society', theme: 'heather', article: '/news/planning-a-marigold-border/', articles: ['Planning a marigold border', 'Spring seed swap announced'] },
   { site: 'site-b', title: 'Sample Cycling Club', theme: 'harbour', article: '/news/riding-a-tandem-for-the-first-time/', articles: ['Riding a tandem for the first time', 'Winter route map published'] },
 ];
-for (const { site, article } of multiSites) {
+// Each page, the not-found page too, wears its site's theme, chosen by hostname.
+for (const { site, theme, article } of multiSites) {
   pages.push(
-    { name: `${site}-home`, path: siteUrl(site) },
-    { name: `${site}-news`, path: siteUrl(site, '/news/') },
-    { name: `${site}-article`, path: siteUrl(site, article) },
-    { name: `${site}-not-found`, path: siteUrl(site, '/this-page-does-not-exist/') },
+    { name: `${site}-home`, path: siteUrl(site), theme },
+    { name: `${site}-news`, path: siteUrl(site, '/news/'), theme },
+    { name: `${site}-article`, path: siteUrl(site, article), theme },
+    { name: `${site}-not-found`, path: siteUrl(site, '/this-page-does-not-exist/'), theme },
   );
 }

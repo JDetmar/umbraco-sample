@@ -429,6 +429,14 @@ public sealed class SiteInfrastructure
             siteEnv.Add(new EnvironmentVarArgs { Name = "Governance__StartDate", Value = governanceStart });
         }
 
+        // Without an edge the app sits behind the Container Apps ingress alone, so every visitor arrives from the
+        // ingress's address. The per-client rate limits, the lead form's and site search's, then count the client the
+        // ingress appends to X-Forwarded-For (threat model 0002, T11). Every stack is without an edge today: the
+        // constructor refuses enableEdge (DEV-010). When Front Door is declared, this setting must give way to the
+        // Front Door ID for those stacks: behind Front Door that entry is the edge, and the site refuses to start with
+        // both settings (EdgeOptions).
+        siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Edge__TrustIngressForwardedFor", Value = "true" });
+
         if (settings.MapStub)
         {
             DeclareMapStub(name, settings, group, environment, vault, identity, client, secrets, tags, siteSecrets, siteEnv);
@@ -809,7 +817,7 @@ public sealed class SiteInfrastructure
     /// <summary>
     /// Dev only (ADR 0022): the MAP stub from the site image as an internal-only container app, and the lead form
     /// switched on against it. The stub keeps only idempotency keys and consent fields in memory and forwards nothing.
-    /// Rate limiting keys on the address the ingress appends to X-Forwarded-For, as there is no Front Door in dev.
+    /// Its rate limit keys on the address the ingress appends to X-Forwarded-For, as every site app without an edge does.
     /// </summary>
     private static void DeclareMapStub(
         string name,
@@ -897,7 +905,6 @@ public sealed class SiteInfrastructure
         siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Enabled", Value = "true" });
         siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Map__BaseAddress", Value = environment.DefaultDomain.Apply(d => $"https://{appName}.internal.{d}/") });
         siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Map__ApiKey", SecretRef = MapStubKeySecret });
-        siteEnv.Add(new EnvironmentVarArgs { Name = "Leads__Edge__TrustIngressForwardedFor", Value = "true" });
     }
 
     /// <summary>The Key Vault and container app secret that holds the MAP stub's API key.</summary>

@@ -15,7 +15,7 @@ Both have the same fields and the same layout.
 | Title | `title` | Textstring | Yes | The page's one `h1` |
 | Meta description | `metaDescription` | Textarea | No | The summary is used when empty |
 | Summary | `summary` | Textarea | Yes | For tiles that list this page |
-| Listing image | `listingImage` | Image media picker | No | For tiles; needs alt text (`ImageModel`) |
+| Listing image | `listingImage` | Image media picker | No | For tiles; needs alt text (`ImageModel`); requested at 800 px wide, never wider than the file, as on [landing page tiles](landing.md) |
 | Blocks | `blocks` | Page blocks | No | The page body, as on a content page |
 | Related services | `relatedServices` | Services picker | No | Services only, from this site |
 | Related industries | `relatedIndustries` | Industries picker | No | Industries only, from this site |
