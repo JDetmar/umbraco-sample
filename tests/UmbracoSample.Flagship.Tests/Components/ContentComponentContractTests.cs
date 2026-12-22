@@ -185,6 +185,38 @@ public sealed class ContentComponentContractTests
     public void Image_without_a_usable_image_is_not_rendered_even_with_a_caption() =>
         Map(ComponentMapper.ImageAlias, ("caption", "Caption"), ("credit", "Studio")).ShouldBeNull();
 
+    [Theory]
+    [InlineData(ComponentMapper.ImageAlias)]
+    [InlineData(ComponentMapper.HeroAlias)]
+    [InlineData(ComponentMapper.MediaTextAlias)]
+    public void Block_images_are_requested_at_1600_and_offer_the_smaller_widths(string alias)
+    {
+        // The image block spans the page's column, at most 1184 px wide, so a common desktop screen needs 1200, not
+        // 1600; the hero's and media and text's image takes half of it from 48rem and the whole of it on a phone.
+        var source = new FakeBlockSource(alias).With("image", SomeImage).With("heading", "Heading").With("text", Markup);
+
+        ComponentMapper.Map(source).ShouldNotBeNull();
+
+        source.RequestedWidths["image"].ShouldBe(1600);
+        source.RequestedSrcSetWidths["image"].ShouldBe([400, 800, 1200]);
+    }
+
+    [Fact]
+    public void Every_content_image_offers_the_same_smaller_widths() =>
+        ImageModel.CandidateWidths.ShouldBe([400, 800, 1200]);
+
+    [Fact]
+    public void Each_image_has_the_sizes_of_its_stylesheet()
+    {
+        // Literal values, so that a change to one is deliberate and the views' sizes stay in step with the stylesheets.
+        ImageModel.ColumnSizes.ShouldBe("(min-width: 76rem) 74rem, 100vw");
+        ImageModel.HalfColumnSizes.ShouldBe("(min-width: 76rem) 37rem, (min-width: 48rem) 50vw, 100vw");
+        ImageModel.CardSizes.ShouldBe("(min-width: 76rem) 24rem, (min-width: 42rem) 50vw, 100vw");
+        ImageModel.PersonCardSizes.ShouldBe("(min-width: 76rem) 18rem, (min-width: 34rem) 50vw, 100vw");
+        ImageModel.ArticleSizes.ShouldBe("(min-width: 50rem) 50rem, 100vw");
+        ImageModel.PortraitSizes.ShouldBe("12rem");
+    }
+
     [Fact]
     public void Quote_minimal_and_maximal()
     {

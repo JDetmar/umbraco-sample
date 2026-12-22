@@ -77,7 +77,7 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
 
         var header = main.Only("c-page-header");
         header.ClassList.ShouldBe(["c-page-header", "c-page-header--on-image"]);
-        ShouldBeTheBannerImage(header.One("img"), "Abstract circles and bars in blue, orange and grey", "hero-with-alt.png", 1600, 900);
+        ShouldBeTheBannerImage(header.One("img"), "Abstract circles and bars in blue, orange and grey", "hero-with-alt.png", 1200, 675, [400, 800, 1200]);
         var title = main.All("h1").ShouldHaveSingleItem();
         title.Closest(".c-page-header").ShouldBe(header);
         title.ClassList.ToArray().ShouldBe(["visually-hidden"], customMessage: "hidden from view, not from the accessibility tree");
@@ -86,21 +86,23 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
     }
 
     /// <summary>
-    /// The banner's image: its media item's alt text, its size for the 1600 px request, the four widths with a sizes
-    /// that matches the banner, and loaded at once, because it is usually the largest paint.
+    /// The banner's image: its media item's alt text, requested and sized at <paramref name="width"/> by
+    /// <paramref name="height"/>, the four widths with a sizes that matches the banner, and loaded at once, because it is
+    /// usually the largest paint. A file narrower than the 1600 px request is served at its own width and never offered
+    /// wider (<paramref name="widths"/>): hero-with-alt.png is 1200 by 675 px, page-header-white.png 1600 by 900 px.
     /// </summary>
-    private static void ShouldBeTheBannerImage(IElement image, string alt, string file, int width, int height)
+    private static void ShouldBeTheBannerImage(IElement image, string alt, string file, int width, int height, int[]? widths = null)
     {
         image.ClassName.ShouldBe("c-page-header__image");
         image.GetAttribute("alt").ShouldBe(alt);
         image.GetAttribute("src").ShouldNotBeNull().ShouldContain(file);
-        image.GetAttribute("src").ShouldNotBeNull().ShouldContain("width=1600");
+        image.GetAttribute("src").ShouldNotBeNull().ShouldContain($"width={width}&");
         image.GetAttribute("width").ShouldBe(width.ToString(System.Globalization.CultureInfo.InvariantCulture));
         image.GetAttribute("height").ShouldBe(height.ToString(System.Globalization.CultureInfo.InvariantCulture));
         image.HasAttribute("loading").ShouldBeFalse("the banner image is not lazy-loaded");
         image.GetAttribute("sizes").ShouldBe("(min-width: 76rem) 74rem, calc(100vw - 2rem)");
         var candidates = image.GetAttribute("srcset").ShouldNotBeNull().Split(", ");
-        candidates.Select(candidate => candidate[(candidate.LastIndexOf(' ') + 1)..]).ShouldBe(["400w", "800w", "1200w", "1600w"]);
+        candidates.Select(candidate => candidate[(candidate.LastIndexOf(' ') + 1)..]).ShouldBe((widths ?? [400, 800, 1200, 1600]).Select(w => $"{w}w"));
         foreach (var parts in candidates.Select(candidate => candidate.Split(' ')))
         {
             parts[0].ShouldContain(file);
@@ -124,6 +126,8 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
         {
             image.GetAttribute("alt").ShouldBe("Abstract circles and bars in blue, orange and grey");
             image.GetAttribute("loading").ShouldBe("lazy");
+            SrcSetWidths(image).ShouldBe([400, 800, 1200], "hero-with-alt.png is 1200 px wide");
+            image.GetAttribute("sizes").ShouldBe("(min-width: 76rem) 37rem, (min-width: 48rem) 50vw, 100vw");
         }
 
         left.One(".c-media-text__text h3").Text().ShouldBe("A third-level heading");
@@ -149,6 +153,106 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
         var minimal = (await site.Web.MainAsync("/fixture-minimal/")).Only("c-image");
         minimal.Tag().ShouldBe("figure");
         minimal.All("figcaption").ShouldBeEmpty();
+        SrcSetWidths(minimal.One("img")).ShouldBe([400, 800, 1200], "the image spans the column; the fixture file is 1200 px wide");
+        minimal.One("img").GetAttribute("sizes").ShouldBe("(min-width: 76rem) 74rem, 100vw");
+    }
+
+    /// <summary>
+    /// The widths a <c>srcset</c> offers, after checking that each candidate is the image's own crop URL at that width,
+    /// signed like the <c>src</c>.
+    /// </summary>
+    internal static int[] SrcSetWidths(IElement image)
+    {
+        var path = (image.GetAttribute("src") ?? string.Empty).Split('?')[0];
+        return [.. (image.GetAttribute("srcset") ?? string.Empty).Split(", ").Select(candidate =>
+        {
+            var parts = candidate.Split(' ');
+            parts.Length.ShouldBe(2, candidate);
+            var width = int.Parse(parts[1].TrimEnd('w'), System.Globalization.CultureInfo.InvariantCulture);
+            parts[0].ShouldStartWith(path + "?", Case.Sensitive, candidate);
+            parts[0].ShouldContain($"width={width}&", Case.Sensitive, candidate);
+            parts[0].ShouldContain("hmac=", Case.Sensitive, candidate);
+            return width;
+        })];
+    }
+
+    /// <summary>
+    /// Each content image offers the smaller widths below its request (400, 800 and 1200, then the file's own width or
+    /// the request, whichever is smaller) with the sizes of its stylesheet, and its src asks for the last of them at the
+    /// size it is served at. Expected values are literals: every image here is hero-with-alt.png, 1200 by 675 px, so a
+    /// block requested at 1600 is served at 1200 by 675, and a card or article requested at 800 at 800 by 450.
+    /// </summary>
+    [Theory]
+    [InlineData("/fixture-minimal/", "img.c-image__image", 1, new[] { 400, 800, 1200 }, 675, "(min-width: 76rem) 74rem, 100vw")]
+    [InlineData("/fixture-maximal/", "img.c-hero__image", 1, new[] { 400, 800, 1200 }, 675, "(min-width: 76rem) 37rem, (min-width: 48rem) 50vw, 100vw")]
+    [InlineData("/fixture-minimal/", "img.c-media-text__image", 1, new[] { 400, 800, 1200 }, 675, "(min-width: 76rem) 37rem, (min-width: 48rem) 50vw, 100vw")]
+    [InlineData("/fixture-minimal/", "img.c-article-card__image", 1, new[] { 400, 800 }, 450, "(min-width: 76rem) 24rem, (min-width: 42rem) 50vw, 100vw")]
+    [InlineData("/fixture-articles/", "img.c-article-card__image", 3, new[] { 400, 800 }, 450, "(min-width: 76rem) 24rem, (min-width: 42rem) 50vw, 100vw")]
+    [InlineData("/fixture-articles/designing-forms-everyone-can-finish/", "img.c-article__image", 1, new[] { 400, 800 }, 450, "(min-width: 50rem) 50rem, 100vw")]
+    [InlineData("/fixture-expertise/", "img.c-page-card__image", 2, new[] { 400, 800 }, 450, "(min-width: 76rem) 24rem, (min-width: 42rem) 50vw, 100vw")]
+    public async Task Each_content_image_offers_its_smaller_widths_with_the_sizes_of_its_stylesheet(string path, string selector, int count, int[] widths, int height, string sizes)
+    {
+        var images = (await MainWithImagesAsync(path, selector, count)).All(selector);
+
+        images.Count.ShouldBe(count, $"{selector} on {path}");
+        foreach (var image in images)
+        {
+            SrcSetWidths(image).ShouldBe(widths, image.OuterHtml);
+            image.GetAttribute("sizes").ShouldBe(sizes, image.OuterHtml);
+            RequestedWidth(image.GetAttribute("src")).ShouldBe(widths[^1], "the src is the widest candidate, the file's own width or the request");
+            image.GetAttribute("width").ShouldBe(widths[^1].ToString(System.Globalization.CultureInfo.InvariantCulture));
+            image.GetAttribute("height").ShouldBe(height.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+
+    /// <summary>
+    /// Every seeded portrait is 240 px wide, narrower than every candidate, so it offers no srcset and no sizes, and its
+    /// src asks for the file's own width, not the 480 px request.
+    /// </summary>
+    [Theory]
+    [InlineData("/fixture-leadership/", "img.c-person-card__photo")]
+    [InlineData("/people/alex-example/", "img.c-person__photo")]
+    public async Task A_portrait_narrower_than_every_candidate_is_served_at_its_own_width_alone(string path, string selector)
+    {
+        var images = (await site.Web.MainAsync(path)).All(selector);
+
+        images.ShouldNotBeEmpty($"{path} shows portraits");
+        foreach (var image in images)
+        {
+            image.HasAttribute("srcset").ShouldBeFalse(image.OuterHtml);
+            image.HasAttribute("sizes").ShouldBeFalse(image.OuterHtml);
+            RequestedWidth(image.GetAttribute("src")).ShouldBe(240, image.OuterHtml);
+            image.GetAttribute("width").ShouldBe("240");
+            image.GetAttribute("height").ShouldBe("240");
+        }
+    }
+
+    /// <summary>The width a crop URL asks the image pipeline for, from its <c>width</c> query parameter.</summary>
+    internal static int RequestedWidth(string? url)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(url ?? string.Empty, "[?&]width=(?<width>[0-9]+)(&|$)");
+        match.Success.ShouldBeTrue($"{url} asks for a width");
+        return int.Parse(match.Groups["width"].Value, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// The page's main element once it shows <paramref name="count"/> of <paramref name="selector"/>, or after the
+    /// deadline so the caller's assertions name what is missing. ES-043: a bounded wait on a condition, not a sleep:
+    /// article cards appear once the article index fills in the background after the first-boot import.
+    /// </summary>
+    private async Task<IElement> MainWithImagesAsync(string path, string selector, int count)
+    {
+        var deadline = DateTimeOffset.UtcNow + TimeSpan.FromMinutes(2);
+        while (true)
+        {
+            var main = await site.Web.MainAsync(path);
+            if (main.All(selector).Count >= count || DateTimeOffset.UtcNow > deadline)
+            {
+                return main;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
+        }
     }
 
     [Fact]

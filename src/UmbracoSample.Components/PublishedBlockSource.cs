@@ -116,14 +116,12 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
             return null;
         }
 
-        var url = media.GetCropUrl(width: width) ?? media.Url();
+        // The src asks for no more pixels than the file has, so the image pipeline never enlarges it.
+        var nativeWidth = Pixels(media, "umbracoWidth");
+        var url = media.GetCropUrl(width: ImageModel.ServedWidth(width, nativeWidth)) ?? media.Url();
         var alt = media.Content.GetProperty("altText")?.GetValue() as string;
-        var size = ImageModel.ServedSize(Pixels(media, "umbracoWidth"), Pixels(media, "umbracoHeight"), width);
-        var srcSet = srcSetWidths is null
-            ? null
-            : string.Join(", ", srcSetWidths.Select(candidate => (Url: media.GetCropUrl(width: candidate), Width: candidate))
-                .Where(candidate => !string.IsNullOrEmpty(candidate.Url))
-                .Select(candidate => $"{candidate.Url} {candidate.Width}w"));
+        var size = ImageModel.ServedSize(nativeWidth, Pixels(media, "umbracoHeight"), width);
+        var srcSet = SrcSet(media, ImageModel.SrcSetWidths(srcSetWidths, width, nativeWidth));
         var image = ImageModel.TryCreate(url, alt, size, srcSet);
         if (image is null)
         {
@@ -131,6 +129,14 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
         }
 
         return image;
+    }
+
+    // Each candidate is its own crop URL, signed like the src. Null when there are no candidates or one has no crop URL
+    // (a media item that is not an image), so the img keeps its src alone.
+    private static string? SrcSet(MediaWithCrops media, IReadOnlyList<int> widths)
+    {
+        var candidates = widths.Select(width => media.GetCropUrl(width: width) is { } url ? $"{url} {width}w" : null).ToList();
+        return candidates.Count == 0 || candidates.Contains(null) ? null : string.Join(", ", candidates);
     }
 
     // Umbraco records an uploaded image's pixel size in these integer label properties; seeded media carry them in uSync.

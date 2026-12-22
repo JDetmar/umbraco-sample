@@ -66,7 +66,7 @@ public sealed partial class ArticleCatalog(IArticleSearch search, IUmbracoContex
             type,
             DateOnly.FromDateTime(date.Value.UtcDateTime),
             summary,
-            source.Image("listingImage", CardImageWidth),
+            source.Image("listingImage", CardImageWidth, ImageModel.CandidateWidths),
             topics);
     }
 

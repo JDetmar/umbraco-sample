@@ -16,6 +16,8 @@ The image is first in the source on both sides: only the layout moves it to the 
 It is placed in the right-hand column, rather than sent after the text with `order`, so it is already there while the text has yet to arrive.
 The text is centred on the image, so it still rises as its later lines arrive: a known limit (components [README](README.md), "Nothing on screen moves while the page arrives").
 The image is lazy-loaded, because this block is usually below the fold.
+It is requested at 1600 px and offers the browser a `srcset` at 400, 800 and 1200 px below that, then at the file's own width or 1600 px, whichever is smaller, with `sizes` of `(min-width: 76rem) 37rem, (min-width: 48rem) 50vw, 100vw`: half the column from 48rem (`media-text.css`), the whole width below it.
+No width above the file's own is ever offered or requested, and `width` and `height` give the size served.
 
 **Not rendered when** the heading is empty or the text has no visible content.
 An image without alt text is left out and the heading and text still render, as in the hero.

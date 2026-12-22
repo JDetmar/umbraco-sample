@@ -19,5 +19,6 @@ A group without a label or anyone complete to show is left out, and so is a pers
 - **One group** renders as a plain section with the group label as its `h2`.
 
 Each profile shows the photo, the name as an `h3` link to the bio page (the card's only link), the job title and the short bio.
+The photo is one card in a grid of 14rem columns (`people-offices.css`), so its `sizes` is `(min-width: 76rem) 18rem, (min-width: 34rem) 50vw, 100vw`, with the widths the [person](people.md) photo offers: 400 px, then the file's own width or 480 px, whichever is smaller, never wider than the file.
 
 **Fixtures:** `/fixture-leadership/` with an executive team and a board of six each; `/fixture-leadership-single/` with one group of three.

@@ -40,7 +40,7 @@ public interface IBlockSource
 
     /// <summary>
     /// An image with alt text, requested at <paramref name="width"/> pixels wide; null without alt text. With
-    /// <paramref name="srcSetWidths"/>, it also carries a <c>srcset</c> of the image at each of those widths.
+    /// <paramref name="srcSetWidths"/>, it also offers the browser those smaller widths (<see cref="ImageModel.SrcSetWidths"/>).
     /// </summary>
     ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth, IReadOnlyList<int>? srcSetWidths = null);
 
@@ -121,7 +121,7 @@ public static partial class ComponentMapper
 
     private static HeroModel? Hero(IBlockSource block) =>
         Required(block.Text("heading")) is { } heading
-            ? new HeroModel(heading, Optional(block.Text("intro")), block.Image("image"), block.Link("link"))
+            ? new HeroModel(heading, Optional(block.Text("intro")), block.Image("image", ImageModel.DefaultWidth, ImageModel.CandidateWidths), block.Link("link"))
             : null;
 
     private static RichTextModel? RichText(IBlockSource block) =>
@@ -181,13 +181,14 @@ public static partial class ComponentMapper
     /// <summary>An image without alt text is left out and the heading and text still render, as in the hero.</summary>
     private static MediaTextModel? MediaText(IBlockSource block) =>
         Required(block.Text("heading")) is { } heading && VisibleHtml(block, "text") is { } html
-            ? new MediaTextModel(block.Image("image"), IsRight(block.Text("imagePosition")), heading, html, block.Link("link"))
+            ? new MediaTextModel(block.Image("image", ImageModel.DefaultWidth, ImageModel.CandidateWidths), IsRight(block.Text("imagePosition")), heading, html, block.Link("link"))
             : null;
 
     private static bool IsRight(string? position) => string.Equals(position?.Trim(), "Right", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The image spans the page's column, so it offers that column's smaller widths.</summary>
     private static FigureModel? Figure(IBlockSource block) =>
-        block.Image("image") is { } image
+        block.Image("image", ImageModel.DefaultWidth, ImageModel.CandidateWidths) is { } image
             ? new FigureModel(image, Optional(block.Text("caption")), Optional(block.Text("credit")))
             : null;
 
