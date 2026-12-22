@@ -54,6 +54,10 @@ Component headings are the next level down, and rich text offers only the two le
 - Do not skip a level: a section's subheadings come directly below its heading.
 - Rich text inside a component that has its own heading, such as **Media and text** or **Callout**, offers only the lower heading level.
 
+On a page with an **In-page navigation**, each heading it links to has its own address, made from the heading's text.
+Renaming that heading can change its address.
+If no heading on the page has the old address any more, a link to it opens the page at the top.
+
 ## Rich text
 
 The rich-text editor has no image, source-code, style or class tools.
