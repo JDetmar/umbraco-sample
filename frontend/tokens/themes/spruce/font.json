@@ -2,6 +2,14 @@
   "font": {
     "family": {
       "$type": "fontFamily",
+      "body": {
+        "$value": [
+          "system-ui",
+          "-apple-system",
+          "Segoe UI",
+          "sans-serif"
+        ]
+      },
       "heading": {
         "$value": [
           "Charter",
