@@ -180,7 +180,7 @@ async function makeWithStubTools(args, env = {}) {
     const result = await new Promise((resolve) => {
       execFile('make', ['--no-print-directory', ...args], {
         cwd: dir,
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MAKEFLAGS: '', MFLAGS: '', MAKELEVEL: '', ...env },
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITLEAKS: join(bin, 'gitleaks'), MAKEFLAGS: '', MFLAGS: '', MAKELEVEL: '', ...env },
         timeout: 50_000,
       }, (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }));
     });
