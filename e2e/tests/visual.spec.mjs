@@ -2,7 +2,7 @@
 // Images are masked, apart from the page header's: its text is drawn over it, and a mask would hide the text too. Its
 // photographs are drawn by scripts/seed-images.mjs, so they are the same on every run (docs/components/page-header.md).
 import { expect, expectTheme, test } from './fixtures.mjs';
-import { pages } from './pages.mjs';
+import { flagshipTheme, pages } from './pages.mjs';
 
 // The baselines can show a change of text weight only if the fonts the page falls back to have bold faces in the
 // pinned image. e2e/fonts.conf puts the image's Liberation fonts first for the generic families; if an image update or a
@@ -27,7 +27,7 @@ test('the generic families the stylesheets fall back to render bold as bold', as
 for (const { name, path, theme } of pages) {
   test(`${name} looks as approved`, async ({ page }) => {
     await page.goto(path);
-    if (theme) await expectTheme(page, theme);
+    await expectTheme(page, theme ?? flagshipTheme);
     // Lazy images below the fold may not have loaded when a full-page screenshot is taken, and an image without
     // intrinsic size collapses until it does, so the layout would depend on timing. Load every image first; a fixture
     // image that does not exist fails to decode, which is fine: it settles too.
