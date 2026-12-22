@@ -85,7 +85,7 @@ public sealed class TestTargetBuildTests
     /// <summary>The fast test projects, found as the Makefile finds them: every tests/*.Tests folder but the integration tests.</summary>
     private static List<string> FastTestProjects()
     {
-        var projects = new DirectoryInfo(Path.Combine(RepositoryRoot.Find().FullName, "tests"))
+        var projects = new DirectoryInfo(Path.Join(RepositoryRoot.Find().FullName, "tests"))
             .GetDirectories("*.Tests")
             .Select(directory => directory.Name)
             .Where(name => !name.EndsWith("Integration.Tests", StringComparison.Ordinal))
