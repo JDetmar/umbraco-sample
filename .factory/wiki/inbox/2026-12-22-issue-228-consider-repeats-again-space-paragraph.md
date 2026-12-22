@@ -1,0 +1,7 @@
+# For the second run in a row, the critique's optional "Consider" (test an edge paragraph that holds only ordinary spaces next to visible text) was neither done nor answered, so the review raised it again; the case is still untested.
+Kind: test-gap
+Source: https://github.com/JDetmar/umbraco-sample/issues/228 ; .factory/run/critique.md (VERDICT: agree, Consider), .factory/run/review.md (VERDICT: ship, Consider ES-001); tests/UmbracoSample.Flagship.Tests/Components/ComponentContractTests.cs; src/UmbracoSample.Components/ComponentMapper.cs (`VisibleHtml`, `EdgeParagraphs`)
+
+- The rich text tests cover empty `<p></p>`, `&nbsp;` and `<br>` edge paragraphs next to visible text. The only `<p> </p>` (ordinary space) case is all-empty content, which returns at `HasVisibleText` before the trim regex runs. So the regex's `\s` branch inside a paragraph is never exercised. If that branch broke, `<p>Text</p><p> </p>` would keep its trailing paragraph and every test would still pass.
+- A later change to `VisibleHtml` or its tests should add `<p>Text</p><p> </p>` → `<p>Text</p>` (and the leading mirror) to the rich text theory.
+- This repeats the issue 226 note (2026-12-22-issue-226-consider-findings-repeat.md): the implement step builds from plan.md and does not read the critique's agree-verdict "Consider" items. Two runs now show it, so the implement step's instructions should require each Consider item to be done or answered in its summary and the PR body.

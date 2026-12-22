@@ -222,6 +222,11 @@ public sealed class ContentComponentContractTests
     }
 
     [Fact]
+    public void Media_and_text_drops_empty_paragraphs_at_either_end_of_its_text() =>
+        Map(ComponentMapper.MediaTextAlias, ("image", SomeImage), ("heading", "Heading"), ("text", "<p></p><p>Text</p><ul><li>Item</li></ul><p>&nbsp;</p>"))
+            .ShouldBeOfType<MediaTextModel>().Html.ToString().ShouldBe("<p>Text</p><ul><li>Item</li></ul>");
+
+    [Fact]
     public void Key_figures_with_no_usable_figure_are_not_rendered() =>
         Map(ComponentMapper.KeyFiguresAlias, ("heading", "Figures"), ("figures", Figures(Figure("7", "")))).ShouldBeNull();
 
@@ -253,6 +258,11 @@ public sealed class ContentComponentContractTests
     [InlineData(null, CalloutTone.Info)]
     public void Callout_tone_comes_only_from_the_fixed_list(string? tone, CalloutTone expected) =>
         ComponentMapper.ToneOf(tone).ShouldBe(expected);
+
+    [Fact]
+    public void Callout_drops_empty_paragraphs_at_either_end_of_its_text() =>
+        Map(ComponentMapper.CalloutAlias, ("text", "<p></p><p>Text</p><ul><li>Item</li></ul><p>&nbsp;</p>"))
+            .ShouldBeOfType<CalloutModel>().Html.ToString().ShouldBe("<p>Text</p><ul><li>Item</li></ul>");
 
     [Fact]
     public void Callout_without_visible_text_is_not_rendered() =>

@@ -91,6 +91,16 @@ public sealed class InteractiveComponentContractTests
     }
 
     [Fact]
+    public void An_accordion_item_drops_empty_paragraphs_at_either_end_of_its_text() =>
+        ComponentMapper.Map(new FakeBlockSource(ComponentMapper.AccordionAlias).With("items", Blocks(Item("Question", "<p></p><p>Text</p><ul><li>Item</li></ul><p>&nbsp;</p>"))))
+            .ShouldBeOfType<AccordionModel>().Items.ShouldHaveSingleItem().Html.ToString().ShouldBe("<p>Text</p><ul><li>Item</li></ul>");
+
+    [Fact]
+    public void A_tab_drops_empty_paragraphs_at_either_end_of_its_text() =>
+        ComponentMapper.Map(new FakeBlockSource(ComponentMapper.TabsAlias).With("tabs", Blocks(Tab("Only", "<p></p><p>Text</p><ul><li>Item</li></ul><p>&nbsp;</p>"))))
+            .ShouldBeOfType<TabsModel>().Tabs.ShouldHaveSingleItem().Html.ToString().ShouldBe("<p>Text</p><ul><li>Item</li></ul>");
+
+    [Fact]
     public void In_page_navigation_maps_with_its_title_or_none()
     {
         ComponentMapper.Map(new FakeBlockSource(ComponentMapper.InPageNavAlias)).ShouldBeOfType<InPageNavModel>().Title.ShouldBeNull("the view supplies the default label");
