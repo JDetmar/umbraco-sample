@@ -55,7 +55,7 @@
     </header>
     @if (article?.Summary.Image is { } image)
     {
-        <img class="c-article__image" src="@image.Url" srcset="@image.SrcSet" sizes="@(image.SrcSet is null ? null : UmbracoSample.Components.ImageModel.ArticleSizes)" alt="@image.Alt" width="@image.Width" height="@image.Height" decoding="async">
+        @await Html.PartialAsync("Picture", new UmbracoSample.Components.PictureView(image, "c-article__image", UmbracoSample.Components.ImageModel.ArticleSizes, Lazy: false))
     }
     @if (article?.MediaLink is { } media)
     {

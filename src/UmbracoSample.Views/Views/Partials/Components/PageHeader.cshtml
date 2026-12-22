@@ -41,7 +41,7 @@
     else
     {
         @* Not lazy-loaded: it is usually the largest paint. It fills the banner, which takes its height from the text. *@
-        <img class="c-page-header__image" src="@image.Url" srcset="@image.SrcSet" sizes="@(image.SrcSet is null ? null : PageHeaderModel.ImageSizes)" alt="@image.Alt" width="@image.Width" height="@image.Height" decoding="async">
+        @await Html.PartialAsync("Picture", new PictureView(image, "c-page-header__image", PageHeaderModel.ImageSizes, Lazy: false))
         <div class="c-page-header__body">
             @{ await Text(); }
         </div>

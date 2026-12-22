@@ -492,6 +492,14 @@ public sealed record ContentListModel(
 public sealed record PageHeaderView(string Title, PageHeaderModel Header);
 
 /// <summary>
+/// A content photograph as the shared picture markup renders it (<c>Views/Partials/Picture.cshtml</c>): the image, the
+/// <c>img</c>'s class, the <c>sizes</c> that match its stylesheet when it has a <c>srcset</c>, and whether it loads
+/// lazily (not at the top of the page, where it is usually the largest paint). Logos are not photographs and keep a plain
+/// <c>img</c>.
+/// </summary>
+public sealed record PictureView(ImageModel Image, string Class, string? Sizes = null, bool Lazy = true);
+
+/// <summary>
 /// A page's components arranged for rendering: the page header, when the editor's first block is one, the rest of the
 /// body, and the ids of the headings an in-page navigation links to.
 /// </summary>
@@ -654,8 +662,24 @@ public sealed record LinkModel(string Text, string Url, bool OpensInNewTab)
 /// loads and nothing below it moves (layout stability, Lighthouse CLS budget).
 /// </summary>
 /// <param name="SrcSet">A <c>srcset</c> of the same image at other widths, when the component offers one.</param>
-public sealed record ImageModel(string Url, string Alt, int? Width = null, int? Height = null, string? SrcSet = null)
+/// <param name="WebpSrcSet">
+/// The same image as WebP, when its file is a JPEG: the same widths as <paramref name="SrcSet"/>, or the <c>src</c> alone
+/// when there is no <c>srcset</c>. The shared picture markup (<c>Views/Partials/Picture.cshtml</c>) puts it on a
+/// <c>source</c> in front of the <c>img</c>, which stays the fallback.
+/// </param>
+public sealed record ImageModel(string Url, string Alt, int? Width = null, int? Height = null, string? SrcSet = null, string? WebpSrcSet = null)
 {
+    /// <summary>The crop URL option that asks the image pipeline for WebP; ImageSharp, which Umbraco ships, encodes it.</summary>
+    public const string WebpOption = "format=webp";
+
+    /// <summary>
+    /// File types served as WebP as well: JPEG, the format of photographs. The image pipeline encodes WebP lossily, so a
+    /// PNG, usually a drawing, logo or screenshot, keeps its own lossless format, as do SVG, GIF and anything else; a flat
+    /// drawing is often smaller as PNG anyway (docs/components/image.md, "WebP").
+    /// </summary>
+    public static bool OffersWebp(string? url) =>
+        Path.GetExtension((url ?? string.Empty).Split('?', '#')[0]).ToLowerInvariant() is ".jpg" or ".jpeg";
+
     /// <summary>Content images are requested at this width; ImageSharp resizes and caches them.</summary>
     public const int DefaultWidth = 1600;
 
@@ -734,10 +758,10 @@ public sealed record ImageModel(string Url, string Alt, int? Width = null, int? 
     /// Returns null when the image has no alt text: an image without a text alternative is not rendered (CMP-01, ES-035).
     /// Decorative images belong in CSS, not in content.
     /// </summary>
-    public static ImageModel? TryCreate(string? url, string? alt, (int Width, int Height)? size = null, string? srcSet = null) =>
+    public static ImageModel? TryCreate(string? url, string? alt, (int Width, int Height)? size = null, string? srcSet = null, string? webpSrcSet = null) =>
         string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(alt)
             ? null
-            : new ImageModel(url, alt.Trim(), size?.Width, size?.Height, string.IsNullOrWhiteSpace(srcSet) ? null : srcSet);
+            : new ImageModel(url, alt.Trim(), size?.Width, size?.Height, string.IsNullOrWhiteSpace(srcSet) ? null : srcSet, webpSrcSet);
 
     /// <summary>
     /// The widths to offer in a <c>srcset</c> for an image requested at <paramref name="requestedWidth"/> whose file is

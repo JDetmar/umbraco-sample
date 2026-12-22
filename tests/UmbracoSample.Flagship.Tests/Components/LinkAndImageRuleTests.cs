@@ -127,4 +127,21 @@ public sealed class LinkAndImageRuleTests
     [InlineData(480, 240, 240)]
     public void Served_width_is_the_requested_or_the_files_own_whichever_is_smaller(int requested, int? native, int served) =>
         ImageModel.ServedWidth(requested, native).ShouldBe(served);
+
+    [Theory]
+    [InlineData("/media/photo.jpg?width=1600&v=1", true)]
+    [InlineData("/media/PHOTO.JPEG", true)]
+    [InlineData("/media/photo.jpeg#top", true)]
+    [InlineData("/media/Photo.JpG", true)]
+    [InlineData("/media/photo.png?name=a.jpg", false)]
+    [InlineData("/media/photo.jpg.png", false)]
+    [InlineData("/media/drawing.png?width=800", false)]
+    [InlineData("/media/mark.svg", false)]
+    [InlineData("/media/loop.gif?width=400", false)]
+    [InlineData("/media/already.webp?width=400", false)]
+    [InlineData("/media/report.pdf", false)]
+    [InlineData("/media/no-extension", false)]
+    [InlineData(null, false)]
+    public void Only_jpeg_files_are_offered_as_webp_too(string? url, bool offered) =>
+        ImageModel.OffersWebp(url).ShouldBe(offered);
 }
