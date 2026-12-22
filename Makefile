@@ -16,9 +16,10 @@ $(error ISOLATED must be 1 or unset, not '$(ISOLATED)')
 endif
 # The admin password comes only from the AppHost's user secret (CLAUDE.md); nothing here passes it.
 # --dry-run for scripts/run-steps.sh under make -n (or -kn, --just-print): the step lists' recipes name $(MAKE), so Make
-# runs them even then, and each sub-make only prints its commands. A recursive = so MAKEFLAGS is read when the recipe
-# runs; the filter-out stops a bare long option such as --no-print-directory from looking like -n.
-DRY_RUN = $(if $(findstring n,$(filter-out --%,$(firstword -$(MAKEFLAGS)))),--dry-run)
+# runs them even then; the runner then passes -n to each sub-make, which only prints its commands. A recursive = so the
+# flags are read when the recipe runs. MFLAGS is read too, because a command-line MAKEFLAGS= empties MAKEFLAGS but not
+# MFLAGS. The filter-out stops a bare long option such as --no-print-directory from looking like -n.
+DRY_RUN = $(if $(or $(findstring n,$(filter-out --%,$(firstword -$(MAKEFLAGS)))),$(findstring n,$(filter-out --%,$(firstword $(MFLAGS))))),--dry-run)
 ASPIRE_RUN := dotnet aspire run --apphost src/UmbracoSample.AppHost/UmbracoSample.AppHost.csproj$(if $(ISOLATED), --isolated)
 
 .PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test test-scripts coverage-report mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init

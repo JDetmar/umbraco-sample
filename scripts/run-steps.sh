@@ -12,8 +12,9 @@
 # Ctrl-C reaches the running step from the terminal as before; the trap below then stops the run when that step returns,
 # so no later step starts. This script does not signal, track or time out any process.
 #
-# --dry-run is passed under make -n: each step is still invoked (its sub-make only prints its commands), and a step that
-# succeeds is reported as listed, never as passed.
+# --dry-run is passed under make -n: each step is still invoked, as "<command> -n <step>", so its sub-make only prints
+# its commands even when a command-line MAKEFLAGS= has dropped -n from what it inherits, and a step that succeeds is
+# reported as listed, never as passed.
 #
 # Bash 3.2 only (the version macOS ships): no associative arrays, mapfile, wait -n or case conversion, and no expansion
 # of an array that can be empty. No -e: a failing step must not end the run.
@@ -36,8 +37,10 @@ shift 2
 [ -n "$name" ] && [ -n "$command" ] || usage
 
 success=passed
+dry_flag=""
 if $dry_run; then
   success=listed
+  dry_flag=-n
 fi
 
 # Each step's status, as " <step>=<status> ...", looked up with case (no associative arrays in bash 3.2).
@@ -92,7 +95,8 @@ for spec in "$@"; do
     continue
   fi
 
-  if "$command" "$step"; then
+  # $dry_flag unquoted on purpose: empty, it adds no argument (an empty array cannot be expanded under set -u in 3.2).
+  if "$command" $dry_flag "$step"; then
     statuses="$statuses$step=$success "
     summary="$summary$name: $step: $success
 "

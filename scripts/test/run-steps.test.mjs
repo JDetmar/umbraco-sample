@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,10 +21,12 @@ const validateSteps = (() => {
 })();
 const validateNames = validateSteps.map((s) => s.split(':')[0]);
 
-// A made-up step: it records its name, fails when named in FAIL, and for the step named in WAIT writes "ready", then
-// waits for "go" and exits by itself after 10 s, so a failed test leaves nothing running for long (ES-043).
+// A made-up step: it records its arguments (the step, after -n in a dry run), fails when named in FAIL, and for the step
+// named in WAIT writes "ready", then waits for "go" and exits by itself after 10 s, so a failed test leaves nothing
+// running for long (ES-043).
 const stepScript = `#!/usr/bin/env bash
-echo "$1" >> "$DIR/order"
+echo "$*" >> "$DIR/order"
+set -- "\${@: -1}"
 if [ "$1" = "\${WAIT:-}" ]; then
   : > "$DIR/ready"
   for _ in $(seq 1 100); do [ -e "$DIR/go" ] && break; sleep 0.1; done
@@ -62,7 +64,7 @@ function run(args, env = {}) {
   const dir = workspace();
   return new Promise((resolve) => {
     execFile(runner, args.map((a) => (a === '<step>' ? join(dir, 'step.sh') : a)), {
-      env: { ...process.env, DIR: dir, ...env },
+      env: { ...process.env, DIR: dir, FAIL: '', WAIT: '', ...env },
       timeout: 15_000,
     }, (error, stdout, stderr) => {
       const result = { code: error ? error.code : 0, stdout, stderr, order: order(dir) };
@@ -146,12 +148,53 @@ test('make test: a coverage report below its floor alone fails the run', async (
   assert.equal(lastLine(result.stdout), 'test: did not pass: coverage-report');
 });
 
-test('a dry run reports every step as listed, never as passed', async () => {
+test('a dry run passes -n to every step and reports each as listed, never as passed', async () => {
   const result = await validate({}, ['--dry-run']);
   assert.equal(result.code, 0, result.stdout + result.stderr);
+  assert.deepEqual(result.order, validateNames.map((step) => `-n ${step}`));
   const found = statuses(result.stdout, 'validate');
   for (const step of validateNames) assert.equal(found.get(step), 'listed', step);
   assert.equal(lastLine(result.stdout), `validate: dry run, ${validateNames.length} steps listed, none run`);
+});
+
+// The real Makefile and runner, copied to a temporary folder with every tool the validate steps call replaced by a stub
+// that records its name. A command-line MAKEFLAGS= empties MAKEFLAGS but leaves -n in force, so the dry run must still
+// run no tool and report no step as passed (ES-037, ES-052).
+test('make -n validate MAKEFLAGS= runs no tool and reports every step as listed', { timeout: 60_000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'run-steps-make-'));
+  try {
+    copyFileSync(join(root, 'Makefile'), join(dir, 'Makefile'));
+    mkdirSync(join(dir, 'scripts'));
+    copyFileSync(runner, join(dir, 'scripts', 'run-steps.sh'));
+    mkdirSync(join(dir, 'frontend'));
+    mkdirSync(join(dir, 'tests', 'Fake.Tests'), { recursive: true });
+    writeFileSync(join(dir, 'tests', 'Fake.Tests', 'Fake.Tests.csproj'), '<Project />');
+    const bin = join(dir, 'bin');
+    mkdirSync(bin);
+    for (const tool of ['dotnet', 'git', 'gitleaks', 'node', 'npm']) {
+      writeFileSync(join(bin, tool), `#!/usr/bin/env bash\necho ${tool} >> "${join(dir, 'ran')}"\n`, { mode: 0o755 });
+    }
+
+    const result = await new Promise((resolve) => {
+      execFile('make', ['--no-print-directory', '-n', 'validate', 'MAKEFLAGS='], {
+        cwd: dir,
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, MAKEFLAGS: '', MFLAGS: '', MAKELEVEL: '' },
+        timeout: 50_000,
+      }, (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }));
+    });
+
+    const ran = existsSync(join(dir, 'ran')) ? readFileSync(join(dir, 'ran'), 'utf8').split('\n').filter(Boolean) : [];
+    assert.deepEqual(ran, [], `the dry run ran tools: ${ran.join(' ')}`);
+    assert.equal(result.code, 0, result.stdout + result.stderr);
+    const validate = statuses(result.stdout, 'validate');
+    for (const step of validateNames) assert.equal(validate.get(step), 'listed', `validate: ${step}`);
+    const fastTests = statuses(result.stdout, 'test');
+    for (const step of ['test-project-Fake.Tests', 'test-scripts', 'coverage-report']) {
+      assert.equal(fastTests.get(step), 'listed', `test: ${step}`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('a usage error exits 2', async () => {
@@ -163,7 +206,7 @@ test('Ctrl-C stops the run when the running step returns: exit 130, and no later
   const dir = workspace();
   try {
     const child = spawn(runner, ['validate', join(dir, 'step.sh'), 'slow', 'later'], {
-      env: { ...process.env, DIR: dir, WAIT: 'slow' },
+      env: { ...process.env, DIR: dir, FAIL: '', WAIT: 'slow' },
       stdio: 'ignore',
     });
     const exited = new Promise((resolve) => child.on('exit', (code, signal) => resolve({ code, signal })));
