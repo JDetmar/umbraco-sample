@@ -1,9 +1,14 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace UmbracoSample.Leads;
+namespace UmbracoSample.Security;
 
-/// <summary>Where the edge sits (threat model 0001, boundary 2). Bound from <c>Leads:Edge</c>.</summary>
+/// <summary>
+/// Where the edge sits (threat model 0001, boundary 2). Bound from <c>Leads:Edge</c>, a name kept from when the lead form
+/// was its only reader: every per-client limit reads it, the lead form's and site search's (threat model 0002, T11).
+/// </summary>
 public sealed class EdgeOptions
 {
     public const string Section = "Leads:Edge";
@@ -87,4 +92,32 @@ public static class ClientIdentity
         bytes[8..].Clear();
         return $"{new IPAddress(bytes)}/64";
     }
+}
+
+public static class EdgeOptionsServiceCollectionExtensions
+{
+    /// <summary>
+    /// Binds <see cref="EdgeOptions"/> from <c>Leads:Edge</c> and checks it at startup: the ingress's
+    /// <c>X-Forwarded-For</c> is never trusted together with a Front Door ID. Every per-client limit calls this; calling
+    /// it again adds nothing.
+    /// </summary>
+    public static IServiceCollection AddEdgeOptions(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (services.Any(service => service.ServiceType == typeof(EdgeOptionsMarker)))
+        {
+            return services;
+        }
+
+        services.AddSingleton<EdgeOptionsMarker>();
+        services.AddOptions<EdgeOptions>().Bind(configuration.GetSection(EdgeOptions.Section))
+            .Validate(o => string.IsNullOrEmpty(o.FrontDoorId) || !o.TrustIngressForwardedFor,
+                "Leads:Edge:TrustIngressForwardedFor must not be set with a Front Door ID: behind an edge the ingress's last X-Forwarded-For entry is the edge.")
+            .ValidateOnStart();
+        return services;
+    }
+
+    // Records that the options are registered, so a second call does not bind and validate them twice.
+    private sealed class EdgeOptionsMarker;
 }

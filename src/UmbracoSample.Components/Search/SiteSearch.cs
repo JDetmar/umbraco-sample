@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Web;
@@ -38,6 +39,16 @@ public sealed class SiteSearch(ISiteSearch search, SearchDocuments documents, IU
     {
         ArgumentNullException.ThrowIfNull(page);
         return page.Root().Children().FirstOrDefault(child => child.ContentType.Alias == SearchFields.SearchResultsAlias && child.TemplateId is > 0);
+    }
+
+    /// <summary>
+    /// The query string as the search page reads it: the first value of each key, keys case-insensitive. The page and the
+    /// search rate limit both read it this way, so they agree on which requests search.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string?> Parameters(IQueryCollection query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return query.ToDictionary(pair => pair.Key, pair => pair.Value.FirstOrDefault(), StringComparer.OrdinalIgnoreCase);
     }
 
     public SearchResultsModel Results(IPublishedContent searchPage, IReadOnlyDictionary<string, string?> parameters)

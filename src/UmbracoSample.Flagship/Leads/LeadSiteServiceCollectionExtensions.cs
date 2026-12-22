@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using UmbracoSample.Hosting.Storage;
 using UmbracoSample.Leads;
 
@@ -10,9 +11,9 @@ public static class LeadSiteServiceCollectionExtensions
     /// <summary>
     /// Registers the lead form for this site. Its options are always bound and validated; the form's services (the MAP
     /// client, the render token, the rate-limit policy and the handler) only when <c>Leads:Enabled</c> is on, so a site
-    /// with the form off needs no MAP configuration. Outside development the form also needs the shared key ring
-    /// (<see cref="KeyRing"/>), because a render token must read on every replica and after a new revision (threat model
-    /// 0001, R3).
+    /// with the form off needs no MAP configuration; with it off the policy's name stands for no limit. Outside
+    /// development the form also needs the shared key ring (<see cref="KeyRing"/>), because a render token must read on
+    /// every replica and after a new revision (threat model 0001, R3).
     /// </summary>
     public static IServiceCollection AddLeadSite(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
@@ -35,6 +36,12 @@ public static class LeadSiteServiceCollectionExtensions
         {
             services.AddLeadForm(configuration);
             services.AddScoped<ILeadFormCatalog, PublishedLeadFormCatalog>();
+        }
+        else
+        {
+            // The rate limiter runs on every request for site search, and the form's post names this policy, so with the
+            // form off the name must still resolve: it limits nothing, and the controller answers 404.
+            services.AddRateLimiter(limiter => limiter.AddPolicy(LeadFormRateLimitPolicy.Name, _ => RateLimitPartition.GetNoLimiter(LeadFormRateLimitPolicy.Name)));
         }
 
         return services;

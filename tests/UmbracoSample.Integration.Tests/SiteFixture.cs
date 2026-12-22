@@ -21,10 +21,19 @@ public sealed class SiteFixture : IAsyncLifetime
     private static readonly TimeSpan IndexPollInterval = TimeSpan.FromSeconds(1);
 
     /// <summary>
-    /// The Front Door ID the site trusts in this run only, so each lead form test can name its own client IP through
-    /// <c>X-Azure-ClientIP</c> and get its own rate-limit window. Deployed environments keep the ID unset (R2, DEV-010).
+    /// The Front Door ID both hosts trust in this run only, so each lead form or search rate-limit test can name its own
+    /// client IP through <c>X-Azure-ClientIP</c> and get its own rate-limit window. Deployed environments keep the ID unset (R2, DEV-010).
     /// </summary>
     public string FrontDoorId { get; } = Guid.NewGuid().ToString();
+
+    /// <summary>
+    /// Searches per client per window on both hosts in this run (docs/components/search.md, Limits), in place of the
+    /// AppHost's raised local limit: low enough for the rate-limit test to reach, high enough that the other tests'
+    /// searches, all from the loopback address, never do. The window is long, so it cannot roll over during that test.
+    /// </summary>
+    public const int SearchPermitLimit = 200;
+
+    private const string SearchWindow = "00:10:00";
 
     /// <summary>
     /// The client secret of each multi-site test editor, for this run only, so a test can sign in as one site's editor
@@ -68,6 +77,8 @@ public sealed class SiteFixture : IAsyncLifetime
             .WithEnvironment("Leads__Edge__FrontDoorId", FrontDoorId)
             // The decided limit (LeadFormOptions), which the AppHost raises for local runs; the rate-limit test needs it.
             .WithEnvironment("Leads__Form__PermitLimit", "3")
+            .WithEnvironment("Search__RateLimit__PermitLimit", SearchPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .WithEnvironment("Search__RateLimit__Window", SearchWindow)
             .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", stub.GetEndpoint("http"))
             .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
             .WithEnvironment("OTEL_BSP_SCHEDULE_DELAY", "200")
@@ -76,6 +87,9 @@ public sealed class SiteFixture : IAsyncLifetime
             .WithEnvironment("uSync__Settings__ExportOnSave", "None");
 
         builder.CreateResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource>("multisite")
+            .WithEnvironment("Leads__Edge__FrontDoorId", FrontDoorId)
+            .WithEnvironment("Search__RateLimit__PermitLimit", SearchPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .WithEnvironment("Search__RateLimit__Window", SearchWindow)
             .WithEnvironment("Site__TestEditors__ClientSecret", TestEditorSecret)
             .WithEnvironment("uSync__Settings__ExportOnSave", "None");
 

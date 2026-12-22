@@ -214,6 +214,46 @@ public sealed partial class SearchTests(SiteFixture site)
     }
 
     /// <summary>
+    /// Both hosts limit searches per client on Umbraco's own route for the search page (docs/components/search.md,
+    /// Limits): one client's searches past the limit get 429 and are not cached, while its bare search page still
+    /// loads. The client is a random address behind this run's Front Door ID, so no other test shares its window.
+    /// </summary>
+    [Theory]
+    [InlineData("web", null)]
+    [InlineData("multisite", "site-a.localhost")]
+    public async Task Searches_past_the_limit_from_one_client_are_refused(string host, string? hostname)
+    {
+        var client = host == "web" ? site.Web : site.MultiSite;
+        var address = $"10.{Random.Shared.Next(0, 256)}.{Random.Shared.Next(0, 256)}.{Random.Shared.Next(1, 255)}";
+
+        for (var i = 0; i < SiteFixture.SearchPermitLimit; i++)
+        {
+            using var allowed = await SendAsync(client, hostname, address, Search + "?q=zzyzx");
+            allowed.StatusCode.ShouldBe(HttpStatusCode.OK, $"search {i + 1} on {host}");
+        }
+
+        using var refused = await SendAsync(client, hostname, address, Search + "?q=zzyzx");
+        refused.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests, host);
+        refused.Headers.CacheControl!.NoStore.ShouldBeTrue();
+
+        using var bare = await SendAsync(client, hostname, address, Search);
+        bare.StatusCode.ShouldBe(HttpStatusCode.OK, "the bare search page is never limited");
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(HttpClient client, string? hostname, string address, string path)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        if (hostname is not null)
+        {
+            request.Headers.Host = hostname;
+        }
+
+        request.Headers.Add("X-Azure-FDID", site.FrontDoorId);
+        request.Headers.Add("X-Azure-ClientIP", address);
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
     /// Reads the search once the index holds the fixtures: first until <paramref name="expected"/> is a result (when
     /// given), then the query itself.
     /// </summary>

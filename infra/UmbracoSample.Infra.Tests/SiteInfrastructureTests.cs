@@ -76,7 +76,32 @@ public sealed class SiteInfrastructureTests
         var mocks = await Declare(Dev);
 
         mocks.Resources.ShouldNotContain(r => r.Name == "umbraco-sample-dev-map");
-        Env(mocks).Keys.ShouldNotContain(k => k.StartsWith("Leads__", StringComparison.Ordinal));
+        var env = Env(mocks);
+        env["Leads__Edge__TrustIngressForwardedFor"]["value"].ShouldBe("true", "the search limit counts the client the ingress names");
+        env.Keys.Where(k => k.StartsWith("Leads__", StringComparison.Ordinal)).ShouldBe(["Leads__Edge__TrustIngressForwardedFor"],
+            customMessage: "no lead form switch and no MAP setting without the stub");
+    }
+
+    // Threat model 0002, T11: with no edge, every site app's per-client rate limits (the lead form's and site search's)
+    // count the client the ingress appends to X-Forwarded-For, never a Front Door client header.
+    [Theory]
+    [InlineData("dev")]
+    [InlineData("dev with the stub")]
+    [InlineData("sites-dev")]
+    public async Task Every_site_app_counts_the_client_the_ingress_names(string stack)
+    {
+        var settings = stack switch
+        {
+            "dev" => Dev,
+            "dev with the stub" => DevWithStub,
+            _ => Dev with { SiteSlug = "sites", Hostnames = ["site-a.sample.example.org", "site-b.sample.example.org"] },
+        };
+        var mocks = await Declare(settings);
+        var site = mocks.Resources.Where(r => r.Type == "azure-native:app:ContainerApp" && r.Name.EndsWith("-web", StringComparison.Ordinal)).ShouldHaveSingleItem();
+        var env = EnvOf(site.Inputs);
+
+        env["Leads__Edge__TrustIngressForwardedFor"]["value"].ShouldBe("true");
+        env.Keys.ShouldNotContain("Leads__Edge__FrontDoorId", customMessage: "the site refuses to start with both");
     }
 
     [Fact]

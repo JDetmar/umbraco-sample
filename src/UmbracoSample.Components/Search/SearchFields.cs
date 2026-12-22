@@ -8,6 +8,9 @@ public static class SearchFields
 {
     public const string SearchResultsAlias = "searchResults";
 
+    /// <summary>The template that renders the search page and runs the search; the search rate limit counts its requests.</summary>
+    public const string SearchResultsTemplateAlias = "SearchResults";
+
     /// <summary>The page property that leaves a page out of site search.</summary>
     public const string HideFromSearchAlias = "hideFromSearch";
 
