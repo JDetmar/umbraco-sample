@@ -70,13 +70,35 @@ test('a printed page hides the chrome, shows every accordion item and tab panel,
   expect(await button.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(await colourOf(page, '--color-accent'));
 });
 
-/** How far past the table wrapper's right edge the table, its caption or its last header cell reaches, in pixels. */
+/** How far past the table wrapper's right edge the table, its caption or its last header cell reaches, and how far
+ * any cell's text reaches past its cell, in pixels. */
 async function overhang(table) {
   return table.evaluate((el) => {
     const wrapperRight = el.querySelector('.c-table__scroll').getBoundingClientRect().right;
     const parts = [el.querySelector('table'), el.querySelector('caption'), el.querySelector('thead th:last-child')];
-    return Math.max(...parts.map((part) => part.getBoundingClientRect().right)) - wrapperRight;
+    const text = document.createRange();
+    const spill = [...el.querySelectorAll('th, td')].map((cell) => {
+      text.selectNodeContents(cell);
+      const box = cell.getBoundingClientRect();
+      const ink = text.getBoundingClientRect();
+      return ink.width ? Math.max(ink.right - box.right, box.left - ink.left) : 0;
+    });
+    return {
+      table: Math.max(...parts.map((part) => part.getBoundingClientRect().right)) - wrapperRight,
+      cellText: Math.max(...spill),
+    };
   });
+}
+
+/** Rebuilds the table as a pasted spreadsheet: a region, the given column headings and a total, four rows. */
+async function spreadsheet(table, headings, value, total) {
+  await table.evaluate((el, [columns, cellValue, totalValue]) => {
+    const row = (tag, cells) => `<tr>${cells.map((cell) => `<${tag}>${cell}</${tag}>`).join('')}</tr>`;
+    el.querySelector('thead').innerHTML = row('th', ['Region', ...columns, 'Total']);
+    el.querySelector('tbody').innerHTML = ['North', 'South', 'East', 'West']
+      .map((region) => row('td', [region, ...columns.map(() => cellValue), totalValue]))
+      .join('');
+  }, [headings, value, total]);
 }
 
 test('a printed wide table keeps its last column and its caption within the printed width', async ({ page, isMobile }) => {
@@ -86,23 +108,27 @@ test('a printed wide table keeps its last column and its caption within the prin
   await page.goto(page_);
   await page.emulateMedia({ media: 'print' });
 
-  const table = page.locator('.c-table').filter({ hasText: 'Maximal table with a wide set of columns' });
-  expect(await overhang(table), 'the seeded six-column table reaches past its wrapper').toBeLessThanOrEqual(0.5);
+  // Found by its caption once, then by the caption's id, which the changes below leave in place.
+  const captionId = await page.locator('.c-table__caption', { hasText: 'Maximal table with a wide set of columns' }).getAttribute('id');
+  const table = page.locator('.c-table').filter({ has: page.locator(`[id="${captionId}"]`) });
+  const expectFits = async (what) => {
+    const reach = await overhang(table);
+    expect(reach.table, `${what} reaches past its wrapper`).toBeLessThanOrEqual(0.5);
+    expect(reach.cellText, `${what} has cell text past its cell`).toBeLessThanOrEqual(0.5);
+  };
+  await expectFits('the seeded six-column table');
 
-  // What an editor can enter that the seed does not hold: an unbroken reference as the caption, and a pasted
-  // spreadsheet of a region, 24 monthly columns and a total.
+  // What an editor can enter that the seed does not hold: an unbroken reference as the caption, and pasted
+  // spreadsheets of a region, 24 monthly columns and a total, and of a region, 52 weekly columns and a total.
   await table.evaluate((el) => {
     el.querySelector('caption').textContent = `INV-${'0123456789ABCDEF'.repeat(6)}-FINAL`;
   });
-  expect(await overhang(table), 'an unbroken caption pushes the table past its wrapper').toBeLessThanOrEqual(0.5);
+  await expectFits('the table with an unbroken caption');
 
-  await table.evaluate((el) => {
-    const months = Array.from({ length: 24 }, (_, i) => `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][i % 12]} ${2025 + Math.floor(i / 12)}`);
-    const row = (tag, cells) => `<tr>${cells.map((cell) => `<${tag}>${cell}</${tag}>`).join('')}</tr>`;
-    el.querySelector('thead').innerHTML = row('th', ['Region', ...months, 'Total']);
-    el.querySelector('tbody').innerHTML = ['North', 'South', 'East', 'West']
-      .map((region) => row('td', [region, ...months.map(() => '12,345'), '296,280']))
-      .join('');
-  });
-  expect(await overhang(table), 'a 26-column spreadsheet reaches past its wrapper').toBeLessThanOrEqual(0.5);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  await spreadsheet(table, Array.from({ length: 24 }, (_, i) => `${months[i % 12]} ${2025 + Math.floor(i / 12)}`), '12,345', '296,280');
+  await expectFits('a 26-column spreadsheet');
+
+  await spreadsheet(table, Array.from({ length: 52 }, (_, i) => `Week ${i + 1}`), '1,234', '64,168');
+  await expectFits('a 54-column spreadsheet');
 });

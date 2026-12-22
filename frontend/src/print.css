@@ -64,9 +64,12 @@
   }
 
   /* A table fits the printed column, its caption and cells wrap, long words included, and it runs on over pages. The
-     cells' screen padding would set a least width that a pasted spreadsheet's many columns push past the paper. */
+     cells' screen padding would set a least width that a pasted spreadsheet's many columns push past the paper, so it
+     shrinks, and where the browser counts a row's cells (sibling-count()) a table with many columns also shrinks its
+     text until its widest letter and padding fit each column's share of the width. */
   .c-table__scroll {
     overflow: visible;
+    container-type: inline-size;
   }
 
   .c-table__table {
@@ -79,9 +82,14 @@
     overflow-wrap: anywhere;
   }
 
+  /* A column's share is 100cqi / sibling-count(), since every parsed row has as many cells as its header. The text takes
+     0.7 of it, leaving room for a bold letter wider than 1em, and the padding 0.1 on each side. The first padding is
+     for a browser without sibling-count(), which drops the declarations that use it. */
   .c-table__table th,
   .c-table__table td {
     padding-inline: var(--space-xs);
+    padding-inline: min(var(--space-xs), 100cqi / sibling-count() / 10);
+    font-size: min(1em, 100cqi / sibling-count() * 0.7);
   }
 
   /* Every accordion item and tab panel prints. A browser without ::details-content prints closed items closed. */
