@@ -100,6 +100,7 @@ Synthetic seed content, imported only in Development and CI (`uSync/v17/Content/
 | `/fixture-page-header-on-image/` | The page header centred on the all-white photograph, with every field and the longest intro ([page-header.md](page-header.md)) |
 | `/fixture-page-header-title-only/` | The page header with only its title, at the start, on the all-white photograph |
 | `/fixture-page-header-hidden-title/` | The page header with a hidden title and no other text, on a patterned photograph |
+| `/fixture-image-jpeg/` | One image block on the JPEG seed photograph, offered as WebP in front of its JPEG ([image.md](image.md)) |
 
 uSync carries media metadata, not files; seed media puts the fixture images at their paths ([seed-media.md](../seed-media.md)). The visual baselines mask images, apart from the page header's, whose text is drawn on it. These pages are the targets for the Phase 3 end-to-end, accessibility and visual-regression tests.
 

@@ -52,6 +52,13 @@
   object-fit: cover;
 }
 
+/* A JPEG's image sits in a picture that offers it as WebP (Views/Partials/Picture.cshtml). The picture takes no box, but
+   it is still the image's parent for inheritance, so it passes the banner's radius on; without this the photograph
+   would paint square corners behind the rounded scrim. */
+.c-page-header--on-image > picture {
+  border-radius: inherit;
+}
+
 /* The scrim, between the image and the text. The stronger opacity is the default, so a browser without :has() keeps
    it; with only the title on the image it lightens to the large-text opacity, and with no text at all (a hidden title
    alone) it is not drawn. */

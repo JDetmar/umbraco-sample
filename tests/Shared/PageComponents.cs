@@ -33,6 +33,9 @@ public static class PageComponents
     /// <summary>The page header on an image, at the start, with its title hidden and no other text.</summary>
     public const string PageHeaderHiddenTitle = "fixture-page-header-hidden-title";
 
+    /// <summary>An image block on the one JPEG seed photograph, which the site offers as WebP too.</summary>
+    public const string ImageJpeg = "fixture-image-jpeg";
+
     public static IReadOnlyList<PageComponent> All { get; } =
     [
         new(
@@ -46,7 +49,12 @@ public static class PageComponents
         new("cardGridBlock", "CardGrid", "c-card-grid", Both),
         new("ctaBlock", "CallToAction", "c-cta", Both),
         new("mediaTextBlock", "MediaText", "c-media-text", Both),
-        new("imageBlock", "Image", "c-image", Both),
+        new(
+            "imageBlock",
+            "Image",
+            "c-image",
+            [Minimal, Maximal, ImageJpeg],
+            "The WebP picture needs a JPEG file and the default fixtures' images are PNG, so /fixture-image-jpeg/ holds an image block on the JPEG seed photograph (docs/components/image.md)."),
         new("quoteBlock", "Quote", "c-quote", Both),
         new("keyFiguresBlock", "KeyFigures", "c-key-figures", Both),
         new("calloutBlock", "Callout", "c-callout", Both),

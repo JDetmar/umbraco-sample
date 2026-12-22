@@ -134,6 +134,7 @@ public sealed partial class ListAndContactComponentFixtureTests(SiteFixture site
         items.Count.ShouldBe(3, "the logo without alt text is left out");
         items.Select(item => item.One("img.c-logo-strip__image").GetAttribute("src") ?? string.Empty)
             .ShouldAllBe(src => LogoSize().IsMatch(src), "logos are requested at logo size");
+        strip.All("picture").ShouldBeEmpty("a logo is not a photograph, so it keeps a plain img in its own format");
 
         var external = items[0].One("a");
         external.GetAttribute("href").ShouldBe("https://example.com/one");

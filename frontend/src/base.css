@@ -44,6 +44,17 @@ h3 {
   overflow-wrap: break-word;
 }
 
+/* The picture that offers a photograph as WebP (Views/Partials/Picture.cshtml) takes no box of its own, so its img is laid
+   out as the component's own child, exactly as it was without the picture. Its source is hidden too: browsers give source
+   no display of its own, so in a grid or flex component it would otherwise take a cell and push the img to the next row. */
+picture {
+  display: contents;
+}
+
+picture > source {
+  display: none;
+}
+
 h1 {
   font-size: var(--font-size-xxl);
   line-height: var(--font-line-height-display);
