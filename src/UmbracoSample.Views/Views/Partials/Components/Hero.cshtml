@@ -14,6 +14,6 @@
     @if (Model.Image is not null)
     {
         @* Not lazy-loaded: a hero is usually above the fold, and lazy loading would delay the largest paint. *@
-        <img class="c-hero__image" src="@Model.Image.Url" srcset="@Model.Image.SrcSet" sizes="@(Model.Image.SrcSet is null ? null : UmbracoSample.Components.ImageModel.HalfColumnSizes)" alt="@Model.Image.Alt" width="@Model.Image.Width" height="@Model.Image.Height" decoding="async">
+        @await Html.PartialAsync("Picture", new UmbracoSample.Components.PictureView(Model.Image, "c-hero__image", UmbracoSample.Components.ImageModel.HalfColumnSizes, Lazy: false))
     }
 </section>

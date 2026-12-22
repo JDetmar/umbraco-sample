@@ -48,6 +48,7 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
         header.ClassList.ShouldBe(["c-page-header", "c-page-header--on-image", "c-page-header--centred"]);
         header.Children.Select(child => child.ClassName).ShouldBe(["c-page-header__image", "c-page-header__body"], customMessage: "the image first, then the text on it");
         ShouldBeTheBannerImage(header.One("img"), "A plain white field with nothing in it", "page-header-white.png", 1600, 900);
+        header.One("img").ParentElement.ShouldBe(header, "the fixture file is a PNG, which is not offered as WebP");
 
         var body = header.One(".c-page-header__body");
         body.One(".c-page-header__titles").Children.Select(child => child.ClassName).ShouldBe(["c-page-header__eyebrow", "c-page-header__title"]);
@@ -155,6 +156,52 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
         minimal.All("figcaption").ShouldBeEmpty();
         SrcSetWidths(minimal.One("img")).ShouldBe([400, 800, 1200], "the image spans the column; the fixture file is 1200 px wide");
         minimal.One("img").GetAttribute("sizes").ShouldBe("(min-width: 76rem) 74rem, 100vw");
+    }
+
+    /// <summary>
+    /// A JPEG photograph is offered as WebP in front of its JPEG (docs/components/image.md, "WebP"). The fixture file is
+    /// fixtures/photograph.jpg, 800 by 450 px, so the image block requested at 1600 offers 400 and 800 in both formats.
+    /// Expected values are literals (ES-004); one WebP candidate is fetched, so the signature and the encoder are real.
+    /// </summary>
+    [Fact]
+    public async Task A_jpeg_photograph_is_offered_as_webp_in_front_of_its_jpeg()
+    {
+        var figure = (await site.Web.MainAsync("/fixture-image-jpeg/")).Only("c-image");
+
+        var picture = figure.All("picture").ShouldHaveSingleItem();
+        picture.Children.Select(child => child.LocalName).ShouldBe(["source", "img"], customMessage: "the WebP source comes before the JPEG it stands in for");
+        var source = picture.Children[0];
+        var image = picture.Children[1];
+
+        image.ClassName.ShouldBe("c-image__image");
+        image.GetAttribute("alt").ShouldBe("A dark disc and a white rectangle on a blue gradient");
+        image.GetAttribute("width").ShouldBe("800");
+        image.GetAttribute("height").ShouldBe("450");
+        image.GetAttribute("loading").ShouldBe("lazy");
+        var src = image.GetAttribute("src").ShouldNotBeNull();
+        src.ShouldStartWith("/media/fixtures/photograph.jpg?");
+        src.ShouldNotContain("format=");
+        SrcSetWidths(image).ShouldBe([400, 800], "the fixture file is 800 px wide");
+        image.GetAttribute("srcset").ShouldNotBeNull().ShouldNotContain("format=");
+        image.GetAttribute("sizes").ShouldBe("(min-width: 76rem) 74rem, 100vw");
+
+        source.GetAttribute("type").ShouldBe("image/webp");
+        source.GetAttribute("sizes").ShouldBe("(min-width: 76rem) 74rem, 100vw");
+        var candidates = source.GetAttribute("srcset").ShouldNotBeNull().Split(", ").Select(candidate => candidate.Split(' ')).ToList();
+        candidates.ShouldAllBe(parts => parts.Length == 2);
+        candidates.Select(parts => parts[1]).ShouldBe(["400w", "800w"], customMessage: "the same widths as the JPEG");
+        foreach (var parts in candidates)
+        {
+            parts[0].ShouldStartWith("/media/fixtures/photograph.jpg?", Case.Sensitive, parts[0]);
+            parts[0].ShouldContain($"width={parts[1][..^1]}&", Case.Sensitive, parts[0]);
+            parts[0].ShouldContain("format=webp", Case.Sensitive, parts[0]);
+            parts[0].ShouldContain("autoorient=true", Case.Sensitive, "a browser ignores the EXIF orientation of a WebP, so the pixels are turned");
+            parts[0].ShouldContain("hmac=", Case.Sensitive, parts[0]);
+        }
+
+        using var response = await site.Web.GetAsync(candidates[1][0], TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(System.Net.HttpStatusCode.OK, candidates[1][0]);
+        response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("image/webp");
     }
 
     /// <summary>

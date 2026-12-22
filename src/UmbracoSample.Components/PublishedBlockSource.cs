@@ -121,8 +121,8 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
         var url = media.GetCropUrl(width: ImageModel.ServedWidth(width, nativeWidth)) ?? media.Url();
         var alt = media.Content.GetProperty("altText")?.GetValue() as string;
         var size = ImageModel.ServedSize(nativeWidth, Pixels(media, "umbracoHeight"), width);
-        var srcSet = SrcSet(media, ImageModel.SrcSetWidths(srcSetWidths, width, nativeWidth));
-        var image = ImageModel.TryCreate(url, alt, size, srcSet);
+        var candidates = ImageModel.SrcSetWidths(srcSetWidths, width, nativeWidth);
+        var image = ImageModel.TryCreate(url, alt, size, SrcSet(media, candidates), WebpSrcSet(media, url, ImageModel.ServedWidth(width, nativeWidth), candidates));
         if (image is null)
         {
             LogImageWithoutAltText(logger, element.Key, media.Content.Key);
@@ -133,10 +133,24 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
 
     // Each candidate is its own crop URL, signed like the src. Null when there are no candidates or one has no crop URL
     // (a media item that is not an image), so the img keeps its src alone.
-    private static string? SrcSet(MediaWithCrops media, IReadOnlyList<int> widths)
+    private static string? SrcSet(MediaWithCrops media, IReadOnlyList<int> widths, string? furtherOptions = null)
     {
-        var candidates = widths.Select(width => media.GetCropUrl(width: width) is { } url ? $"{url} {width}w" : null).ToList();
+        var candidates = widths.Select(width => media.GetCropUrl(width: width, furtherOptions: furtherOptions) is { } url ? $"{url} {width}w" : null).ToList();
         return candidates.Count == 0 || candidates.Contains(null) ? null : string.Join(", ", candidates);
+    }
+
+    // The same image as WebP, the format options signed into each crop URL like the width: the srcset's widths, or the
+    // src's width alone when the image has no srcset. Null for a file that is not a JPEG (ImageModel.OffersWebp), or
+    // without a crop URL.
+    private static string? WebpSrcSet(MediaWithCrops media, string url, int width, IReadOnlyList<int> widths)
+    {
+        if (!ImageModel.OffersWebp(url))
+        {
+            return null;
+        }
+
+        const string options = "&" + ImageModel.WebpOptions;
+        return widths.Count == 0 ? media.GetCropUrl(width: width, furtherOptions: options) : SrcSet(media, widths, options);
     }
 
     // Umbraco records an uploaded image's pixel size in these integer label properties; seeded media carry them in uSync.

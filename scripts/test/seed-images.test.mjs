@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { constants, crc32, deflateSync, inflateSync } from 'node:zlib';
+import { imageSize } from '../media-item.mjs';
 import { chooseSeedImage, draw, drawImage, drawSample, encodePng, files, images, palette, pngDifference, readPng, samplePalette, SAMPLE_VERSION } from '../seed-images.mjs';
 
 const root = join(dirname(new URL(import.meta.url).pathname), '..', '..');
@@ -256,4 +257,10 @@ test('the white fixture photograph is the plain theme\'s background, white, all 
 
 test('the sample images live under the current version, so a redraw reaches environments that hold the old files', () => {
   for (const image of images.filter((i) => i.kind !== 'fixture' && i.kind !== 'white')) assert.ok(image.path.startsWith(`sample/${SAMPLE_VERSION}/`), image.path);
+});
+
+test('the photograph is a JPEG of 800 × 450, the one seed file the site offers as WebP too', () => {
+  const photograph = readFileSync(join(seedRoot, 'fixtures/photograph.jpg'));
+  assert.deepEqual([...photograph.subarray(0, 2)], [0xff, 0xd8], 'a JPEG starts with the start-of-image marker');
+  assert.deepEqual(imageSize(photograph, 'fixtures/photograph.jpg'), { width: 800, height: 450 });
 });

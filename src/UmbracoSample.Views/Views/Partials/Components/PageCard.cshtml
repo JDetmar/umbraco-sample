@@ -6,7 +6,7 @@
 <article class="c-page-card">
     @if (Model.Image is not null)
     {
-        <img class="c-page-card__image" src="@Model.Image.Url" srcset="@Model.Image.SrcSet" sizes="@(Model.Image.SrcSet is null ? null : UmbracoSample.Components.ImageModel.CardSizes)" alt="@Model.Image.Alt" width="@Model.Image.Width" height="@Model.Image.Height" loading="lazy" decoding="async">
+        @await Html.PartialAsync("Picture", new UmbracoSample.Components.PictureView(Model.Image, "c-page-card__image", UmbracoSample.Components.ImageModel.CardSizes, Lazy: true))
     }
     @if (level == 2)
     {

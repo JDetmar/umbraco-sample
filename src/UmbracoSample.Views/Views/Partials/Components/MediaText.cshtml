@@ -3,7 +3,7 @@
 <section class="c-media-text@(Model.ImageOnRight ? " c-media-text--image-right" : string.Empty)">
     @if (Model.Image is not null)
     {
-        <img class="c-media-text__image" src="@Model.Image.Url" srcset="@Model.Image.SrcSet" sizes="@(Model.Image.SrcSet is null ? null : UmbracoSample.Components.ImageModel.HalfColumnSizes)" alt="@Model.Image.Alt" width="@Model.Image.Width" height="@Model.Image.Height" loading="lazy" decoding="async">
+        @await Html.PartialAsync("Picture", new UmbracoSample.Components.PictureView(Model.Image, "c-media-text__image", UmbracoSample.Components.ImageModel.HalfColumnSizes, Lazy: true))
     }
     <div class="c-media-text__body">
         <h2 class="c-media-text__heading" id="@ViewData["AnchorId"]" tabindex="@(ViewData["AnchorId"] is null ? null : "-1")">@Model.Heading</h2>

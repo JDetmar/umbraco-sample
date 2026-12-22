@@ -14,7 +14,7 @@
     <header class="c-person__header">
         @if (person?.Photo is { } photo)
         {
-            <img class="c-person__photo" src="@photo.Url" srcset="@photo.SrcSet" sizes="@(photo.SrcSet is null ? null : UmbracoSample.Components.ImageModel.PortraitSizes)" alt="@photo.Alt" width="@photo.Width" height="@photo.Height" decoding="async">
+            @await Html.PartialAsync("Picture", new UmbracoSample.Components.PictureView(photo, "c-person__photo", UmbracoSample.Components.ImageModel.PortraitSizes, Lazy: false))
         }
         <div class="c-person__intro">
             <h1 class="c-person__name">@name</h1>

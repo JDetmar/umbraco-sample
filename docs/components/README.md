@@ -78,6 +78,7 @@ A site's theme supplies the values: see [themes.md](../themes.md) for how themes
 - **No layout or media in rich text, by editor configuration.** The `Rich text (components)` data type has no image, source-editing, style or class tools. That limits what the editor offers, not what can be stored: server-side sanitizing is ledger DEV-007, proposed for owner approval.
 - **Text is encoded.** Every text field is HTML-encoded by Razor; `Text_fields_are_html_encoded` checks script and quotes in the maximal fixture.
 - **Every image has a width and height.** `ImageModel` carries the pixel size the media item records (`umbracoWidth`, `umbracoHeight`, which Umbraco fills on upload), scaled to the width the image is requested at, and every `<img>` renders it. Each image stylesheet sets a width with `height: auto`, or a height with `width: auto` (logos), so the attributes give the aspect ratio, the browser reserves the space before the image loads, and the page does not shift (Lighthouse CLS budget).
+- **Every photograph goes through `Picture.cshtml`.** A view passes its image, class and `sizes` to the shared partial (`PictureView`), which offers a JPEG as WebP too ([image.md](image.md#webp)). Logos keep a plain `img`.
 - **Nothing on screen moves while the page arrives.** The browser paints a page before all of its HTML has arrived, so a box must never be placed by content that comes after it in the source: a row that shares its width out between the items in it, an item centred on taller siblings that follow, or `order` that moves an item past others.
   Columns come from the available width, as `repeat(auto-fill, …)` does; a row is as tall as its tallest control from the start; an item moves sideways by its grid column, not by `order`.
   The page keeps the scrollbar's room from the first paint (`scrollbar-gutter: stable`), so a page that grows past the window does not move sideways.
@@ -100,6 +101,7 @@ Synthetic seed content, imported only in Development and CI (`uSync/v17/Content/
 | `/fixture-page-header-on-image/` | The page header centred on the all-white photograph, with every field and the longest intro ([page-header.md](page-header.md)) |
 | `/fixture-page-header-title-only/` | The page header with only its title, at the start, on the all-white photograph |
 | `/fixture-page-header-hidden-title/` | The page header with a hidden title and no other text, on a patterned photograph |
+| `/fixture-image-jpeg/` | One image block on the JPEG seed photograph, offered as WebP in front of its JPEG ([image.md](image.md)) |
 
 uSync carries media metadata, not files; seed media puts the fixture images at their paths ([seed-media.md](../seed-media.md)). The visual baselines mask images, apart from the page header's, whose text is drawn on it. These pages are the targets for the Phase 3 end-to-end, accessibility and visual-regression tests.
 

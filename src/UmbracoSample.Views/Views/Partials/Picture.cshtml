@@ -1,0 +1,19 @@
+@* A content photograph (docs/components/image.md, "WebP"). The img is the same for every file; a JPEG also gets a
+   picture with a WebP source in front of it, offering the same widths with the same sizes, and the img stays the
+   fallback. Any other file, a PNG drawing for one, renders the img alone. sizes is written only with a srcset. *@
+@model UmbracoSample.Components.PictureView
+@{
+    var image = Model.Image;
+    var sizes = image.SrcSet is null ? null : Model.Sizes;
+}
+@if (image.WebpSrcSet is { } webp)
+{
+    <picture>
+        <source type="image/webp" srcset="@webp" sizes="@sizes">
+        <img class="@Model.Class" src="@image.Url" srcset="@image.SrcSet" sizes="@sizes" alt="@image.Alt" width="@image.Width" height="@image.Height" loading="@(Model.Lazy ? "lazy" : null)" decoding="async">
+    </picture>
+}
+else
+{
+    <img class="@Model.Class" src="@image.Url" srcset="@image.SrcSet" sizes="@sizes" alt="@image.Alt" width="@image.Width" height="@image.Height" loading="@(Model.Lazy ? "lazy" : null)" decoding="async">
+}
