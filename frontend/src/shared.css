@@ -1,5 +1,6 @@
 /* Shared styles for every theme (docs/themes.md): base styles, then the site chrome, then one file per component.
-   They use only custom properties; each theme's bundle (themes/<name>/site.css) puts its tokens before them. */
+   They use only custom properties; each theme's bundle (themes/<name>/site.css) puts its tokens before them. The print
+   rules come last (print.css). */
 @import './base.css';
 @import './patterns.css';
 @import './components/notice.css';
@@ -31,3 +32,4 @@
 @import './components/people-offices.css';
 @import './components/offerings.css';
 @import './components/search.css';
+@import './print.css';

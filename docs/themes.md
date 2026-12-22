@@ -231,6 +231,24 @@ A theme may ship web fonts under this policy:
 - Until the font arrives, headings show `Barlow Condensed Fallback`: a local bold Arial (or Liberation Sans) scaled by the ratio of the two faces' average glyph widths (`size-adjust: 89%`, from their OS/2 tables) and given the font's ascent and descent. It is an approximation, not a per-glyph match; the evidence that the swap moves the page little enough is Lighthouse's layout-shift budget on site-b's pages. Nothing is downloaded for it, and a device without either font uses `Arial Narrow` or the generic sans.
 - No `preload`: the layout stays the same for every theme, and with `swap` and the matched fallback the page passes the layout-shift budget without it. A theme whose first screen needs it can add one later through `SiteTheme`.
 
+## Print
+
+`frontend/src/print.css` holds the print rules, and `shared.css` imports it last, so every theme's bundle has them.
+Every rule is inside `@media print`, so no screen style changes.
+`!important` is allowed in that file only, where a more specific screen rule would win otherwise (an open menu, a tab panel that is not selected).
+
+- **Hidden on paper:** the skip link, the notice, the utility links, the Menu control, the main navigation, the search form, the breadcrumbs, the in-page navigation, the tab list, the lead form and the filter forms. The wordmark, the footer and the content print.
+- **Dark bands print as body text on the page background.** A `:root` rule inside `@media print` points the band tokens (`color.inverse`, `color.cta-band`) at `color.background`, and their text tokens (`color.on-inverse`, `color.on-inverse-muted`, `color.inverse-accent`, `color.cta-text`, `color.cta-heading`, `color.cta-button`) at `color.text`.
+  It changes tokens, not selectors, because each theme's `theme.css` loads after the shared styles and sets its notice and footer bands from these tokens; a selector here would lose to it.
+  A theme's dark band must therefore use the inverse tokens, as every `theme.css` band does, for print to turn it light.
+- **Buttons** and a listing's current page print as body text on the page background, with their border.
+- **A page header with its title on an image** prints its photograph and scrim (`print-color-adjust: exact`), so the title stays readable on the colours tested for screen.
+- **Breaks:** none right after a heading, or inside a table row or a card.
+- **Everything that is folded prints:** every accordion item (through `::details-content`; a browser without it prints closed items closed) and every tab panel, each under its own heading.
+- **A wide table fits the printed column:** it stops scrolling, takes the column's width, and its cells wrap, long words included.
+
+`e2e/tests/print.spec.mjs` emulates print media on the maximal fixture and checks what hides and shows, the computed colours of the key figures band, the footer and a button against the resolved tokens, and that a wide table's last column fits at A4's printable width.
+
 ## Decisions
 
 The owner made the first three decisions on 2026-12-01, following an outside review of the first themes pull request.
