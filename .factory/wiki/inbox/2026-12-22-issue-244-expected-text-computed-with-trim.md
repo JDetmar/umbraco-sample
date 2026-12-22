@@ -1,0 +1,7 @@
+# In issue 244 the accepted-form theory wrote its expected URLs literally but computed its expected link text with `phone.Trim()`, the same step the production code uses, and the review flagged it under ES-004.
+Kind: convention
+Source: https://github.com/JDetmar/umbraco-sample/issues/244 ; .factory/run/plan.md (ES-004 line), review-round-1.md (second Required finding); tests/UmbracoSample.Flagship.Tests/Components/ListAndContactComponentContractTests.cs; src/UmbracoSample.Components/ComponentModels.cs (`PhoneLink`), `LinkModel.TryCreate` (trims the label); step implement_test.review.review
+
+- The plan's ES-004 evidence said only "expected `tel:` URLs are literal strings", and the implement summary said "expected values written out as literal strings". The theory still asserted `Text == phone.Trim()`. Both `PhoneLink` and `LinkModel.TryCreate` trim, so the test repeated the code it checked.
+- Review finding, quoted: "The accepted-form test computes expected link text with the production normalization." The fix gave every row a literal expected-text argument, with `" 555-0132 x 2 "` expecting `555-0132 x 2`.
+- What a later run should do: in a theory that checks more than one output of a model (here link text and URL), give each output its own literal parameter. Don't derive any expected value from the input with `Trim`, `ToLower`, `Replace` or similar. The plan's ES-004 line names every asserted value, not only the main one. Before handing off, grep the new tests for calls on the input parameter inside asserts.
