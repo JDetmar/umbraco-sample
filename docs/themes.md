@@ -245,9 +245,9 @@ Every rule is inside `@media print`, so no screen style changes.
 - **A page header with its title on an image** prints its photograph and scrim (`print-color-adjust: exact`), so the title stays readable on the colours tested for screen.
 - **Breaks:** none right after a heading, or inside a table row or a card.
 - **Everything that is folded prints:** every accordion item (through `::details-content`; a browser without it prints closed items closed) and every tab panel, each under its own heading.
-- **A wide table fits the printed column:** it stops scrolling, takes the column's width, and its cells wrap, long words included.
+- **A wide table fits the printed column:** it stops scrolling, takes the column's width, its caption and cells wrap, long words included, and its cells keep only `space.xs` of padding on each side, so a pasted spreadsheet with many columns still fits.
 
-`e2e/tests/print.spec.mjs` emulates print media on the maximal fixture and checks what hides and shows, the computed colours of the key figures band, the footer and a button against the resolved tokens, and that a wide table's last column fits at A4's printable width.
+`e2e/tests/print.spec.mjs` emulates print media on the maximal fixture and checks what hides and shows, the computed colours of the key figures band, the footer and a button against the resolved tokens, and that a wide table's last column and caption fit at A4's printable width: the seeded table, then the same table with an unbroken caption and as a 26-column spreadsheet.
 
 ## Decisions
 

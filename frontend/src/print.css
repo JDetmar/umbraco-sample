@@ -63,7 +63,8 @@
     break-inside: avoid;
   }
 
-  /* A table fits the printed column, its cells wrap, long words included, and it runs on over pages. */
+  /* A table fits the printed column, its caption and cells wrap, long words included, and it runs on over pages. The
+     cells' screen padding would set a least width that a pasted spreadsheet's many columns push past the paper. */
   .c-table__scroll {
     overflow: visible;
   }
@@ -72,9 +73,15 @@
     width: 100%;
   }
 
+  .c-table__caption,
   .c-table__table th,
   .c-table__table td {
     overflow-wrap: anywhere;
+  }
+
+  .c-table__table th,
+  .c-table__table td {
+    padding-inline: var(--space-xs);
   }
 
   /* Every accordion item and tab panel prints. A browser without ::details-content prints closed items closed. */

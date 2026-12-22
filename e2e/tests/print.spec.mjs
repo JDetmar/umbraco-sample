@@ -70,7 +70,16 @@ test('a printed page hides the chrome, shows every accordion item and tab panel,
   expect(await button.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(await colourOf(page, '--color-accent'));
 });
 
-test('a printed wide table keeps its last column within the printed width', async ({ page, isMobile }) => {
+/** How far past the table wrapper's right edge the table, its caption or its last header cell reaches, in pixels. */
+async function overhang(table) {
+  return table.evaluate((el) => {
+    const wrapperRight = el.querySelector('.c-table__scroll').getBoundingClientRect().right;
+    const parts = [el.querySelector('table'), el.querySelector('caption'), el.querySelector('thead th:last-child')];
+    return Math.max(...parts.map((part) => part.getBoundingClientRect().right)) - wrapperRight;
+  });
+}
+
+test('a printed wide table keeps its last column and its caption within the printed width', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the viewport is set here, so the desktop project alone runs it');
   // 718 px: the printable width of A4 at the browser's default margins.
   await page.setViewportSize({ width: 718, height: 800 });
@@ -78,9 +87,22 @@ test('a printed wide table keeps its last column within the printed width', asyn
   await page.emulateMedia({ media: 'print' });
 
   const table = page.locator('.c-table').filter({ hasText: 'Maximal table with a wide set of columns' });
-  const wrapper = await table.locator('.c-table__scroll').boundingBox();
-  const lastHeader = await table.locator('thead th').last().boundingBox();
-  const lastRight = lastHeader.x + lastHeader.width;
-  const wrapperRight = wrapper.x + wrapper.width;
-  expect(lastRight, `the last column ends at ${lastRight}px, past the table's edge at ${wrapperRight}px`).toBeLessThanOrEqual(wrapperRight + 0.5);
+  expect(await overhang(table), 'the seeded six-column table reaches past its wrapper').toBeLessThanOrEqual(0.5);
+
+  // What an editor can enter that the seed does not hold: an unbroken reference as the caption, and a pasted
+  // spreadsheet of a region, 24 monthly columns and a total.
+  await table.evaluate((el) => {
+    el.querySelector('caption').textContent = `INV-${'0123456789ABCDEF'.repeat(6)}-FINAL`;
+  });
+  expect(await overhang(table), 'an unbroken caption pushes the table past its wrapper').toBeLessThanOrEqual(0.5);
+
+  await table.evaluate((el) => {
+    const months = Array.from({ length: 24 }, (_, i) => `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][i % 12]} ${2025 + Math.floor(i / 12)}`);
+    const row = (tag, cells) => `<tr>${cells.map((cell) => `<${tag}>${cell}</${tag}>`).join('')}</tr>`;
+    el.querySelector('thead').innerHTML = row('th', ['Region', ...months, 'Total']);
+    el.querySelector('tbody').innerHTML = ['North', 'South', 'East', 'West']
+      .map((region) => row('td', [region, ...months.map(() => '12,345'), '296,280']))
+      .join('');
+  });
+  expect(await overhang(table), 'a 26-column spreadsheet reaches past its wrapper').toBeLessThanOrEqual(0.5);
 });
