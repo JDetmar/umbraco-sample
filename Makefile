@@ -61,7 +61,7 @@ FLAGSHIP_TESTED_LIBRARIES := UmbracoSample.Components UmbracoSample.Views Umbrac
 # one, so a floor measures that assembly's own tests. The Flagship tests also report the shared libraries moved out of the
 # site (ADR 0020), until those get test projects of their own. Coverage is a diagnostic (ES-002): only assemblies in
 # tests/coverage-floors.json can fail the build. The stale-report cleanup names its directory literally on purpose.
-test: ## Fast tests: unit and policy tests, no containers; reports coverage (floor on the domain only)
+test: build ## Fast tests (builds the solution first): unit and policy tests, no containers; reports coverage (floor on the domain only)
 	@find artifacts/coverage -name '*.cobertura.*xml' -delete 2>/dev/null || true
 	@for project in $(FAST_TEST_PROJECTS); do \
 		name=$$(basename "$$project"); \
@@ -98,7 +98,7 @@ DOTNET_COVERAGE_VERSION := 18.12.0
 # dotnet-coverage follows the test host into the sites Aspire starts, so the integration tests' coverage of the sites,
 # Razor views included, is measured too (tests/integration-coverage.runsettings.xml). A diagnostic with no floor (ES-002).
 # The stale-report cleanup names its directory literally on purpose.
-test-integration: ## Integration tests: starts the real Aspire stack (needs Docker); reports the sites' coverage
+test-integration: build ## Integration tests (builds the solution first): starts the real Aspire stack (needs Docker); reports the sites' coverage
 	@rm -rf artifacts/coverage-integration
 	DOTNET_COVERAGE_TELEMETRY_OPTOUT=1 DOTNET_COVERAGE_NOLOGO=1 dotnet tool exec dotnet-coverage@$(DOTNET_COVERAGE_VERSION) --yes -- collect \
 		--settings tests/integration-coverage.runsettings.xml --output-format cobertura \
