@@ -1,16 +1,5 @@
 {
   "font": {
-    "family": {
-      "$type": "fontFamily",
-      "body": {
-        "$value": [
-          "system-ui",
-          "-apple-system",
-          "Segoe UI",
-          "sans-serif"
-        ]
-      }
-    },
     "size": {
       "$description": "Fluid sizes grow linearly from a 375px to a 1216px viewport; the rem part keeps them zoomable.",
       "xs": {
