@@ -157,6 +157,7 @@ You choose the list the enquiry goes to and the version of the consent wording, 
   New wording is added as a new version by a developer, and then you choose it.
 - The thank-you message appears only after the marketing platform confirms that it received the enquiry.
 - If a form does not appear on the site, the form may be switched off for that environment; ask a developer.
+- The form's fields are fixed, so a form with fields you define, file uploads or entries kept in the back office needs a developer first ([when this form is not enough](components/form.md#when-this-form-is-not-enough)).
 
 ## Sites that share one back office
 
