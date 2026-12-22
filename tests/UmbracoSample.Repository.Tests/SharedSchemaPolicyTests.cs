@@ -137,6 +137,22 @@ public sealed partial class SharedSchemaPolicyTests
     }
 
     [Fact]
+    public void No_two_properties_in_one_tab_share_a_sort_order()
+    {
+        // Two branches that each add a property can merge without a conflict into a file that gives both the same sort
+        // order. uSync imports it, then reports the type as changed on every start, so /health/schema shows drift that no
+        // editor caused.
+        var repeated = TypeFolders
+            .SelectMany(Configs)
+            .SelectMany(type => type.Descendants("GenericProperty")
+                .GroupBy(property => ((string?)property.Element("Tab")?.Attribute("Alias"), (string?)property.Element("SortOrder")))
+                .Where(group => group.Count() > 1)
+                .Select(group => $"{(string?)type.Attribute("Alias")}, tab '{group.Key.Item1}', sort order {group.Key.Item2}: {string.Join(", ", group.Select(property => (string?)property.Element("Alias")))}"));
+
+        repeated.ShouldBeEmpty("Give each property in a tab its own sort order: open the type under `make schema`, put the properties in order and save it (ADR 0025).");
+    }
+
+    [Fact]
     public void No_shared_alias_names_a_host()
     {
         var aliases = Directory.EnumerateFiles(SharedSchema, "*.config", SearchOption.AllDirectories)

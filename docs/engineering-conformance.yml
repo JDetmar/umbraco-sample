@@ -135,7 +135,7 @@ clauses:
   ES-018:
     status: compliant
     evidence:
-      - "tests/UmbracoSample.Repository.Tests/SharedSchemaPolicyTests.cs keeps the shared schema shared (ADR 0025): a host's uSync folder holds only content and media, every host publishes and copies the shared folder, no shared type offers a colour picker or names a host, and every shared component view is rendered. Each rule was seen failing on a deliberately broken tree."
+      - "tests/UmbracoSample.Repository.Tests/SharedSchemaPolicyTests.cs keeps the shared schema shared (ADR 0025): a host's uSync folder holds only content and media, every host publishes and copies the shared folder, no shared type offers a colour picker or names a host, no two properties in one tab of a shared type share a sort order, and every shared component view is rendered. Each rule was seen failing on a deliberately broken tree."
       - "tests/UmbracoSample.Domain.Tests/ArchitectureTests.cs (NetArchTest) fails the fast gate if UmbracoSample.Domain depends on any of: Umbraco, ASP.NET Core, Microsoft.Extensions, EF Core, Microsoft.Data, System.Data, System.Net or System.IO. A committed negative test shows that the same rule rejects a probe type using File and HttpClient. A second test fails if the Domain project file gains any package, project, assembly or framework reference."
   ES-019:
     status: compliant
