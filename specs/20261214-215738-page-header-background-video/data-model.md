@@ -19,7 +19,7 @@ The multi-site host's seed content uses no page header, so `scripts/multisite-co
 - **Name**: Background video
 - **Help text**: Shows only with a title-on-image layout and an image.
   The image is shown first, and whenever the video cannot play.
-  Use a landscape MP4 (H.264) of at most 4 MB, 20 seconds and 1920 × 1080, with no sound.
+  Use a clean, landscape MP4 (H.264) of at most 4 MB, 20 seconds and 1920 × 1080, with no sound and no location metadata.
   The video plays three times and then shows the image again, so pick one that matches the image.
   It must be decorative: no words, no information a visitor needs, and no flashing.
 - **Validation**: none at the field; the upload check (ADR 0039) and the render-time fallbacks enforce the rules.
@@ -47,7 +47,7 @@ In `UmbracoSample.Domain`, framework-free (ADR 0009):
 |---|---|---|
 | Video limits | Constants: 4,194,304 bytes, 20 seconds, 1920 × 1080 | One definition, used by the reader, the page header's render check and the help-text test |
 | Inspection result | Either accepted (duration, width, height, length) or refused (one reason) | Closed: no other state can be built (ES-021) |
-| Refusal reason | Too large, too long, too wide or tall, has audio, more than one track, not H.264, not MP4, unreadable | Fixed set; the host maps each to the editor's message |
+| Refusal reason | Too large, too long, too wide or tall, has audio, has location metadata, more than one track, not H.264, not MP4, unreadable | Fixed set; the host maps each to the editor's message |
 
 ## Component model
 

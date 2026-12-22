@@ -18,10 +18,9 @@ A spike's result is recorded here, in the pull request that runs it, before the 
 
 **Decision, pending the spike**:
 - **The named-limit check** runs where the file name is known and before the file reaches the media store: a validator on the Upload Video field if the spike shows one can be added, otherwise a `MediaSavingNotification` handler, provided a cancelled save leaves no file in the media store.
-- **A stream analyzer** runs as well, as defence in depth.
-  It handles only streams whose `ftyp` box names an MP4 brand (`isom`, `iso2` to `iso6`, `mp41`, `mp42`, `avc1`).
-  It must not handle AVIF or HEIF, which are also ISO base media files and are allowed images.
-  It refuses such a stream unless the reader accepts it.
+- **No pre-empting `IFileStreamSecurityAnalyzer`.**
+  Because `FileStreamSecurityValidator` runs before the temporary file is written and returns only a boolean generic refusal, wiring it to reject MP4 limit violations would pre-empt the named-limit hook and break FR-015 / US4 scenario 2.
+  If spike R1 confirms the named-limit hook already keeps refused files out of `/media` (and temporary uploads are never reachable by visitors), omit `IFileStreamSecurityAnalyzer`; only add a stream analyzer if spike R1 identifies an upload path that bypasses the named-limit hook without pre-empting it, scoped strictly to MP4 brands (`isom`, `iso2` to `iso6`, `mp41`, `mp42`, `avc1`, never AVIF or HEIF).
 - If neither path can meet "before a visitor can reach it" and "names the limit", the work stops for the owner, rather than shipping one without the other.
 
 **Spike exit**: an integration test that uploads, through the Management API, a file over each limit and a renamed HTML file, and shows the message named and no file under `/media` afterwards.
@@ -34,13 +33,13 @@ A spike's result is recorded here, in the pull request that runs it, before the 
 
 **What is known**: nothing in the repository tests ranges today, and the AppHost runs no Blob emulator, so the Blob path can be exercised only on dev.
 
-**Decision**: integration tests pin the local-disk answer.
-The deploy smoke test (`scripts/smoke-sites.sh`) requests one range of the seeded video on dev, which uses Blob, and fails without a 206.
+**Decision**: integration tests pin the local-disk answer (single range and multi-range).
+The deploy smoke test (`scripts/smoke.sh`, guarded when Flagship seed media is present so `sites-dev` skips it) requests one range (`Range: bytes=0-1023`) and a multi-range (`Range: bytes=0-63, 64-127`) of the seeded video on dev, which uses Blob, asserting a 206 for the single range and confirming Blob does not amplify multi-range responses (V4).
 If either path ignores ranges, or answers many ranges with more than the file, the fix is planned and the threat model updated before the page header uses the video.
 
 ## R3. A test browser that plays H.264 (spike)
 
-**Question**: Can the e2e image (`mcr.microsoft.com/playwright:v1.66.0-noble`) decode H.264?
+**Question**: Can the e2e image (`mcr.microsoft.com/playwright:v1.66.1-noble`) decode H.264?
 Open-source Chromium builds may lack it.
 
 **Decision, pending the spike**: run the video journeys in whichever of Playwright's Chromium, WebKit or Firefox in the pinned image plays the seed video, shown by `HTMLMediaElement.canPlayType('video/mp4; codecs="avc1.42E01E"')` and by `currentTime` advancing.
@@ -54,8 +53,8 @@ The journeys for reduced motion, save-data, no script and decode failure do not 
 It encodes H.264 Constrained Baseline with one intra frame of PCM macroblocks followed by frames whose macroblocks are all skipped, which is valid H.264 and needs no transform or entropy coder, and wraps it in a minimal MP4 (`ftyp`, `moov` with one video `trak`, `mdat`).
 It writes:
 - `fixtures/page-header-white.mp4`: all white, 2 seconds, for the contrast check over a white frame;
-- `fixtures/page-header-video.mp4`: a two-tone frame, 2 seconds, for the journeys and visual baselines;
-- the reader's test corpus: valid files at each limit, and invalid files over each limit, with an audio track, with two video tracks, in another codec, fragmented, truncated, and with box sizes that point outside the file.
+- `fixtures/page-header-video.mp4`: a two-tone frame (with `#000000` in the bottom-right control region so black-frame contrast can be checked in e2e), 2 seconds, for the journeys and visual baselines;
+- the reader's test corpus: valid files at each limit, and invalid files over each limit, with an audio track, with location metadata (`©xyz`, `loci` and `com.apple.quicktime.location.ISO6709`; A3), with 90° rotated portrait dimensions, with `mdhd`/`tkhd` duration exceeding `mvhd`, with two video tracks, in another codec, fragmented, truncated, with leading HTML bytes before `ftyp`, and with box sizes that point outside the file.
 
 A short video keeps the three-play journey within 10 seconds.
 A test in `scripts/test/` checks that the script's output is byte-for-byte what is committed and that the seed files stay small, as the seed image test does.
@@ -71,15 +70,19 @@ A test in `scripts/test/` checks that the script's output is byte-for-byte what 
 The architecture test forbids `System.IO` in the domain, so the host reads the upload, at most 4 MB plus one byte, and passes the bytes in.
 
 What it reads:
-- `ftyp`: an MP4 brand, as in R1.
-- `moov/mvhd`: timescale and duration; a duration of zero (a fragmented file) is refused, and any `moof` box is refused.
-- each `moov/trak`: `tkhd` width and height (16.16 fixed point), `mdia/hdlr` handler type, `mdia/minf/stbl/stsd` first sample entry type and its width and height.
+- `ftyp`: must be the first box at offset 0 and name an MP4 brand (`isom`, `iso2` to `iso6`, `mp41`, `mp42`, `avc1`), so a file with leading HTML/script bytes before `ftyp` is refused as not MP4.
+- `moov`: at most one `moov` box; any `moof` box is refused.
+- `moov/mvhd`: `timescale > 0` and `duration > 0` (a zero duration or fragmented file is refused).
+- `moov/udta`, `moov/udta/meta`, `moov/meta`, `trak/udta`, `trak/meta`, and top-level `meta`: any location box (`©xyz`, `loci`) or `keys`/`ilst` entry for `com.apple.quicktime.location.ISO6709` is refused (amendment A3), handling both ISO FullBox `meta` (4-byte version/flags header) and QuickTime `meta` (children immediately after box header).
+- each `moov/trak`: `tkhd` width, height (16.16 fixed point), duration, and 3×3 transformation matrix (swapping effective displayed width and height on 90°/270° rotation so smartphone-rotated portrait clips are caught); `mdia/mdhd` `timescale > 0` and duration; `mdia/hdlr` handler type; `mdia/minf/stbl/stsd` with `entry_count == 1`, first sample entry type, and its width and height.
 
-What it accepts: exactly one `trak`, with handler `vide` and sample entry `avc1` or `avc3`; duration at most 20 seconds; displayed width at most 1920 and height at most 1080, taking the larger of the `tkhd` and sample entry values; file length at most 4 MB.
-A portrait video, 1080 × 1920, is refused on its height; the help text says the video must be landscape.
+What it accepts: exactly one `trak`, with handler `vide` and sample entry `avc1` or `avc3`; effective duration (maximum of `mvhd`, `tkhd` and `mdhd` durations) greater than zero and at most 20 seconds; effective displayed width `> 0` and at most 1920 and height `> 0` and at most 1080 (taking the larger of `tkhd` and sample entry values, rotated if `tkhd` rotates 90°/270°); file length at most 4 MB; no location metadata.
+A portrait video, 1080 × 1920 (encoded directly or via a 90°/270° rotation matrix), is refused on its height; the help text says the video must be landscape.
+When a file has both a video track and an audio track (`soun`), `HasAudio` takes precedence over `MoreThanOneTrack` so the editor receives the sound-track message.
+HTML bytes embedded inside a valid MP4's payload (`mdat`/`free`) are not rejected by the structural reader; `Content-Type: video/mp4` with `nosniff` is the serve-time control (threat model 0003, V1).
 
 Bounds: at most 512 boxes visited, nesting at most 8 deep, every size checked against the bytes left before use, 64-bit sizes accepted only when they fit in what is left, and no allocation sized by the file.
-The result is a closed type: accepted, with the facts, or refused, with one reason from a fixed set (too large, too long, too wide or tall, has audio, more than one track, not H.264, not MP4, unreadable).
+The result is a closed type: accepted, with the facts, or refused, with one reason from a fixed set (too large, too long, too wide or tall, has audio, has location metadata, more than one track, not H.264, not MP4, unreadable).
 The host turns the reason into the editor's message, so the domain holds no wording.
 
 Its tests follow the redirect map's pattern (ADR 0009): example tests per rule, CsCheck property tests that generate box trees with hostile sizes and depths, and a corpus folder replayed by name (`valid-*` accepted, `invalid-*` refused), copied to the test output.
@@ -100,12 +103,11 @@ The spec asks for both a changing accessible name and a pressed state (User Stor
 The WAI-ARIA Authoring Practices advise against changing a toggle button's label when its pressed state changes, because a screen reader would then announce, for example, "Play background video, pressed", which contradicts itself.
 The Practices' own carousel example uses a button whose label alone changes ("Stop" and "Start"), with no pressed state.
 
-**Proposal for the owner** (amendment A1 in the plan): the control is a native button whose accessible name alone changes, "Pause background video" and "Play background video", with no `aria-pressed`.
-The spec cannot be changed without the owner, so until A1 is decided, tasks that write the control wait.
+**Decision** (amendment A1, accepted by the owner on 2026-12-22, PR #213): the control is a native button whose accessible name alone changes, `"Pause background video"` and `"Play background video"`, with no `aria-pressed`.
 
 ## R8. The control's colours
 
-**Decision**: a solid pill in the inverse pair (`color.inverse` with `color.on-inverse` text and icon), ringed in `color.on-inverse`, with `color.focus-inverse` for focus.
+**Decision**: a solid pill in the inverse pair (`color.inverse` with `color.on-inverse` icon), ringed in `color.on-inverse`, with `color.focus-inverse` for focus.
 The pair is already tested at 4.5:1 and the focus colour at 3:1 (`frontend/test/tokens.test.mjs`).
 Against the overlay the pill sits on, the light ring reaches 3:1 over any frame under the 54% overlay (the darkest the backdrop can be is black and the lightest about `#757575`) and under the 42% title overlay (about `#949494`), and the dark pill does over a white frame with no overlay (the hidden title).
 `compositePairs` gains the ring and the pill against the overlay, so the tokens test proves it in every theme.

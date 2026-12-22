@@ -16,7 +16,7 @@ Inside the title-on-image banner of #182, in this order:
 3. The banner's text, unchanged.
 4. The control, after the text and link:
    - a native `<button type="button">`, rendered `hidden`;
-   - its accessible name says whether it pauses or plays the background video (amendment A1 decides whether it also carries a pressed state);
+   - its accessible name alone says whether it pauses or plays the background video (`"Pause background video"` / `"Play background video"`), with no `aria-pressed` (amendment A1);
    - an icon, hidden from assistive technology.
 
 No inline style, script or event handler is added, and the content security policy is not loosened.
@@ -42,7 +42,7 @@ Nothing is written to cookies, local storage or session storage.
 
 | Request | Answer |
 |---|---|
-| `GET` a seeded video | 200, `Content-Type: video/mp4`, `X-Content-Type-Options: nosniff`, `Accept-Ranges: bytes` |
+| `GET` a seeded video | 200, `Content-Type: video/mp4`, `X-Content-Type-Options: nosniff`, `Cross-Origin-Resource-Policy: same-site` (A2; images do not send it), `Accept-Ranges: bytes` |
 | `GET` with `Range: bytes=0-1023` | 206, `Content-Range: bytes 0-1023/<length>`, 1,024 bytes |
 | Any site page | `Content-Security-Policy` contains `media-src 'self'`, and no `data:`, `blob:` or other origin for media |
 
@@ -52,11 +52,12 @@ The answer to a request for many ranges is settled by research R2.
 
 | File | Result |
 |---|---|
-| MP4, one H.264 track, at most 4 MB, 20 s and 1920 × 1080 | Accepted as a Video media item |
+| MP4, one H.264 track, at most 4 MB, 20 s and 1920 × 1080, with no location metadata | Accepted as a Video media item |
 | Over 4 MB | Refused: "The video is larger than 4 MB." |
 | Longer than 20 seconds | Refused: "The video is longer than 20 seconds." |
 | Wider than 1920 or taller than 1080 pixels | Refused: "The video is larger than 1920 × 1080 pixels." |
 | Has an audio track | Refused: "The video has a sound track. Remove it and upload the file again." |
+| Carries location metadata (A3) | Refused: "The video contains location metadata. Remove it and upload the file again." |
 | More than one track, or not H.264 | Refused: "The video must be MP4 with H.264 video and nothing else." |
 | WebM, MOV, Ogg or any other extension not allowed | Refused by the extension list, as today |
 | `.mp4` that is not an MP4, or that the reader cannot parse | Refused: "The file is not a video the site can use." |

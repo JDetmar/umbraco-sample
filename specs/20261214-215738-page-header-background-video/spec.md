@@ -55,6 +55,14 @@ So this feature changes a trust boundary and the external input the site accepts
   The site stores nothing in the visitor's browser, so there is no cookie or storage entry to declare in a consent tool; each page with a video starts as if the visitor had never paused, and WCAG 2.2.2 is met by the control on each page.
 - Q: Should the background video loop until the visitor pauses it, or stop by itself after a while? → A: It plays through three times, at most 60 seconds given the 20-second limit, then stops and shows the header image again; the control then offers to play, and playing starts a new run of three.
 
+### Amendments after approval, 2026-12-22
+
+The owner approved these amendments on 2026-12-22 ([PR #213](https://github.com/JDetmar/umbraco-sample/pull/213)), together with ADR 0039 and threat model 0003 (decisions D1 to D3):
+
+- **A1** (User Story 2, scenarios 2 and 3; FR-010): the pause and play control changes its accessible name alone (`"Pause background video"` / `"Play background video"`), with no `aria-pressed` state, following the WAI-ARIA Authoring Practices so a screen reader never announces a contradiction (research R7).
+- **A2** (User Story 6; FR-017; threat model 0003, D2): responses for uploaded videos send `Cross-Origin-Resource-Policy: same-site`, stopping other sites' pages from embedding or hotlinking the video; image responses stay unchanged.
+- **A3** (User Story 4, scenario 2; FR-015; threat model 0003, D3): an MP4 carrying location metadata (`©xyz`, `loci`, or QuickTime `com.apple.quicktime.location.ISO6709`) is refused at upload, with a message naming the reason.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A visitor sees the title over a quiet, looping video (Priority: P1)
@@ -357,5 +365,6 @@ No personal data, and nothing stored in the visitor's browser: the pause choice 
 <!-- Filled in when the owner approves, as: 2026-01-31, [approval](link to the pull request review or message). -->
 
 - **Approved**: 2026-12-18, [PR #213](https://github.com/JDetmar/umbraco-sample/pull/213)
-- The owner approved this spec in the authoring session on 2026-12-18, after the spec was merged as a draft in PR #196 with the five clarification answers of 2026-12-15.
+- The owner approved this spec in the authoring session on 2026-12-18, after the spec was merged as a draft in PR #196 with the six clarification answers of 2026-12-15.
 - Recorded by the planning agent at the owner's instruction; the agent did not approve it.
+- **Amendments approved**: 2026-12-22, [PR #213](https://github.com/JDetmar/umbraco-sample/pull/213) (A1, A2 and A3; see "Amendments after approval, 2026-12-22"); recorded by the agent at the owner's instruction.

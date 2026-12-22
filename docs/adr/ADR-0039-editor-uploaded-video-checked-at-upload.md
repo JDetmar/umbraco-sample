@@ -1,6 +1,6 @@
 # 0039. Editors upload short MP4 video, checked at upload and served from the site's own origin (amends 0008)
 
-- Status: Proposed
+- Status: Accepted by the owner on 2026-12-22 ([PR #213](https://github.com/JDetmar/umbraco-sample/pull/213)), together with threat model 0003 (decisions D1 to D3)
 - Date: 2026-12-18
 - Decider: owner
 - Clauses: ES-007, ES-019, ES-021, ES-023, ES-026, ES-040, ES-047; framework TST-09, TST-10, CMP-02, GOV-04
@@ -55,7 +55,7 @@ The content check makes sure the file the site labels `video/mp4` really is the 
   The built-in Upload Video data type accepts only `mp4`, so the back office never offers WebM or Ogg.
 - **The check.**
   An owned reader in `UmbracoSample.Domain`, with no framework reference (ADR 0009), reads the uploaded file's ISO base media file format boxes.
-  It accepts a file only if it holds exactly one track, that track is video, its sample entry is H.264 (`avc1` or `avc3`), its duration is at most 20 seconds, its frame is at most 1920 × 1080 pixels, and the file is at most 4 MB.
+  It accepts a file only if it holds exactly one track, that track is video, its sample entry is H.264 (`avc1` or `avc3`), its duration is at most 20 seconds, its frame is at most 1920 × 1080 pixels, the file is at most 4 MB, and it carries no location metadata (`©xyz`, `loci`, or QuickTime `com.apple.quicktime.location.ISO6709`; threat model 0003, D3).
   It returns either the facts it read or the one limit the file breaks, as a precise type (ES-021).
   It never allocates by a size the file declares, bounds the bytes it reads, the boxes it visits and their nesting, and refuses anything it cannot parse (ES-026, ES-047).
   Its tests include property tests, a retained corpus of every input that ever broke it, and fuzzing (ES-007).
@@ -67,12 +67,12 @@ The content check makes sure the file the site labels `video/mp4` really is the 
   The limits are constants in shared code, the same for both hosts, and not configuration.
   A per-host setting under a ceiling in code is added only when a real site needs other numbers.
 - **Serving.**
-  Video is served from the site's own origin, through the same media path as images, with `video/mp4`, `nosniff`, and support for byte-range requests, which Safari needs to play video.
+  Video is served from the site's own origin, through the same media path as images, with `video/mp4`, `nosniff`, `Cross-Origin-Resource-Policy: same-site` (video only; images stay unchanged; threat model 0003, D2), and support for byte-range requests, which Safari needs to play video.
 - **Content security policy.**
   The policy gains an explicit `media-src 'self'`, with no `data:`, `blob:` or third-party origin, and a unit test pins it.
   The allowlist (ADR 0008) cannot add a media source for video, because no entry kind maps to `media-src`.
 - **Threat model.**
-  Threat model 0003 covers editor uploads and media served from the site, and the owner accepts it with this record before implementation (ES-023, ES-040).
+  Threat model 0003 covers editor uploads and media served from the site; the owner accepted it with this record on 2026-12-22 (PR #213) before implementation (ES-023, ES-040).
 
 ## Consequences
 
