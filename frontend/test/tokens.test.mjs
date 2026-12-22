@@ -261,6 +261,17 @@ test('the colour policy catches every kind of raw colour', () => {
   }
 });
 
+test('a custom property may use CSS math functions, and a raw colour in one is still reported', () => {
+  for (const ok of ['--header-gutter:max(1rem, calc((100% - 76rem) / 2))', '--g:min(100%, 40rem)', '--g:clamp(1rem, 2vw + 1rem, 3rem)', '--g:max(var(--space-1), calc(calc(100% - var(--measure)) / 2))', '--g:calc(var(--space-2) * 2 + 1px)']) {
+    assert.deepEqual(rawColourDeclarations(`.x{${ok}}`), [], `wrongly flagged ${ok}`);
+  }
+  for (const raw of ['--x:#fff', '--x:red', '--x:rgb(0 0 0)', '--x:color-mix(in srgb, red, blue)', '--x:max(1rem, red)']) {
+    assert.equal(rawColourDeclarations(`.x{${raw}}`).length, 1, `missed ${raw}`);
+  }
+  // The math words are allowed in custom properties only: outside one, this expression is still reported.
+  assert.equal(rawColourDeclarations('.x{outline:calc(2px + 1px) solid var(--color-focus)}').length, 1, 'math words allowed outside a custom property');
+});
+
 /**
  * Motion left once every prefers-reduced-motion: no-preference block is taken out: transition and animation
  * declarations, @view-transition rules and ::view-transition-* pseudo-element rules.

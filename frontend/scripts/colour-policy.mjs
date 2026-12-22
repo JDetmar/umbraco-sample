@@ -14,6 +14,9 @@ const allowedWords = new Set([
   'no-repeat', 'repeat', 'repeat-x', 'repeat-y',
 ]);
 
+// Allowed in a custom property only: CSS math functions and their operators, none of which can produce a colour.
+const customPropertyWords = new Set(['calc', 'min', 'max', 'clamp', '+', '-', '*']);
+
 /** Removes the first :root block, the one Style Dictionary generates from the tokens. Any other :root is checked. */
 function withoutTokenBlock(css) {
   return css.replace(/:root\s*\{[^}]*\}/, '');
@@ -29,6 +32,7 @@ export function rawColourDeclarations(css) {
   for (const match of withoutRoot.matchAll(/((?:--)?[a-z][a-z0-9-]*)\s*:\s*([^;{}]+)/gi)) {
     const [, property, value] = match;
     if (!colourProperty.test(property)) continue;
+    const custom = property.startsWith('--');
 
     const remainder = value
       .replace(/var\(--[a-z0-9-]+\)/gi, ' ')
@@ -36,7 +40,10 @@ export function rawColourDeclarations(css) {
       .replace(/[()]/g, ' ')
       .replace(/-?\d*\.?\d+(px|rem|em|%|ch|vw|vh)?/gi, ' ')
       .split(/[\s,/]+/)
-      .filter((word) => word && !allowedWords.has(word.toLowerCase()));
+      .filter((word) => {
+        const lower = word.toLowerCase();
+        return word && !allowedWords.has(lower) && !(custom && customPropertyWords.has(lower));
+      });
 
     if (remainder.length > 0) violations.push(`${property}: ${value.trim()}`);
   }
