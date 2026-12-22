@@ -56,7 +56,7 @@ The multi-site host starts beside it as it does under `make run`, so make schema
 | Change a template's markup | Neither | Edit its view in `src/UmbracoSample.Views/Views` | The view |
 | Add a component | `make schema`, then `make run` | The element type under `make schema`; then its fixtures under `make run`. Follow [Adding a component](components/README.md#adding-a-component) | Both sets of files, with the code |
 | Change a sample-site page, the home page's blocks or the site settings' links, notice and copyright | Neither | Edit the data in `scripts/sample-content.mjs` and run `node scripts/sample-content.mjs` ([sample-site.md](sample-site.md)). Their other fields are kept by hand under `make run`, like the fixtures below | The script and its output |
-| Change the multi-site hosts' seed content | Neither | Edit `scripts/multisite-content.mjs` and run `node scripts/multisite-content.mjs` ([multi-site.md](multi-site.md)) | The script and its output |
+| Change the multi-site hosts' seed content | Neither | Edit the site's module in `scripts/sites/` and run `node scripts/multisite-content.mjs` ([multi-site.md](multi-site.md)) | The module and the script's output |
 | Change seed images or downloads | Neither | Edit `scripts/seed-images.mjs` and run `node scripts/seed-images.mjs` ([seed-media.md](seed-media.md)) | The script and `SeedMedia` |
 | Change a fixture page (`fixture-*`), or a hand-kept item: `contact`, `search`, `page-not-found`, or a taxonomy item listed in `OWNED_BY_HAND` | `make run` | Edit it in the back office and save | Its files in the host's folder |
 | Add a type that only one host uses | `make run` | Create it in the back office. Allowing it somewhere shared, such as in the `Page blocks` data type or under `home`, changes a shared item, so that part is a shared schema change under `make schema` | Its file in the host's folder |
@@ -83,7 +83,7 @@ Mistakes that are easy to make:
 | Shared schema | `src/UmbracoSample.Schema/uSync/Root` | Back office under `make schema`; uSync writes the files on save | Everywhere, first |
 | A host's own types | `src/<host>/uSync/v17` | Back office under `make run` (never a shared item; a policy test checks it) | Everywhere, after the shared schema |
 | Sample site content and media items | `src/UmbracoSample.Flagship/uSync/v17/{Content,Media}/sample-*`, plus `Content/home.config` and `Content/site-settings.config` | Edit `scripts/sample-content.mjs`, run it, commit both ([sample-site.md](sample-site.md)) | Local, CI and dev |
-| Multi-site seed content | `src/UmbracoSample.MultiSite/uSync/v17/{Content,Media}` | Edit `scripts/multisite-content.mjs`, run it, commit both ([multi-site.md](multi-site.md)) | Local, CI and dev |
+| Multi-site seed content | `src/UmbracoSample.MultiSite/uSync/v17/{Content,Media}` | Edit the site's module in `scripts/sites/`, run `node scripts/multisite-content.mjs`, commit both ([multi-site.md](multi-site.md)) | Local, CI and dev |
 | Component fixtures | `src/UmbracoSample.Flagship/uSync/v17/{Content,Media}/fixture-*` | Back office under `make run`; commit the export ([components](components/README.md#fixtures)) | Local and CI only; kept out of the image |
 | Seed images and downloads | `src/UmbracoSample.Flagship/SeedMedia` | Edit `scripts/seed-images.mjs`, run it, commit ([seed-media.md](seed-media.md)) | Written into the media store wherever `FirstBootGroup` or `ImportAtStartup` is `All` (your machine, `make schema` included, CI and dev); never overwrites a file |
 | Editors' content | The production database and media store | Editors, in production's back office | Production only; never copied anywhere |
@@ -234,7 +234,7 @@ Removing a property loses its content wherever the next import runs, production 
 
 Seed content exists to exercise components, styles and markup, so it is replaced, not curated.
 
-- **The sample site and the multi-site sites:** edit the data in `scripts/sample-content.mjs` or `scripts/multisite-content.mjs`, run the script, and commit the script and its output together.
+- **The sample site and the multi-site sites:** edit the data in `scripts/sample-content.mjs`, or the site's module in `scripts/sites/`, run `node scripts/sample-content.mjs` or `node scripts/multisite-content.mjs`, and commit what you edited and the output together.
   Run `node scripts/seed-images.mjs` too if you changed images.
 - **Fixtures:** edit `fixture-*` pages in the back office under `make run` and commit the files uSync exports.
   They never leave your machine and CI.
