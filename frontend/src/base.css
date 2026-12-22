@@ -56,17 +56,17 @@ picture > source {
 }
 
 h1 {
-  font-size: var(--font-size-xxl);
+  font-size: var(--font-size-h1);
   line-height: var(--font-line-height-display);
   letter-spacing: var(--font-letter-spacing-display);
 }
 
 h2 {
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-h2);
 }
 
 h3 {
-  font-size: var(--font-size-l);
+  font-size: var(--font-size-h3);
 }
 
 /* Links in running text stay underlined, so colour is never the only cue (WCAG 1.4.1); hover thickens the line. */

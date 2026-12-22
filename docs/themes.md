@@ -22,7 +22,7 @@ There are four themes:
 | Path | Contents |
 |---|---|
 | `frontend/tokens/base/` | Tokens every theme shares: spacing, sizes, measures, focus ring size, motion and the type scale. A theme never redefines one; `tokens.test.mjs` fails if it does, because the build would let it win without a warning |
-| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour (`color.on-image` and `color.scrim` included), the strength of the overlay under text on an image (`scrim.json`, see "Text on an image"), its shape (corner radii and the call to action's side inset, `shape.json`), the body and heading font families, the heading weight and h1 tracking, the case and tracking of headings and buttons and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens apart from `mark.*`, which only themes with a mark need; `tokens.test.mjs` checks it |
+| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour (`color.on-image` and `color.scrim` included), the strength of the overlay under text on an image (`scrim.json`, see "Text on an image"), its shape (corner radii and the call to action's side inset, `shape.json`), the body and heading font families, the heading weight and h1 tracking, the case and tracking of headings and buttons, the sizes of `h1` to `h3`, and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens apart from `mark.*`, which only themes with a mark need; `tokens.test.mjs` checks it |
 | `frontend/src/shared.css` | The shared stylesheets: base styles, the shared patterns (`patterns.css`: buttons, eyebrows, drawn link underlines, cards and bands), the site chrome and one file per component. They use only custom properties |
 | `frontend/src/themes/<name>/site.css` | The theme's bundle entry: its tokens, then `shared.css`, then its `theme.css` |
 | `frontend/src/themes/<name>/theme.css` | Rules only this theme has: site chrome only, at most 1.5 KB gzipped (see below) |
@@ -82,7 +82,7 @@ If the text's luminance lies inside it, some photograph matches the text exactly
 | Pair | Minimum | Why |
 |---|---|---|
 | `color.on-image` over `color.scrim` at `scrim.text` | 4.5:1 | The eyebrow, the intro and the link, and the focus ring, which the 4.5:1 also covers at 3:1 |
-| `color.on-image` over `color.scrim` at `scrim.title` | 3:1 | The title alone: large text, 38 to 60 px |
+| `color.on-image` over `color.scrim` at `scrim.title` | 3:1 | The title alone: large text at the theme's `font.size.h1`, kept at 24 px or more (18.66 px bold) by a token test |
 
 White text on black needs an opacity of at least 0.53468 for 4.5:1 and 0.41617 for 3:1, so the four themes' 0.54 and 0.42 give 4.59:1 and 3.04:1; at 0.53 the test fails, naming the theme and 4.42:1.
 A tinted overlay needs more; with each theme's `color.inverse` as the overlay and white text, the least opacities, rounded up, are:
@@ -107,6 +107,7 @@ Beyond colours, a theme sets how its components are shaped and how its headings 
 | `radius.m`, `radius.card`, `radius.band`, `radius.pill` | Corners of fields, cards and bands; `radius.pill` rounds every pill (buttons, the header call to action and menu control, the search field, the pagination pages) | 0.5rem, 1rem, 1.5rem, a pill |
 | `inset.cta` | The call to action's inner padding at the sides; 0 aligns a call to action in the page colour with the text around it | `space.l` |
 | `font.case.heading`, `font.letter-spacing.heading` | Case and tracking of `h1` to `h3` (`h1` keeps `font.letter-spacing.display`) | none, normal |
+| `font.size.h1`, `font.size.h2`, `font.size.h3` | Sizes of `h1` to `h3`. The hero title takes the `h1` size, and the heading elements of components (card, panel, result and step titles) take the `h3` size; text that is not a heading keeps the base scale. Each is `<n>rem` or `clamp(<n>rem, <n>rem + <n>vw, <n>rem)`, spaced as written, with a `rem` amount above zero in the fixed size and in the clamp's middle term, so text zooms; the smallest `h1` is at least 24 px, or 18.66 px at a heading weight of 700 or more, because the title on an image is held to 3:1 as large text (see "Text on an image"). `tokens.test.mjs` checks both in the built tokens | `font.size.xxl`, `font.size.xl`, `font.size.l` (38 to 60, 30 to 40 and 21 to 24 px) |
 | `font.case.button`, `font.letter-spacing.button`, `font.size.button`, `font.weight.button` | Case, tracking, size and weight of the button pattern in `patterns.css`: the hero and call-to-action links and the form and filter submits. The header's call to action and menu control and the search submit keep their own type | none, normal, 1em, the heading weight |
 
 The values the four themes use are the ones these roles had before the tokens existed.

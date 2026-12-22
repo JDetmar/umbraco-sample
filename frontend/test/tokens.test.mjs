@@ -54,6 +54,49 @@ export function compositeFailure(theme, tokens, [text, overlay, opacityToken, mi
     : `${theme}: ${text} ${tokens[text]} over ${overlay} ${tokens[overlay]} at ${opacityToken} ${opacity}, over a photograph from black to white, is ${ratio.toFixed(2)}:1, below ${minimum}:1`;
 }
 
+// Heading sizes (ES-035, docs/themes.md "Shape and type"): a theme may set font.size.h1 to h3, in one of two forms whose
+// rem part keeps the text zoomable (WCAG 1.4.4). The amount of rem must be above zero in a fixed size and in the
+// clamp's preferred (middle) term; otherwise the size is viewport-only and does not grow with zoom.
+const headingSizeTokens = ['FontSizeH1', 'FontSizeH2', 'FontSizeH3'];
+const pxPerRem = 16;
+const unsigned = String.raw`(\d+(?:\.\d+)?|\.\d+)`;
+const fixedRem = new RegExp(`^${unsigned}rem$`);
+const fluidRem = new RegExp(`^clamp\\(${unsigned}rem, ${unsigned}rem \\+ ${unsigned}vw, ${unsigned}rem\\)$`);
+
+/**
+ * The smallest size, in px, of `<n>rem` or `clamp(<n>rem, <n>rem + <n>vw, <n>rem)`, spaced as written: the fixed size,
+ * or the clamp's floor. Null for any other form, or when the fixed size or the clamp's preferred term has no rem.
+ */
+export function smallestPx(value) {
+  if (typeof value !== 'string') return null;
+  const fixed = fixedRem.exec(value);
+  if (fixed) return Number(fixed[1]) > 0 ? Number(fixed[1]) * pxPerRem : null;
+  const fluid = fluidRem.exec(value);
+  if (fluid) return Number(fluid[2]) > 0 ? Number(fluid[1]) * pxPerRem : null;
+  return null;
+}
+
+/** Why a theme's heading sizes fail the form rule, or null when all three pass. */
+export function headingSizeFailure(theme, tokens) {
+  const wrong = headingSizeTokens.filter((name) => smallestPx(tokens[name]) === null);
+  return wrong.length === 0
+    ? null
+    : `${theme}: ${wrong.map((name) => `${name} ${JSON.stringify(tokens[name])}`).join(', ')} must be <n>rem or clamp(<n>rem, <n>rem + <n>vw, <n>rem), with a rem amount above zero in the size or the middle term`;
+}
+
+/**
+ * Why a theme's smallest h1 is not large text, or null when it is: 24px, or 18.66px at a heading weight of 700 or more
+ * (WCAG 2.2 large text). The page header title is an h1 alone on its image at 3:1 (ScrimTitle), which only large text
+ * may use; it takes its weight from font.weight.heading (base.css).
+ */
+export function largeTitleFailure(theme, tokens) {
+  const px = smallestPx(tokens.FontSizeH1);
+  if (px === null) return `${theme}: FontSizeH1 ${JSON.stringify(tokens.FontSizeH1)} is not in a size form the test can read`;
+  const bold = Number(tokens.FontWeightHeading) >= 700;
+  if (px >= 24 || (bold && px >= 18.66)) return null;
+  return `${theme}: the smallest h1 is ${px}px at weight ${tokens.FontWeightHeading}, below large text (24px, or 18.66px at 700 or more), which the 3:1 title-on-image pair needs`;
+}
+
 // [foreground, background, minimum ratio, why]
 // The focus outline is offset from the element (base.css), so it is drawn against the band behind it: background,
 // paper or surface on light bands, the inverse colour on dark ones; never against a button's own fill.
@@ -183,6 +226,16 @@ for (const theme of themes) {
     });
   }
 
+  test(`${theme}: the heading sizes use an allowed form with a positive rem term`, () => {
+    const failure = headingSizeFailure(theme, tokens);
+    assert.equal(failure, null, failure ?? undefined);
+  });
+
+  test(`${theme}: the smallest h1 is large text, as the 3:1 title-on-image pair assumes`, () => {
+    const failure = largeTitleFailure(theme, tokens);
+    assert.equal(failure, null, failure ?? undefined);
+  });
+
   test(`${theme}: colour tokens are opaque six-digit hex values`, () => {
     for (const [name, value] of Object.entries(tokens).filter(([key]) => key.startsWith('Color'))) {
       assert.match(value, /^#[0-9a-f]{6}$/i, `${name} must be #rrggbb so contrast is computed on the real colour`);
@@ -248,6 +301,46 @@ test('a theme with a weaker overlay fails and names the theme and the ratio', ()
   assert.equal(compositeFailure('weaker', { ...weaker, ScrimText: 0.54 }, compositePairs[0]), null);
   assert.match(compositeFailure('weaker', { ...weaker, ScrimTitle: '0.42' }, compositePairs[1]) ?? '', /must be a number from 0 to 1/);
   assert.match(compositeFailure('weaker', { ...weaker, ScrimTitle: 1.2 }, compositePairs[1]) ?? '', /must be a number from 0 to 1/);
+});
+
+test('a heading size reads only the two rem forms, with a rem amount above zero', () => {
+  // The base scale's clamps (l, xl, xxl): their floors are 21, 30 and 38px.
+  assert.equal(smallestPx('clamp(1.3125rem, 1.23rem + 0.36vw, 1.5rem)'), 21);
+  assert.equal(smallestPx('clamp(1.875rem, 1.6rem + 1.19vw, 2.5rem)'), 30);
+  assert.equal(smallestPx('clamp(2.375rem, 1.76rem + 2.62vw, 3.75rem)'), 38);
+  assert.equal(smallestPx('1.5rem'), 24);
+  assert.equal(smallestPx('.75rem'), 12);
+  // Any amount of rem above zero in the preferred term zooms.
+  assert.equal(smallestPx('clamp(1.5rem, 0.01rem + 4vw, 5rem)'), 24);
+  for (const rejected of [
+    '24px', '3vw', '1.5em', 'clamp(1rem, 3vw, 2rem)', 'clamp(1rem,1rem + 1vw,2rem)', 'calc(1rem + 2vw)', 'var(--x)',
+    '1.5rem ', '-1rem', '0rem', '0.0rem', 'clamp(1.5rem, 0rem + 4vw, 5rem)', undefined,
+  ]) {
+    assert.equal(smallestPx(rejected), null, `accepted ${JSON.stringify(rejected)}`);
+  }
+});
+
+test('a theme with a heading size in another form fails and names each token', () => {
+  const sizes = { FontSizeH1: 'clamp(2.375rem, 1.76rem + 2.62vw, 3.75rem)', FontSizeH2: '2rem', FontSizeH3: '1.5rem' };
+  assert.equal(headingSizeFailure('sized', sizes), null);
+  const failure = headingSizeFailure('sized', { ...sizes, FontSizeH2: '32px', FontSizeH3: undefined }) ?? '';
+  assert.match(failure, /^sized: FontSizeH2 "32px", FontSizeH3 undefined must be/);
+  assert.doesNotMatch(failure, /FontSizeH1/);
+  assert.match(headingSizeFailure('sized', { ...sizes, FontSizeH1: 'clamp(1.5rem, 0rem + 4vw, 5rem)' }) ?? '', /^sized: FontSizeH1 /);
+});
+
+test('the smallest h1 must be 24px, or 18.66px at a weight of 700 or more', () => {
+  const h1 = (px, weight) => ({ FontSizeH1: `${px / 16}rem`, FontWeightHeading: weight });
+  assert.equal(largeTitleFailure('t', h1(24, 600)), null);
+  assert.match(largeTitleFailure('t', h1(23.99, 600)) ?? '', /^t: the smallest h1 is 23\.99px at weight 600, below large text/);
+  assert.equal(largeTitleFailure('t', h1(18.66, 700)), null);
+  assert.match(largeTitleFailure('t', h1(18.65, 700)) ?? '', /below large text/);
+  assert.equal(largeTitleFailure('t', h1(18.66, '700')), null, 'a weight written as a string still counts as bold');
+  assert.match(largeTitleFailure('t', h1(19, 650)) ?? '', /below large text/);
+  // The floor is read, not the maximum: 22.4px at the smallest viewport, 48px at the largest.
+  assert.match(largeTitleFailure('t', { FontSizeH1: 'clamp(1.4rem, 1rem + 2vw, 3rem)', FontWeightHeading: 600 }) ?? '', /22\.4px/);
+  assert.match(largeTitleFailure('t', { FontSizeH1: '24px', FontWeightHeading: 700 }) ?? '', /not in a size form/);
+  assert.match(largeTitleFailure('t', { FontWeightHeading: 700 }) ?? '', /not in a size form/);
 });
 
 test('the colour policy catches every kind of raw colour', () => {

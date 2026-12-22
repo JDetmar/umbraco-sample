@@ -14,7 +14,7 @@
 
 .c-hero__heading {
   margin-block: 0 var(--space-m);
-  font-size: var(--font-size-xxl);
+  font-size: var(--font-size-h1);
   line-height: var(--font-line-height-display);
   letter-spacing: var(--font-letter-spacing-display);
 }

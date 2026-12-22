@@ -20,7 +20,7 @@
 }
 
 .c-article-card__title {
-  font-size: var(--font-size-l);
+  font-size: var(--font-size-h3);
 }
 
 .c-article-card__date,
@@ -129,7 +129,7 @@
 
 .c-article__aside-heading {
   margin-block: 0 var(--space-s);
-  font-size: var(--font-size-l);
+  font-size: var(--font-size-h3);
 }
 
 .c-share__list {

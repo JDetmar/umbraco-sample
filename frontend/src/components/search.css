@@ -102,7 +102,7 @@
 }
 
 .c-search-result__title {
-  font-size: var(--font-size-l);
+  font-size: var(--font-size-h3);
 }
 
 .c-search-result__date {
@@ -116,5 +116,5 @@
 
 .c-search__suggestions-heading {
   margin-block: var(--space-l) var(--space-s);
-  font-size: var(--font-size-l);
+  font-size: var(--font-size-h3);
 }
