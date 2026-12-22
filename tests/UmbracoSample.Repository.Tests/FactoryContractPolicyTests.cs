@@ -35,7 +35,7 @@ public sealed class FactoryContractPolicyTests
     }
 
     private static List<string> CodeLines(string relativePath) =>
-        File.ReadAllLines(Path.Combine(Root, relativePath))
+        File.ReadAllLines(Path.Join(Root, relativePath))
             .Select(line => line.TrimEnd())
             .Where(line => !line.TrimStart().StartsWith('#'))
             .ToList();
