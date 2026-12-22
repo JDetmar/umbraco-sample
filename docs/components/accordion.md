@@ -20,6 +20,8 @@ Not every browser and screen reader exposes a heading inside a `summary` (some r
 "One open at a time" gives the items a shared `details name`, which current browsers honour natively; for browsers that do not, the site module (`frontend/src/accordion.js`) closes the other items when one opens.
 The end-to-end tests run in a browser with native support, so they prove the native behaviour, and the fallback never runs there (the end-to-end coverage summary shows its lines as not run). `frontend/test/accordion.test.mjs` runs the fallback's logic against a stand-in for the details elements: opening an item closes the others with the same name, leaves other names and unnamed or empty-named items alone, and adds no listener where the browser is native. It also checks that the view still carries the attributes the module looks for. It does not run the fallback in a real browser: that evidence is item 6 of the manual check (`docs/accessibility-manual-check.md`), in a browser without native exclusive details.
 
+On paper every item prints open, through `::details-content`, where the browser supports it ([themes.md](../themes.md#print)).
+
 ## FAQ mode
 
 With FAQ mode on, the page's structured data describes the page as an `FAQPage` as well as a `WebPage` (`PageStructuredData`, ARC-08).

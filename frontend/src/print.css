@@ -1,0 +1,103 @@
+/* Print rules (docs/themes.md, "Print"). Imported last in shared.css, and every rule is inside @media print, so no
+   screen style changes. !important is allowed in this file only, where a more specific screen rule would win. */
+@media print {
+  /* Dark bands print as body text on the page background. Tokens, not selectors: each theme's theme.css loads after
+     the shared styles and sets its bands from these tokens, so a selector here would lose to it. The call to action's
+     button colour is the on-accent white, and its border uses it, so it turns dark too. */
+  :root {
+    --color-inverse: var(--color-background);
+    --color-cta-band: var(--color-background);
+    --color-on-inverse: var(--color-text);
+    --color-on-inverse-muted: var(--color-text);
+    --color-inverse-accent: var(--color-text);
+    --color-cta-text: var(--color-text);
+    --color-cta-heading: var(--color-text);
+    --color-cta-button: var(--color-text);
+  }
+
+  /* What paper has no use for: the page chrome that only navigates, and the forms. The wordmark and footer print. */
+  .skip-link,
+  .c-notice,
+  .c-header__utility,
+  .c-header__menu,
+  .c-nav,
+  .c-search-form,
+  .c-breadcrumbs,
+  .c-in-page-nav,
+  .c-tabs__list,
+  .c-form,
+  .c-filters {
+    display: none !important;
+  }
+
+  /* Buttons, and the current page of a listing, print as dark text on the page background with their border:
+     browsers drop background colours in print, which would leave their light text on white. */
+  .c-hero__link a,
+  .c-cta__action a,
+  .c-pagination__page[aria-current='page'] {
+    background: var(--color-background);
+    color: var(--color-text);
+  }
+
+  /* A title on a photograph prints its photograph and scrim, so it stays readable. The property is inherited. */
+  .c-page-header--on-image {
+    print-color-adjust: exact;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    break-after: avoid;
+  }
+
+  tr,
+  .c-card,
+  .c-article-card,
+  .c-page-card,
+  .c-person-card,
+  .c-office-card,
+  .c-contact-group__list .c-contact {
+    break-inside: avoid;
+  }
+
+  /* A table fits the printed column, its caption and cells wrap, long words included, and it runs on over pages. The
+     cells' screen padding would set a least width that a pasted spreadsheet's many columns push past the paper, so it
+     shrinks, and where the browser counts a row's cells (sibling-count()) a table with many columns also shrinks its
+     text until its widest letter and padding fit each column's share of the width. */
+  .c-table__scroll {
+    overflow: visible;
+    container-type: inline-size;
+  }
+
+  .c-table__table {
+    width: 100%;
+  }
+
+  .c-table__caption,
+  .c-table__table th,
+  .c-table__table td {
+    overflow-wrap: anywhere;
+  }
+
+  /* A column's share is 100cqi / sibling-count(), since every parsed row has as many cells as its header. The text takes
+     0.7 of it, leaving room for a bold letter wider than 1em, and the padding 0.1 on each side. The first padding is
+     for a browser without sibling-count(), which drops the declarations that use it. */
+  .c-table__table th,
+  .c-table__table td {
+    padding-inline: var(--space-xs);
+    padding-inline: min(var(--space-xs), 100cqi / sibling-count() / 10);
+    font-size: min(1em, 100cqi / sibling-count() * 0.7);
+  }
+
+  /* Every accordion item and tab panel prints. A browser without ::details-content prints closed items closed. */
+  .c-accordion__item::details-content {
+    content-visibility: visible !important;
+  }
+
+  .c-tabs__panel {
+    display: block !important;
+  }
+}

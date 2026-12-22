@@ -30,6 +30,8 @@ The rules, each covered by `TableTextTests`:
 The header cells are `th scope="col"`, and the caption is the table's `caption`.
 The table sits in a horizontally scrollable wrapper that is focusable (`tabindex="0"`) and is a region named by the caption, so keyboard users can scroll a wide table and screen readers announce what the region holds.
 
+On paper the table fits the printed column and its caption and cells wrap, long words included, instead of scrolling; a table with many columns prints its cells smaller ([themes.md](../themes.md#print)).
+
 **Not rendered when** the caption is empty or the rows do not make a table under the rules above. The block is then skipped with a warning.
 
 **Fixtures:** the minimal fixture has a two-column table. The maximal fixture has a six-column table in Markdown style, with an escaped bar and a short row, and a table whose row is wider than its header, which is not shown.
