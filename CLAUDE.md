@@ -19,7 +19,7 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Build | `make build` |
 | Fast tests (runs every project and the Node tests, then lists those that failed) | `make test` |
 | Fast validation before handoff (runs every step, skipping only those that need a failed one, then lists each as passed, failed or not run; non-zero if any did not pass) | `make validate` |
-| Integration tests (starts the Aspire stack; needs Docker; reports the sites' coverage under these tests, views included) | `make test-integration` |
+| Integration tests (starts the Aspire stack; needs Docker; reports the sites' coverage under these tests, views included; on a platform where the profiler does not attach to the sites it measures nothing and says so, which fails the job in CI and only warns elsewhere) | `make test-integration` |
 | End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes; it tests the stack this checkout runs, found through the Aspire CLI, and prints it first) | `make e2e` |
 | Re-approve visual baselines and type records after an intended visual change (against this checkout's stack, as `make e2e`) | `make e2e-update-snapshots` |
 | Lighthouse performance budgets against a running site (same image and stack as `make e2e`) | `make lighthouse` |
