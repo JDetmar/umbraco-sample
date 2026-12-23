@@ -34,7 +34,7 @@ Factory runs have their own Docker, started by `.factory/setup.sh` with `sudo st
 - An issue that changes how a page looks can reach a pull request with its baselines, without the owner.
 - Tried on 2026-12-23 on throwaway machines, with 4 CPUs and 8 GB per sandbox: `make e2e-update-snapshots`, `make e2e` and `make test-integration` passed, alone and with two sandboxes at once, and in the run where the result was compared the regenerated baselines matched the committed ones. Memory in use peaked at about 4.5 GB per sandbox.
 - Each run that uses the stack pulls its images again, because its Docker starts empty, and needs more memory and disk.
-- `make schema` was tried the same way, with the changes saved through the back office's own API instead of a browser: uSync wrote the expected files, and the stack then started from them with no drift.
+- `make schema` was tried the same way, with the changes saved through the back office's own API instead of a browser: uSync wrote the expected files, and `make run` then started from them with the new type in place.
 - The sandbox still shares the host's kernel, so this is weaker isolation than a virtual machine, and Sysbox has to be kept patched on the host.
 - A host without Sysbox fails at `.factory/setup.sh`, before an agent starts. Merge this only once the factory's host and image have both.
 - Revisit if a run is found to have reached outside its sandbox, or if the factory's runner can start a virtual machine per run.
