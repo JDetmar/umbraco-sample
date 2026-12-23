@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  What `make test-integration` measures (ES-002: a diagnostic, never a gate). dotnet-coverage follows the test host into
+  What `make test-integration` measures (ES-002: a diagnostic with no floor; only a report
+  that measured nothing fails, and only in CI). dotnet-coverage follows the test host into
   the processes Aspire starts, so the sites' own assemblies, Razor views included, are counted as the tests drive them.
   Only first-party product assemblies are measured; generated sources under obj/ are left out.
 -->

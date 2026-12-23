@@ -182,15 +182,17 @@ for (const [name, xml] of empty) {
   }
 }
 
-test('the fast tests\' report fails on a report with no lines, because its floors cannot be checked', () => {
+test('the fast tests\' report fails on a report with no lines, in CI and elsewhere, because its floors cannot be checked', () => {
   const floors = (directory) => {
     const file = join(directory, 'floors.json');
     writeFileSync(file, JSON.stringify({ floors: { P: { line: 50 } } }));
     return file;
   };
-  const result = run(noLines, [floors], undefined);
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /Nothing was measured, so the coverage floors cannot be checked\./);
+  for (const ci of [undefined, '1']) {
+    const result = run(noLines, [floors], ci);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /Nothing was measured, so the coverage floors cannot be checked\./);
+  }
 });
 
 test('in CI, the integration report on measured lines passes and prints its table', () => {
