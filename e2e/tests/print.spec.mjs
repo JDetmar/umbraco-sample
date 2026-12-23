@@ -56,8 +56,9 @@ test('a printed page hides the chrome, shows every accordion item and tab panel,
   await expect(detailsText).toBeVisible();
   await expect(referenceText).toBeVisible();
 
-  // The inverse bands (an inverse-band component and the spruce footer from the theme's own rules) print as body text
-  // on the page background: compared with the resolved tokens, so a white-on-white band names both colours.
+  // The dark bands (the key figures, from their own color.figures.* tokens, and the spruce footer from the theme's own
+  // rules) print as body text on the page background: compared with the resolved tokens, so a white-on-white band names
+  // both colours.
   const text = await colourOf(page, '--color-text');
   const background = await colourOf(page, '--color-background');
   for (const band of ['.c-key-figures', '.c-footer']) {

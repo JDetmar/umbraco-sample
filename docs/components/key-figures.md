@@ -23,3 +23,9 @@ The value is text, so editors write it as it should read, with its unit.
 The figures share their row out between them (`auto-fit`), so while the page arrives a figure moves when the next one comes in: a known limit (components [README](README.md), "Nothing on screen moves while the page arrives").
 
 **Fixtures:** the minimal fixture has two figures and no heading. The maximal fixture has a heading and five figures.
+
+## Colours and type
+
+The block takes the theme's key-figures tokens (`color.figures.*`, `font.case.figure-label`, `font.letter-spacing.figure-label`, docs/themes.md): its band, heading and figures, focus ring, labels and the rule above each figure, and its labels' case and tracking.
+The four themes make it a dark band, aliased to the inverse tokens; a theme may make it light or the page colour instead, with no change to a shared stylesheet.
+The rule is decoration and has no contrast pair; the text, the labels and the focus ring are tested on the band in `frontend/test/tokens.test.mjs`.

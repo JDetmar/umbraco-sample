@@ -123,6 +123,10 @@ const sharedPairs = [
   ['ColorCtaHeading', 'ColorCtaBand', 4.5, 'call to action heading'],
   ['ColorCtaOnButton', 'ColorCtaButton', 4.5, 'the call to action\'s button text'],
   ['ColorCtaText', 'ColorCtaBand', 3, 'focus outline on the call to action'],
+  // The key figures' rule (ColorFiguresRule) is decoration, so it has no pair (docs/components/key-figures.md).
+  ['ColorFiguresText', 'ColorFiguresBand', 4.5, 'key figures heading and figures'],
+  ['ColorFiguresLabel', 'ColorFiguresBand', 4.5, 'key figure labels'],
+  ['ColorFiguresFocus', 'ColorFiguresBand', 3, 'focus outline on the key figures'],
   // No stylesheet sets background-coloured text on the accent today (buttons use on-accent, and the call to action its own roles); kept so
   // a theme whose on-accent differs from its background stays safe if one does.
   ['ColorBackground', 'ColorAccent', 4.5, 'background-coloured text on the accent'],
@@ -199,6 +203,16 @@ test('no theme redefines a base token', () => {
 test('every theme sets the same tokens', () => {
   const sets = themes.map((theme) => [theme, tokenPaths(`themes/${theme}`).filter((path) => !path.startsWith('mark.')).sort()]);
   for (const [theme, paths] of sets.slice(1)) assert.deepEqual(paths, sets[0][1], `${theme} differs from ${sets[0][0]}`);
+});
+
+// The key figures take every colour from color.figures.* (docs/themes.md), so a theme can make the band light without
+// touching a shared stylesheet: their stylesheet names no inverse token, and the shared inverse group does not name them.
+test('the key figures take no inverse token and are not in the shared inverse group', () => {
+  const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const inverseTokens = source('../src/components/key-figures.css').match(/--[a-z0-9-]*inverse[a-z0-9-]*/gi) ?? [];
+  assert.deepEqual(inverseTokens, [], 'src/components/key-figures.css: use the color.figures.* tokens in place of these');
+  const named = source('../src/patterns.css').match(/\.c-key-figure[a-z0-9_-]*/gi) ?? [];
+  assert.deepEqual(named, [], 'src/patterns.css: take the key figures out of the inverse group; their colours live in key-figures.css');
 });
 
 test('every theme has its own list of contrast pairs', () => {

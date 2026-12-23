@@ -107,7 +107,8 @@ for (const theme of themes) {
     await page.goto(themeUrl(theme, '/fixture-maximal/'));
     await expectTheme(page, theme);
 
-    // The in-page navigation moves focus to the anchored key-figures heading, which sits on an inverse band.
+    // The in-page navigation moves focus to the anchored key-figures heading, which takes the key-figures band's focus
+    // ring.
     const link = page.locator('.c-in-page-nav a', { hasText: 'Maximal key figures' });
     await link.focus();
     await page.keyboard.press('Enter');
@@ -115,7 +116,7 @@ for (const theme of themes) {
     await expect(heading).toBeFocused();
 
     const ring = await heading.evaluate((el) => ({ style: getComputedStyle(el).outlineStyle, colour: getComputedStyle(el).outlineColor }));
-    expect(ring).toEqual({ style: 'solid', colour: await outlineColourOf(page, '--color-focus-inverse') });
+    expect(ring).toEqual({ style: 'solid', colour: await outlineColourOf(page, '--color-figures-focus') });
   });
 
   test(`a card whose title is its link shows the focus ring round the whole card (${theme})`, async ({ page }) => {
