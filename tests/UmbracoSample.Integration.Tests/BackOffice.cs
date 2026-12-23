@@ -134,6 +134,19 @@ internal sealed class BackOffice : IDisposable
     }
 
     /// <summary>
+    /// Uploads a file as the back office does, before any media item uses it; the caller checks the status. Returns the
+    /// upload's key, which a property names to take the file.
+    /// </summary>
+    public async Task<(Guid Upload, HttpResponseMessage Response)> UploadAsync(string fileName, byte[] content, CancellationToken cancellationToken)
+    {
+        var upload = Guid.NewGuid();
+        using var key = new StringContent(upload.ToString());
+        using var file = new ByteArrayContent(content);
+        using var form = new MultipartFormDataContent { { key, "Id" }, { file, "File", fileName } };
+        return (upload, await _client.PostAsync(new Uri($"{Api}/temporary-file", UriKind.Relative), form, cancellationToken));
+    }
+
+    /// <summary>
     /// Signs out as the back office does, at the end-session endpoint with the sign-in cookie, which raises Umbraco's
     /// sign-out notification. Like a browser that signed out, the session keeps <see cref="ExposedCookie"/> as it was,
     /// so a test can send it afterwards as a copy would be sent.

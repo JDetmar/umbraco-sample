@@ -25,6 +25,7 @@ public sealed partial class SecurityTests(SiteFixture site)
         policy.ShouldStartWith("default-src 'self'");
         policy.ShouldContain("frame-ancestors 'self'");
         policy.ShouldContain("object-src 'none'");
+        policy.Split("; ").ShouldContain("media-src 'self'", "video comes from this site only (ADR 0039)");
         policy.ShouldNotContain("unsafe-");
         policy.ShouldNotContain("*");
 

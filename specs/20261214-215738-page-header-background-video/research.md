@@ -27,6 +27,25 @@ A spike's result is recorded here, in the pull request that runs it, before the 
 
 **Alternatives**: only the analyzer, which gives no named limit (fails FR-015); a client-side check in the back office, which a direct API call bypasses.
 
+**Result (2026-12-23, Umbraco 17.9.0)**: neither hook above is early enough, and a third one meets both conditions.
+- A validator on the Upload Video field is too late and too narrow.
+  While it creates or updates a media item, Umbraco runs the property's value editor, which writes the file into the media store, even when validation has failed: a refused create leaves a file behind, and a refused update saves anyway.
+  It would also miss an MP4 uploaded as a File or Image item, because those properties take any allowed extension.
+- `MediaSavingNotification` is raised after the file is in the media store.
+- Every back-office upload first goes through `ITemporaryFileService.CreateAsync`, which knows the file name and has written nothing yet.
+  Temporary files are kept outside the web root, so no visitor can reach them.
+
+**Decision**: the check stands in front of `ITemporaryFileService`.
+A refused file is never written anywhere, whichever media type or property it was meant for.
+Umbraco answers a blocked upload with one general title, and the back office shows the editor the title it gets, so a result filter on that one endpoint puts the named limit in the title.
+No `IFileStreamSecurityAnalyzer` is added.
+The refusal is logged with the upload's key, because no media item exists yet.
+`VideoUploadTests` proves it on both hosts: each limit is named, no media type can use a refused upload, and no file is left in the media store.
+
+One finding widened the check.
+Umbraco compares extensions as text, ignoring characters with no width, so `clip.mp4` followed by a zero-width space is allowed, and the media store then drops the character and writes `clip.mp4`.
+The check therefore judges the name the media store would write, not only the name as sent.
+
 ## R2. Byte ranges on both media stores (spike)
 
 **Question**: Do the local-disk and Blob media paths answer `Range: bytes=0-1023` with 206 and the right `Content-Range`, and what do they do with a request for many ranges (threat model 0003, V4)?
@@ -36,6 +55,15 @@ A spike's result is recorded here, in the pull request that runs it, before the 
 **Decision**: integration tests pin the local-disk answer (single range and multi-range).
 The deploy smoke test (`scripts/smoke.sh`, guarded when Flagship seed media is present so `sites-dev` skips it) requests one range (`Range: bytes=0-1023`) and a multi-range (`Range: bytes=0-63, 64-127`) of the seeded video on dev, which uses Blob, asserting a 206 for the single range and confirming Blob does not amplify multi-range responses (V4).
 If either path ignores ranges, or answers many ranges with more than the file, the fix is planned and the threat model updated before the page header uses the video.
+
+**Result for local disk (2026-12-23)**: no configuration is needed.
+A single range gets 206 with its `Content-Range` and only its bytes.
+A request for several ranges, overlapping or not, gets the whole file once with 200, because ASP.NET Core serves one range or none, so ranges never multiply what is sent.
+`VideoServingTests` pins both.
+
+**Blob storage** goes through the same static file middleware, and the smoke test checks it on dev after the deploy.
+It asks for `/media/sample/v2/background.mp4`, not the fixture: fixtures are not published, so a check of the fixture would always have been skipped on dev.
+The sample video sits beside the sample images, and the check runs where the home page shows one, so the multi-site dev stack skips it.
 
 ## R3. A test browser that plays H.264 (spike)
 
@@ -52,6 +80,7 @@ The journeys for reduced motion, save-data, no script and decode failure do not 
 **Decision**: a new script, `scripts/seed-video.mjs`, writes the MP4 files with Node's standard library only, as `scripts/seed-images.mjs` writes the PNG files.
 It encodes H.264 Constrained Baseline with one intra frame of PCM macroblocks followed by frames whose macroblocks are all skipped, which is valid H.264 and needs no transform or entropy coder, and wraps it in a minimal MP4 (`ftyp`, `moov` with one video `trak`, `mdat`).
 It writes:
+- `sample/v2/background.mp4`: a small clip in the sample site's colours, which ships in the image so the smoke test can ask dev for it (R2);
 - `fixtures/page-header-white.mp4`: all white, 2 seconds, for the contrast check over a white frame;
 - `fixtures/page-header-video.mp4`: a two-tone frame (with `#000000` in the bottom-right control region so black-frame contrast can be checked in e2e), 2 seconds, for the journeys and visual baselines;
 - the reader's test corpus: valid files at each limit, and invalid files over each limit, with an audio track, with location metadata (`©xyz`, `loci` and `com.apple.quicktime.location.ISO6709`; A3), with 90° rotated portrait dimensions, with `mdhd`/`tkhd` duration exceeding `mvhd`, with two video tracks, in another codec, fragmented, truncated, with leading HTML bytes before `ftyp`, and with box sizes that point outside the file.

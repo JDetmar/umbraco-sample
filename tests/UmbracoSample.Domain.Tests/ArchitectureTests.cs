@@ -61,7 +61,7 @@ public sealed class ArchitectureTests
 
     private static ConditionList Rule(PredicateList types) => types.ShouldNot().HaveDependencyOnAny(Forbidden);
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Join(directory.FullName, "UmbracoSample.slnx")))

@@ -5,7 +5,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { files as seedFiles, images as seedImages } from './seed-images.mjs';
+import { files as seedFiles, images as seedImages, SAMPLE_VERSION } from './seed-images.mjs';
+import { videos as seedVideos } from './seed-video.mjs';
 
 const REPOSITORY = join(dirname(new URL(import.meta.url).pathname), '..');
 /** The flagship's own uSync folder: its content and media. */
@@ -175,21 +176,21 @@ ${xml}  </Properties>
     if (!seed) throw new Error(`no seed image ${path}`);
     return seed;
   };
-  const mediaItem = (path, name, alt, sort) => {
-    const isImage = path.endsWith('.png');
+  const mediaItem = (path, name, alt, sort, type = path.endsWith('.png') ? 'Image' : 'File') => {
+    const isImage = type === 'Image';
     const ext = path.split('.').pop();
     const seed = isImage ? seedImage(path) : null;
     const props = isImage
       ? { altText: alt, umbracoFile: json({ src: `/media/${seed.path}`, crops: [] }), umbracoHeight: String(seed.height), umbracoWidth: String(seed.width) }
       : { umbracoBytes: String(alt), umbracoExtension: ext, umbracoFile: `/media/${path}` };
     const xml = Object.entries(props).map(([p, v]) => `    <${p}>\n      <Value>${cdata(v)}</Value>\n    </${p}>\n`).join('');
-    files.set(`Media/sample-${slug(path.split('/').pop().replace(/\.[a-z]+$/, ''))}.config`, `﻿<?xml version="1.0" encoding="utf-8"?>
+    files.set(`Media/sample-${slug(path.split('/').pop().replace(/\.[a-z0-9]+$/, ''))}.config`, `﻿<?xml version="1.0" encoding="utf-8"?>
 <Media Key="${key(`media/${path}`)}" Alias="${name}" Level="1">
   <Info>
     <Parent Key="00000000-0000-0000-0000-000000000000"></Parent>
     <Path>/${pascal(name)}</Path>
     <Trashed>false</Trashed>
-    <ContentType>${isImage ? 'Image' : 'File'}</ContentType>
+    <ContentType>${type}</ContentType>
     <CreateDate>${CREATED}</CreateDate>
     <NodeName Default="${name}" />
     <SortOrder>${sort}</SortOrder>
@@ -306,9 +307,13 @@ export function sampleFiles(schemaRoot) {
   [1, 2, 3, 4, 5, 6].forEach((n) => mediaItem(sample(`card-${n}.png`), `Sample card ${n}`, cardAlt[(n - 1) % 3], 20 + n));
   PEOPLE_DATA.forEach(([name], i) => NO_PHOTO.includes(i) || mediaItem(sample(`portrait-${String(i + 1).padStart(2, '0')}.png`), `Portrait ${name}`, `Abstract geometric tile in place of a portrait of ${name}`, 30 + i));
   [1, 2, 3, 4].forEach((n) => mediaItem(sample(`award-${n}.png`), `Sample award ${n}`, `Fictional award badge ${n}`, 50 + n));
-  const sizes = Object.fromEntries(seedFiles.map((seed) => [seed.path, seed.make().length]));
+  const sizes = Object.fromEntries([...seedFiles, ...seedVideos].map((seed) => [seed.path, seed.make().length]));
   mediaItem(sample('annual-review.pdf'), 'Annual review', sizes['sample/annual-review.pdf'], 60);
   mediaItem(sample('fact-sheet.txt'), 'Fact sheet', sizes['sample/fact-sheet.txt'], 61);
+
+  // No page shows it yet; the post-deployment smoke test asks for it (scripts/smoke.sh).
+  const video = sample(`${SAMPLE_VERSION}/background.mp4`);
+  mediaItem(video, 'Background video', sizes[video], 62, 'umbracoMediaVideo');
 
   // ---- Keys ----
   const k = (name) => key(`content/${name}`);

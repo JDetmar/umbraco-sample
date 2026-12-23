@@ -64,7 +64,8 @@ public static class SecurityHeaders
             }
         }
 
-        return policy.ToString();
+        // Video comes from this site only (ADR 0039). No ResourceKind maps to media-src, so no allowlist entry can widen it.
+        return policy.Append("; media-src 'self'").ToString();
     }
 
     /// <summary>
@@ -111,7 +112,7 @@ public static class SecurityHeaders
     /// <summary>True for back-office paths, which keep Umbraco's own scripts and are not constrained by the site policy.</summary>
     public static bool IsBackOffice(PathString path) => path.StartsWithSegments("/umbraco", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Applies the headers to one response.</summary>
+    /// <summary>Applies the headers to one response, whose content type must already be set.</summary>
     /// <param name="request">The request being answered.</param>
     /// <param name="headers">The response headers to set.</param>
     /// <param name="contentSecurityPolicy">The site policy, from <see cref="ContentSecurityPolicy"/>.</param>
@@ -140,5 +141,11 @@ public static class SecurityHeaders
         // Preview is not exempt: Umbraco 17's preview badge is a same-origin script that styles itself with
         // adopted stylesheets, which style-src does not govern, so it works under the site policy.
         headers.ContentSecurityPolicy = contentSecurityPolicy;
+
+        // Other sites cannot embed this site's videos at its expense (threat model 0003, D2). Images stay embeddable.
+        if (headers.ContentType.ToString().StartsWith("video/", StringComparison.OrdinalIgnoreCase))
+        {
+            headers["Cross-Origin-Resource-Policy"] = "same-site";
+        }
     }
 }
