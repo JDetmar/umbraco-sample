@@ -79,7 +79,9 @@ When the site has a [search page](search.md), the header adds a plain `GET` sear
   The links and buttons share their styles, so the swap moves nothing (cumulative layout shift is budgeted in Lighthouse).
 - **The navigation says where the visitor is.** `SiteChromeMapper.MarkCurrent` marks the first item that holds the page: a plain item whose link is the page gets `aria-current="page"`; an item whose own link or panel overview is the page or one of its ancestors (the site root aside), or whose panel lists the page, gets `aria-current="true"`.
   The module keeps the attribute when it turns a panel link into a button.
+  The marked item's list item also gets the class `c-nav__item--current`; links inside a panel never do.
   The marked item, an open panel's button and a hovered item get a 2px underline in the accent colour, so the current item is not shown by colour alone and the cue survives forced colours.
+  The shared stylesheet draws the current item's mark through `c-nav__item--current`, so a theme may restyle it within the rule in [themes.md](../themes.md#what-themecss-may-contain).
 - **The page outline is unchanged.** The chrome has no heading elements, so the page title stays the only `h1` and the heading levels never skip.
 - **Landmarks are named.** The header is the banner and holds the notice; the navigations are labelled Utility, Main, Breadcrumb, Footer and Social media; the footer is the content information landmark and is left out when it would be empty.
 - **Breadcrumbs** appear on every page except the site root and the not-found page, which answers for addresses outside the site.
@@ -125,7 +127,7 @@ Its navigation points at the seeded pages through document links, so a page miss
 | Minimal: one plain navigation link and a notice with text only | `SiteChromeContractTests` |
 | Maximal: two panels with intro, overview, groups and closing link, a plain link, utility, footer and social links, copyright, notice with link and expiry | `SiteChromeContractTests`; the seed has all of it except the expiry, rendered through the real stack by `SiteChromeTests` (integration) |
 | Notice expiry, dropped items, breadcrumbs without usable URLs, one settings node per site | `SiteChromeContractTests` |
-| The current item: page, section, panel group, first match only, the site root, unusable URLs, queries | `SiteChromeContractTests`; on seeded pages `SiteChromeTests` (integration), and kept through the link-to-button swap in `e2e/tests/navigation.spec.mjs` |
+| The current item: page, section, panel group, first match only, the site root, unusable URLs, queries | `SiteChromeContractTests`; on seeded pages `SiteChromeTests` (integration), and kept through the link-to-button swap in `e2e/tests/navigation.spec.mjs`; both check that the current item's list item, and no other, has `c-nav__item--current`, the end-to-end test with and without script |
 | The host's configured theme picks the stylesheet; none is plain, unknown stops startup ([themes.md](../themes.md)) | `SiteThemeTests`, `WalkingSkeletonTests` (integration) |
 | Reading Umbraco's values: dates with a time zone, plain dates, link lists with unsafe entries | `PublishedBlockSourceTests` |
 | Keyboard, pointer, small-screen and no-script journeys, focus leaving an open panel, and axe with a panel and the small-screen menu open | `e2e/tests/navigation.spec.mjs` |
