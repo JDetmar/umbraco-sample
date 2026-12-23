@@ -171,20 +171,72 @@ const themePairs = {
 // The build merges tokens/base and the theme's folder, every JSON file at any depth (scripts/build-tokens.mjs), with its
 // log silenced, so a token defined twice, in two files or over a base token, would replace the other without a word. A
 // theme sets only its own tokens (docs/themes.md); a shared value stays shared.
-const tokenPaths = (folder) => {
-  const paths = [];
-  const walk = (node, path) => {
-    if (node && typeof node === 'object' && '$value' in node) return paths.push(path.join('.'));
-    for (const [key, child] of Object.entries(node ?? {})) if (!key.startsWith('$')) walk(child, [...path, key]);
+
+/**
+ * Every token in a parsed token file, as [path, type]. A token's type is its own $type, or else the nearest enclosing
+ * group's (DTCG type inheritance, which style-dictionary follows); undefined when neither sets one.
+ */
+export function tokenEntries(json) {
+  const entries = [];
+  const walk = (node, path, inherited) => {
+    if (!node || typeof node !== 'object') return;
+    const type = typeof node.$type === 'string' ? node.$type : inherited;
+    if ('$value' in node) return entries.push([path.join('.'), type]);
+    for (const [key, child] of Object.entries(node)) if (!key.startsWith('$')) walk(child, [...path, key], type);
   };
+  walk(json, [], undefined);
+  return entries;
+}
+
+const tokenTypes = (folder) => {
   const dir = new URL(`../tokens/${folder}/`, import.meta.url);
-  for (const file of readdirSync(dir, { recursive: true }).filter((name) => name.endsWith('.json'))) {
-    walk(JSON.parse(readFileSync(new URL(file, dir), 'utf8')), []);
-  }
-  return paths;
+  return readdirSync(dir, { recursive: true })
+    .filter((name) => name.endsWith('.json'))
+    .flatMap((file) => tokenEntries(JSON.parse(readFileSync(new URL(file, dir), 'utf8'))));
 };
 
+const tokenPaths = (folder) => tokenTypes(folder).map(([path]) => path);
+
 const duplicates = (paths) => [...new Set(paths.filter((path, index) => paths.indexOf(path) !== index))];
+
+// Two groups are a theme's own (docs/themes.md): mark.*, sizes only a theme with a mark needs, and chrome.*, lengths
+// only the theme's own theme.css uses, such as header or footer padding. Every other token, every theme sets.
+const themeOwnGroups = ['mark.', 'chrome.'];
+
+/** The paths every theme must set: all but those in a theme's own groups, sorted. */
+export function sharedTokenPaths(paths) {
+  return paths.filter((path) => !themeOwnGroups.some((group) => path.startsWith(group))).sort();
+}
+
+/** The stylesheet text with its comments taken out (the same rule as theme-css.test.mjs). */
+const withoutComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+/**
+ * The --chrome-* custom properties a stylesheet uses through var(), with or without a fallback. A declaration alone is
+ * not a use, and a longer name (--chrome-a-b) never counts as a shorter one (--chrome-a). Pass text without comments.
+ */
+export function chromeUses(css) {
+  return new Set([...css.matchAll(/var\(\s*(--chrome-[A-Za-z0-9_-]+)/g)].map((match) => match[1]));
+}
+
+/** The names a theme defines that its theme.css (without comments) never uses, in the order given. */
+export function unusedChromeTokens(names, themeCss) {
+  const used = chromeUses(themeCss);
+  return names.filter((name) => !used.has(name));
+}
+
+/**
+ * A message for each chrome.* token whose type is not dimension: a colour there would escape the contrast pairs, and
+ * any other type has no place in a length group.
+ */
+export function chromeTypeFailures(entries) {
+  return entries
+    .filter(([path, type]) => path.startsWith('chrome.') && type !== 'dimension')
+    .map(([path, type]) => `${path} has type ${type ?? '(none)'}; every chrome.* token is a dimension`);
+}
+
+/** The --chrome-* custom properties a built tokens.css declares: the names style-dictionary gave the chrome.* tokens. */
+const declaredChromeTokens = (tokensCss) => [...withoutComments(tokensCss).matchAll(/(?:^|[;{\s])(--chrome-[A-Za-z0-9_-]+)\s*:/g)].map((match) => match[1]);
 
 test('no token is defined twice in the base tokens or in a theme', () => {
   assert.deepEqual(duplicates(tokenPaths('base')), [], 'base defines tokens twice');
@@ -200,9 +252,101 @@ test('no theme redefines a base token', () => {
   }
 });
 
+// Apart from a theme's own groups, mark.* and chrome.* (themeOwnGroups).
 test('every theme sets the same tokens', () => {
-  const sets = themes.map((theme) => [theme, tokenPaths(`themes/${theme}`).filter((path) => !path.startsWith('mark.')).sort()]);
+  const sets = themes.map((theme) => [theme, sharedTokenPaths(tokenPaths(`themes/${theme}`))]);
   for (const [theme, paths] of sets.slice(1)) assert.deepEqual(paths, sets[0][1], `${theme} differs from ${sets[0][0]}`);
+});
+
+// Not every theme defines a chrome.* token, so a shared stylesheet that used one would fall back to nothing in the
+// others. Every stylesheet under src/ outside src/themes/ is shared.
+test('no shared stylesheet uses a chrome.* token', () => {
+  const src = new URL('../src/', import.meta.url);
+  const shared = readdirSync(src, { recursive: true })
+    .map((name) => name.split('\\').join('/'))
+    .filter((name) => name.endsWith('.css') && !name.startsWith('themes/'));
+  assert.ok(shared.length > 0, 'found no shared stylesheet under src/');
+  for (const name of shared) {
+    const uses = [...chromeUses(withoutComments(readFileSync(new URL(name, src), 'utf8')))];
+    assert.deepEqual(uses, [], `src/${name} uses a theme's own chrome.* token; only that theme's theme.css may`);
+  }
+});
+
+for (const theme of themes) {
+  test(`${theme}: every chrome.* token is a dimension`, () => {
+    assert.deepEqual(chromeTypeFailures(tokenTypes(`themes/${theme}`)), []);
+  });
+
+  test(`${theme}: theme.css uses every chrome.* token it defines`, () => {
+    const names = declaredChromeTokens(readFileSync(new URL(`../build/${theme}/tokens.css`, import.meta.url), 'utf8'));
+    const themeCss = withoutComments(readFileSync(new URL(`../src/themes/${theme}/theme.css`, import.meta.url), 'utf8'));
+    assert.deepEqual(unusedChromeTokens(names, themeCss), [], `src/themes/${theme}/theme.css: use each of these through var(), or remove the token`);
+  });
+}
+
+test('a token takes its own $type, or else its nearest group\'s', () => {
+  assert.deepEqual(
+    tokenEntries({ chrome: { $type: 'dimension', a: { $value: '1rem' }, b: { $type: 'color', $value: '#fff' } } }),
+    [['chrome.a', 'dimension'], ['chrome.b', 'color']],
+  );
+  assert.deepEqual(
+    tokenEntries({ $type: 'color', x: { $type: 'dimension', y: { z: { $value: '1rem' } } }, w: { $value: '#000' }, v: { $value: 2, $type: 'number' } }),
+    [['x.y.z', 'dimension'], ['w', 'color'], ['v', 'number']],
+  );
+  assert.deepEqual(tokenEntries({ chrome: { a: { $value: '1rem' } } }), [['chrome.a', undefined]]);
+});
+
+test('a theme\'s own groups are left out of the shared set, and nothing else is', () => {
+  const base = ['color.text', 'shape.radius'];
+  assert.deepEqual(sharedTokenPaths([...base, 'chrome.header-padding']), sharedTokenPaths(base));
+  assert.deepEqual(sharedTokenPaths([...base, 'mark.size']), sharedTokenPaths(base));
+  assert.notDeepEqual(sharedTokenPaths([...base, 'color.x']), sharedTokenPaths(base));
+  assert.notDeepEqual(sharedTokenPaths([...base, 'chromes.x']), sharedTokenPaths(base));
+  assert.notDeepEqual(sharedTokenPaths([...base, 'chrome']), sharedTokenPaths(base));
+  assert.deepEqual(sharedTokenPaths(['shape.radius', 'color.text']), ['color.text', 'shape.radius']);
+});
+
+test('a chrome.* use is var(--chrome-<name>, with or without a fallback', () => {
+  assert.deepEqual([...chromeUses('.c-header{padding:var(--chrome-header-padding)}')], ['--chrome-header-padding']);
+  assert.deepEqual([...chromeUses('.c-header{padding:var(--chrome-header-padding, 1rem)}')], ['--chrome-header-padding']);
+  assert.deepEqual([...chromeUses('.c-header{padding:var( --chrome-a)}')], ['--chrome-a']);
+  assert.deepEqual([...chromeUses('.c-header{padding:calc(var(--chrome-a) + var(--chrome-b_2))}')], ['--chrome-a', '--chrome-b_2']);
+  assert.deepEqual([...chromeUses('.c-header{padding:var(--chrome-a-b)}')], ['--chrome-a-b']);
+  assert.deepEqual([...chromeUses(':root{--chrome-a:1rem}')], [], 'a declaration alone is not a use');
+  assert.deepEqual([...chromeUses('.x{color:var(--color-chrome)}')], [], 'another token that mentions chrome is not a use');
+  assert.deepEqual([...chromeUses(withoutComments('/* var(--chrome-a) */.x{margin:0}'))], [], 'a use in a comment does not count');
+});
+
+test('a shared stylesheet that uses a chrome.* token is caught', () => {
+  assert.deepEqual([...chromeUses(withoutComments('.c-card{margin:var(--chrome-x)}'))], ['--chrome-x']);
+  assert.deepEqual([...chromeUses(withoutComments('.c-card{margin:var(--space-2)}'))], []);
+});
+
+test('a chrome.* token that theme.css does not use is reported', () => {
+  assert.deepEqual(unusedChromeTokens(['--chrome-a', '--chrome-b'], '.c-header{padding:var(--chrome-a)}'), ['--chrome-b']);
+  assert.deepEqual(unusedChromeTokens(['--chrome-a'], '.c-header{padding:var(--chrome-ab)}'), ['--chrome-a']);
+  assert.deepEqual(unusedChromeTokens(['--chrome-a'], ':root{--chrome-a:2rem}'), ['--chrome-a'], 'redeclaring is not using');
+  assert.deepEqual(unusedChromeTokens(['--chrome-a', '--chrome-b'], '.c-header{padding:var(--chrome-a) var(--chrome-b, 0)}'), []);
+  assert.deepEqual(unusedChromeTokens([], ''), []);
+});
+
+test('a chrome.* token of any type but dimension is reported', () => {
+  const failures = chromeTypeFailures([
+    ['chrome.a', 'dimension'],
+    ['chrome.b', 'color'],
+    ['chrome.c', undefined],
+    ['color.x', 'color'],
+    ['chromes.d', 'color'],
+  ]);
+  assert.deepEqual(failures, [
+    'chrome.b has type color; every chrome.* token is a dimension',
+    'chrome.c has type (none); every chrome.* token is a dimension',
+  ]);
+});
+
+test('the chrome.* names are read from the declarations in a built tokens.css', () => {
+  const built = ':root {\n  --color-text: #111; /** --chrome-in-comment: 1rem */\n  --chrome-header-padding: 1.5rem;\n  --chrome-nav-offset: var(--chrome-header-padding);\n}\n.x{padding:var(--chrome-used)}';
+  assert.deepEqual(declaredChromeTokens(built), ['--chrome-header-padding', '--chrome-nav-offset']);
 });
 
 // The key figures take every colour from color.figures.* (docs/themes.md), so a theme can make the band light without
