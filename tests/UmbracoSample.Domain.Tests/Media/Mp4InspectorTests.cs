@@ -178,6 +178,23 @@ public sealed class Mp4InspectorTests
         Refusal(new Mp4Builder { Handler = "soun", InMovie = new Mp4Builder().Track() }).ShouldBe(VideoRefusalReason.HasAudio);
     }
 
+    [Fact]
+    public void A_refused_thing_that_appears_twice_does_not_cancel_out()
+    {
+        var sound = new Mp4Builder { Handler = "soun", Codec = "mp4a" }.Track();
+        Refusal(new Mp4Builder { InMovie = Join(sound, sound) }).ShouldBe(VideoRefusalReason.HasAudio);
+
+        foreach (var twice in new[]
+        {
+            Box("udta", Box("©xyz"), Box("©xyz")),
+            Box("meta", Keys(LocationKey, LocationKey)),
+            Box("meta", Box("ilst", Box("©xyz"), Box("©xyz"))),
+        })
+        {
+            Refusal(new Mp4Builder { InMovie = twice }).ShouldBe(VideoRefusalReason.HasLocationMetadata, Convert.ToHexString(twice));
+        }
+    }
+
     [Theory]
     [InlineData("vide")]
     [InlineData("tmcd")]
