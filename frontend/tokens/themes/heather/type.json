@@ -2,6 +2,7 @@
   "font": {
     "case": {
       "heading": { "$value": "none" },
+      "display": { "$value": "{font.case.heading}", "$description": "The page's one h1; the hero title keeps the heading case." },
       "button": { "$value": "none" },
       "figure-label": { "$value": "none" }
     },

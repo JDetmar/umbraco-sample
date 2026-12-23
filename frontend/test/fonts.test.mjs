@@ -54,9 +54,11 @@ for (const theme of themes) {
     });
   }
 
-  test(`${theme}: the heading stack ends in a generic family`, () => {
-    const lastFamily = [tokensOf(theme).FontFamilyHeading].flat().join(',').split(',').at(-1).trim();
-    assert.ok(['serif', 'sans-serif'].includes(lastFamily), `the heading stack ends in a generic family, not ${lastFamily}`);
+  test(`${theme}: the heading and display stacks end in a generic family`, () => {
+    for (const name of ['FontFamilyHeading', 'FontFamilyDisplay']) {
+      const lastFamily = [tokensOf(theme)[name]].flat().join(',').split(',').at(-1).trim();
+      assert.ok(['serif', 'sans-serif'].includes(lastFamily), `${name} ends in a generic family, not ${lastFamily}`);
+    }
   });
 }
 

@@ -13,11 +13,19 @@
       "heading": {
         "$value": "{font.family.body}",
         "$description": "Headings use the body sans."
+      },
+      "display": {
+        "$value": "{font.family.heading}",
+        "$description": "The page's one h1; the hero title keeps the heading face."
       }
     },
     "weight": {
       "heading": {
         "$value": 700
+      },
+      "display": {
+        "$value": "{font.weight.heading}",
+        "$description": "The page's one h1; the hero title keeps the heading weight."
       }
     },
     "letter-spacing": {
