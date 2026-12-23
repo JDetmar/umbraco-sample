@@ -87,6 +87,7 @@ Other items that are not pages, such as **Site settings** and the taxonomy, have
 When you publish a page that has no owner, the back office warns you, and the page still publishes.
 A page whose owner's account is disabled or deleted counts as having no owner; it does not take the owner of the section above.
 Publishing a section with all its pages, or publishing on a schedule, gives no warning; those pages are still counted in the summary.
+Nor does a page that comes back only because the section above it was published again.
 The warning about a phone number that is left out works the same way: it is not given when a section is published with all its pages.
 Saving a draft never warns.
 

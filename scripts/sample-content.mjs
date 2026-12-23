@@ -67,6 +67,8 @@ const escape = (json) => json.replace(/[<>&'+]/g, (c) => `\\u${c.charCodeAt(0).t
 export function json(value) {
   return escape(JSON.stringify(value, null, 2));
 }
+/** Text for an XML attribute or element: a node's name can hold any character, unlike the values, which are CDATA. */
+export const xmlText = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const cdata = (text) => `<![CDATA[${text}]]>`;
 
 /**
@@ -148,14 +150,14 @@ export function build(schemaRoot) {
       .join('');
     const tmpl = template ? `<Template Key="${templates[template]}">${template}</Template>` : '<Template />';
     files.set(`Content/${name}.config`, `﻿<?xml version="1.0" encoding="utf-8"?>
-<Content Key="${k}" Alias="${title}" Level="${level}">
+<Content Key="${k}" Alias="${xmlText(title)}" Level="${level}">
   <Info>
-    <Parent Key="${parent}">${parentName}</Parent>
+    <Parent Key="${parent}">${xmlText(parentName)}</Parent>
     <Path>${path}</Path>
     <Trashed>false</Trashed>
     <ContentType>${type}</ContentType>
     <CreateDate>${CREATED}</CreateDate>
-    <NodeName Default="${title}" />
+    <NodeName Default="${xmlText(title)}" />
     <SortOrder>${sort}</SortOrder>
     <Published Default="${published}" />
     <Schedule />
@@ -184,14 +186,14 @@ ${xml}  </Properties>
       : { umbracoBytes: String(alt), umbracoExtension: ext, umbracoFile: `/media/${path}` };
     const xml = Object.entries(props).map(([p, v]) => `    <${p}>\n      <Value>${cdata(v)}</Value>\n    </${p}>\n`).join('');
     files.set(`Media/sample-${slug(path.split('/').pop().replace(/\.[a-z]+$/, ''))}.config`, `﻿<?xml version="1.0" encoding="utf-8"?>
-<Media Key="${key(`media/${path}`)}" Alias="${name}" Level="1">
+<Media Key="${key(`media/${path}`)}" Alias="${xmlText(name)}" Level="1">
   <Info>
     <Parent Key="00000000-0000-0000-0000-000000000000"></Parent>
     <Path>/${pascal(name)}</Path>
     <Trashed>false</Trashed>
     <ContentType>${isImage ? 'Image' : 'File'}</ContentType>
     <CreateDate>${CREATED}</CreateDate>
-    <NodeName Default="${name}" />
+    <NodeName Default="${xmlText(name)}" />
     <SortOrder>${sort}</SortOrder>
   </Info>
   <Properties>
@@ -465,6 +467,11 @@ export function sampleFiles(schemaRoot) {
   about(keys.culture, 'Culture', 25, 'What it is like to work at Example Advisory Group.', '<h2>Our values</h2><ul><li>Say what you mean.</li><li>Share what you know.</li><li>Finish what you start.</li></ul>');
   about(keys.community, 'Community', 26, 'How we support the towns where we work.', '<h2>Volunteering</h2><p>Everyone has two paid days a year to volunteer with a local partner. The partners are fictional.</p>', [
     ['cardGridBlock', { heading: 'Our partners', cards: nested(['cardBlock', { title: 'Example Learning Trust', text: 'Reading support for young people.' }], ['cardBlock', { title: 'Sample Food Bank', text: 'Weekly volunteering at a local food bank.' }], ['cardBlock', { title: 'Placeholder Parks', text: 'Tree planting and park clean-ups.' }]) }],
+    ['contactPanelBlock', {
+      heading: 'Work with us', text: 'Tell us about a local project that could use a few extra hands.',
+      contactName: 'Morgan Example', contactRole: 'Chief People Officer', contactEmail: 'community@example.com', contactPhone: '+1 202 555 0104',
+      link: [doc('Find an office', keys.offices)],
+    }],
   ]);
 
   // ---- Leadership ----
