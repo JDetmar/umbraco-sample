@@ -230,6 +230,23 @@ A new type you create there becomes that host's own type, in the host's folder; 
 
 Removing a property loses its content wherever the next import runs, production included; see [Schema changes reach into content](#schema-changes-reach-into-content) before you remove, rename or narrow anything.
 
+### Without a browser
+
+`scripts/backoffice.mjs` makes the same save through the Management API that the back office uses, so a script or an agent can change the schema.
+Fetch the type, edit the JSON, and put it back while `make schema` runs:
+
+```sh
+node scripts/backoffice.mjs GET /data-type/<key> > /tmp/type.json
+node scripts/backoffice.mjs PUT /data-type/<key> /tmp/type.json
+git diff src/UmbracoSample.Schema
+```
+
+- The key is the `Key` in the item's uSync file. Document and element types are under `/document-type/<key>`; `POST /data-type` or `POST /document-type` creates one, with an `id` you generate.
+- It signs in to this checkout's own stack with the password in user secrets, and signs that user out of a back office you have open there.
+- Under `make run` a save of a shared type is refused, as in the browser.
+- `contactCard` and `quoteBlock` cannot be saved: Umbraco 17 refuses their property alias `name` ("Invalid property type alias").
+- Read the whole diff before you commit. A save writes the whole item, so it can drop something Umbraco no longer keeps, such as an empty group.
+
 ## Changing seed content
 
 Seed content exists to exercise components, styles and markup, so it is replaced, not curated.
