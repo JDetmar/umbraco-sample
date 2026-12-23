@@ -61,19 +61,20 @@ function withoutArguments(compound) {
 /**
  * Whether everything a compound matches is part of a chrome block: it names a chrome class itself, or through :is() or
  * :where() whose every argument starts in one. A class inside :not() says what the element is not, so it anchors nothing.
+ * In a nested rule, & is the enclosing rule, which is checked itself; outside one it is the whole page.
  */
-function anchored(compound) {
-  if (compound.startsWith('&')) return true; // The enclosing rule, which is checked itself.
+function anchored(compound, nested) {
+  if (compound.startsWith('&')) return nested;
   const { outer, functions } = withoutArguments(compound);
   if (classNames(outer).length > 0) return true;
   return functions.some(([name, text]) => {
     const choices = name === 'is' || name === 'where' ? splitOutsideParens(text, (ch) => ch === ',') : [];
-    return choices.length > 0 && choices.every((choice) => anchored(compoundsOf(choice)[0]));
+    return choices.length > 0 && choices.every((choice) => anchored(compoundsOf(choice)[0], nested));
   });
 }
 
-/** Why one selector reaches outside the chrome, or null when it stays inside it. */
-export function selectorProblem(selector) {
+/** Why one selector reaches outside the chrome, or null when it stays inside it; nested when it sits in another rule. */
+export function selectorProblem(selector, nested = false) {
   if (/[~+]/.test(selector)) return 'sibling combinator';
   if (/:has\(/i.test(selector)) return ':has()';
   if (selector.includes('#')) return 'id selector';
@@ -84,7 +85,7 @@ export function selectorProblem(selector) {
     if (!classes.every(isChromeClass)) return 'class outside the chrome';
     if (index === 0) {
       // The first compound anchors the rule in a chrome block.
-      if (!anchored(compound)) return 'not anchored in a chrome block';
+      if (!anchored(compound, nested)) return 'not anchored in a chrome block';
     } else if (classes.length === 0 && !/^([a-z][a-z0-9-]*|\*)?(::?[a-z-]+(\([^)]*\))?)*$/i.test(compound)) {
       return 'descendant that is neither a chrome class nor a bare element';
     }
@@ -114,7 +115,7 @@ export function themeCssProblems(css) {
         if (!allowedBlockAtRules.has(name)) problems.push(`${prelude}: at-rule not allowed`);
       } else if (!parent.startsWith('@keyframes')) {
         for (const selector of splitOutsideParens(prelude, (c) => c === ',')) {
-          const problem = selectorProblem(selector);
+          const problem = selectorProblem(selector, stack.some((outer) => !outer.startsWith('@')));
           if (problem) problems.push(`${selector}: ${problem}`);
         }
       }
@@ -198,6 +199,10 @@ test('the chrome check refuses everything that reaches outside the chrome', () =
     ':is(.c-header, :is(.c-nav, body)) p{x:1}',
     ':nth-child(1 of .c-header) p{x:1}',
     ':is(){x:1}',
+    // Outside another rule, & is the page's root.
+    '& p{x:1}',
+    ':is(&, .c-nav) p{x:1}',
+    '@media print{& p{x:1}}',
   ]) {
     assert.notDeepEqual(themeCssProblems(probe), [], `allowed ${probe}`);
   }

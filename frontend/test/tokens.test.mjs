@@ -85,8 +85,8 @@ export function headingSizeFailure(theme, tokens) {
 }
 
 /**
- * A weight as a stylesheet reads it: a plain number from 1 to 1000, as a number or a string. Anything else is NaN, such
- * as "0x190" and "4e2", which Number() alone would read as 400.
+ * A font weight written plainly: digits, with or without decimals, from 1 to 1000, as a number or a string. Anything
+ * else is NaN, such as "0x190", which Number() reads as 400 and a stylesheet drops.
  */
 export function cssWeight(value) {
   const weight = /^\d+(\.\d+)?$/.test(String(value)) ? Number(value) : NaN;
@@ -109,7 +109,7 @@ export function largeTitleFailure(theme, tokens) {
 /**
  * Why a theme's display weight is not a weight of at least 400, or null when it is. The h1 takes font.weight.display (base.css), and
  * any theme can put the page title on an image, where a light face thins the strokes the 3:1 title pair relies on. A
- * missing weight, or one a stylesheet cannot read, fails.
+ * missing weight, or one not written as a plain number, fails.
  */
 export function displayWeightFailure(theme, tokens) {
   const value = tokens.FontWeightDisplay;
@@ -607,7 +607,7 @@ test('the smallest h1 must be 24px, or 18.66px at a display weight of 700 or mor
   assert.match(largeTitleFailure('t', h1(18.65, 700)) ?? '', /below large text/);
   assert.equal(largeTitleFailure('t', h1(18.66, '700')), null, 'a weight written as a string still counts as bold');
   assert.match(largeTitleFailure('t', h1(19, 650)) ?? '', /below large text/);
-  assert.match(largeTitleFailure('t', h1(19, '0x2bc')) ?? '', /below large text/, 'a weight a stylesheet cannot read is not bold');
+  assert.match(largeTitleFailure('t', h1(19, '0x2bc')) ?? '', /below large text/, 'a weight a stylesheet drops is not bold');
   // The h1 takes the display weight, so a bold heading weight no longer counts.
   assert.match(
     largeTitleFailure('t', { FontSizeH1: '1.16625rem', FontWeightHeading: 700, FontWeightDisplay: 600 }) ?? '',
@@ -629,8 +629,8 @@ test('the display weight must be at least 400', () => {
   assert.equal(displayWeightFailure('t', { FontWeightDisplay: 700 }), null);
   assert.equal(displayWeightFailure('t', { FontWeightDisplay: '400' }), null, 'a weight written as a string still counts');
   assert.match(displayWeightFailure('t', {}) ?? '', /^t: FontWeightDisplay undefined is not a weight/);
-  for (const unreadable of ['bold', '0x190', '4e2', ' 400 ', '+400', '', null, 1001]) {
-    assert.match(displayWeightFailure('t', { FontWeightDisplay: unreadable }) ?? '', /^t: FontWeightDisplay .* is not a weight/, `accepted ${JSON.stringify(unreadable)}`);
+  for (const refused of ['bold', '0x190', '4e2', ' 400 ', '+400', '', null, 1001]) {
+    assert.match(displayWeightFailure('t', { FontWeightDisplay: refused }) ?? '', /^t: FontWeightDisplay .* is not a weight/, `accepted ${JSON.stringify(refused)}`);
   }
   assert.match(
     displayWeightFailure('t', { FontWeightHeading: 700, FontWeightDisplay: 300 }) ?? '',

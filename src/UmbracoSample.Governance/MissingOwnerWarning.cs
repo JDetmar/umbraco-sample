@@ -13,7 +13,8 @@ namespace UmbracoSample.Governance;
 /// one, worked out by the same inheritance rule as the summary. The back office shows the warning from the publish
 /// response's <c>Umb-Notifications</c> header. Publishing with descendants runs in the background, where no editor sees
 /// a message, so that path is skipped; the summary still counts those pages. A page that comes back only because a section
-/// above it was published again is not checked either: the editor did not publish it.
+/// above it was published again is not checked either: the editor did not publish it, and Umbraco announces such pages
+/// without culture information.
 /// </summary>
 public sealed class MissingOwnerWarning(IContentService contents, IContentTypeService types, OwnerDirectory owners)
     : INotificationHandler<ContentPublishedNotification>
@@ -24,15 +25,13 @@ public sealed class MissingOwnerWarning(IContentService contents, IContentTypeSe
     public void Handle(ContentPublishedNotification notification)
     {
         ArgumentNullException.ThrowIfNull(notification);
-        if (notification.IncludeDescendants)
+        if (notification.IncludeDescendants || notification.PublishedCultures is not { } published)
         {
             return;
         }
 
-        // PublishedCultures names the pages the editor published, not those published again with a section above them.
-        // Without it the two cannot be told apart, so every page is checked.
         var pages = notification.PublishedEntities
-            .Where(page => notification.PublishedCultures is not { } published || published.ContainsKey(page.Key))
+            .Where(page => published.ContainsKey(page.Key))
             .Select(page => (Page: page, Path: Path(page)))
             .Where(item => item.Path[^1].Kind == NodeKind.Page)
             .ToList();

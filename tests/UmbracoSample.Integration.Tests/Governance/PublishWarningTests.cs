@@ -108,13 +108,15 @@ public sealed class PublishWarningTests(SiteFixture site)
     {
         using var session = await SignInAsync(site.Web, site, Cancel);
         var owner = await session.CreateEditorAsync(Unique("Owner"), Cancel);
+        var disabled = await session.CreateEditorAsync(Unique("Disabled owner"), Cancel);
         var section = await session.CreateSectionAsync(Unique("Owner section"), new Dictionary<string, object?> { ["contentOwner"] = owner.ToString() }, Cancel);
         try
         {
-            // The child names an account that does not exist, so it has no active owner while its section has one.
+            // The child names a disabled account, so it has no active owner while its section has one.
+            await session.DisableAsync(disabled, Cancel);
             var child = Guid.NewGuid();
             var childName = Unique("Ownerless child");
-            using (var created = await session.BackOffice.SendAsync(HttpMethod.Post, "/document/create-and-publish", Page(child, section, childName, Guid.NewGuid()), Cancel))
+            using (var created = await session.BackOffice.SendAsync(HttpMethod.Post, "/document/create-and-publish", Page(child, section, childName, disabled), Cancel))
             {
                 created.StatusCode.ShouldBe(HttpStatusCode.Created);
                 Warning(created).ShouldContain(childName, Case.Sensitive, "the child itself was published");
@@ -130,6 +132,7 @@ public sealed class PublishWarningTests(SiteFixture site)
         }
         finally
         {
+            await session.EnableAsync(disabled, Cancel);
             await session.TrashAsync(section, Cancel);
         }
     }
