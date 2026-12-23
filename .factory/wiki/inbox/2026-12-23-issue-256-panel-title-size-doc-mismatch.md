@@ -1,0 +1,7 @@
+# The `font.size.h3` row in docs/themes.md says panel titles take the `h3` size, but the contact panel's title is an `h2` that takes the base `h2` size; the #256 review flagged this as a Consider that predates the diff, and it shipped unfixed.
+Kind: known-failure
+Source: https://github.com/JDetmar/umbraco-sample/issues/256 ; docs/themes.md (type table, `font.size.h1, font.size.h2, font.size.h3` row, about line 112), src/UmbracoSample.Views/Views/Partials/Components/ContactPanel.cshtml (line 4, `<h2 class="c-contact-panel__heading">`), frontend/src/components/contact.css; .factory/run/review.md (Outside this change, second Consider, ES-033 and ES-037)
+
+- The row says: "the heading elements of components (card, panel, result and step titles) take the `h3` size". `ContactPanel.cshtml` renders its heading as `h2`, and `contact.css` sets no font size for `.c-contact-panel__heading`, so the base `h2` rule applies: `font.size.xl` (30 to 40 px), not `font.size.l` (21 to 24 px).
+- No test checks this sentence. The committed type records under `e2e/` show the rendered size, and they are correct for the markup. Only the doc is wrong.
+- What a later run should do: if it touches the type table or the contact panel, either change the row to name which titles are `h3` (and say the contact panel's title is an `h2`), or check every component named "panel" and list the exceptions. Changing the markup to `h3` would change the heading outline and the visual baselines, so that is the owner's call.
