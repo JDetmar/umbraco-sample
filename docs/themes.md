@@ -202,9 +202,10 @@ Sibling combinators (`~`, `+`), `:has()`, id and attribute selectors are refused
 `@import` and every other statement at-rule except `@charset` are refused, and the only block at-rules allowed are `@media`, `@supports`, `@container` and `@keyframes`.
 The current top-level navigation item carries `c-nav__item--current` on its list item, and the shared stylesheet draws the mark through it, so a theme restyles or removes the mark with `.c-nav__item--current > .c-nav__toggle` and `.c-nav__item--current > .c-nav__link > a`, at the same weight as the shared rules, rather than through `aria-current`, which it may not select.
 A theme that changes the mark must keep a cue other than colour that survives forced colours, as the shared 2px underline does: an underline or a border, for example, not a background or a colour alone.
+No test checks that cue, so the review of the theme does.
 Each `theme.css` is at most 1.5 KB gzipped; spruce's was 556 bytes, comments included, when the cap was set.
 Comments do not count: the size test strips them before it compresses the file, as the built stylesheet does, so a comment that explains a rule never uses up the budget.
-`frontend/test/theme-css.test.mjs` enforces all of this, keeps the list of chrome blocks, and tests each way round the rule that review found.
+`frontend/test/theme-css.test.mjs` checks the selectors, the at-rules and the size, keeps the list of chrome blocks, and tests each way round the rule that review found.
 
 The reasons are under "Decisions" below.
 
@@ -306,7 +307,7 @@ The chrome is where brands legitimately differ in shape, such as the wordmark's 
 - *A size cap alone.* A small file can still restyle a component.
 - *Review only.* That is the drift this rule exists to stop.
 
-**Decision.** As set out under "What theme.css may contain". `frontend/test/theme-css.test.mjs` enforces it.
+**Decision.** As set out under "What theme.css may contain", which says what `frontend/test/theme-css.test.mjs` checks and what is left to review.
 
 ### The tab icon comes from the theme
 
