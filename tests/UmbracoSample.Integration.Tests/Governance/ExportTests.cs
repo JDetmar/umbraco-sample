@@ -298,7 +298,8 @@ public sealed class ExportTests(SiteFixture site)
             using var editor = await BackOffice.SignInAsync(site.Web, user.Email, user.Password, Cancel);
             await using var siteLogs = new SiteLogs(site);
 
-            var rows = (await GovernanceList.DownloadAsync(site.Web, editor.ExposedCookie, null, Cancel)).Rows;
+            var traceId = Guid.NewGuid().ToString("N");
+            var rows = (await GovernanceList.DownloadAsync(site.Web, editor.ExposedCookie, null, $"00-{traceId}-{Guid.NewGuid().ToString("N")[..16]}-01", Cancel)).Rows;
 
             var entry = (await admin.AuditAsync(Seeded.Home, Cancel)).First(entry => entry.User == user.Key);
             entry.Type.ShouldBe("Custom");
@@ -306,7 +307,11 @@ public sealed class ExportTests(SiteFixture site)
             entry.Parameters.ShouldBe(entry.Comment, "the back office's history shows a Custom entry's parameters, not its comment");
 
             // The site logs through Serilog to its console; its spans go to the stub's OTLP sink.
-            var logs = await siteLogs.UntilAsync($"Governance list sent: {rows.Count} rows");
+            // The wait ends on this request's own line, by its trace ID, never on one an earlier test's download logged.
+            await siteLogs.UntilLineAsync(
+                line => line.Contains($"Governance list sent: {rows.Count} rows", StringComparison.Ordinal) && line.Contains(traceId, StringComparison.Ordinal),
+                $"the governance list's line for trace {traceId}");
+            var logs = siteLogs.Text;
             await TelemetryUntilAsync(GovernanceList.Path);
             await Task.Delay(TimeSpan.FromSeconds(1), Cancel); // one more export interval, for the request's last spans
             foreach (var identifying in new[] { name, user.Email })

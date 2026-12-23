@@ -39,21 +39,53 @@ function splitOutsideParens(text, isSeparator) {
   return [...parts, current].map((s) => s.trim()).filter(Boolean);
 }
 
-/** Why one selector reaches outside the chrome, or null when it stays inside it. */
-export function selectorProblem(selector) {
+const classNames = (text) => [...text.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]);
+
+/** The compounds of a selector: its parts between descendant (space) and child (>) combinators. */
+const compoundsOf = (selector) => splitOutsideParens(selector.replace(/>/g, ' '), (ch) => /\s/.test(ch));
+
+/** A compound without its functional pseudo-classes' arguments, and those functions, as [name, argument text]. */
+function withoutArguments(compound) {
+  let outer = '';
+  let depth = 0;
+  const functions = [];
+  for (const ch of compound) {
+    if (ch === '(' && depth++ === 0) functions.push([outer.slice(outer.lastIndexOf(':') + 1).toLowerCase(), '']);
+    else if (ch === ')' && --depth === 0) continue;
+    else if (depth === 0) outer += ch;
+    else functions.at(-1)[1] += ch;
+  }
+  return { outer, functions };
+}
+
+/**
+ * Whether everything a compound matches is part of a chrome block: it names a chrome class itself, or through :is() or
+ * :where() whose every argument starts in one. A class inside :not() says what the element is not, so it anchors nothing.
+ * In a nested rule, & is the enclosing rule, which is checked itself; outside one it is the whole page.
+ */
+function anchored(compound, nested) {
+  if (compound.startsWith('&')) return nested;
+  const { outer, functions } = withoutArguments(compound);
+  if (classNames(outer).length > 0) return true;
+  return functions.some(([name, text]) => {
+    const choices = name === 'is' || name === 'where' ? splitOutsideParens(text, (ch) => ch === ',') : [];
+    return choices.length > 0 && choices.every((choice) => anchored(compoundsOf(choice)[0], nested));
+  });
+}
+
+/** Why one selector reaches outside the chrome, or null when it stays inside it; nested when it sits in another rule. */
+export function selectorProblem(selector, nested = false) {
   if (/[~+]/.test(selector)) return 'sibling combinator';
   if (/:has\(/i.test(selector)) return ':has()';
   if (selector.includes('#')) return 'id selector';
   if (selector.includes('[')) return 'attribute selector';
 
-  // Compounds are separated by descendant (space) and child (>) combinators.
-  const compounds = splitOutsideParens(selector.replace(/>/g, ' '), (ch) => /\s/.test(ch));
-  for (const [index, compound] of compounds.entries()) {
-    const classes = [...compound.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]);
+  for (const [index, compound] of compoundsOf(selector).entries()) {
+    const classes = classNames(compound);
     if (!classes.every(isChromeClass)) return 'class outside the chrome';
     if (index === 0) {
-      // The first compound anchors the rule in a chrome block (& is the enclosing rule, which is checked itself).
-      if (classes.length === 0 && !compound.startsWith('&')) return 'not anchored in a chrome block';
+      // The first compound anchors the rule in a chrome block.
+      if (!anchored(compound, nested)) return 'not anchored in a chrome block';
     } else if (classes.length === 0 && !/^([a-z][a-z0-9-]*|\*)?(::?[a-z-]+(\([^)]*\))?)*$/i.test(compound)) {
       return 'descendant that is neither a chrome class nor a bare element';
     }
@@ -83,7 +115,7 @@ export function themeCssProblems(css) {
         if (!allowedBlockAtRules.has(name)) problems.push(`${prelude}: at-rule not allowed`);
       } else if (!parent.startsWith('@keyframes')) {
         for (const selector of splitOutsideParens(prelude, (c) => c === ',')) {
-          const problem = selectorProblem(selector);
+          const problem = selectorProblem(selector, stack.some((outer) => !outer.startsWith('@')));
           if (problem) problems.push(`${selector}: ${problem}`);
         }
       }
@@ -157,6 +189,20 @@ test('the chrome check refuses everything that reaches outside the chrome', () =
     '.c-header{.c-card{x:1}}',
     '@font-face{font-family:x}',
     '@layer x{.c-header{x:1}}',
+    // A chrome class that does not hold the rule inside the chrome: one choice of several, or only what :not() excludes.
+    ':is(.c-header, main) p{x:1}',
+    ':where(main, .c-header) p{x:1}',
+    ':not(.c-header){x:1}',
+    'main:not(.c-nav) p{x:1}',
+    ':is(:not(.c-header)) p{x:1}',
+    ':is(main .c-header) p{x:1}',
+    ':is(.c-header, :is(.c-nav, body)) p{x:1}',
+    ':nth-child(1 of .c-header) p{x:1}',
+    ':is(){x:1}',
+    // Outside another rule, & is the page's root.
+    '& p{x:1}',
+    ':is(&, .c-nav) p{x:1}',
+    '@media print{& p{x:1}}',
   ]) {
     assert.notDeepEqual(themeCssProblems(probe), [], `allowed ${probe}`);
   }
@@ -166,7 +212,8 @@ test('the chrome check allows chrome rules, their bare elements, nesting and key
   assert.deepEqual(
     themeCssProblems(
       '@charset "utf-8";/* .c-card */.c-header__brand::before{x:1}.c-notice a,.c-footer a{x:1}' +
-        ':is(.c-notice, .c-footer) :focus-visible{x:1}.c-nav > .c-nav__list li{x:1}.c-header{color:red;& .c-nav__toggle{x:1}}' +
+        ':is(.c-notice, .c-footer) :focus-visible{x:1}:where(.c-nav, a:is(.c-header__brand)) a{x:1}' +
+        '.c-header:not(.c-header--plain) a:not(:hover){x:1}:is(.c-header > a, .c-nav){x:1}.c-nav > .c-nav__list li{x:1}.c-header{color:red;& .c-nav__toggle{x:1}}' +
         '@media (min-width:48rem){.c-nav__panel{x:1}}@keyframes k{from{x:1}to{x:2}}',
     ),
     [],

@@ -12,7 +12,9 @@ namespace UmbracoSample.Governance;
 /// publish. The effective owner is the page's own published owner, else the nearest page or folder above it that sets
 /// one, worked out by the same inheritance rule as the summary. The back office shows the warning from the publish
 /// response's <c>Umb-Notifications</c> header. Publishing with descendants runs in the background, where no editor sees
-/// a message, so that path is skipped; the summary still counts those pages.
+/// a message, so that path is skipped; the summary still counts those pages. A page that comes back only because a section
+/// above it was published again is not checked either: the editor did not publish it, and Umbraco announces such pages
+/// without culture information.
 /// </summary>
 public sealed class MissingOwnerWarning(IContentService contents, IContentTypeService types, OwnerDirectory owners)
     : INotificationHandler<ContentPublishedNotification>
@@ -23,12 +25,13 @@ public sealed class MissingOwnerWarning(IContentService contents, IContentTypeSe
     public void Handle(ContentPublishedNotification notification)
     {
         ArgumentNullException.ThrowIfNull(notification);
-        if (notification.IncludeDescendants)
+        if (notification.IncludeDescendants || notification.PublishedCultures is not { } published)
         {
             return;
         }
 
         var pages = notification.PublishedEntities
+            .Where(page => published.ContainsKey(page.Key))
             .Select(page => (Page: page, Path: Path(page)))
             .Where(item => item.Path[^1].Kind == NodeKind.Page)
             .ToList();

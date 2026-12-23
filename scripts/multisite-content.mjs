@@ -8,7 +8,7 @@
 import { readdirSync, writeFileSync, unlinkSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { build, key, json, GOVERNANCE, SCHEMA_USYNC } from './sample-content.mjs';
+import { build, key, json, xmlText, GOVERNANCE, SCHEMA_USYNC } from './sample-content.mjs';
 import { mediaFile } from './media-item.mjs';
 
 const REPOSITORY = join(dirname(new URL(import.meta.url).pathname), '..');
@@ -74,14 +74,14 @@ export async function generate(schemaRoot, { sites = SITES_FOLDER, seedMedia = S
 
     /** The site's media folder, at the root of the media tree, keyed as `Site:Roots` names it. */
     const mediaFolder = () => add(`Media/${name}-media.config`, `﻿<?xml version="1.0" encoding="utf-8"?>
-<Media Key="${keys.media}" Alias="${loaded.title}" Level="1">
+<Media Key="${keys.media}" Alias="${xmlText(loaded.title)}" Level="1">
   <Info>
     <Parent Key="${ROOT_PARENT}"></Parent>
     <Path>/${pascal}</Path>
     <Trashed>false</Trashed>
     <ContentType>Folder</ContentType>
     <CreateDate>${CREATED}</CreateDate>
-    <NodeName Default="${loaded.title}" />
+    <NodeName Default="${xmlText(loaded.title)}" />
     <SortOrder>${sort}</SortOrder>
   </Info>
   <Properties />
@@ -105,14 +105,14 @@ export async function generate(schemaRoot, { sites = SITES_FOLDER, seedMedia = S
       const xml = Object.entries(props).map(([p, v]) => `    <${p}>\n      <Value><![CDATA[${v}]]></Value>\n    </${p}>\n`).join('');
       const slug = itemName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       add(`Media/${name}-${slug}.config`, `﻿<?xml version="1.0" encoding="utf-8"?>
-<Media Key="${key(`media/${path}`)}" Alias="${itemName}" Level="2">
+<Media Key="${key(`media/${path}`)}" Alias="${xmlText(itemName)}" Level="2">
   <Info>
-    <Parent Key="${keys.media}">${loaded.title}</Parent>
+    <Parent Key="${keys.media}">${xmlText(loaded.title)}</Parent>
     <Path>/${pascal}/${itemName.replace(/[^A-Za-z0-9]+/g, '')}</Path>
     <Trashed>false</Trashed>
     <ContentType>Image</ContentType>
     <CreateDate>${CREATED}</CreateDate>
-    <NodeName Default="${itemName}" />
+    <NodeName Default="${xmlText(itemName)}" />
     <SortOrder>${itemSort}</SortOrder>
   </Info>
   <Properties>

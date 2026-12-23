@@ -121,6 +121,36 @@ after(() => {
   rmSync(temp, { recursive: true, force: true });
 });
 
+test('a site, page or media name with XML characters is escaped wherever it is written', async () => {
+  const folder = join(temp, 'named-sites');
+  const media = join(temp, 'named-media');
+  mkdirSync(folder);
+  mkdirSync(join(media, 'site-c'), { recursive: true });
+  writeFileSync(join(media, 'site-c', 'boat.png'), png());
+  writeFileSync(join(folder, 'site-c.mjs'), SITE_C
+    .replace("'Demo Rowing Club'", "'Rowing & \"Sailing\" Club'")
+    .replace("title: 'About us', parent", "title: 'Boats < 5 m', parent")
+    .replace("'Boat on a river'", "'Oars > sails & rudders'"));
+
+  const files = await generate(SCHEMA_USYNC, { sites: folder, seedMedia: media });
+
+  const site = 'Rowing &amp; &quot;Sailing&quot; Club';
+  const names = [
+    ['Content/site-c-home.config', site, ''],
+    ['Content/site-c-about.config', 'Boats &lt; 5 m', site],
+    ['Media/site-c-media.config', site, ''],
+    ['Media/site-c-oars-sails-rudders.config', 'Oars &gt; sails &amp; rudders', site],
+  ];
+  assert.equal(files.size, names.length);
+  for (const [path, name, parent] of names) {
+    const text = files.get(path);
+    assert.ok(text.includes(` Alias="${name}" Level=`), `${path}: Alias`);
+    assert.ok(text.includes(`<NodeName Default="${name}" />`), `${path}: NodeName`);
+    assert.ok(text.includes(`">${parent}</Parent>`), `${path}: Parent`);
+    assert.doesNotMatch(text.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, ''), /&(?!amp;|lt;|gt;|quot;)/, `${path}: a bare & outside CDATA`);
+  }
+});
+
 test('a third site in a folder of modules is generated with no edit to the generator', async () => {
   const folder = join(temp, 'sites');
   const media = join(temp, 'media');

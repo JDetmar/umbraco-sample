@@ -85,6 +85,15 @@ export function headingSizeFailure(theme, tokens) {
 }
 
 /**
+ * A font weight written plainly: digits, with or without decimals, from 1 to 1000, as a number or a string. Anything
+ * else is NaN, such as "0x190", which Number() reads as 400 and a stylesheet drops.
+ */
+export function cssWeight(value) {
+  const weight = /^\d+(\.\d+)?$/.test(String(value)) ? Number(value) : NaN;
+  return weight >= 1 && weight <= 1000 ? weight : NaN;
+}
+
+/**
  * Why a theme's smallest h1 is not large text, or null when it is: 24px, or 18.66px at a display weight of 700 or more
  * (WCAG 2.2 large text). The page header title is an h1 alone on its image at 3:1 (ScrimTitle), which only large text
  * may use; it takes its weight from font.weight.display (base.css).
@@ -92,20 +101,20 @@ export function headingSizeFailure(theme, tokens) {
 export function largeTitleFailure(theme, tokens) {
   const px = smallestPx(tokens.FontSizeH1);
   if (px === null) return `${theme}: FontSizeH1 ${JSON.stringify(tokens.FontSizeH1)} is not in a size form the test can read`;
-  const bold = Number(tokens.FontWeightDisplay) >= 700;
+  const bold = cssWeight(tokens.FontWeightDisplay) >= 700;
   if (px >= 24 || (bold && px >= 18.66)) return null;
   return `${theme}: the smallest h1 is ${px}px at weight ${tokens.FontWeightDisplay}, below large text (24px, or 18.66px at 700 or more), which the 3:1 title-on-image pair needs`;
 }
 
 /**
- * Why a theme's display weight is under 400, or null when it is not. The h1 takes font.weight.display (base.css), and
+ * Why a theme's display weight is not a weight of at least 400, or null when it is. The h1 takes font.weight.display (base.css), and
  * any theme can put the page title on an image, where a light face thins the strokes the 3:1 title pair relies on. A
- * missing or non-numeric weight fails.
+ * missing weight, or one not written as a plain number, fails.
  */
 export function displayWeightFailure(theme, tokens) {
   const value = tokens.FontWeightDisplay;
-  if (Number(value) >= 400) return null;
-  return `${theme}: FontWeightDisplay ${JSON.stringify(value)} is under 400; the page title can sit on an image in any theme`;
+  if (cssWeight(value) >= 400) return null;
+  return `${theme}: FontWeightDisplay ${JSON.stringify(value)} is not a weight from 400 to 1000; the page title can sit on an image in any theme`;
 }
 
 // Field height (ES-035, docs/themes.md "Shape and type"): a theme may make form fields taller with size.field, never
@@ -206,7 +215,8 @@ const themePairs = {
 
 /**
  * Every token in a parsed token file, as [path, type]. A token's type is its own $type, or else the nearest enclosing
- * group's (DTCG type inheritance, which style-dictionary follows); undefined when neither sets one.
+ * group's (DTCG type inheritance, which style-dictionary follows); undefined when neither sets one. A group's $root is a
+ * token at the group's own path (DTCG), and style-dictionary builds it under the group's name.
  */
 export function tokenEntries(json) {
   const entries = [];
@@ -214,7 +224,10 @@ export function tokenEntries(json) {
     if (!node || typeof node !== 'object') return;
     const type = typeof node.$type === 'string' ? node.$type : inherited;
     if ('$value' in node) return entries.push([path.join('.'), type]);
-    for (const [key, child] of Object.entries(node)) if (!key.startsWith('$')) walk(child, [...path, key], type);
+    for (const [key, child] of Object.entries(node)) {
+      if (key === '$root') walk(child, path, type);
+      else if (!key.startsWith('$')) walk(child, [...path, key], type);
+    }
   };
   walk(json, [], undefined);
   return entries;
@@ -251,6 +264,13 @@ export function chromeUses(css) {
   return new Set([...css.matchAll(/var\(\s*(--chrome-[A-Za-z0-9_-]+)/g)].map((match) => match[1]));
 }
 
+/** The custom properties a stylesheet reads through var() without a fallback and defines nowhere. */
+export function undefinedProperties(css) {
+  const rules = withoutComments(css);
+  const defined = new Set([...rules.matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:/g)].map((match) => match[1]));
+  return [...new Set([...rules.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((match) => match[1]))].filter((name) => !defined.has(name));
+}
+
 /** The names a theme defines that its theme.css (without comments) never uses, in the order given. */
 export function unusedChromeTokens(names, themeCss) {
   const used = chromeUses(themeCss);
@@ -263,7 +283,7 @@ export function unusedChromeTokens(names, themeCss) {
  */
 export function chromeTypeFailures(entries) {
   return entries
-    .filter(([path, type]) => path.startsWith('chrome.') && type !== 'dimension')
+    .filter(([path, type]) => /^chrome(\.|$)/.test(path) && type !== 'dimension')
     .map(([path, type]) => `${path} has type ${type ?? '(none)'}; every chrome.* token is a dimension`);
 }
 
@@ -288,7 +308,8 @@ test('no theme redefines a base token', () => {
 test('every theme sets the same tokens', () => {
   const sets = themes.map((theme) => [theme, sharedTokenPaths(tokenPaths(`themes/${theme}`))]);
   for (const [theme, paths] of sets.slice(1)) assert.deepEqual(paths, sets[0][1], `${theme} differs from ${sets[0][0]}`);
-  // Parity alone would pass if every theme left the same token out, so the reference theme must name the form tokens.
+  // Parity alone would pass if every theme left the same token out. "Every custom property a bundle reads is defined"
+  // below catches that for a token in use; these three must be there by name.
   for (const path of ['font.size.label', 'font.weight.label', 'size.field']) {
     assert.ok(sets[0][1].includes(path), `${sets[0][0]} does not set ${path}`);
   }
@@ -320,6 +341,11 @@ for (const theme of themes) {
   });
 }
 
+test('a custom property read without a fallback must be defined somewhere in the stylesheet', () => {
+  assert.deepEqual(undefinedProperties(':root{--a:1rem;--a-b:2rem}.x{--c:0;margin:var(--a) var( --a-b );gap:calc(var(--c) * 2)}'), []);
+  assert.deepEqual(undefinedProperties(':root{--a-b:1rem}/* --a:1rem; */.x{margin:var(--a);gap:var(--a);padding:var(--d,0)}'), ['--a']);
+});
+
 test('a token takes its own $type, or else its nearest group\'s', () => {
   assert.deepEqual(
     tokenEntries({ chrome: { $type: 'dimension', a: { $value: '1rem' }, b: { $type: 'color', $value: '#fff' } } }),
@@ -330,6 +356,11 @@ test('a token takes its own $type, or else its nearest group\'s', () => {
     [['x.y.z', 'dimension'], ['w', 'color'], ['v', 'number']],
   );
   assert.deepEqual(tokenEntries({ chrome: { a: { $value: '1rem' } } }), [['chrome.a', undefined]]);
+  // A group's $root is a token named like the group, beside the group's other tokens.
+  assert.deepEqual(
+    tokenEntries({ chrome: { $type: 'dimension', pad: { $root: { $value: '1rem' }, wide: { $value: '2rem' } }, bar: { $root: { $type: 'color', $value: '#111' } } } }),
+    [['chrome.pad', 'dimension'], ['chrome.pad.wide', 'dimension'], ['chrome.bar', 'color']],
+  );
 });
 
 test('a theme\'s own groups are left out of the shared set, and nothing else is', () => {
@@ -458,6 +489,11 @@ for (const theme of themes) {
     }
   });
 
+  // A token every theme left out would pass the comparison between themes, and var() would then fall back to nothing.
+  test(`${theme}: every custom property the bundle reads is defined in it`, () => {
+    assert.deepEqual(undefinedProperties(css), []);
+  });
+
   test(`${theme}: the bundle sets colours only through tokens`, () => {
     assert.deepEqual(rawColourDeclarations(css), []);
   });
@@ -571,6 +607,7 @@ test('the smallest h1 must be 24px, or 18.66px at a display weight of 700 or mor
   assert.match(largeTitleFailure('t', h1(18.65, 700)) ?? '', /below large text/);
   assert.equal(largeTitleFailure('t', h1(18.66, '700')), null, 'a weight written as a string still counts as bold');
   assert.match(largeTitleFailure('t', h1(19, 650)) ?? '', /below large text/);
+  assert.match(largeTitleFailure('t', h1(19, '0x2bc')) ?? '', /below large text/, 'a weight a stylesheet drops is not bold');
   // The h1 takes the display weight, so a bold heading weight no longer counts.
   assert.match(
     largeTitleFailure('t', { FontSizeH1: '1.16625rem', FontWeightHeading: 700, FontWeightDisplay: 600 }) ?? '',
@@ -585,14 +622,16 @@ test('the smallest h1 must be 24px, or 18.66px at a display weight of 700 or mor
 test('the display weight must be at least 400', () => {
   assert.match(
     displayWeightFailure('light', { FontWeightDisplay: 399 }) ?? '',
-    /^light: FontWeightDisplay 399 is under 400; the page title can sit on an image in any theme$/,
+    /^light: FontWeightDisplay 399 is not a weight from 400 to 1000; the page title can sit on an image in any theme$/,
   );
-  assert.match(displayWeightFailure('t', { FontWeightDisplay: 0 }) ?? '', /^t: FontWeightDisplay 0 is under 400/);
+  assert.match(displayWeightFailure('t', { FontWeightDisplay: 0 }) ?? '', /^t: FontWeightDisplay 0 is not a weight/);
   assert.equal(displayWeightFailure('t', { FontWeightDisplay: 400 }), null);
   assert.equal(displayWeightFailure('t', { FontWeightDisplay: 700 }), null);
   assert.equal(displayWeightFailure('t', { FontWeightDisplay: '400' }), null, 'a weight written as a string still counts');
-  assert.match(displayWeightFailure('t', {}) ?? '', /^t: FontWeightDisplay undefined is under 400/);
-  assert.match(displayWeightFailure('t', { FontWeightDisplay: 'bold' }) ?? '', /^t: FontWeightDisplay "bold" is under 400/);
+  assert.match(displayWeightFailure('t', {}) ?? '', /^t: FontWeightDisplay undefined is not a weight/);
+  for (const refused of ['bold', '0x190', '4e2', ' 400 ', '+400', '', null, 1001]) {
+    assert.match(displayWeightFailure('t', { FontWeightDisplay: refused }) ?? '', /^t: FontWeightDisplay .* is not a weight/, `accepted ${JSON.stringify(refused)}`);
+  }
   assert.match(
     displayWeightFailure('t', { FontWeightHeading: 700, FontWeightDisplay: 300 }) ?? '',
     /^t: FontWeightDisplay 300/,
