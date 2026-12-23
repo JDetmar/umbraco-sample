@@ -118,8 +118,31 @@ if [[ -n "$sample_image" ]]; then
     exit 1
   fi
   echo "ok   $sample_image"
+  # The seed video beside it is served in the part a browser asks for, as video, and for this site alone to embed (ADR
+  # 0039). On dev this is the only check of Blob storage; the integration tests see the local disk.
+  sample_video="${sample_image%/*}/background.mp4"
+  video_answer() {
+    curl "${curl_any_status_opts[@]}" --header "Range: $1" --output /dev/null \
+      --write-out '%{http_code} %{size_download} %{content_type} %header{x-content-type-options} %header{cross-origin-resource-policy} %header{content-range}' \
+      "$base_url$sample_video"
+  }
+  one_range="$(video_answer 'bytes=0-1023')" || { echo "FAIL $sample_video: no answer" >&2; exit 1; }
+  if [[ ! "$one_range" =~ ^"206 1024 video/mp4 nosniff same-site bytes 0-1023/"([0-9]+)$ ]]; then
+    echo "FAIL $sample_video: expected 1024 bytes of video/mp4 as a 206 with nosniff and same-site, got '$one_range'" >&2
+    exit 1
+  fi
+  video_size="${BASH_REMATCH[1]}"
+  # Several ranges in one request may be answered in parts or with the whole file, but overlapping ones never multiply
+  # what is sent (threat model 0003, V4). 2 KB is ample for the headers between parts.
+  several_ranges="$(video_answer 'bytes=0-,0-,0-,0-')" || { echo "FAIL $sample_video: no answer" >&2; exit 1; }
+  read -r several_status several_size _ <<<"$several_ranges"
+  if [[ "$several_status" != 20[06] && "$several_status" != 416 ]] || (( several_size > video_size + 2048 )); then
+    echo "FAIL $sample_video: four overlapping ranges of a $video_size-byte file got '$several_ranges'" >&2
+    exit 1
+  fi
+  echo "ok   $sample_video is served by range"
 else
-  echo "skip no sample image on the home page"
+  echo "skip no sample image on the home page, so no sample video either"
 fi
 # The first-party module that enhances the navigation is served.
 check_contains /dist/site.js "aria-expanded"

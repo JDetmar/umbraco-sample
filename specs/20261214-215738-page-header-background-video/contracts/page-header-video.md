@@ -64,3 +64,4 @@ The answer to a request for many ranges is settled by research R2.
 | Any extension ADR 0008 refuses | Refused, as today |
 
 The wording is a draft for review in the pull request that builds it; each message names one limit.
+A file over the server's own request limit, 50 MB on Umbraco's defaults, is cut off before any check can read it, as for every upload, so the 4 MB message is for files under that.

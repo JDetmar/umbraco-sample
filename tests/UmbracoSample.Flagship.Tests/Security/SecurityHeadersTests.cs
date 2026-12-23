@@ -19,7 +19,34 @@ public sealed class SecurityHeadersTests
     {
         SecurityHeaders.ContentSecurityPolicy([]).ShouldBe(
             "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'self'; "
-            + "script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'");
+            + "script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; media-src 'self'");
+    }
+
+    [Fact]
+    public void No_allowlist_entry_can_widen_where_video_comes_from()
+    {
+        var everything = new ThirdPartyOrigin("https://cdn.example.com", "Test", Enum.GetValues<ResourceKind>().ToHashSet());
+
+        Directive(SecurityHeaders.ContentSecurityPolicy([everything]), "media-src").ShouldBe("media-src 'self'");
+    }
+
+    [Theory]
+    [InlineData("video/mp4", "same-site")]
+    [InlineData("Video/MP4", "same-site")]
+    [InlineData("image/png", null)]
+    [InlineData("text/html; charset=utf-8", null)]
+    [InlineData("application/pdf", null)]
+    [InlineData(null, null)]
+    public void Only_video_is_kept_from_being_embedded_by_other_sites(string? contentType, string? expected)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/media/x/clip";
+        context.Response.ContentType = contentType;
+
+        SecurityHeaders.Apply(context.Request, context.Response.Headers, "policy");
+
+        context.Response.Headers["Cross-Origin-Resource-Policy"].FirstOrDefault().ShouldBe(expected);
+        context.Response.Headers["X-Content-Type-Options"].ToString().ShouldBe("nosniff");
     }
 
     [Fact]

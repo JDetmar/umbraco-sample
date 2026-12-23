@@ -11,13 +11,12 @@ namespace UmbracoSample.Flagship.Tests.Security;
 /// </summary>
 public sealed class UploadPolicyTests
 {
-    private static readonly ContentSettings Settings = Load();
+    private static readonly ContentSettings[] Hosts = [Load("UmbracoSample.Flagship"), Load("UmbracoSample.MultiSite")];
 
-    private static ContentSettings Load()
+    private static ContentSettings Load(string host)
     {
         var configuration = new ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: false)
+            .AddJsonFile(Path.Join(Root(), "src", host, "appsettings.json"), optional: false)
             .Build();
         var settings = new ContentSettings();
         configuration.GetSection("Umbraco:CMS:Content").Bind(settings);
@@ -30,8 +29,9 @@ public sealed class UploadPolicyTests
     [InlineData("png")]
     [InlineData("webp")]
     [InlineData("pdf")]
+    [InlineData("mp4")]
     public void Ordinary_media_can_be_uploaded(string extension) =>
-        Settings.IsFileAllowedForUpload(extension).ShouldBeTrue();
+        Hosts.ShouldAllBe(host => host.IsFileAllowedForUpload(extension));
 
     [Theory]
     [InlineData("js")]
@@ -48,10 +48,32 @@ public sealed class UploadPolicyTests
     [InlineData("JS")]
     [InlineData("exe")]
     [InlineData("txt")]
-    public void Files_a_browser_could_run_or_the_server_could_execute_are_refused(string extension) =>
-        Settings.IsFileAllowedForUpload(extension).ShouldBeFalse();
+    [InlineData("webm")]
+    [InlineData("mov")]
+    [InlineData("m4v")]
+    [InlineData("ogv")]
+    public void Files_a_browser_could_run_or_the_site_has_no_check_for_are_refused(string extension) =>
+        Hosts.ShouldAllBe(host => !host.IsFileAllowedForUpload(extension));
 
     [Fact]
     public void Uploads_are_an_allowlist_not_only_a_denylist() =>
-        Settings.AllowedUploadedFileExtensions.ShouldNotBeEmpty("ES-026: an unknown extension must be refused by default.");
+        Hosts.ShouldAllBe(host => host.AllowedUploadedFileExtensions.Count > 0, "ES-026: an unknown extension must be refused by default.");
+
+    [Fact]
+    public void Both_hosts_have_the_same_policy()
+    {
+        Hosts[1].AllowedUploadedFileExtensions.ShouldBe(Hosts[0].AllowedUploadedFileExtensions, ignoreOrder: true);
+        Hosts[1].DisallowedUploadedFileExtensions.ShouldBe(Hosts[0].DisallowedUploadedFileExtensions, ignoreOrder: true);
+    }
+
+    private static string Root()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Join(directory.FullName, "UmbracoSample.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new DirectoryNotFoundException("Could not find UmbracoSample.slnx above the test output.");
+    }
 }

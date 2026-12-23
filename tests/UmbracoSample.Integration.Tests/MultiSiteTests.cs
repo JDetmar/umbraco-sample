@@ -53,6 +53,12 @@ public sealed class MultiSiteTests(SiteFixture site)
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData(SiteA)]
+    [InlineData(SiteB)]
+    public async Task Every_site_takes_video_from_itself_only(string host) =>
+        (await PolicyAsync(host)).Split("; ").ShouldContain("media-src 'self'", "ADR 0039");
+
     /// <summary>The seed keys of each site's root and media folder (scripts/multisite-content.mjs, appsettings.json).</summary>
     public static TheoryData<string, string, string, string> EditorBoundaries => new()
     {

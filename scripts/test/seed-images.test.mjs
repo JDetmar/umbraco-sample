@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { constants, crc32, deflateSync, inflateSync } from 'node:zlib';
 import { imageSize } from '../media-item.mjs';
+import { videos } from '../seed-video.mjs';
 import { chooseSeedImage, draw, drawImage, drawSample, encodePng, files, images, palette, pngDifference, readPng, samplePalette, SAMPLE_VERSION } from '../seed-images.mjs';
 
 const root = join(dirname(new URL(import.meta.url).pathname), '..', '..');
@@ -185,8 +186,8 @@ test('the seed media stays small: everything under SeedMedia, not only the liste
   assert.ok(total < 300_000, `${total} bytes`);
 });
 
-test('SeedMedia holds exactly the listed images and files, so nothing stale or stray ships', () => {
-  assert.deepEqual(onDisk().sort(), [...images, ...files].map((seed) => seed.path).sort());
+test('SeedMedia holds exactly the listed images, files and videos, so nothing stale or stray ships', () => {
+  assert.deepEqual(onDisk().sort(), [...images, ...files, ...videos].map((seed) => seed.path).sort());
 });
 
 test('no two seed images show the same picture', () => {
@@ -221,7 +222,7 @@ test('every file a uSync media item names is seeded, none is extra, and each dec
   const named = items
     .flatMap((text) => [...text.matchAll(/"src": "\/media\/([^"]+)"|<umbracoFile>\s*<Value><!\[CDATA\[\/media\/([^\]]+)\]\]>/g)].map((m) => m[1] ?? m[2]))
     .sort();
-  assert.deepEqual([...images, ...files].map((seed) => seed.path).sort(), named);
+  assert.deepEqual([...images, ...files, ...videos].map((seed) => seed.path).sort(), named);
 
   for (const text of items) {
     const path = text.match(/<umbracoFile>\s*<Value><!\[CDATA\[\/media\/([^\]]+)\]\]>/)?.[1];

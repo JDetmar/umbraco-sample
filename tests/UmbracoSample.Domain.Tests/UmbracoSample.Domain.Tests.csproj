@@ -24,6 +24,7 @@
   <ItemGroup>
     <None Include="Redirects\corpus\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Leads\corpus\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Media\corpus\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
