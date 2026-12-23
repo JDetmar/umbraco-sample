@@ -51,7 +51,7 @@ Each is 160 by 90 pixels and about 24 KB:
 
 - `fixtures/page-header-white.mp4` is white all over, the lightest frame there is.
 - `fixtures/page-header-video.mp4` has two tones, and black in the bottom-right corner, the darkest frame a control there can sit on.
-- `sample/v2/background.mp4` holds bands in the sample site's greens. No page shows it yet; the post-deployment smoke test asks dev for ranges of it ([ADR 0039](adr/ADR-0039-editor-uploaded-video-checked-at-upload.md)).
+- `sample/v2/background.mp4` holds bands in the sample site's greens. The sample site's `/sustainability/` page header plays it, and the post-deployment smoke test asks dev for ranges of it ([ADR 0039](adr/ADR-0039-editor-uploaded-video-checked-at-upload.md)).
 
 The script also writes the MP4 reader's test files (`tests/UmbracoSample.Domain.Tests/Media/corpus/`), each named for how the reader must judge it.
 A file that once broke the reader is saved there by hand with `-regression-` in its name, and the script leaves it alone.

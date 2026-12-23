@@ -9,7 +9,9 @@ const { baseUrl: base, multiSitePort } = require('./target.cjs');
 const multiSitePages = ['site-a', 'site-b'].flatMap((site) => [`http://${site}.localhost:${multiSitePort}/`, `http://${site}.localhost:${multiSitePort}/news/`]);
 // The page header's title-on-image fixtures: the banner image is usually the largest paint, so the LCP warning is its check.
 const pageHeaderPaths = ['/fixture-page-header-on-image/', '/fixture-page-header-title-only/', '/fixture-page-header-hidden-title/'];
-const allPaths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', ...pageHeaderPaths, '/fixture-articles/', '/fixture-offices/', '/fixture-expertise/manufacturing/', '/search/?q=synthetic', '/news-and-insights/'];
+// The same header with a background video, which has a byte budget of its own below.
+const videoPath = '/fixture-page-header-video/';
+const allPaths = ['/', '/fixture-empty/', '/fixture-minimal/', '/fixture-maximal/', ...pageHeaderPaths, videoPath, '/fixture-articles/', '/fixture-offices/', '/fixture-expertise/manufacturing/', '/search/?q=synthetic', '/news-and-insights/'];
 
 // CI splits the pages across runners (LIGHTHOUSE_SHARD=1/2, 2/2) so the budgets run in parallel; every page is still
 // checked by exactly one shard with the same assertions, provided the CI matrix (.github/workflows/ci.yml, e2e-suite)
@@ -57,6 +59,14 @@ const withFonts = (assertions) => ({
   'resource-summary:font:count': ['error', { maxNumericValue: 2, aggregationMethod: 'pessimistic' }],
   'resource-summary:font:size': ['error', { maxNumericValue: 100000, aggregationMethod: 'pessimistic' }],
 });
+// A page with a background video may load one file of at most the upload limit, 4 MB (VideoLimits.MaxBytes, ADR 0039), on
+// top of the budget every page has. The other budgets are unchanged, so the video cannot hide growth in anything else.
+const videoBytes = 4 * 1024 * 1024;
+const withVideo = {
+  ...shared,
+  'resource-summary:media:size': ['error', { maxNumericValue: videoBytes, aggregationMethod: 'pessimistic' }],
+  'total-byte-weight': ['error', { maxNumericValue: 400000 + videoBytes, aggregationMethod: 'pessimistic' }],
+};
 // Search results pages are noindex by design (docs/components/search.md): Lighthouse's crawlability audit, and so its
 // SEO score, would always fail on them. Their other SEO audits still gate.
 const search = {
@@ -84,9 +94,10 @@ module.exports = {
       },
     },
     assert: {
-      // Every page matches exactly one entry: search or not, and on a site with fonts or not.
+      // Every page matches exactly one entry: the video fixture, or else search or not, and on a site with fonts or not.
       assertMatrix: [
-        { matchingUrlPattern: `^(?!${fontSite})(?!.*/search/).*$`, assertions: shared },
+        { matchingUrlPattern: `^(?!${fontSite}).*${videoPath}$`, assertions: withVideo },
+        { matchingUrlPattern: `^(?!${fontSite})(?!.*(?:/search/|${videoPath}$)).*$`, assertions: shared },
         { matchingUrlPattern: `^(?=${fontSite})(?!.*/search/).*$`, assertions: withFonts(shared) },
         { matchingUrlPattern: `^(?!${fontSite}).*/search/`, assertions: search },
         { matchingUrlPattern: `^(?=${fontSite}).*/search/`, assertions: withFonts(search) },

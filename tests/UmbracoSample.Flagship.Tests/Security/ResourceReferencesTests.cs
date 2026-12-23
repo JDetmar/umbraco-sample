@@ -22,6 +22,8 @@ public sealed class ResourceReferencesTests
     [InlineData("<img src=\"/x.png\" srcset=\"/x.png 1x, https://tracker.example/a.png 2x\">")]
     [InlineData("<img alt=\"x\" src=\"https://tracker.example/pixel.gif\" />")]
     [InlineData("<img src=\"https&#58;//tracker.example/pixel.gif\">")]
+    [InlineData("<video src=\"https://tracker.example/v.mp4\"></video>")]
+    [InlineData("<video src=\"data:video/mp4;base64,AAAA\"></video>")]
     [InlineData("<video poster=\"https://tracker.example/p.jpg\"></video>")]
     [InlineData("<video><track src=\"https://tracker.example/c.vtt\"></video>")]
     [InlineData("<input type=\"image\" src=\"https://tracker.example/b.png\">")]
@@ -49,6 +51,7 @@ public sealed class ResourceReferencesTests
     [InlineData("<img src=\"x.png\" srcset=\"x.png 1x, /y.png 2x\">")]
     [InlineData("<img src=\"http://localhost:5000/abs.png\">")]
     [InlineData("<img src=\"data:image/png;base64,AAAA\">")]
+    [InlineData("<video src=\"/media/v.mp4\"></video>")]
     [InlineData("<link rel=\"stylesheet\" href=\"/dist/example.css?v=abc\">")]
     [InlineData("<link rel=\"canonical\" href=\"https://www.example.com/page/\">")]
     [InlineData("<link rel=\"alternate\" hreflang=\"fr\" href=\"https://fr.example.com/\">")]
@@ -75,6 +78,20 @@ public sealed class ResourceReferencesTests
         var references = ResourceReferences.InCss("@font-face{src:url(/f.woff2)}.x{background:url(/i.png)}");
 
         references.Select(reference => (reference.Directive, reference.Url)).ShouldBe([("font-src", "/f.woff2"), ("img-src", "/i.png")]);
+    }
+
+    [Fact]
+    public void A_video_is_checked_against_media_src_and_its_poster_against_img_src()
+    {
+        var references = ResourceReferences.InHtml("<video src=\"/v.mp4\" poster=\"/p.png\"></video>").ToList();
+
+        references.Single(reference => reference.Url == "/v.mp4").Directive.ShouldBe("media-src");
+        references.Single(reference => reference.Url == "/p.png").Directive.ShouldBe("img-src");
+
+        // An image host allowed for images is not thereby allowed for video.
+        var policy = SecurityHeaders.ContentSecurityPolicy([new ThirdPartyOrigin("https://cdn.example", "Test", new HashSet<ResourceKind> { ResourceKind.Image })]);
+        ResourceReferences.NotAllowed(ResourceReferences.InHtml("<img src=\"https://cdn.example/a.png\">"), policy, Page).ShouldBeEmpty();
+        ResourceReferences.NotAllowed(ResourceReferences.InHtml("<video src=\"https://cdn.example/a.mp4\"></video>"), policy, Page).ShouldNotBeEmpty();
     }
 
     [Fact]

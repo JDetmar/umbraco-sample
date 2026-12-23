@@ -1,6 +1,8 @@
 @* Docs: docs/components/page-header.md. Holds the page's only h1; the label above it is grouped with it in hgroup.
    The panel's markup has no image and no wrapper. On an image, the image comes first and the text sits in a body after
-   it, under the overlay the stylesheet draws; the layout and alignment are modifier classes, never a style attribute. *@
+   it, under the overlay the stylesheet draws; the layout and alignment are modifier classes, never a style attribute.
+   A background video lies over the image and under the overlay. It and its control are rendered hidden and the video is
+   never requested without script (frontend/src/page-header-video.js, ADR 0039). *@
 @model UmbracoSample.Components.PageHeaderView
 @using UmbracoSample.Components
 @{
@@ -12,6 +14,10 @@
         PageHeaderLayout.ImageCentred => " c-page-header--on-image c-page-header--centred",
         _ => string.Empty,
     };
+    if (header.Video is not null)
+    {
+        modifiers += " c-page-header--video";
+    }
 
     async Task Text()
     {
@@ -42,8 +48,23 @@
     {
         @* Not lazy-loaded: it is usually the largest paint. It fills the banner, which takes its height from the text. *@
         @await Html.PartialAsync("Picture", new PictureView(image, "c-page-header__image", PageHeaderModel.ImageSizes, Lazy: false))
+        @if (header.Video is not null)
+        {
+            <video class="c-page-header__video" data-page-header-video src="@header.Video" muted playsinline preload="none" aria-hidden="true" hidden></video>
+        }
         <div class="c-page-header__body">
             @{ await Text(); }
         </div>
+        @if (header.Video is not null)
+        {
+            @* The name alone says what the button does (no aria-pressed); the script swaps it with the icon. *@
+            <button type="button" class="c-page-header__control" hidden>
+                <span class="visually-hidden">Play background video</span>
+                <svg class="c-page-header__control-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path class="c-page-header__play-icon" d="M7 4v16l13-8z" />
+                    <path class="c-page-header__pause-icon" d="M6 4h4v16H6zM14 4h4v16h-4z" />
+                </svg>
+            </button>
+        }
     }
 </div>

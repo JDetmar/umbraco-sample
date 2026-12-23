@@ -87,6 +87,52 @@ public sealed class ContentComponentFixtureTests(SiteFixture site)
     }
 
     /// <summary>
+    /// The markup of contracts/page-header-video.md: the image, then the video over it, then the text, then the control,
+    /// so the control follows the text in the tab order. The video and the control are hidden until the script shows them.
+    /// </summary>
+    [Theory]
+    [InlineData("/fixture-page-header-video/", "/media/fixtures/page-header-video.mp4", true)]
+    [InlineData("/fixture-page-header-video-white/", "/media/fixtures/page-header-white.mp4", true)]
+    [InlineData("/fixture-page-header-video-title-only/", "/media/fixtures/page-header-white.mp4", false)]
+    public async Task A_background_video_lies_between_the_image_and_the_text_and_is_hidden_with_its_control(string path, string file, bool centred)
+    {
+        var main = await site.Web.MainAsync(path);
+
+        var header = main.Only("c-page-header");
+        string[] centredModifier = centred ? ["c-page-header--centred"] : [];
+        header.ClassList.ShouldBe(["c-page-header", "c-page-header--on-image", .. centredModifier, "c-page-header--video"]);
+        header.Children.Select(child => child.ClassName)
+            .ShouldBe(["c-page-header__image", "c-page-header__video", "c-page-header__body", "c-page-header__control"]);
+
+        var video = header.One("video");
+        video.Attributes.ToDictionary(attribute => attribute.Name, attribute => attribute.Value).ShouldBe(
+            new Dictionary<string, string>
+            {
+                ["class"] = "c-page-header__video",
+                ["data-page-header-video"] = "",
+                ["src"] = file,
+                ["muted"] = "",
+                ["playsinline"] = "",
+                ["preload"] = "none",
+                ["aria-hidden"] = "true",
+                ["hidden"] = "",
+            },
+            ignoreOrder: true,
+            customMessage: "no autoplay, loop, controls or poster");
+        video.Children.ShouldBeEmpty();
+
+        var control = header.One("button");
+        control.Attributes.ToDictionary(attribute => attribute.Name, attribute => attribute.Value).ShouldBe(
+            new Dictionary<string, string> { ["type"] = "button", ["class"] = "c-page-header__control", ["hidden"] = "" },
+            ignoreOrder: true,
+            customMessage: "the name says what it does, so no aria-pressed");
+        control.Text().ShouldBe("Play background video");
+        control.One("svg").GetAttribute("aria-hidden").ShouldBe("true");
+
+        main.All("h1").ShouldHaveSingleItem().Closest(".c-page-header__body").ShouldNotBeNull();
+    }
+
+    /// <summary>
     /// The banner's image: its media item's alt text, requested and sized at <paramref name="width"/> by
     /// <paramref name="height"/>, the four widths with a sizes that matches the banner, and loaded at once, because it is
     /// usually the largest paint. A file narrower than the 1600 px request is served at its own width and never offered

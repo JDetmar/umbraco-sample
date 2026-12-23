@@ -33,6 +33,15 @@ public static class PageComponents
     /// <summary>The page header on an image, at the start, with its title hidden and no other text.</summary>
     public const string PageHeaderHiddenTitle = "fixture-page-header-hidden-title";
 
+    /// <summary>The page header with a background video over an image, centred, with every field.</summary>
+    public const string PageHeaderVideo = "fixture-page-header-video";
+
+    /// <summary>The page header with every field over the white photograph and the white video.</summary>
+    public const string PageHeaderVideoWhite = "fixture-page-header-video-white";
+
+    /// <summary>The page header with the title alone over the white photograph and the white video.</summary>
+    public const string PageHeaderVideoTitleOnly = "fixture-page-header-video-title-only";
+
     /// <summary>An image block on the one JPEG seed photograph, which the site offers as WebP too.</summary>
     public const string ImageJpeg = "fixture-image-jpeg";
 
@@ -42,8 +51,8 @@ public static class PageComponents
             "pageHeaderBlock",
             "PageHeader",
             "c-page-header",
-            [Minimal, Maximal, PageHeaderOnImage, PageHeaderTitleOnly, PageHeaderHiddenTitle],
-            "Only one page header renders per page, the first block, so each title-on-image layout has a page of its own (docs/components/page-header.md)."),
+            [Minimal, Maximal, PageHeaderOnImage, PageHeaderTitleOnly, PageHeaderHiddenTitle, PageHeaderVideo, PageHeaderVideoWhite, PageHeaderVideoTitleOnly],
+            "Only one page header renders per page, the first block, so each title-on-image layout and each video has a page of its own (docs/components/page-header.md)."),
         new("heroBlock", "Hero", "c-hero", Both),
         new("richTextBlock", "RichText", "c-rich-text", Both),
         new("cardGridBlock", "CardGrid", "c-card-grid", Both),

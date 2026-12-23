@@ -18,6 +18,26 @@ async function parkPointer(page) {
 }
 
 for (const theme of themes) {
+  test(`a page header's video paused on its first frame looks as approved (${theme})`, async ({ page }) => {
+    await page.goto(themeUrl(theme, '/fixture-page-header-video/'));
+    await expectTheme(page, theme);
+    const banner = page.locator('.c-page-header');
+
+    // Reduced motion keeps the video from starting by itself; the reader plays it, then pauses it.
+    await banner.getByRole('button', { name: 'Play background video' }).click();
+    await expect(banner.locator('video')).toBeVisible();
+    await banner.getByRole('button', { name: 'Pause background video' }).click();
+    await expect(banner.getByRole('button', { name: 'Play background video' })).toBeVisible();
+    await banner.locator('video').evaluate((video) => new Promise((resolve) => {
+      video.addEventListener('seeked', resolve, { once: true });
+      video.currentTime = 0;
+    }));
+    await parkPointer(page);
+    await page.evaluate(() => document.activeElement?.blur());
+
+    await expect(banner).toHaveScreenshot(themedName(theme, 'state-page-header-video-paused.png'));
+  });
+
   test(`an open accordion item looks as approved (${theme})`, async ({ page }) => {
     await page.goto(themeUrl(theme, '/fixture-maximal/'));
     await expectTheme(page, theme);

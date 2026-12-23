@@ -52,6 +52,18 @@
   object-fit: cover;
 }
 
+/* A background video fills the same box as the image, over it (later in the page at the same level) and under the scrim,
+   so showing or hiding it moves nothing. It has no background: where it has no frame to draw, the image shows. */
+.c-page-header__video {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
 /* A JPEG's image sits in a picture that offers it as WebP (Views/Partials/Picture.cshtml). The picture takes no box, but
    it is still the image's parent for inheritance, so it passes the banner's radius on; without this the photograph
    would paint square corners behind the rounded scrim. */
@@ -104,4 +116,52 @@
 
 .c-page-header--centred :is(.c-page-header__title, .c-page-header__intro) {
   margin-inline: auto;
+}
+
+/* The video's pause and play control, in the banner's bottom corner. The text keeps its row clear at every width and
+   zoom, also before the script shows it, so it never covers text and nothing moves when it appears. */
+.c-page-header--video .c-page-header__body {
+  padding-block-end: calc(var(--size-target) + 2 * var(--space-m));
+}
+
+/* A solid pill with a ring, because the frame behind it can be anything, with no scrim over it when the title is hidden:
+   the ring shows on dark frames and the pill on light ones (tokens.test.mjs). */
+.c-page-header__control {
+  position: absolute;
+  inset-block-end: var(--space-m);
+  inset-inline-end: var(--space-m);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--size-target);
+  block-size: var(--size-target);
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--color-on-inverse);
+  border-radius: var(--radius-pill);
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
+  cursor: pointer;
+}
+
+.c-page-header__control[hidden] {
+  display: none;
+}
+
+/* Inside the pill, where the ground is known. */
+.c-page-header--on-image .c-page-header__control:focus-visible {
+  outline-color: var(--color-focus-inverse);
+  outline-offset: calc(-2 * var(--focus-offset));
+}
+
+/* The icon is drawn with the text colour, so forced colours redraw it with the button. */
+.c-page-header__control-icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: currentcolor;
+}
+
+.c-page-header__control:not(.is-playing) .c-page-header__pause-icon,
+.c-page-header__control.is-playing .c-page-header__play-icon {
+  display: none;
 }

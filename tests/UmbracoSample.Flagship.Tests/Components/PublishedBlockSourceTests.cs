@@ -53,6 +53,23 @@ public sealed class PublishedBlockSourceTests
     [Fact]
     public void No_links_is_an_empty_list() => Source().Links("links").ShouldBeEmpty();
 
+    [Fact]
+    public void A_picker_with_nothing_picked_is_no_video() => Source(("video", null)).Video("video").ShouldBeNull();
+
+    [Fact]
+    public void A_property_the_block_does_not_have_is_no_video() => Source().Video("video").ShouldBeNull();
+
+    // The picker's converter leaves out an item that was deleted or is in the recycle bin; the stored value still names it.
+    [Fact]
+    public void A_picked_video_that_no_longer_exists_is_a_video_that_cannot_be_used()
+    {
+        var picked = Source(("video", new Unresolved(null))).Video("video").ShouldNotBeNull();
+
+        picked.ShouldBe(new PickedVideo(null, null, null));
+        picked.UsableUrl.ShouldBeNull();
+        Source(("video", new Unresolved(Array.Empty<MediaWithCrops>()))).Video("video").ShouldBe(new PickedVideo(null, null, null));
+    }
+
     private static PublishedBlockSource Source(params (string Alias, object? Value)[] values) =>
         new(new FakeElement(values.ToDictionary(v => v.Alias, v => v.Value)), NullLogger.Instance);
 
@@ -67,6 +84,9 @@ public sealed class PublishedBlockSourceTests
         public IPublishedProperty? GetProperty(string alias) => values.TryGetValue(alias, out var value) ? new FakeProperty(alias, value) : null;
     }
 
+    /// <summary>A value that is stored but that Umbraco's converter turns into <paramref name="Converted"/>.</summary>
+    private sealed record Unresolved(object? Converted);
+
     private sealed class FakeProperty(string alias, object? value) : IPublishedProperty
     {
         public IPublishedPropertyType PropertyType => throw new NotSupportedException();
@@ -77,7 +97,7 @@ public sealed class PublishedBlockSourceTests
 
         public object? GetSourceValue(string? culture = null, string? segment = null) => value;
 
-        public object? GetValue(string? culture = null, string? segment = null) => value;
+        public object? GetValue(string? culture = null, string? segment = null) => value is Unresolved unresolved ? unresolved.Converted : value;
 
         public object? GetDeliveryApiValue(bool expanding, string? culture = null, string? segment = null) => value;
     }

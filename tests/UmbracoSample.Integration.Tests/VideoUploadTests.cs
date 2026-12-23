@@ -16,7 +16,7 @@ namespace UmbracoSample.Integration.Tests;
 public sealed class VideoUploadTests(SiteFixture site)
 {
     // Umbraco's built-in media types, the same on every install.
-    private static readonly Guid VideoType = Guid.Parse("f6c515bb-653c-4bdc-821c-987729ebe327");
+    internal static readonly Guid VideoType = Guid.Parse("f6c515bb-653c-4bdc-821c-987729ebe327");
     private static readonly Guid FileType = Guid.Parse("4c52d8ab-54e6-40cd-999c-7a5f24903e4d");
 
     private const string NotUsable = "The file is not a video the site can use.";
@@ -192,7 +192,7 @@ public sealed class VideoUploadTests(SiteFixture site)
     private static async Task<string?> TitleAsync(HttpResponseMessage response) =>
         (string?)JsonNode.Parse(await response.Content.ReadAsStringAsync(Cancel))!["title"];
 
-    private static Task<HttpResponseMessage> CreateMediaAsync(BackOffice admin, Guid key, Guid type, string name, Guid upload) =>
+    internal static Task<HttpResponseMessage> CreateMediaAsync(BackOffice admin, Guid key, Guid type, string name, Guid upload) =>
         admin.SendAsync(HttpMethod.Post, "/media", new
         {
             id = key,

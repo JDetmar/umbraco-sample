@@ -12,7 +12,7 @@ namespace UmbracoSample.Integration.Tests;
 [Trait("Category", "Integration")]
 public sealed partial class SecurityTests(SiteFixture site)
 {
-    public static TheoryData<string> Pages => ["/", "/fixture-empty/", "/fixture-minimal/", "/fixture-maximal/", "/fixture-page-header-on-image/", "/fixture-page-header-title-only/", "/fixture-page-header-hidden-title/", "/fixture-articles/", "/fixture-articles/designing-forms-everyone-can-finish/", "/fixture-leadership/", "/people/alex-example/", "/fixture-offices/", "/fixture-offices/northbridge-office/", "/fixture-expertise/", "/fixture-expertise/manufacturing/", "/fixture-expertise/risk-advisory/", "/search/", "/enterprise-advisory/financial-services/", "/media-centre/", "/news-and-insights/five-questions-to-ask-before-a-transformation/", "/search/?q=synthetic", "/search/?q=zzyzx"];
+    public static TheoryData<string> Pages => ["/", "/fixture-empty/", "/fixture-minimal/", "/fixture-maximal/", "/fixture-page-header-on-image/", "/fixture-page-header-title-only/", "/fixture-page-header-hidden-title/", "/fixture-page-header-video/", "/fixture-articles/", "/fixture-articles/designing-forms-everyone-can-finish/", "/fixture-leadership/", "/people/alex-example/", "/fixture-offices/", "/fixture-offices/northbridge-office/", "/fixture-expertise/", "/fixture-expertise/manufacturing/", "/fixture-expertise/risk-advisory/", "/search/", "/enterprise-advisory/financial-services/", "/media-centre/", "/news-and-insights/five-questions-to-ask-before-a-transformation/", "/search/?q=synthetic", "/search/?q=zzyzx"];
 
     [Theory]
     [MemberData(nameof(Pages))]

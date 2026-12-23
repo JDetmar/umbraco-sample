@@ -51,6 +51,12 @@
     color: var(--color-text);
   }
 
+  /* A page header's video prints as its image. */
+  .c-page-header__video,
+  .c-page-header__control {
+    display: none !important;
+  }
+
   /* A title on a photograph prints its photograph and scrim, so it stays readable. The property is inherited. */
   .c-page-header--on-image {
     print-color-adjust: exact;

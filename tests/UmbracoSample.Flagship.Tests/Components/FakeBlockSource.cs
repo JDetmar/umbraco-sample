@@ -60,6 +60,8 @@ internal sealed class FakeBlockSource(string contentTypeAlias) : IBlockSource
         return _values.GetValueOrDefault(propertyAlias) as ImageModel;
     }
 
+    public PickedVideo? Video(string propertyAlias) => _values.GetValueOrDefault(propertyAlias) as PickedVideo;
+
     public IReadOnlyList<IBlockSource> Blocks(string propertyAlias) =>
         _values.GetValueOrDefault(propertyAlias) as IReadOnlyList<IBlockSource> ?? [];
 }
