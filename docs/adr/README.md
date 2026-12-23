@@ -38,10 +38,11 @@ Lightweight records of significant decisions (ES-019). Each records context, alt
 | [0032](ADR-0032-local-stacks-in-aspire-isolated-mode.md) | Local stacks beside each other in Aspire's isolated mode, found through the Aspire CLI (amends 0012) | Accepted |
 | [0033](ADR-0033-governance-export-authentication.md) | The governance list's address, and authentication with Umbraco's exposed back-office cookie (amends 0018) | Accepted; ticket-age rule replaced by 0034 |
 | [0034](ADR-0034-governance-list-cookie-lifetime-and-sign-out.md) | The governance list accepts the exposed cookie for its whole life, never renews it, and refuses one issued before the user signed out (amends 0033) | Accepted |
-| [0035](ADR-0035-issue-driven-factory-runs.md) | Issue-driven factory runs, gated on `make validate`, opening draft pull requests the owner merges | Accepted; merging of safe Dependabot updates amended by 0038 |
+| [0035](ADR-0035-issue-driven-factory-runs.md) | Issue-driven factory runs, gated on `make validate`, opening draft pull requests the owner merges | Accepted; merging of safe Dependabot updates amended by 0038; no Docker in runs amended by 0040 |
 | [0036](ADR-0036-required-checks-without-the-up-to-date-rule.md) | Required checks without the up-to-date rule, so pull requests merge without updating from `main` (amends 0016) | Accepted |
 | [0038](ADR-0038-unattended-merge-of-safe-dependabot-updates.md) | The factory's `deps` workflow merges safe patch and minor Dependabot updates once their checks pass (amends 0035) | Accepted |
 | [0039](ADR-0039-editor-uploaded-video-checked-at-upload.md) | Editors upload short MP4 video, checked at upload and served from the site's own origin (amends 0008) | Accepted |
+| [0040](ADR-0040-docker-inside-factory-runs.md) | Factory runs have their own Docker, through Sysbox, for baselines, schema exports and integration tests (amends 0035) | Accepted |
 
 New records copy [template.md](template.md) and are named `ADR-NNNN-short-title.md`; a policy test checks the name and that this index lists the file.
 
