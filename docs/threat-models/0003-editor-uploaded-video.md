@@ -1,6 +1,6 @@
 # Threat model 0003: editor-uploaded video served from the site's own origin
 
-- Status: **Accepted by the owner on 2026-12-22 ([PR #213](https://github.com/JDetmar/umbraco-sample/pull/213)) (ES-023, ES-040).** Decisions D1 (this model, ADR 0039 and the residuals in section 4), D2 (`Cross-Origin-Resource-Policy: same-site` on video responses) and D3 (refuse MP4s carrying location metadata) were all accepted.
+- Status: **Accepted by the owner on 2026-12-22 ([PR #213](https://github.com/JDetmar/umbraco-sample/pull/213)) (ES-023, ES-040).** Decisions D1 (this model, ADR 0039 and the residuals in section 4), D2 (`Cross-Origin-Resource-Policy: same-site` on video responses) and D3 (refuse MP4s carrying location metadata) were all accepted. The two residuals in section 8 were accepted on 2026-12-23 ([PR #290](https://github.com/JDetmar/umbraco-sample/pull/290)).
 - Date: 2026-12-18
 - Scope: the page header background video (spec `specs/20261214-215738-page-header-background-video`, ADR 0039): uploading an MP4 to the media library, checking it, storing it, serving it to visitors, and playing it in the page header, on both hosts.
 - Clauses: ES-007, ES-021, ES-023, ES-025, ES-026, ES-034, ES-043, ES-047; framework TST-09, TST-10
@@ -84,7 +84,7 @@ Since the upload is allowed, threat model 0002 points here from T7 and T9, and t
 The owner accepted sections 1 to 7 as they stood on 2026-12-22.
 Building the upload check (2026-12-23) settled what was open and found two residuals that were not written down.
 
-**Residuals waiting for the owner's decision.**
+**Residuals the owner accepted on 2026-12-23 ([PR #290](https://github.com/JDetmar/umbraco-sample/pull/290)).**
 
 - **Stated length and frame size (V2, V3).**
   The reader takes the duration and the dimensions from the file's headers, as planned, and does not decode the video to check them.

@@ -160,7 +160,7 @@ clauses:
         evidence:
           - docs/threat-models/0001-lead-form.md was written and its decisions taken by the owner before any form code; docs/threat-models/0002-azure-environment.md before the first deployment, with owner decisions R1 to R4 recorded in pull requests 15 and 30.
           - Threat model 0002's T11 and boundary 2 were extended to the site search rate limit, which trusts the ingress's X-Forwarded-For entry on every site app without an edge, before its code (issue 223, 2026-12-22).
-          - docs/threat-models/0003-editor-uploaded-video.md was accepted by the owner on 2026-12-22 (pull request 213) before any upload code. Its section 8 lists what building the check changed and the two residuals found then, which wait for the owner.
+          - docs/threat-models/0003-editor-uploaded-video.md was accepted by the owner on 2026-12-22 (pull request 213) before any upload code. Its section 8 lists what building the check changed and the two residuals found then, which the owner accepted on 2026-12-23 (pull request 290).
       - obligation: Identities have the least privilege their job needs
         status: deviation
         deviation: DEV-017
