@@ -39,7 +39,7 @@ It leaves out what it cannot show safely, so a missing value usually means somet
 | Leave a required field empty | The back office will not publish the page. Content saved before a field became required leaves its component off the page |
 | Use an image whose media item has no **alt text** | The image is not shown. Add alt text on the media item in the Media section |
 | Add a link that is not a web address, email address, phone number, or page or file on this site | The link is left out |
-| Enter a phone number with anything other than the number and one extension, such as a label, "call me" or two numbers | The phone is left out. A number may end in one extension, such as `202 555 0132 ext. 2`, which is kept and dialled; [the contact panel's rule](components/contact-panel.md#email-and-phone) lists what is accepted |
+| Enter a phone number with anything other than the number and one extension, such as a label, "call me" or two numbers | The phone is left out, and the back office warns you when you publish; the page still publishes. A number may end in one extension, such as `202 555 0132 ext. 2`, which is kept and dialled; [the contact panel's rule](components/contact-panel.md#email-and-phone) lists what is accepted |
 | Tick "open in a new tab" on a link | Screen readers are told that it opens a new tab |
 | Type HTML into a text field | It is shown as text, not as formatting |
 
@@ -87,6 +87,7 @@ Other items that are not pages, such as **Site settings** and the taxonomy, have
 When you publish a page that has no owner, the back office warns you, and the page still publishes.
 A page whose owner's account is disabled or deleted counts as having no owner; it does not take the owner of the section above.
 Publishing a section with all its pages, or publishing on a schedule, gives no warning; those pages are still counted in the summary.
+The warning about a phone number that is left out works the same way: it is not given when a section is published with all its pages.
 Saving a draft never warns.
 
 The field **Review date (no longer used)** is the old review date.

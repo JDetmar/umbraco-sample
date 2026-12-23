@@ -29,5 +29,6 @@ public sealed class ComponentsComposer : IComposer
         builder.AddNotificationHandler<ContentSavingNotification, OnePerSiteRoot>();
         builder.AddNotificationHandler<ContentCopyingNotification, OnePerSiteRoot>();
         builder.AddNotificationHandler<ContentMovingNotification, OnePerSiteRoot>();
+        builder.AddNotificationHandler<ContentPublishedNotification, UnusablePhoneWarning>();
     }
 }

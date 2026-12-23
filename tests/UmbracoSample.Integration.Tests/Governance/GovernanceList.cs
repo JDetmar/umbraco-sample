@@ -39,7 +39,19 @@ internal static class GovernanceList
     /// <param name="cookie">The <c>Cookie</c> header to send, such as <see cref="BackOffice.ExposedCookie"/>; none when null.</param>
     /// <param name="accept">The <c>Accept</c> header to send, such as a browser's navigation; none when null.</param>
     /// <param name="cancellationToken">Stops the request.</param>
-    public static async Task<GovernanceDownload> DownloadAsync(HttpClient host, string? cookie, string? accept, CancellationToken cancellationToken)
+    public static Task<GovernanceDownload> DownloadAsync(HttpClient host, string? cookie, string? accept, CancellationToken cancellationToken) =>
+        DownloadAsync(host, cookie, accept, null, cancellationToken);
+
+    /// <summary>
+    /// Downloads the list from <paramref name="host"/>, sending only the headers given. A <paramref name="traceParent"/>
+    /// makes the request's trace ID the one the site logs with this request's lines, so a test can wait for them alone.
+    /// </summary>
+    /// <param name="host">The host to ask.</param>
+    /// <param name="cookie">The <c>Cookie</c> header to send, such as <see cref="BackOffice.ExposedCookie"/>; none when null.</param>
+    /// <param name="accept">The <c>Accept</c> header to send, such as a browser's navigation; none when null.</param>
+    /// <param name="traceParent">The W3C <c>traceparent</c> header to send; none when null.</param>
+    /// <param name="cancellationToken">Stops the request.</param>
+    public static async Task<GovernanceDownload> DownloadAsync(HttpClient host, string? cookie, string? accept, string? traceParent, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(host);
 
@@ -54,6 +66,11 @@ internal static class GovernanceList
         if (accept is not null)
         {
             request.Headers.Add("Accept", accept);
+        }
+
+        if (traceParent is not null)
+        {
+            request.Headers.Add("traceparent", traceParent);
         }
 
         using var response = await client.SendAsync(request, cancellationToken);
