@@ -41,8 +41,8 @@ public static class Mp4Inspector
     /// </summary>
     private static bool StartsAsMp4(ReadOnlySpan<byte> file)
     {
-        var budget = MaxBoxes;
-        var boxes = new Boxes(file, ref budget, Ending.OpenBox);
+        var budget = new Budget();
+        var boxes = new Boxes(file, budget, Ending.OpenBox);
         if (!boxes.Next() || !boxes.Is("ftyp"u8) || boxes.Payload.Length < 8)
         {
             return false;
@@ -95,6 +95,14 @@ public static class Mp4Inspector
         Zero,
     }
 
+    /// <summary>How many more boxes the file may have, shared by every list of boxes in it.</summary>
+    private sealed class Budget
+    {
+        private int _left = MaxBoxes;
+
+        public bool TrySpend() => _left-- > 0;
+    }
+
     /// <summary>
     /// Steps through the boxes of one container. Each box is a 32-bit size that counts itself, a four-letter type and a
     /// payload; a size of 1 means that a 64-bit size follows the type.
@@ -104,18 +112,19 @@ public static class Mp4Inspector
         private const int HeaderLength = 8;
         private const int LongHeaderLength = 16;
 
-        private readonly ref int _budget;
+        private readonly Budget _budget;
         private readonly Ending _ending;
         private ReadOnlySpan<byte> _rest;
         private ReadOnlySpan<byte> _type;
 
+        /// <summary>Starts before the first box.</summary>
         /// <param name="container">The bytes that hold the boxes.</param>
-        /// <param name="budget">How many more boxes the file may have, counted down here.</param>
+        /// <param name="budget">How many more boxes the file may have, spent here.</param>
         /// <param name="ending">How the list may end.</param>
-        public Boxes(ReadOnlySpan<byte> container, ref int budget, Ending ending = Ending.None)
+        public Boxes(ReadOnlySpan<byte> container, Budget budget, Ending ending = Ending.None)
         {
             _rest = container;
-            _budget = ref budget;
+            _budget = budget;
             _ending = ending;
         }
 
@@ -134,12 +143,11 @@ public static class Mp4Inspector
                 return false;
             }
 
-            if (_rest.Length < HeaderLength || _budget == 0)
+            if (_rest.Length < HeaderLength || !_budget.TrySpend())
             {
                 return Fail();
             }
 
-            _budget--;
             var header = HeaderLength;
             ulong size = BinaryPrimitives.ReadUInt32BigEndian(_rest);
             if (size == 0 && _ending == Ending.OpenBox)
@@ -181,7 +189,7 @@ public static class Mp4Inspector
     /// <summary>What the reader has gathered about the file so far.</summary>
     private sealed class Movie
     {
-        private int _budget = MaxBoxes;
+        private readonly Budget _budget = new();
         private Duration _movieDuration;
         private ulong _trackUnits;
         private Duration _mediaDuration;
@@ -196,7 +204,7 @@ public static class Mp4Inspector
         public bool TryRead(ReadOnlySpan<byte> file)
         {
             var seenMovie = false;
-            var boxes = new Boxes(file, ref _budget, Ending.OpenBox);
+            var boxes = new Boxes(file, _budget, Ending.OpenBox);
             while (boxes.Next())
             {
                 if (boxes.Is("moov"u8))
@@ -262,7 +270,7 @@ public static class Mp4Inspector
         private bool TryReadMovie(ReadOnlySpan<byte> payload)
         {
             var seenHeader = false;
-            var boxes = new Boxes(payload, ref _budget);
+            var boxes = new Boxes(payload, _budget);
             while (boxes.Next())
             {
                 if (boxes.Is("mvhd"u8))
@@ -295,7 +303,7 @@ public static class Mp4Inspector
             var isVideo = false;
             var (width, height) = (0, 0);
             var (codedWidth, codedHeight) = (0, 0);
-            var boxes = new Boxes(payload, ref _budget);
+            var boxes = new Boxes(payload, _budget);
             while (boxes.Next())
             {
                 if (boxes.Is("tkhd"u8))
@@ -381,7 +389,7 @@ public static class Mp4Inspector
             var seenHeader = false;
             var seenHandler = false;
             ReadOnlySpan<byte> information = default;
-            var boxes = new Boxes(payload, ref _budget);
+            var boxes = new Boxes(payload, _budget);
             while (boxes.Next())
             {
                 if (boxes.Is("mdhd"u8))
@@ -437,7 +445,7 @@ public static class Mp4Inspector
             }
 
             var count = BinaryPrimitives.ReadUInt32BigEndian(descriptions[4..]);
-            var entries = new Boxes(descriptions[8..], ref _budget);
+            var entries = new Boxes(descriptions[8..], _budget);
             if (count == 0 || !entries.Next() || entries.Payload.Length < 28)
             {
                 return false;
@@ -454,7 +462,7 @@ public static class Mp4Inspector
         {
             payload = default;
             var found = 0;
-            var boxes = new Boxes(container, ref _budget);
+            var boxes = new Boxes(container, _budget);
             while (boxes.Next())
             {
                 if (boxes.Is(type))
@@ -500,7 +508,7 @@ public static class Mp4Inspector
 
         private bool TryReadUserData(ReadOnlySpan<byte> payload)
         {
-            var boxes = new Boxes(payload, ref _budget, Ending.Zero);
+            var boxes = new Boxes(payload, _budget, Ending.Zero);
             while (boxes.Next())
             {
                 _hasLocation |= IsLocation(boxes);
@@ -519,7 +527,7 @@ public static class Mp4Inspector
         /// </summary>
         private bool TryReadMetadata(ReadOnlySpan<byte> payload)
         {
-            var boxes = new Boxes(payload.StartsWith("\0\0\0\0"u8) ? payload[4..] : payload, ref _budget);
+            var boxes = new Boxes(payload.StartsWith("\0\0\0\0"u8) ? payload[4..] : payload, _budget);
             while (boxes.Next())
             {
                 if ((boxes.Is("keys"u8) && !TryReadKeys(boxes.Payload))
@@ -540,7 +548,7 @@ public static class Mp4Inspector
                 return false;
             }
 
-            var keys = new Boxes(payload[8..], ref _budget);
+            var keys = new Boxes(payload[8..], _budget);
             while (keys.Next())
             {
                 // Its ISO 6709 position, and the keys beside it that give the place's name or the position's accuracy.
@@ -552,7 +560,7 @@ public static class Mp4Inspector
 
         private bool TryReadItems(ReadOnlySpan<byte> payload)
         {
-            var items = new Boxes(payload, ref _budget);
+            var items = new Boxes(payload, _budget);
             while (items.Next())
             {
                 _hasLocation |= IsLocation(items);

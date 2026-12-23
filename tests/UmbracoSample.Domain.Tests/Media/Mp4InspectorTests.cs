@@ -491,7 +491,7 @@ public sealed class Mp4InspectorTests
 
     /// <summary>A part of 20 seconds in units of this scale, at least one, and no more than the header's version can hold.</summary>
     private static ulong Units(uint scale, double part, byte version) =>
-        Math.Clamp((ulong)(20UL * scale * part), 1, version == 1 ? 20UL * scale : Math.Min(20UL * scale, uint.MaxValue));
+        Math.Clamp((ulong)(20.0 * scale * part), 1, version == 1 ? 20UL * scale : Math.Min(20UL * scale, uint.MaxValue));
 
     [Fact]
     public void Every_file_within_the_limits_is_accepted_and_one_past_any_limit_is_refused_for_it()
