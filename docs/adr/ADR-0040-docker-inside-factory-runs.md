@@ -24,8 +24,8 @@ A container runtime made for this, Sysbox, gives a container its own Docker daem
 
 Factory runs have their own Docker, started by `.factory/setup.sh` with `sudo start-docker`.
 
-- `make validate` stays the proof of done (`.factory/test.sh`), and the Docker suites stay required checks in GitHub Actions. A run uses Docker for what its change needs: regenerating baselines or running the integration tests before it opens the pull request.
-- `.factory/setup.sh` sets a random admin password in the sandbox's own user secrets, so `make run` works as documented. It is never printed and goes with the sandbox.
+- `make validate` stays the proof of done (`.factory/test.sh`), and the Docker suites stay required checks in GitHub Actions. A run uses Docker for what its change needs: regenerating baselines, exporting the schema, or running the integration tests before it opens the pull request.
+- `.factory/setup.sh` sets a random admin password in the sandbox's own user secrets, so `make run` and `make schema` work as documented. It is never printed and goes with the sandbox.
 - The rules for generated files do not change. A run looks at every changed image and record and says why in the pull request, and the owner merges it: a pull request that changes a baseline is never merged unattended.
 - Runs never get the host's Docker socket or a privileged container.
 
@@ -34,7 +34,7 @@ Factory runs have their own Docker, started by `.factory/setup.sh` with `sudo st
 - An issue that changes how a page looks can reach a pull request with its baselines, without the owner.
 - Tried on 2026-12-23 on throwaway machines, with 4 CPUs and 8 GB per sandbox: `make e2e-update-snapshots`, `make e2e` and `make test-integration` passed, alone and with two sandboxes at once, and in the run where the result was compared the regenerated baselines matched the committed ones. Memory in use peaked at about 4.5 GB per sandbox.
 - Each run that uses the stack pulls its images again, because its Docker starts empty, and needs more memory and disk.
-- Schema exports are not covered yet: `make schema` still needs someone, or a script, to save the change in the back office, and that has not been tried in a run.
+- `make schema` was tried the same way, with the changes saved through the back office's own API instead of a browser: uSync wrote the expected files, and the stack then started from them with no drift.
 - The sandbox still shares the host's kernel, so this is weaker isolation than a virtual machine, and Sysbox has to be kept patched on the host.
 - A host without Sysbox fails at `.factory/setup.sh`, before an agent starts. Merge this only once the factory's host and image have both.
 - Revisit if a run is found to have reached outside its sandbox, or if the factory's runner can start a virtual machine per run.
