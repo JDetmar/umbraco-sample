@@ -68,7 +68,7 @@ Patterns that several components share live in `frontend/src/patterns.css`: the 
 Each pattern lists the component selectors that use it, so no markup carries a utility class and nothing ships unused.
 Motion is CSS only and sits inside `prefers-reduced-motion: no-preference`: cards lift 4px with the hover shadow, buttons rise 1px, link underlines draw in, the accordion chevron turns, and where the browser supports cross-document view transitions one page fades into the next (`frontend/src/base.css`).
 A site's theme supplies the values: see [themes.md](../themes.md) for how themes are built, configured per site and tested.
-`/fixture-maximal/`, `/fixture-form/` and the page header's three title-on-image fixtures are scanned by axe and compared with visual baselines in every theme, and one page of every other template is scanned by axe in every theme, so a new block is checked in every theme once it is on the fixture (themes.md, "Every component in every theme").
+`/fixture-maximal/`, `/fixture-form/` and the page header's title-on-image fixtures are scanned by axe and compared with visual baselines in every theme, and one page of every other template is scanned by axe in every theme, so a new block is checked in every theme once it is on the fixture (themes.md, "Every component in every theme").
 
 ## Rules every component follows
 
@@ -101,9 +101,12 @@ Synthetic seed content, imported only in Development and CI (`uSync/v17/Content/
 | `/fixture-page-header-on-image/` | The page header centred on the all-white photograph, with every field and the longest intro ([page-header.md](page-header.md)) |
 | `/fixture-page-header-title-only/` | The page header with only its title, at the start, on the all-white photograph |
 | `/fixture-page-header-hidden-title/` | The page header with a hidden title and no other text, on a patterned photograph |
+| `/fixture-page-header-video/` | The page header with a background video over a patterned photograph, with every field |
+| `/fixture-page-header-video-white/` | The same on the all-white photograph and video, with the longest intro |
+| `/fixture-page-header-video-title-only/` | The page header with only its title, at the start, on the all-white photograph and video |
 | `/fixture-image-jpeg/` | One image block on the JPEG seed photograph, offered as WebP in front of its JPEG ([image.md](image.md)) |
 
-uSync carries media metadata, not files; seed media puts the fixture images at their paths ([seed-media.md](../seed-media.md)). The visual baselines mask images, apart from the page header's, whose text is drawn on it. These pages are the targets for the Phase 3 end-to-end, accessibility and visual-regression tests.
+uSync carries media metadata, not files; seed media puts the fixture images and videos at their paths ([seed-media.md](../seed-media.md)). The visual baselines mask images, apart from the page header's, whose text is drawn on it. These pages are the targets for the Phase 3 end-to-end, accessibility and visual-regression tests.
 
 ## Tests
 

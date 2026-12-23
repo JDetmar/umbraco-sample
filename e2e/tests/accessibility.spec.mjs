@@ -6,8 +6,9 @@ import { flagshipTheme, pages, themedScanPages } from './pages.mjs';
 
 // Every seeded page, and in every other theme the page with every block, the form and one page of each template
 // (pages.mjs).
-for (const { name, path, theme } of [...pages, ...themedScanPages]) {
+for (const { name, path, theme, reducedMotion } of [...pages, ...themedScanPages]) {
   test(`${name} has no WCAG 2.2 A/AA or landmark and heading violations`, async ({ page }) => {
+    if (reducedMotion) await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(path);
     await expectTheme(page, theme ?? flagshipTheme);
 

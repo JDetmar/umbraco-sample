@@ -194,7 +194,18 @@ const sharedPairs = [
 const compositePairs = [
   ['ColorOnImage', 'ColorScrim', 'ScrimText', 4.5, 'the page header eyebrow, intro, link and focus ring on its image'],
   ['ColorOnImage', 'ColorScrim', 'ScrimTitle', 3, 'the page header title, large text, alone on its image'],
+  ['ColorOnInverse', 'ColorScrim', 'ScrimText', 3, "the ring of the page header video's control, over any frame"],
+  ['ColorOnInverse', 'ColorScrim', 'ScrimTitle', 3, 'the same ring where only the title is on the image'],
 ];
+
+/**
+ * The least contrast that a shape in one colour with a ring in another keeps against a ground of any lightness: on each
+ * ground the better of the two counts. A page header whose title is hidden has no overlay, so the ground is the frame.
+ */
+export function ringedContrast(fill, ring) {
+  const grounds = Array.from({ length: 1001 }, (_, step) => step / 1000);
+  return Math.min(...grounds.map((ground) => Math.max(ratioOf(luminance(fill), ground), ratioOf(luminance(ring), ground))));
+}
 
 // Each theme's own pairs: those its theme.css adds, and those it promises beyond the shared ones.
 const themePairs = {
@@ -462,6 +473,11 @@ for (const theme of themes) {
       assert.equal(failure, null, failure ?? undefined);
     });
   }
+
+  test(`${theme}: the page header video's control stands out at 3:1 from any frame with no overlay`, () => {
+    const least = ringedContrast(tokens.ColorInverse, tokens.ColorOnInverse);
+    assert.ok(least >= 3, `ColorInverse ringed in ColorOnInverse falls to ${least.toFixed(2)}:1 on some frame`);
+  });
 
   test(`${theme}: the heading sizes use an allowed form with a positive rem term`, () => {
     const failure = headingSizeFailure(theme, tokens);

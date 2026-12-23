@@ -38,6 +38,7 @@ It leaves out what it cannot show safely, so a missing value usually means somet
 |---|---|
 | Leave a required field empty | The back office will not publish the page. Content saved before a field became required leaves its component off the page |
 | Use an image whose media item has no **alt text** | The image is not shown. Add alt text on the media item in the Media section |
+| Pick a **Background video** on a page header without a title-on-image layout, or without an image that has alt text | The video does not play. The page header shows as it would without it |
 | Add a link that is not a web address, email address, phone number, or page or file on this site | The link is left out |
 | Enter a phone number with anything other than the number and one extension, such as a label, "call me" or two numbers | The phone is left out, and the back office warns you when you publish; the page still publishes. A number may end in one extension, such as `202 555 0132 ext. 2`, which is kept and dialled; [the contact panel's rule](components/contact-panel.md#email-and-phone) lists what is accepted |
 | Tick "open in a new tab" on a link | Screen readers are told that it opens a new tab |
@@ -45,6 +46,32 @@ It leaves out what it cannot show safely, so a missing value usually means somet
 
 Alt text describes what the image shows for people who cannot see it.
 An image that is only decoration belongs in the design, not in content; ask a developer.
+
+## Background video
+
+A **Page header** with its title on an image can play a short video behind the title.
+The image shows first, the video plays three times without sound, and the image returns.
+Visitors can pause it, and some never see it move: those who ask their device for less motion or less data, and those whose browser will not play it.
+So pick the image as if there were no video, and a video that matches it.
+
+- **It is decoration.** Screen readers skip it, so it must not hold words or information that is nowhere else on the page.
+- **No flashing.** Nothing may flash more than three times in a second, because that can cause seizures. The site cannot check this; you must.
+- **Make the end meet the beginning.** It plays three times in a row, and a jump shows.
+
+Upload the video in the Media section.
+The site reads the file and refuses it, saying why, unless all of these hold:
+
+| Limit | If your file breaks it |
+|---|---|
+| MP4 with H.264 video and nothing else | Export it again as "MP4, H.264". A MOV or WebM file is refused even if renamed |
+| At most 4 MB | Lower the bitrate or the size in pixels |
+| At most 20 seconds | Trim it. An exact 20 seconds at 29.97 frames a second is 600 frames and lasts 20.02 seconds, which is too long; leave out the last few frames |
+| At most 1920 × 1080 pixels | Export it smaller. A video filmed upright counts as it plays, so 1080 wide and 1920 tall is too tall |
+| No sound track | Remove the track; turning the volume down leaves it in the file |
+| No location | Phones record where a clip was filmed, and the site would publish that. Export a clean copy from a video editor with location turned off |
+
+A video on a page is public, with everything the file holds, such as the names of the device and the software that made it.
+Exporting a clean copy removes most of that.
 
 ## Headings
 

@@ -2,12 +2,15 @@ import { baseUrl, multiSitePort } from '../target.cjs';
 
 /**
  * The page header fixtures (docs/components/page-header.md): centred with every field on a white photograph, the title
- * alone on it, and a hidden title on a patterned one. Each is also checked in every other theme, below.
+ * alone on it, a hidden title on a patterned one, and a background video, as a visitor who asks for reduced motion sees
+ * it: the still image and the control (page-header-video.spec.mjs and visual-states.spec.mjs have the video itself). Each
+ * is also checked in every other theme, below.
  */
 const pageHeaderPages = [
   { name: 'fixture-page-header-on-image', path: '/fixture-page-header-on-image/' },
   { name: 'fixture-page-header-title-only', path: '/fixture-page-header-title-only/' },
   { name: 'fixture-page-header-hidden-title', path: '/fixture-page-header-hidden-title/' },
+  { name: 'fixture-page-header-video', path: '/fixture-page-header-video/', reducedMotion: true },
 ];
 
 // Pages under test: the synthetic seed content (ES-027). Fixture pages exist only in Development and CI.
@@ -85,7 +88,7 @@ for (const theme of otherThemes) {
   pages.push(
     { name: themedName(theme, 'fixture-maximal'), path: themeUrl(theme, '/fixture-maximal/'), theme },
     { name: themedName(theme, 'fixture-form'), path: themeUrl(theme, formPage.path), theme },
-    ...pageHeaderPages.map(({ name, path }) => ({ name: themedName(theme, name), path: themeUrl(theme, path), theme })),
+    ...pageHeaderPages.map((page) => ({ ...page, name: themedName(theme, page.name), path: themeUrl(theme, page.path), theme })),
   );
 }
 

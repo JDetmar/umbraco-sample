@@ -80,17 +80,38 @@ public sealed partial class PublishedBlockSource(IPublishedElement element, ILog
                 continue;
             }
 
-            long? bytes = item.Content.GetProperty("umbracoBytes")?.GetValue() switch
-            {
-                long value => value,
-                int value => value,
-                string text when long.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value) => value,
-                _ => null,
-            };
-            files.Add(new FileModel(link, item.Content.GetProperty("umbracoExtension")?.GetValue() as string, bytes));
+            files.Add(new FileModel(link, Extension(item), Bytes(item)));
         }
 
         return files;
+    }
+
+    // Umbraco records an uploaded file's extension and size in these label properties; seeded media carry them in uSync.
+    private static string? Extension(MediaWithCrops media) => media.Content.GetProperty("umbracoExtension")?.GetValue() as string;
+
+    private static long? Bytes(MediaWithCrops media) => media.Content.GetProperty("umbracoBytes")?.GetValue() switch
+    {
+        long value => value,
+        int value => value,
+        string text when long.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value) => value,
+        _ => null,
+    };
+
+    public PickedVideo? Video(string propertyAlias)
+    {
+        var media = Value(propertyAlias) switch
+        {
+            MediaWithCrops single => single,
+            IEnumerable<MediaWithCrops> many => many.FirstOrDefault(),
+            _ => null,
+        };
+        if (media is not null)
+        {
+            return new PickedVideo(media.Url(), Extension(media), Bytes(media));
+        }
+
+        // The picker's value holds only published media, so an item deleted or in the recycle bin shows in the stored value alone.
+        return element.GetProperty(propertyAlias)?.HasValue() == true ? new PickedVideo(null, null, null) : null;
     }
 
     public DateTimeOffset? Moment(string propertyAlias) => Value(propertyAlias) switch
@@ -295,6 +316,11 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger, Micro
         {
             LogPageHeaderTitleNotHidden(logger, blockKey, pageKey, "hideTitle");
         }
+
+        if (setAside.HasFlag(PageHeaderSetAside.Video))
+        {
+            LogPageHeaderWithoutVideo(logger, blockKey, pageKey, "backgroundVideo");
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Rendered page header {BlockKey} on page {PageKey} as the panel: its {PropertyAlias} puts the title on an image, and it has no image with alt text.")]
@@ -305,6 +331,9 @@ public sealed partial class PageComponents(ILogger<PageComponents> logger, Micro
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Showed the title of page header {BlockKey} on page {PageKey} despite its {PropertyAlias}: a title is hidden only on an image.")]
     private static partial void LogPageHeaderTitleNotHidden(ILogger logger, Guid blockKey, Guid pageKey, string propertyAlias);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Did not render the {PropertyAlias} of page header {BlockKey} on page {PageKey}: it needs a title-on-image layout, an image with alt text and a stored MP4 within the size limit.")]
+    private static partial void LogPageHeaderWithoutVideo(ILogger logger, Guid blockKey, Guid pageKey, string propertyAlias);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Skipped {Count} page header block(s) on page {PageKey}: a page header renders only as the first block.")]
     private static partial void LogMisplacedPageHeader(ILogger logger, int count, Guid pageKey);

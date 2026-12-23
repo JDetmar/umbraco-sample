@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Html;
+using UmbracoSample.Domain.Media;
 
 namespace UmbracoSample.Components;
 
@@ -88,6 +89,27 @@ public enum PageHeaderSetAside
 
     /// <summary>A hidden title without a title-on-image layout and a usable image: the title shows.</summary>
     HideTitle = 4,
+
+    /// <summary>A background video that cannot be used, or that has no image to play over: the header shows without it.</summary>
+    Video = 8,
+}
+
+/// <summary>
+/// The media item picked in a video field, with the facts the back office stored when its file was uploaded. The URL is
+/// null when the item is deleted, in the recycle bin or without a file. Rendering never opens the file (ADR 0039).
+/// </summary>
+public sealed record PickedVideo(string? Url, string? Extension, long? Bytes)
+{
+    /// <summary>
+    /// The URL to play, or null when the site cannot use the video. The upload check already holds every file to the
+    /// limits; this catches an item that was stored before the check, imported around it, or emptied since.
+    /// </summary>
+    public string? UsableUrl =>
+        !string.IsNullOrWhiteSpace(Url)
+        && string.Equals(Extension, "mp4", StringComparison.OrdinalIgnoreCase)
+        && Bytes is > 0 and <= VideoLimits.MaxBytes
+            ? Url
+            : null;
 }
 
 /// <summary>
@@ -112,6 +134,9 @@ public sealed record PageHeaderModel(string? Eyebrow, string? Intro, LinkModel? 
     /// <summary>The image the text sits on; set exactly when <see cref="Layout"/> is a title-on-image layout.</summary>
     public ImageModel? Image { get; private init; }
 
+    /// <summary>The URL of the video that plays over the image; only ever on a title-on-image layout, so it always has an image.</summary>
+    public string? Video { get; private init; }
+
     /// <summary>Whether the title is visually hidden; only ever on a title-on-image layout.</summary>
     public bool HideTitle { get; private init; }
 
@@ -122,10 +147,10 @@ public sealed record PageHeaderModel(string? Eyebrow, string? Intro, LinkModel? 
 
     /// <summary>
     /// The header the editor asked for, as far as it can be drawn: a title-on-image layout without a usable image is the
-    /// panel, the panel shows no image, and a hidden title needs a title-on-image layout. Each choice set aside is in
-    /// <see cref="SetAside"/>.
+    /// panel, the panel shows no image, and a hidden title or a background video needs a title-on-image layout. Each
+    /// choice set aside is in <see cref="SetAside"/>.
     /// </summary>
-    public static PageHeaderModel Create(string? eyebrow, string? intro, LinkModel? link, PageHeaderLayout layout, ImageModel? image, bool hideTitle)
+    public static PageHeaderModel Create(string? eyebrow, string? intro, LinkModel? link, PageHeaderLayout layout, ImageModel? image, PickedVideo? video, bool hideTitle)
     {
         var setAside = PageHeaderSetAside.None;
         if (layout != PageHeaderLayout.Panel && image is null)
@@ -145,7 +170,13 @@ public sealed record PageHeaderModel(string? Eyebrow, string? Intro, LinkModel? 
             setAside |= PageHeaderSetAside.HideTitle;
         }
 
-        return new PageHeaderModel(eyebrow, intro, link) { Layout = layout, Image = image, HideTitle = hideTitle, SetAside = setAside };
+        var videoUrl = layout == PageHeaderLayout.Panel ? null : video?.UsableUrl;
+        if (video is not null && videoUrl is null)
+        {
+            setAside |= PageHeaderSetAside.Video;
+        }
+
+        return new PageHeaderModel(eyebrow, intro, link) { Layout = layout, Image = image, Video = videoUrl, HideTitle = hideTitle, SetAside = setAside };
     }
 }
 

@@ -24,8 +24,9 @@ test('the generic families the stylesheets fall back to render bold as bold', as
   }
 });
 
-for (const { name, path, theme } of pages) {
+for (const { name, path, theme, reducedMotion } of pages) {
   test(`${name} looks as approved`, async ({ page }) => {
+    if (reducedMotion) await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(path);
     await expectTheme(page, theme ?? flagshipTheme);
     // Lazy images below the fold may not have loaded when a full-page screenshot is taken, and an image without

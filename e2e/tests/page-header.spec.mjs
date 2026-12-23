@@ -3,80 +3,13 @@
 // colour the browser actually paints over the all-white photograph, the worst case for light text, against the title's
 // colour; the title's size; the banner covering its text on a phone; the hidden title; and the link's focus ring.
 // frontend/test/tokens.test.mjs proves the same pairs from the tokens over every photograph; this proves the page uses them.
-import { expect, expectTheme, test } from './fixtures.mjs';
-import { themes, themeUrl } from './pages.mjs';
+import { expect, test } from './fixtures.mjs';
+import { contrast, emptyPointOf, hexOf, openBanner as open, paintedAt, rgbOf } from './banner.mjs';
+import { themes } from './pages.mjs';
 
 const onImage = { path: '/fixture-page-header-on-image/', minimum: 4.5, opacity: '--scrim-text' };
 const titleOnly = { path: '/fixture-page-header-title-only/', minimum: 3, opacity: '--scrim-title' };
 const hiddenTitle = '/fixture-page-header-hidden-title/';
-
-// WCAG 2.2 relative luminance and contrast of 8-bit sRGB colours, as the success criteria define them.
-const luminance = (rgb) => {
-  const [r, g, b] = rgb.map((v) => v / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contrast = (a, b) => {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (light + 0.05) / (dark + 0.05);
-};
-// An opaque sRGB colour as getComputedStyle serializes it: rgb(r, g, b); rgba(...) means alpha < 1.
-const rgbOf = (css) => {
-  const match = css.trim().match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/);
-  if (!match) throw new Error(`not an opaque rgb colour: ${css}`);
-  return match.slice(1).map(Number);
-};
-// An opaque colour token as the stylesheet carries it: #rrggbb, or #rgb where the minifier shortened it.
-const hexOf = (value) => {
-  const match = value.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-  if (!match) throw new Error(`not an opaque hex colour: ${value}`);
-  const hex = match[1];
-  const pairs = hex.length === 3 ? [...hex].map((digit) => digit + digit) : hex.match(/../g);
-  return pairs.map((pair) => parseInt(pair, 16));
-};
-
-/** The colour the browser painted at one point of the window, read from a screenshot of that point. */
-async function paintedAt(page, x, y) {
-  const png = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
-  // Decoded in a blank page, which no content security policy governs, so the site's own policy stays as it is.
-  const blank = await page.context().newPage();
-  try {
-    return await blank.evaluate(async (data) => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${data}`;
-      await image.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = 1;
-      canvas.height = 1;
-      const context = canvas.getContext('2d');
-      context.drawImage(image, 0, 0, 1, 1, 0, 0, 1, 1);
-      return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
-    }, png.toString('base64'));
-  } finally {
-    await blank.close();
-  }
-}
-
-/**
- * Opens a fixture in a theme with every image decoded, so the banner shows its photograph and not the scrim colour.
- * A photograph that failed to load would leave the scrim colour behind the text, which passes any contrast check, so
- * the banner's photograph must have loaded.
- */
-async function open(page, theme, path) {
-  await page.goto(themeUrl(theme, path));
-  await expectTheme(page, theme);
-  await page.evaluate(() => Promise.all([...document.images].map((img) => img.decode().catch(() => undefined))));
-  const loaded = await page.locator('.c-page-header__image').evaluate((img) => img.complete && img.naturalWidth > 0);
-  expect(loaded, 'the banner photograph loaded').toBe(true);
-  const banner = page.locator('.c-page-header');
-  await banner.scrollIntoViewIfNeeded();
-  return banner;
-}
-
-/** A point of the banner with no text over it: the middle of its bottom padding, below every line of text. */
-async function emptyPointOf(banner) {
-  const box = await banner.boundingBox();
-  return [Math.round(box.x + box.width / 2), Math.round(box.y + box.height - 12)];
-}
 
 for (const theme of themes) {
   test.describe(`the page header on an image (${theme})`, () => {

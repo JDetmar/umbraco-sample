@@ -333,7 +333,7 @@ The chrome is where brands legitimately differ in shape, such as the wordmark's 
 
 | Check | Covers | Where |
 |---|---|---|
-| Contrast | Every pair the shared stylesheets use, plus each theme's own pairs, for every theme; text on an image over every photograph from black to white ("Text on an image"), and as painted over a white photograph | `frontend/test/tokens.test.mjs`; `e2e/tests/page-header.spec.mjs` |
+| Contrast | Every pair the shared stylesheets use, plus each theme's own pairs, for every theme; text on an image over every photograph from black to white ("Text on an image"), and as painted over a white photograph and a white video | `frontend/test/tokens.test.mjs`; `e2e/tests/page-header.spec.mjs`, `e2e/tests/page-header-video.spec.mjs` |
 | Tokens in use | Every custom property a bundle reads without a fallback is defined in that bundle | `frontend/test/tokens.test.mjs` |
 | Raw colours | No colour outside the tokens in any theme's bundle | `frontend/test/tokens.test.mjs`, `frontend/scripts/colour-policy.mjs` |
 | Coverage | Every colour a bundle uses as text or background is in one of its pairs, and every colour used as text has a 4.5:1 text pair | `frontend/test/tokens.test.mjs` |
@@ -363,8 +363,8 @@ Because of them, the flagship runs locally and in CI with `Site:Hostnames` confi
 
 In each of those themes the e2e suite:
 
-- scans and screenshots `/fixture-maximal/`, which holds every page block, `/fixture-form/` and the page header's three title-on-image fixtures, whose overlay and text colours are the theme's, at both viewport sizes;
-- checks the page header's text against the colour painted over a white photograph, its title's size, its hidden title and its link's focus ring (`page-header.spec.mjs`);
+- scans and screenshots `/fixture-maximal/`, which holds every page block, `/fixture-form/` and the page header's title-on-image fixtures, whose overlay and text colours are the theme's, at both viewport sizes;
+- checks the page header's text against the colour painted over a white photograph, its title's size, its hidden title and its link's focus ring (`page-header.spec.mjs`), and the same text and the video's control over a playing video (`page-header-video.spec.mjs`);
 - repeats each state baseline (`visual-states.spec.mjs`), because a theme changes the colours of open items, focus rings and errors;
 - scans one page of every other template, without a baseline: home, the minimal fixture, the not-found page, the article listing (plain and filtered), an article, leadership, a bio, the office finder, an office, a landing, service and industry page, and search with and without results. These hold the components that are not page blocks, such as listing filters and paging, people, offices and search results.
 

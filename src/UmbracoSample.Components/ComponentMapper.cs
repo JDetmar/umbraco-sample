@@ -44,6 +44,9 @@ public interface IBlockSource
     /// </summary>
     ImageModel? Image(string propertyAlias, int width = ImageModel.DefaultWidth, IReadOnlyList<int>? srcSetWidths = null);
 
+    /// <summary>The video picked in a media property, whether or not it can be used; null when nothing is picked.</summary>
+    PickedVideo? Video(string propertyAlias);
+
     IReadOnlyList<IBlockSource> Blocks(string propertyAlias);
 }
 
@@ -168,6 +171,7 @@ public static partial class ComponentMapper
             block.Link("link"),
             LayoutOf(block.Text("layout")),
             block.Image("image", ImageModel.DefaultWidth, PageHeaderModel.ImageWidths),
+            block.Video("backgroundVideo"),
             block.Flag("hideTitle"));
 
     /// <summary>The layout comes from a fixed list in the back office; anything else, or nothing, is the panel.</summary>

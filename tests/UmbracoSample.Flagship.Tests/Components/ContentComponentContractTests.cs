@@ -1,5 +1,7 @@
+using System.Xml.Linq;
 using Shouldly;
 using UmbracoSample.Components;
+using UmbracoSample.Domain.Media;
 
 namespace UmbracoSample.Flagship.Tests.Components;
 
@@ -16,6 +18,7 @@ public sealed class ContentComponentContractTests
     private const string Markup = "<p>Some <strong>text</strong>.</p>";
 
     private static readonly ImageModel Photograph = new("/media/photo.png?width=1600", "A described photograph", 1600, 900, "/media/photo.png?width=400 400w");
+    private static readonly PickedVideo Clip = new("/media/clip.mp4", "mp4", 1000);
 
     [Fact]
     public void Page_header_minimal_is_the_panel_around_the_title_alone()
@@ -134,6 +137,72 @@ public sealed class ContentComponentContractTests
         header.Layout.ShouldBe(PageHeaderLayout.Panel);
         header.Image.ShouldBeNull();
         header.SetAside.ShouldBe(setAside);
+    }
+
+    [Theory]
+    [InlineData("Title on image, start", false)]
+    [InlineData("Title on image, centred", false)]
+    [InlineData("Title on image, centred", true)]
+    public void Page_header_on_an_image_carries_its_video(string stored, bool hideTitle)
+    {
+        var header = Map(ComponentMapper.PageHeaderAlias, ("layout", stored), ("image", Photograph), ("backgroundVideo", Clip), ("hideTitle", hideTitle)).ShouldBeOfType<PageHeaderModel>();
+
+        header.Video.ShouldBe("/media/clip.mp4");
+        header.Image.ShouldBe(Photograph);
+        header.HideTitle.ShouldBe(hideTitle);
+        header.SetAside.ShouldBe(PageHeaderSetAside.None);
+    }
+
+    [Theory]
+    [InlineData("Panel", false, PageHeaderSetAside.Video)]
+    [InlineData("Panel", true, PageHeaderSetAside.Video | PageHeaderSetAside.Image)]
+    [InlineData("Title on image, start", false, PageHeaderSetAside.Video | PageHeaderSetAside.Layout)]
+    public void Page_header_without_an_image_to_play_over_sets_its_video_aside(string stored, bool withImage, PageHeaderSetAside setAside)
+    {
+        var block = new FakeBlockSource(ComponentMapper.PageHeaderAlias).With("layout", stored).With("backgroundVideo", Clip);
+        if (withImage)
+        {
+            block.With("image", Photograph);
+        }
+
+        var header = ComponentMapper.Map(block).ShouldBeOfType<PageHeaderModel>();
+
+        header.Layout.ShouldBe(PageHeaderLayout.Panel);
+        header.Video.ShouldBeNull();
+        header.SetAside.ShouldBe(setAside);
+    }
+
+    /// <summary>What the back office stored about the file decides; the first row is an item deleted or in the recycle bin.</summary>
+    [Theory]
+    [InlineData(null, null, null, false)]
+    [InlineData("", "mp4", 1000L, false)]
+    [InlineData("/media/clip.webm", "webm", 1000L, false)]
+    [InlineData("/media/clip", null, 1000L, false)]
+    [InlineData("/media/clip.mp4", "mp4", null, false)]
+    [InlineData("/media/clip.mp4", "mp4", 0L, false)]
+    [InlineData("/media/clip.mp4", "mp4", VideoLimits.MaxBytes + 1L, false)]
+    [InlineData("/media/clip.mp4", "mp4", (long)VideoLimits.MaxBytes, true)]
+    [InlineData("/media/clip.MP4", "MP4", 1L, true)]
+    public void Page_header_keeps_its_image_and_plays_only_a_stored_mp4_within_the_size_limit(string? url, string? extension, long? bytes, bool plays)
+    {
+        var header = Map(ComponentMapper.PageHeaderAlias, ("layout", "Title on image, start"), ("image", Photograph), ("backgroundVideo", new PickedVideo(url, extension, bytes)))
+            .ShouldBeOfType<PageHeaderModel>();
+
+        header.Layout.ShouldBe(PageHeaderLayout.ImageStart);
+        header.Image.ShouldBe(Photograph);
+        header.Video.ShouldBe(plays ? url : null);
+        header.SetAside.ShouldBe(plays ? PageHeaderSetAside.None : PageHeaderSetAside.Video);
+    }
+
+    /// <summary>The field's help is the only place an editor meets the limits before an upload is refused.</summary>
+    [Fact]
+    public void The_background_video_help_text_states_the_limits()
+    {
+        var type = XDocument.Load(Path.Join(RepositoryRoot(), "src", "UmbracoSample.Schema", "uSync", "Root", "ContentTypes", "pageheaderblock.config"));
+
+        var help = type.Descendants("GenericProperty").Single(property => property.Element("Alias")?.Value == "backgroundVideo").Element("Description")!.Value;
+
+        help.ShouldContain($"at most {VideoLimits.MaxBytes / 1024 / 1024} MB, {VideoLimits.MaxSeconds} seconds and {VideoLimits.MaxWidth} × {VideoLimits.MaxHeight}, with no sound and no location metadata");
     }
 
     [Fact]
@@ -396,4 +465,15 @@ public sealed class ContentComponentContractTests
     private static List<IBlockSource> Figures(params IBlockSource[] figures) => [.. figures];
 
     private static List<LinkModel> Links(params LinkModel[] links) => [.. links];
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Join(directory.FullName, "UmbracoSample.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new DirectoryNotFoundException("Could not find UmbracoSample.slnx above the test output.");
+    }
 }

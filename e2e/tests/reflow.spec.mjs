@@ -3,19 +3,21 @@
 // tracking and its chrome rules change how wide a line or a header is. So it is checked in every theme, on the page
 // with every page block, the form and the home page with its full header. A table may scroll inside its own box (a
 // two-dimensional layout is exempt), but the page itself may not. The page header centred on an image, with the longest
-// text, is checked too, and every text box of its banner must lie on its image (docs/components/page-header.md). It runs
+// text, is checked too, with and without a background video, and every text box of its banner must lie on its image
+// (docs/components/page-header.md); page-header-video.spec.mjs keeps the video's control clear of the text. It runs
 // with the seeded content and the e2e image's fonts, which stand in for every theme's named fonts but harbour's; headings
 // break long words (base.css), so a wider font on a device does not push the page sideways either.
 import { expect, expectTheme, test } from './fixtures.mjs';
+import { textBoxesOf } from './banner.mjs';
 import { formPage, themes, themeUrl } from './pages.mjs';
 
-const onImage = '/fixture-page-header-on-image/';
+const onImage = ['/fixture-page-header-on-image/', '/fixture-page-header-video-white/'];
 
 test.use({ viewport: { width: 320, height: 640 } });
 test.skip(({ isMobile }) => isMobile, 'the viewport is set here, so the desktop project alone runs it');
 
 for (const theme of themes) {
-  for (const path of ['/', '/fixture-maximal/', formPage.path, onImage]) {
+  for (const path of ['/', '/fixture-maximal/', formPage.path, ...onImage]) {
     test(`${path} reflows at 320 pixels wide without scrolling sideways (${theme})`, async ({ page }) => {
       await page.goto(themeUrl(theme, path));
       await expectTheme(page, theme);
@@ -41,24 +43,15 @@ for (const theme of themes) {
       expect(overflow.hidden, 'the page hides sideways overflow').toBe(false);
       expect(overflow.scrollWidth, `the page scrolls sideways; widest elements: ${overflow.wide.join(', ')}`).toBeLessThanOrEqual(overflow.width);
 
-      if (path === onImage) {
-        const outside = await page.locator('.c-page-header').evaluate((banner) => {
-          const image = banner.querySelector('.c-page-header__image').getBoundingClientRect();
-          // Painted text only: a visually hidden note, such as "(opens in a new tab)", is clipped to nothing, but its
-          // line box still reaches past the edge.
-          const walker = document.createTreeWalker(banner.querySelector('.c-page-header__body'), NodeFilter.SHOW_TEXT);
-          const boxes = [];
-          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            if (node.parentElement.closest('.visually-hidden')) continue;
-            const range = document.createRange();
-            range.selectNodeContents(node);
-            boxes.push(...range.getClientRects());
-          }
-          return boxes
-            .filter((box) => box.width > 0 && box.height > 0)
-            .filter((box) => box.left < image.left - 0.5 || box.right > image.right + 0.5 || box.top < image.top - 0.5 || box.bottom > image.bottom + 0.5)
-            .map((box) => `${Math.round(box.left)},${Math.round(box.top)} ${Math.round(box.width)}×${Math.round(box.height)}`);
+      if (onImage.includes(path)) {
+        const banner = page.locator('.c-page-header');
+        const image = await banner.locator('.c-page-header__image').evaluate((img) => {
+          const { left, top, right, bottom } = img.getBoundingClientRect();
+          return { left, top, right, bottom };
         });
+        const text = await banner.evaluate(textBoxesOf);
+        expect(text.length).toBeGreaterThan(0);
+        const outside = text.filter((box) => box.left < image.left - 0.5 || box.right > image.right + 0.5 || box.top < image.top - 0.5 || box.bottom > image.bottom + 0.5);
         expect(outside, 'text boxes of the banner that are not on its image').toEqual([]);
       }
     });

@@ -140,6 +140,7 @@ export function build(schemaRoot) {
   const doc = (name, k) => ({ name, target: null, type: 'document', unique: k, udi: udi(k), url: null, queryString: null });
   const docs = (...links) => links.map(([name, k]) => doc(name, k));
   const image = (owner, path) => [{ key: key(`${owner}/image/${path}`), mediaKey: key(`media/${path}`), mediaTypeAlias: 'Image', crops: [], focalPoint: null }];
+  const backgroundVideo = (owner, path) => [{ ...image(owner, path)[0], mediaTypeAlias: 'umbracoMediaVideo' }];
   const file = (owner, path, type = 'File') => ({ key: key(`${owner}/file/${path}`), mediaKey: key(`media/${path}`), mediaTypeAlias: type, crops: [], focalPoint: null });
 
   // Content nodes. Properties are written in alias order, as uSync does.
@@ -202,7 +203,7 @@ ${xml}  </Properties>
 </Media>`);
   };
 
-  return { files, blockList, nested, rich, external, doc, docs, image, file, content, gov, mediaItem, types };
+  return { files, blockList, nested, rich, external, doc, docs, image, backgroundVideo, file, content, gov, mediaItem, types };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -295,7 +296,7 @@ const sample = (path) => `sample/${path}`;
 /** Every sample file, by path under the uSync folder. */
 export function sampleFiles(schemaRoot) {
   const g = build(schemaRoot);
-  const { content, gov, blockList, nested, rich, external, doc, docs, image, file, mediaItem } = g;
+  const { content, gov, blockList, nested, rich, external, doc, docs, image, backgroundVideo, file, mediaItem } = g;
 
   // ---- Media ----
   const heroAlt = 'Abstract arcs, dots and a copper wave on dark green';
@@ -313,7 +314,7 @@ export function sampleFiles(schemaRoot) {
   mediaItem(sample('annual-review.pdf'), 'Annual review', sizes['sample/annual-review.pdf'], 60);
   mediaItem(sample('fact-sheet.txt'), 'Fact sheet', sizes['sample/fact-sheet.txt'], 61);
 
-  // No page shows it yet; the post-deployment smoke test asks for it (scripts/smoke.sh).
+  // The Sustainability page header plays it, and the post-deployment smoke test asks for it (scripts/smoke.sh).
   const video = sample(`${SAMPLE_VERSION}/background.mp4`);
   mediaItem(video, 'Background video', sizes[video], 62, 'umbracoMediaVideo');
 
@@ -452,8 +453,9 @@ export function sampleFiles(schemaRoot) {
     content({ file: `sample-${slug(title)}`, k: keyName, title, parent, parentName, path: path ?? `/Home/${pascal(title)}`, level, sort, type, template, props: { ...gov, hideFromSearch: '', hideFromSitemap: '', title, metaDescription: '', blocks: blockList(slug(title), blocks), ...extra } });
 
   simple(keys.sustainability, 'Sustainability', 22, [
-    ['pageHeaderBlock', { eyebrow: 'Our commitments', intro: 'How Example Advisory Group reduces its own footprint and helps clients do the same.' }],
-    ['mediaTextBlock', { image: image('sustainability', sample('hero-sustainability.png')), imagePosition: ['Right'], heading: 'Our own footprint', text: rich('<p>We measure our travel, offices and suppliers each year and publish the results. The figures on this page are invented.</p>') }],
+    // The sample site's one background video, so the player can be seen, and checked on a phone, wherever sample content is published.
+    ['pageHeaderBlock', { eyebrow: 'Our commitments', intro: 'How Example Advisory Group reduces its own footprint and helps clients do the same.', layout: ['Title on image, start'], image: image('sustainability-header', sample('hero-sustainability.png')), backgroundVideo: backgroundVideo('sustainability-header', video) }],
+    ['mediaTextBlock', { image: image('sustainability', sample('card-2.png')), imagePosition: ['Right'], heading: 'Our own footprint', text: rich('<p>We measure our travel, offices and suppliers each year and publish the results. The figures on this page are invented.</p>') }],
     ['keyFiguresBlock', { heading: 'Progress so far', figures: nested(['keyFigureItem', { value: '40%', label: 'less business travel than five years ago' }], ['keyFigureItem', { value: '100%', label: 'renewable electricity in our offices' }], ['keyFigureItem', { value: '3', label: 'annual reports published' }], ['keyFigureItem', { value: '12', label: 'community partners' }]) }],
     ['accordionBlock', { heading: 'Common questions', faqMode: 1, items: nested(['accordionItem', { summary: 'Do you publish your targets?', text: rich('<p>Yes, every year in our annual review.</p>') }], ['accordionItem', { summary: 'Do you advise on sustainability?', text: rich('<p>Yes, through both of our business lines.</p>') }]) }],
   ]);
