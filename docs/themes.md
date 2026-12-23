@@ -22,7 +22,7 @@ There are four themes:
 | Path | Contents |
 |---|---|
 | `frontend/tokens/base/` | Tokens every theme shares: spacing, sizes, measures, focus ring size, motion and the type scale. A theme never redefines one; `tokens.test.mjs` fails if it does, because the build would let it win without a warning |
-| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour (`color.on-image` and `color.scrim` included), the strength of the overlay under text on an image (`scrim.json`, see "Text on an image"), its shape (corner radii and the call to action's side inset, `shape.json`), the body and heading font families, the heading weight and h1 tracking, the case and tracking of headings and buttons and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens apart from `mark.*`, which only themes with a mark need; `tokens.test.mjs` checks it |
+| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour (`color.on-image` and `color.scrim` included), the strength of the overlay under text on an image (`scrim.json`, see "Text on an image"), its shape (corner radii and the call to action's side inset, `shape.json`), the body and heading font families, the heading weight and h1 tracking, the case and tracking of headings, buttons and the key-figure labels and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens apart from `mark.*`, which only themes with a mark need; `tokens.test.mjs` checks it |
 | `frontend/src/shared.css` | The shared stylesheets: base styles, the shared patterns (`patterns.css`: buttons, eyebrows, drawn link underlines, cards and bands), the site chrome and one file per component. They use only custom properties |
 | `frontend/src/themes/<name>/site.css` | The theme's bundle entry: its tokens, then `shared.css`, then its `theme.css` |
 | `frontend/src/themes/<name>/theme.css` | Rules only this theme has: site chrome only, at most 1.5 KB gzipped (see below) |
@@ -45,9 +45,10 @@ The names describe a role, not a hue, so each theme can fill them:
 | `color.brand` | Headings, the wordmark, outline buttons and the current page in pagination | Spruce |
 | `color.accent`, `color.on-accent` | Primary buttons, with their text in on-accent; accent rules and chevrons | Copper, white |
 | `color.cta.band`, `color.cta.text`, `color.cta.heading`, `color.cta.button`, `color.cta.on-button` | The call to action: its band, its text and focus ring, its heading, and its button and the button's text. The four themes alias them to an accent band with a light button (accent, on-accent, on-accent, on-accent, brand); a theme may instead make it a section in the page colour with its primary button | Copper band, white text, white button with spruce text |
+| `color.figures.band`, `color.figures.text`, `color.figures.focus`, `color.figures.label`, `color.figures.rule` | The key figures: their band, the heading and figures, the focus ring, the labels, and the rule above each figure. The four themes alias them to the inverse band (inverse, on-inverse, focus-inverse, on-inverse-muted, inverse-accent); a theme may instead make the band light or the page colour. The rule is decoration and has no contrast pair | Spruce band, white text, brass ring and rule, pale spruce labels |
 | `color.accent-ink` | Eyebrow labels and navigation group headings | Copper ink |
 | `color.inverse`, `color.on-inverse`, `color.on-inverse-muted` | The header call-to-action pill, a theme's dark bands, and the text on them | Spruce, white, pale spruce |
-| `color.inverse-accent` | Eyebrows and the key-figure rule on inverse bands, and spruce's notice link; other links on inverse bands use `color.on-inverse` | Brass |
+| `color.inverse-accent` | Eyebrows on inverse bands, and spruce's notice link; other links on inverse bands use `color.on-inverse` | Brass |
 | `color.inverse-line` | Dividers on dark bands | Brand-strong spruce |
 | `color.focus`, `color.focus-inverse` | Focus ring on light and on dark bands | Copper, brass |
 | `color.error` | Form error text, the error summary edge and invalid field borders | Copper ink |
@@ -108,6 +109,7 @@ Beyond colours, a theme sets how its components are shaped and how its headings 
 | `inset.cta` | The call to action's inner padding at the sides; 0 aligns a call to action in the page colour with the text around it | `space.l` |
 | `font.case.heading`, `font.letter-spacing.heading` | Case and tracking of `h1` to `h3` (`h1` keeps `font.letter-spacing.display`) | none, normal |
 | `font.case.button`, `font.letter-spacing.button`, `font.size.button`, `font.weight.button` | Case, tracking, size and weight of the button pattern in `patterns.css`: the hero and call-to-action links and the form and filter submits. The header's call to action and menu control and the search submit keep their own type | none, normal, 1em, the heading weight |
+| `font.case.figure-label`, `font.letter-spacing.figure-label` | Case and tracking of the key-figure labels | none, normal |
 
 The values the four themes use are the ones these roles had before the tokens existed.
 
@@ -238,9 +240,9 @@ Every rule is inside `@media print`, so no screen style changes.
 `!important` is allowed in that file only, where a more specific screen rule would win otherwise (an open menu, a tab panel that is not selected).
 
 - **Hidden on paper:** the skip link, the notice, the utility links, the Menu control, the main navigation, the search form, the breadcrumbs, the in-page navigation, the tab list, the lead form and the filter forms. The wordmark, the footer and the content print.
-- **Dark bands print as body text on the page background.** A `:root` rule inside `@media print` points the band tokens (`color.inverse`, `color.cta-band`) at `color.background`, and their text tokens (`color.on-inverse`, `color.on-inverse-muted`, `color.inverse-accent`, `color.cta-text`, `color.cta-heading`, `color.cta-button`) at `color.text`.
+- **Dark bands print as body text on the page background.** A `:root` rule inside `@media print` points the band tokens (`color.inverse`, `color.cta-band`, `color.figures.band`) at `color.background`, and their text tokens (`color.on-inverse`, `color.on-inverse-muted`, `color.inverse-accent`, `color.cta-text`, `color.cta-heading`, `color.cta-button`, `color.figures.text`, `color.figures.label`, `color.figures.rule`) at `color.text`; `color.figures.focus` takes `color.focus`, the ring for a light ground.
   It changes tokens, not selectors, because each theme's `theme.css` loads after the shared styles and sets its notice and footer bands from these tokens; a selector here would lose to it.
-  A theme's dark band must therefore use the inverse tokens, as every `theme.css` band does, for print to turn it light.
+  Dark bands use colour tokens that the print rule maps to the page background and body text: a theme's dark band must therefore use the inverse tokens, as every `theme.css` band does, for print to turn it light.
 - **Buttons** and a listing's current page print as body text on the page background, with their border.
 - **A page header with its title on an image** prints its photograph and scrim (`print-color-adjust: exact`), so the title stays readable on the colours tested for screen.
 - **Breaks:** none right after a heading, or inside a table row or a card.

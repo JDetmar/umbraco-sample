@@ -2,11 +2,13 @@
   "font": {
     "case": {
       "heading": { "$value": "none" },
-      "button": { "$value": "none" }
+      "button": { "$value": "none" },
+      "figure-label": { "$value": "none" }
     },
     "letter-spacing": {
       "heading": { "$value": "normal" },
-      "button": { "$value": "normal" }
+      "button": { "$value": "normal" },
+      "figure-label": { "$value": "normal" }
     },
     "size": {
       "button": { "$value": "1em", "$description": "The size of the text around the button." }

@@ -92,6 +92,14 @@
       "button": { "$value": "{color.on-accent}" },
       "on-button": { "$value": "{color.brand}" }
     },
+    "figures": {
+      "$description": "The key figures (docs/components/key-figures.md): a band of large figures over a rule, with a label under each.",
+      "band": { "$value": "{color.inverse}" },
+      "text": { "$value": "{color.on-inverse}", "$description": "The heading and the figures." },
+      "focus": { "$value": "{color.focus-inverse}" },
+      "label": { "$value": "{color.on-inverse-muted}" },
+      "rule": { "$value": "{color.inverse-accent}", "$description": "The rule above each figure: decoration, with no contrast pair." }
+    },
     "callout": {
       "info": {
         "$value": "{color.link}"
