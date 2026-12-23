@@ -75,6 +75,9 @@ The rest of the suite stays on Chromium.
 If none of them plays it, adding a browser that does, such as Playwright's `chrome` channel, changes the e2e image and is proposed to the owner as a dependency (ES-015) before the video journeys are written.
 The journeys for reduced motion, save-data, no script and decode failure do not need playback and run in every case.
 
+**Result** (2026-12-23): all three browsers in the pinned image play the seed video, so the video journeys run in Chromium with the rest of the suite, and no dependency is needed.
+Chromium 161, Firefox 162 and WebKit 27.2 each answered `probably`, reported 160 × 90 and 2 seconds, fired `playing` and then `ended` with `currentTime` at 2, and drew a frame to a canvas.
+
 ## R4. Seed and test videos without a new tool
 
 **Decision**: a new script, `scripts/seed-video.mjs`, writes the MP4 files with Node's standard library only, as `scripts/seed-images.mjs` writes the PNG files.
