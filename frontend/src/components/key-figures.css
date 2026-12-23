@@ -1,6 +1,19 @@
-/* docs/components/key-figures.md. An inverse band (src/patterns.css): large serif figures over an accent rule. */
+/* docs/components/key-figures.md. A band in the theme's key-figures colours (color.figures.*, docs/themes.md): large
+   serif figures over a rule, each with a label in the theme's figure-label case and tracking. */
 .c-key-figures {
   margin-block: var(--space-xl);
+  padding: var(--space-l-plus) var(--space-l);
+  border-radius: var(--radius-band);
+  background: var(--color-figures-band);
+  color: var(--color-figures-text);
+}
+
+.c-key-figures :is(h1, h2, h3) {
+  color: var(--color-figures-text);
+}
+
+.c-key-figures :focus-visible {
+  outline-color: var(--color-figures-focus);
 }
 
 .c-key-figures__heading {
@@ -18,7 +31,7 @@
 
 .c-key-figure {
   padding-block-start: var(--space-m);
-  border-block-start: 3px solid var(--color-inverse-accent);
+  border-block-start: 3px solid var(--color-figures-rule);
 }
 
 .c-key-figure__value {
@@ -32,5 +45,7 @@
 .c-key-figure__label {
   display: block;
   margin-block-start: var(--space-s);
-  color: var(--color-on-inverse-muted);
+  color: var(--color-figures-label);
+  letter-spacing: var(--font-letter-spacing-figure-label);
+  text-transform: var(--font-case-figure-label);
 }
