@@ -20,7 +20,7 @@ Use the Makefile targets; CI runs the same ones (ES-052).
 | Fast tests (runs every project and the Node tests, then lists those that failed) | `make test` |
 | Fast validation before handoff (runs every step, skipping only those that need a failed one, then lists each as passed, failed or not run; non-zero if any did not pass) | `make validate` |
 | Integration tests (starts the Aspire stack; needs Docker; reports the sites' coverage under these tests, views included; on a platform where the profiler does not attach to the sites it measures nothing and says so, which fails the job in CI and only warns elsewhere) | `make test-integration` |
-| End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes; it tests the stack this checkout runs, found through the Aspire CLI, and prints it first) | `make e2e` |
+| End-to-end, accessibility (axe) and visual tests against a running site (`make run` first; needs Docker or Podman, `CONTAINER_RUNTIME=podman`; it waits for a stack that is still starting, then for `/health/index`, so a warm site starts at once; afterwards it reports the site module's coverage with Node on the host, from the source map `make frontend` writes; it tests the stack this checkout runs, found through the Aspire CLI, and prints it first) | `make e2e` |
 | Re-approve visual baselines and type records after an intended visual change (against this checkout's stack, as `make e2e`) | `make e2e-update-snapshots` |
 | Lighthouse performance budgets against a running site (same image and stack as `make e2e`) | `make lighthouse` |
 | Check every pinned NuGet version against vendors' GitHub repository advisories, which `make vuln` cannot see (needs network; runs in CI and daily on `main` with `make vuln` and `make frontend-audit`, `.github/workflows/advisories.yml`) | `make vendor-advisories` |
@@ -63,7 +63,8 @@ make e2e
 The CLI prints the dashboard's URL, and the dashboard lists the sites' URLs, `*.localhost` hostnames included.
 `make schema` takes the same argument.
 Without it, the stack takes fixed ports: the sites on 43835 and 43836, and the dashboard on 17059; a second stack started that way fails on those ports.
-`make e2e`, `make e2e-update-snapshots`, `make lighthouse` and `make smoke` find the stack this checkout runs, whichever way it started, by asking the Aspire CLI about this checkout's AppHost (`scripts/local-stack.mjs`); they fail when this checkout runs none, so wait until `make run` has printed the dashboard's URL.
+`make e2e`, `make e2e-update-snapshots`, `make lighthouse` and `make smoke` find the stack this checkout runs, whichever way it started, by asking the Aspire CLI about this checkout's AppHost (`scripts/local-stack.mjs`); they fail at once when this checkout runs none, so wait until `make run` has printed the dashboard's URL.
+From then on they wait up to five minutes for the sites to start, and fail at once when a site, or something it waits for, has stopped.
 They test another stack only when told to: `make smoke URL=<base url>`, or `E2E_BASE_URL` and `E2E_MULTISITE_PORT` together for the e2e and Lighthouse targets, and each run prints the stack it tests first.
 One checkout runs one stack: a second `make run` in the same checkout stops the first, isolated or not.
 Browsers keep cookies per hostname, not per port, so signing in to two stacks' back offices in one browser profile signs one of them out; use a private window or another profile for the second.
