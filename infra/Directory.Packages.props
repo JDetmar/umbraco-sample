@@ -2,7 +2,7 @@
   <!-- Infrastructure packages are pinned here, separate from the site, so the site's build never restores the large Azure provider. -->
   <Import Project="..\Directory.Packages.props" />
   <ItemGroup Label="Infrastructure">
-    <PackageVersion Include="Pulumi" Version="3.122.0" />
+    <PackageVersion Include="Pulumi" Version="3.122.1" />
     <PackageVersion Include="Pulumi.AzureNative" Version="3.32.2" />
     <PackageVersion Include="Pulumi.Command" Version="4.5.0" />
     <!-- The SQL driver the site already uses (via Umbraco), for the database user tool. Keep in step with the site. -->
