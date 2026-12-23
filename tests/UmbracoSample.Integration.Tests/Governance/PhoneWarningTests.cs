@@ -57,12 +57,16 @@ public sealed class PhoneWarningTests(SiteFixture site)
                 warning.ShouldContain($"\"{marker}\"");
             }
 
-            // The governance list logs a line when it is sent; once that line, written after the publish, is captured,
-            // anything the publish logged is captured too.
-            var rows = (await GovernanceList.DownloadAsync(site.Web, session.BackOffice.ExposedCookie, null, Cancel)).Rows;
+            // The governance list logs a line when it is sent, with the request's trace ID. Once this request's line,
+            // written after the publish, is captured, anything the publish logged is captured too. The trace ID is new,
+            // so a replayed line from an earlier download cannot end the wait.
+            var traceId = Guid.NewGuid().ToString("N");
+            var rows = (await GovernanceList.DownloadAsync(site.Web, session.BackOffice.ExposedCookie, null, $"00-{traceId}-{Guid.NewGuid().ToString("N")[..16]}-01", Cancel)).Rows;
             rows.ShouldContain(row => row["Page"] == name);
-            var logs = await siteLogs.UntilAsync($"Governance list sent: {rows.Count} rows");
-            logs.ShouldNotContain(marker, Case.Sensitive, "the site's logs never hold the number");
+            await siteLogs.UntilLineAsync(
+                line => line.Contains("Governance list sent:", StringComparison.Ordinal) && line.Contains(traceId, StringComparison.Ordinal),
+                $"the governance list's line for trace {traceId}");
+            siteLogs.Text.ShouldNotContain(marker, Case.Sensitive, "the site's logs never hold the number");
         }
         finally
         {
