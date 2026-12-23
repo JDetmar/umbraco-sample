@@ -22,7 +22,7 @@ There are four themes:
 | Path | Contents |
 |---|---|
 | `frontend/tokens/base/` | Tokens every theme shares: spacing, sizes, measures, focus ring size, motion and the type scale. A theme never redefines one; `tokens.test.mjs` fails if it does, because the build would let it win without a warning |
-| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour (`color.on-image` and `color.scrim` included), the strength of the overlay under text on an image (`scrim.json`, see "Text on an image"), its shape (corner radii and the call to action's side inset, `shape.json`), the body and heading font families, the heading weight and h1 tracking, the case and tracking of headings, buttons and the key-figure labels, the sizes of `h1` to `h3`, and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens apart from `mark.*`, which only themes with a mark need; `tokens.test.mjs` checks it |
+| `frontend/tokens/themes/<name>/` | The theme's tokens: every colour (`color.on-image` and `color.scrim` included), the strength of the overlay under text on an image (`scrim.json`, see "Text on an image"), its shape (corner radii and the call to action's side inset, `shape.json`), the body and heading font families, the heading weight and h1 tracking, the case and tracking of headings, buttons and the key-figure labels, the sizes of `h1` to `h3`, and the size and weight of button text (`type.json`), the card hover shadow, and any sizes only its own rules use (spruce: the wordmark mark). Every theme sets the same tokens apart from `mark.*`, which only themes with a mark need, and `chrome.*`, lengths that only the theme's own `theme.css` uses, such as header or footer padding or a navigation offset. Each `chrome.*` token is a `dimension`, no shared stylesheet uses one, and the theme's `theme.css` uses each one it defines through `var()`; `tokens.test.mjs` checks all of this |
 | `frontend/src/shared.css` | The shared stylesheets: base styles, the shared patterns (`patterns.css`: buttons, eyebrows, drawn link underlines, cards and bands), the site chrome and one file per component. They use only custom properties |
 | `frontend/src/themes/<name>/site.css` | The theme's bundle entry: its tokens, then `shared.css`, then its `theme.css` |
 | `frontend/src/themes/<name>/theme.css` | Rules only this theme has: site chrome only, at most 1.5 KB gzipped (see below) |
@@ -148,7 +148,7 @@ Per-site entries are keyed by site name, not hostname (ADR 0026), so they can be
 
 ## Adding a theme
 
-1. Add `frontend/tokens/themes/<name>/` with every colour token the shared stylesheets use, the body and heading font tokens, and the shape and type tokens. Copy an existing theme's files as a start: every theme sets the same tokens (apart from `mark.*`), and `tokens.test.mjs` fails until it does.
+1. Add `frontend/tokens/themes/<name>/` with every colour token the shared stylesheets use, the body and heading font tokens, and the shape and type tokens. Copy an existing theme's files as a start: every theme sets the same tokens (apart from `mark.*` and `chrome.*`), and `tokens.test.mjs` fails until it does.
 2. Add `frontend/src/themes/<name>/site.css`, `theme.css` and `icon.svg` (see "The tab icon"); `icons.test.mjs` fails until the icon is there.
 3. Add the theme's own contrast pairs to `themePairs` in `frontend/test/tokens.test.mjs`.
 4. Add the name to `SiteTheme.Known`.
