@@ -24,6 +24,13 @@ Email and phone have visible labels ("Email:", "Phone:") and are links built thr
 - The extension is `ext.`, `ext`, `extension`, `x` or `#`, in any case, then 1 to 7 digits that stand together. Spaces before and after the marker and one comma before it are allowed, so `202 555 0132 ext. 2`, `555-0132, Ext. 2`, `555-0132 X 2` and `555-0132x2` are all kept. The link carries the extension as an RFC 3966 parameter, built only from its digits: `tel:2025550132;ext=2`.
 - Anything else leaves the phone out: no main number (`ext. 2`), two extensions, digits split by a space (`ext. 1 2`), letters after the digits, more than 7 digits, a marker not listed (`ext:`, `extn`), a comma with no marker, two commas, or any other text such as "call me" or a label. No character of the field can add another parameter or a query to the link.
 
+Publishing a page with a phone number that is left out shows a warning in the back office, and the page still publishes (`UnusablePhoneWarning` in `src/UmbracoSample.Components`).
+The warning names the page and quotes the number as written, up to 40 characters; it lists at most five numbers and counts the rest.
+It covers the same four places that use this rule: a contact panel, a contact directory's cards (even one with no name), a person page and an office page.
+An empty field and a number that is kept give no warning.
+Publishing a section with all its pages gives none, like the [missing-owner warning](../editors.md#page-ownership-and-review-dates), and neither does a page published again only because the section above it was.
+The number can be personal data, so it is sent only to the user who published and is never logged.
+
 ## Colours
 
 The panel takes the theme's contact tokens (docs/themes.md): `color.contact.band` for its band, `color.contact.text` for its headings, the contact's name and its other text, `color.contact.muted` for the contact's role and the text paragraph, `color.contact.link` for its links, and `color.contact.focus` for its focus ring.
