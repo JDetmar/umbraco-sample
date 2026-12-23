@@ -41,13 +41,16 @@
                         var item = header.PrimaryNavigation[i];
                         var panelId = $"nav-panel-{i + 1}";
                         // The item that holds this page says so (docs/components/site-chrome.md); Razor leaves out a null attribute.
+                        // Its list item also gets c-nav__item--current, which the stylesheet draws the mark through, so a
+                        // theme can restyle it (docs/themes.md); assistive technology reads aria-current.
                         string? current = item.Current switch
                         {
                             UmbracoSample.Components.NavCurrent.Page => "page",
                             UmbracoSample.Components.NavCurrent.Section => "true",
                             _ => null,
                         };
-                        <li class="c-nav__item">
+                        var itemClass = current is null ? "c-nav__item" : "c-nav__item c-nav__item--current";
+                        <li class="@itemClass">
                             @if (item.Panel is { } panel)
                             {
                                 <a class="c-nav__toggle" href="#@panelId" data-nav-toggle aria-current="@current">@item.Label</a>

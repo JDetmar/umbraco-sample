@@ -69,14 +69,22 @@ public sealed partial class SiteChromeTests(SiteFixture site)
         var section = Between(await GetAsync("/enterprise-advisory/financial-services/"), "<nav class=\"c-nav\"", "</nav>");
         section.ShouldContain("<a class=\"c-nav__toggle\" href=\"#nav-panel-1\" data-nav-toggle aria-current=\"true\">Enterprise advisory</a>");
         CountOf(section, "aria-current").ShouldBe(1);
+        // The item's list item carries the class a theme styles the mark through (docs/themes.md); the panel's own links,
+        // this page among them, never do.
+        section.ShouldMatch("<li class=\"c-nav__item c-nav__item--current\">\\s*<a class=\"c-nav__toggle\" href=\"#nav-panel-1\" data-nav-toggle aria-current=\"true\">Enterprise advisory</a>");
+        CountOf(section, "c-nav__item--current").ShouldBe(1);
 
         // A plain top-level item on its own page is the current page.
         var own = Between(await GetAsync("/sustainability/"), "<nav class=\"c-nav\"", "</nav>");
         own.ShouldMatch("<span class=\"c-nav__link\">\\s*<a href=\"/sustainability/\" aria-current=\"page\">Sustainability</a>");
         CountOf(own, "aria-current").ShouldBe(1);
+        own.ShouldMatch("<li class=\"c-nav__item c-nav__item--current\">\\s*<span class=\"c-nav__link\">\\s*<a href=\"/sustainability/\" aria-current=\"page\">Sustainability</a>");
+        CountOf(own, "c-nav__item--current").ShouldBe(1);
 
         // The site root holds every page, so on the home page nothing is current.
-        Between(await GetAsync("/"), "<nav class=\"c-nav\"", "</nav>").ShouldNotContain("aria-current");
+        var home = Between(await GetAsync("/"), "<nav class=\"c-nav\"", "</nav>");
+        home.ShouldNotContain("aria-current");
+        home.ShouldNotContain("c-nav__item--current");
     }
 
     [Theory]

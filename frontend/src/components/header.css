@@ -105,7 +105,8 @@
 
 /* Top-level items: plain text with a copper rule under the item that is hovered, open or holds the current page. The
    rule is a 2px underline in a colour with at least 3:1 against the header, so the current item is not shown by colour
-   alone, and an underline survives forced colours. */
+   alone, and an underline survives forced colours. The current item is found through c-nav__item--current on its list
+   item rather than aria-current, so a theme can override the mark with a rule of the same weight (docs/themes.md). */
 .c-nav__toggle,
 .c-nav__link > a {
   padding: var(--space-s) 0;
@@ -125,9 +126,9 @@
 
 .c-nav__toggle:hover,
 .c-nav__toggle[aria-expanded='true'],
-.c-nav__toggle[aria-current],
+.c-nav__item--current > .c-nav__toggle,
 .c-nav__link > a:hover,
-.c-nav__link > a[aria-current] {
+.c-nav__item--current > .c-nav__link > a {
   text-decoration-line: underline;
 }
 
@@ -137,8 +138,8 @@
   text-decoration-thickness: 1px;
 }
 
-.c-nav__toggle[aria-current],
-.c-nav__link > a[aria-current] {
+.c-nav__item--current > .c-nav__toggle,
+.c-nav__item--current > .c-nav__link > a {
   color: var(--color-brand);
 }
 

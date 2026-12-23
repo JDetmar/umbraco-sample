@@ -200,6 +200,8 @@ Every selector, nested ones included, must start in a chrome block.
 After that it may go down only to more chrome classes or to bare elements, through descendant or child combinators.
 Sibling combinators (`~`, `+`), `:has()`, id and attribute selectors are refused, because each can reach outside the block.
 `@import` and every other statement at-rule except `@charset` are refused, and the only block at-rules allowed are `@media`, `@supports`, `@container` and `@keyframes`.
+The current top-level navigation item carries `c-nav__item--current` on its list item, and the shared stylesheet draws the mark through it, so a theme restyles or removes the mark with `.c-nav__item--current > .c-nav__toggle` and `.c-nav__item--current > .c-nav__link > a`, at the same weight as the shared rules, rather than through `aria-current`, which it may not select.
+A theme that changes the mark must keep a cue other than colour that survives forced colours, as the shared 2px underline does: an underline or a border, for example, not a background or a colour alone.
 Each `theme.css` is at most 1.5 KB gzipped; spruce's was 556 bytes, comments included, when the cap was set.
 Comments do not count: the size test strips them before it compresses the file, as the built stylesheet does, so a comment that explains a rule never uses up the budget.
 `frontend/test/theme-css.test.mjs` enforces all of this, keeps the list of chrome blocks, and tests each way round the rule that review found.

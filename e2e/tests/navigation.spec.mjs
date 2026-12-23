@@ -21,6 +21,17 @@ async function tabTo(page, locator) {
   await expect(locator).toBeFocused();
 }
 
+/**
+ * Exactly one top-level list item carries c-nav__item--current, the class a theme styles the mark through
+ * (docs/themes.md), and its control is the one marked aria-current. CSS locators: on small screens the items are hidden.
+ */
+async function expectCurrentItem(page, control, current, name) {
+  await expect(page.locator('.c-nav__item--current')).toHaveCount(1);
+  const marked = page.locator(`.c-nav__item--current > ${control}`);
+  await expect(marked).toHaveText(name);
+  await expect(marked).toHaveAttribute('aria-current', current);
+}
+
 test('the item that holds the page says so, before and after the module turns it into a button', async ({ page }) => {
   // CSS locators, not roles: on small screens the navigation is behind the closed Menu, so its items are hidden.
   const toggle = (name) => page.locator('button.c-nav__toggle', { hasText: name });
@@ -30,10 +41,16 @@ test('the item that holds the page says so, before and after the module turns it
   await expect(page.locator('[data-site-header][data-enhanced]')).toHaveCount(1);
   await expect(toggle('Enterprise advisory')).toHaveAttribute('aria-current', 'true');
   await expect(toggle('Workforce solutions')).not.toHaveAttribute('aria-current');
+  await expectCurrentItem(page, 'button.c-nav__toggle', 'true', 'Enterprise advisory');
 
   // A plain top-level link to the page itself is the current page.
   await page.goto('/sustainability/');
   await expect(page.locator('.c-nav__link a', { hasText: 'Sustainability' })).toHaveAttribute('aria-current', 'page');
+  await expectCurrentItem(page, '.c-nav__link > a', 'page', 'Sustainability');
+
+  // On the home page nothing is current.
+  await page.goto('/');
+  await expect(page.locator('.c-nav__item--current')).toHaveCount(0);
 });
 
 test.describe('wide screens', () => {
@@ -194,6 +211,17 @@ test.describe('without script', () => {
     await nav.getByRole('link', { name: 'Enterprise advisory' }).click();
     await panel.getByRole('link', { name: 'Healthcare' }).click();
     await expect(page).toHaveURL(/\/enterprise-advisory\/healthcare\/$/);
+  });
+
+  test('the item that holds the page says so, and its list item carries the class a theme styles', async ({ page }) => {
+    await page.goto('/enterprise-advisory/financial-services/');
+    await expectCurrentItem(page, 'a.c-nav__toggle', 'true', 'Enterprise advisory');
+
+    await page.goto('/sustainability/');
+    await expectCurrentItem(page, '.c-nav__link > a', 'page', 'Sustainability');
+
+    await page.goto('/');
+    await expect(page.locator('.c-nav__item--current')).toHaveCount(0);
   });
 });
 
