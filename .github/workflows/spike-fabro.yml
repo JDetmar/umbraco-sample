@@ -38,4 +38,4 @@ jobs:
       - if: always()
         run: |
           c=$(docker ps -aq --filter label=petri.run | head -n 1); docker inspect "$c" --format 'runtime={{.HostConfig.Runtime}} privileged={{.HostConfig.Privileged}} mem={{.HostConfig.Memory}} user={{.Config.User}}'
-          docker inspect "$c" --format "cpus={{.HostConfig.NanoCpus}} quota={{.HostConfig.CpuQuota}} mem={{.HostConfig.Memory}}"; for f in out.txt fe.log build.log it.log; do echo "== $f"; docker cp "$c:/workspace/$f" - | tar xO | tail -n 45; done; true
+          docker inspect "$c" --format "cpus={{.HostConfig.NanoCpus}} quota={{.HostConfig.CpuQuota}} mem={{.HostConfig.Memory}}"; for f in out.txt fe.log build.log it.log; do echo "== $f"; docker cp "$c:/workspace/$f" - | tar xO | tail -n 45; done; docker cp "$c:/workspace/out.txt" - | tar xO | grep -qx exit=0
