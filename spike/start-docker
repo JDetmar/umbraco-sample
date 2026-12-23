@@ -1,0 +1,5 @@
+#!/bin/sh
+pgrep -x dockerd >/dev/null && exit 0
+setsid dockerd >/tmp/dockerd.log 2>&1 &
+for i in $(seq 60); do docker info >/dev/null 2>&1 && exit 0; sleep 1; done
+tail -n 40 /tmp/dockerd.log; exit 1
