@@ -242,7 +242,7 @@ Domain work is test-first: write the tests, see them fail, then implement (ES-00
 - [x] T056 Run `make validate`, `make test-integration`, and (in PR 3) `make e2e` and `make lighthouse` against this checkout's stack (`make run ISOLATED=1`), verifying every check passes (ES-037)
 - [ ] T057 Complete the manual checks in `specs/20261214-215738-page-header-background-video/quickstart.md` (iPhone Safari inline playback and Low Power Mode, screen reader on the control, back-office upload acceptance/refusal and preview) before closing PR 3 (ES-036)
 - [ ] T058 Open each pull request (PR 2 and PR 3) linking `specs/20261214-215738-page-header-background-video/spec.md`, listing all touched ES clauses and framework IDs with evidence, and obtain an independent review in a separate agent context resolving every finding (ES-028, ES-037)
-- [ ] T059 Set `Status` to `Implemented` with the pull request numbers in `specs/20261214-215738-page-header-background-video/spec.md` in PR 3 only (the pull request that completes the feature)
+- [x] T059 Set `Status` to `Implemented` with the pull request numbers in `specs/20261214-215738-page-header-background-video/spec.md` in PR 3 only (the pull request that completes the feature)
 
 ---
 

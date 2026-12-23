@@ -4,7 +4,9 @@
 
 **Created**: 2026-12-14
 
-**Status**: Approved
+**Status**: Implemented
+
+**Implemented in**: [PR #290](https://github.com/JDetmar/umbraco-sample/pull/290), [PR #293](https://github.com/JDetmar/umbraco-sample/pull/293)
 
 <!--
   Status is one of: Draft, Approved, Implemented.
