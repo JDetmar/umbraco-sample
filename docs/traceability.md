@@ -17,7 +17,7 @@ How to read the status column:
 | ES-004 | Boundaries and intent | not assessed | Component contract tests (`tests/UmbracoSample.Flagship.Tests/Components`). |
 | ES-005 | Determinism | not assessed | Visual baselines on seeded content; Lighthouse performance scores only warn because they vary (`e2e/lighthouserc.cjs`). |
 | ES-006 | Real contracts | deviation | DEV-018. DEV-026 (sites-dev not deployed yet, and no per-site smoke test after a deploy). Integration tests run the real stack through Aspire (`tests/UmbracoSample.Integration.Tests`); each host's image is smoke-tested and both hosts run e2e, axe, visual and Lighthouse in CI. |
-| ES-007 | Hostile inputs | compliant | Generated hostile inputs and a retained corpus for the redirect parser; see the ledger. |
+| ES-007 | Hostile inputs | compliant | Generated hostile inputs and a retained corpus for the redirect parser and the MP4 reader; see the ledger. |
 | ES-008 | Deliberate design feedback | not assessed | |
 | ES-009 | Safety net | not assessed | |
 | ES-010 | Scope | not assessed | |
@@ -33,7 +33,7 @@ How to read the status column:
 | ES-020 | Cohesion and effects | compliant | Domain project with no package references, checked by a test. |
 | ES-021 | State and abstraction | compliant | Redirect rules parsed into precise types (ADR 0009). |
 | ES-022 | Value integrity | not assessed | In progress: the MAP client (`src/UmbracoSample.Leads`) sends every create with the submission's idempotency key, retries only with it, and reconciles a timeout by lookup; contract tests in `tests/UmbracoSample.Leads.Tests` count the creates on every path. Built with the lead form: the render token carries the key across re-renders, and a double submit stores one lead (`LeadFormTests.A_double_submission_creates_one_lead`); awaiting assessment in the ledger. |
-| ES-023 | Threats and authorization | deviation | DEV-017. Threat models 0001 (lead form) and 0002 (Azure environment). |
+| ES-023 | Threats and authorization | deviation | DEV-017. Threat models 0001 (lead form), 0002 (Azure environment) and 0003 (editor-uploaded video). |
 | ES-024 | Credentials | deviation | DEV-001 (admin bypass), DEV-004 (no image-URL signing key), DEV-016 (preview token, closing), DEV-017 (standing deploy identity), DEV-029 (a bare-GUID credential in a uSync file passes the secret scan). Managed identities, Key Vault, OIDC to Azure and Pulumi, no stored cloud secrets. |
 | ES-025 | Sensitive data | deviation | DEV-010 (no HSTS yet), DEV-013 (plain HTTP inside the Container Apps environment). |
 | ES-026 | Boundaries and audit | deviation | DEV-004 (unsigned image URLs), DEV-022 (request host in robots.txt and the sitemap until a domain is set), DEV-007 (rich text not sanitized server-side), DEV-012 (back office outside the strict policy; Umbraco's built-in 404 only where the site's not-found page is missing), DEV-020 (back-office audit kept only in the site database). Site search is limited per client (`SearchRateLimitTests`, `docs/components/search.md`; the ledger records the closed gap under ES-026). |

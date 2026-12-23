@@ -106,6 +106,8 @@ Domain work is test-first: write the tests, see them fail, then implement (ES-00
 - T017: ADR 0031's `SchemaEvolutionPolicyTests`, `schema-declarations.json` and `make schema-surface` are not built yet, so the narrowing needed no declaration.
 - T023: local disk needed no configuration (research R2).
 - T024: the smoke test asks for the sample video, because fixtures are not published to dev (research R2).
+- T025: GOV-04 needed no change, because ADR 0039 was indexed with PR 1.
+- For T053: an export of 600 frames at 29.97 frames a second lasts 20.02 seconds and is refused, so the editor's guide should say to stay under 20 seconds.
 
 **Checkpoint**: PR 2 scope (US4 and US6) is complete and independently testable. After PR 2 merges and deploys to dev, confirm the dev smoke test passes R2 on Blob before starting PR 3.
 

@@ -58,6 +58,7 @@ clauses:
     status: compliant
     evidence:
       - The redirect map is an owned parser of hand-edited input. On every pull request, CsCheck generates thousands of hostile inputs per property. These include separators, dot segments, percent-encodings, non-ASCII, control characters, CSV noise, and chains and loops in many spellings. This is generator-based fuzzing, not coverage-guided fuzzing.
+      - The MP4 reader (ADR 0039) is an owned parser of uploaded files. CsCheck generates hostile box trees, damaged copies of a valid file and random bytes on every pull request (Mp4InspectorTests), and Mp4CorpusTests replays tests/UmbracoSample.Domain.Tests/Media/corpus, each file refused for the reason its name gives.
       - Retained regression cases live in tests/UmbracoSample.Domain.Tests/Redirects/corpus (valid-*.csv must parse, invalid-*.csv must be rejected) and run with the fast tests. The corpus README.md documents how to capture a failing CsCheck seed as a case.
   ES-011:
     status: deviation
@@ -159,6 +160,7 @@ clauses:
         evidence:
           - docs/threat-models/0001-lead-form.md was written and its decisions taken by the owner before any form code; docs/threat-models/0002-azure-environment.md before the first deployment, with owner decisions R1 to R4 recorded in pull requests 15 and 30.
           - Threat model 0002's T11 and boundary 2 were extended to the site search rate limit, which trusts the ingress's X-Forwarded-For entry on every site app without an edge, before its code (issue 223, 2026-12-22).
+          - docs/threat-models/0003-editor-uploaded-video.md was accepted by the owner on 2026-12-22 (pull request 213) before any upload code. Its section 8 lists what building the check changed and the two residuals found then, which wait for the owner.
       - obligation: Identities have the least privilege their job needs
         status: deviation
         deviation: DEV-017
