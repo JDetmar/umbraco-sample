@@ -17,7 +17,7 @@ jobs:
           jq '. + {"default-runtime":"sysbox-runc"}' <(sudo cat /etc/docker/daemon.json) > /tmp/daemon.json; sudo cp /tmp/daemon.json /etc/docker/daemon.json; sudo systemctl restart docker
       - run: docker build -q -t sandbox:spike spike
       - run: |
-          show() { echo "## $1"; sudo du -shx /var/lib/sysbox /var/lib/sysbox/* 2>/dev/null; df -BM --output=used / | tail -n 1; }
+          set +e; show() { echo "## $1"; sudo sh -c 'du -shx /var/lib/sysbox /var/lib/sysbox/*' 2>/dev/null || true; df -BM --output=used / | tail -n 1; }
           show start
           docker run -d --name a -v /workspace sandbox:spike sh -c 'exec sleep infinity'; docker exec a sudo /usr/local/bin/start-docker
           docker exec a docker pull -q mcr.microsoft.com/dotnet/sdk:10.0.405; show "after a pull"
