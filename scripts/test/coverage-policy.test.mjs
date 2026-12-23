@@ -59,6 +59,11 @@ test('a floor on a module with no report fails closed', () => {
   assert.equal(checkFloors([], { Missing: { line: 50 } }).length, 1);
 });
 
+test('a floor on a module with no measured lines fails closed, though another module was measured', () => {
+  const summary = summarise(mergeReports([parseCobertura(report('P', [[1, 1]])), parseCobertura(report('Empty', []))]));
+  assert.deepEqual(checkFloors(summary, { P: { line: 50 }, Empty: { line: 50, branch: 50 } }), ['Empty: no measured lines, but it has a floor.']);
+});
+
 test('something that is not a Cobertura report is refused', () => {
   assert.throws(() => parseCobertura('<html></html>'));
   assert.throws(() => parseCobertura(undefined));

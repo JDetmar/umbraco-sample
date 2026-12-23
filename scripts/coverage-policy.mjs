@@ -132,13 +132,19 @@ export function summarise(packages) {
   });
 }
 
-// floors: { "<package>": { "line": 95, "branch": 90 } }. A floor on a package with no report fails closed.
+// floors: { "<package>": { "line": 95, "branch": 90 } }. A floor on a package with no report, or with no measured line,
+// fails closed: no lines would otherwise read as 100%.
 export function checkFloors(summary, floors) {
   const failures = [];
   for (const [name, floor] of Object.entries(floors ?? {})) {
     const row = summary.find((entry) => entry.name === name);
     if (!row) {
       failures.push(`${name}: no coverage report, but it has a floor.`);
+      continue;
+    }
+
+    if (row.lines === 0) {
+      failures.push(`${name}: no measured lines, but it has a floor.`);
       continue;
     }
 

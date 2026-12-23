@@ -8,7 +8,8 @@ namespace UmbracoSample.Integration.Tests.Governance;
 /// <summary>
 /// Spec US1 scenarios 11 and 12 and SC-009 (FR-020, research R10): publishing one page with no active effective owner
 /// succeeds and the response carries one warning naming it in <c>Umb-Notifications</c>, the header the back office shows
-/// as a notification; a page with an active owner, or a draft saved, gets none; Publish with descendants still succeeds.
+/// as a notification; a page with an active owner, a draft saved, or a page that comes back only because its section was
+/// published again gets none; Publish with descendants still succeeds.
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(GovernanceSequence.Name)]
@@ -99,6 +100,37 @@ public sealed class PublishWarningTests(SiteFixture site)
         finally
         {
             await session.TrashAsync(key, Cancel);
+        }
+    }
+
+    [Fact]
+    public async Task A_page_published_again_with_its_section_is_not_named()
+    {
+        using var session = await SignInAsync(site.Web, site, Cancel);
+        var owner = await session.CreateEditorAsync(Unique("Owner"), Cancel);
+        var section = await session.CreateSectionAsync(Unique("Owner section"), new Dictionary<string, object?> { ["contentOwner"] = owner.ToString() }, Cancel);
+        try
+        {
+            // The child names an account that does not exist, so it has no active owner while its section has one.
+            var child = Guid.NewGuid();
+            var childName = Unique("Ownerless child");
+            using (var created = await session.BackOffice.SendAsync(HttpMethod.Post, "/document/create-and-publish", Page(child, section, childName, Guid.NewGuid()), Cancel))
+            {
+                created.StatusCode.ShouldBe(HttpStatusCode.Created);
+                Warning(created).ShouldContain(childName, Case.Sensitive, "the child itself was published");
+            }
+
+            await session.UnpublishAsync(section, Cancel);
+            using var republished = await session.BackOffice.SendAsync(HttpMethod.Put, $"/document/{section}/publish", new { publishSchedules = new[] { new PublishSchedule() } }, Cancel);
+
+            republished.StatusCode.ShouldBe(HttpStatusCode.OK);
+            Warnings(republished).ShouldBeEmpty("the child comes back only because its section was published");
+            (await GovernanceList.DownloadAsync(site.Web, session.BackOffice.ExposedCookie, null, Cancel)).Rows
+                .ShouldContain(row => row["Page"] == childName, "the child is back on the published site");
+        }
+        finally
+        {
+            await session.TrashAsync(section, Cancel);
         }
     }
 
