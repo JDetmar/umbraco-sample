@@ -228,7 +228,7 @@ Domain work is test-first: write the tests, see them fail, then implement (ES-00
 - T035: `scripts/test/e2e-fixtures.test.mjs` and `ComponentFixtureCoverageTests.cs` needed no change. The sample site's `/sustainability/` got a video too, because fixtures are not published to dev and T057 needs a page a phone can open.
 - T045: the size that a media item records always comes from its file, so the oversize case grows the stored file and saves the item again. A stored file that is not an MP4 is a contract test only (T044).
 - T046: no fixture has a hidden title with a video, so the browser test hides the title-only fixture's title; `PageHeaderFallbackTests` makes the real page.
-- T057: a phone can open the feature only on dev, which PR 3's merge deploys, so the owner's checks on a real iPhone and with a screen reader come after the merge, on the sample site's `/sustainability/`. Until they are recorded, DEV-008 stands; a problem they find is a fix of its own.
+- T057: a phone can open the feature only on dev, which PR 3's merge deploys, so the owner's checks on a real iPhone and with a screen reader come after the merge, on the sample site's `/sustainability/`. Until they are recorded, DEV-008 stands and names them; a problem they find is a fix of its own. The upload part of the quickstart's check 4 is `VideoUploadTests`, and its preview part is in `PageHeaderFallbackTests`.
 
 ---
 

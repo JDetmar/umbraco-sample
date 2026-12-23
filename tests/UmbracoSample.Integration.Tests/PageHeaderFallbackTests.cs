@@ -8,6 +8,7 @@ namespace UmbracoSample.Integration.Tests;
 /// <summary>
 /// The page header's fallbacks (docs/components/page-header.md, "Fallbacks and warnings"): an editor's choice the header
 /// cannot use renders something sensible, and the site logs a warning that names the block, the page and the property.
+/// The last test shows that a header with nothing to set aside previews as it would be published.
 /// Each case is a page made in the back office as an editor would, because only the first block renders a page header.
 /// The pages are published and count in the governance summary while they exist, so these tests run in the governance
 /// collection, one at a time with the tests that read its counts, and each moves its page to the recycle bin.
@@ -147,6 +148,52 @@ public sealed class PageHeaderFallbackTests(SiteFixture site)
         header.All("button.c-page-header__control").ShouldHaveSingleItem();
     }
 
+    /// <summary>
+    /// The back office's preview of a page that was never published shows the video as a visitor would see it. Preview is
+    /// entered as the back office enters it, and the page is asked for by its key with the cookie that answer sets.
+    /// </summary>
+    [Fact]
+    public async Task A_draft_with_a_background_video_shows_it_in_the_preview()
+    {
+        using var session = await SignInAsync(site.Web, site, Cancel);
+        var page = Guid.NewGuid();
+        var name = Unique("Page header preview");
+        var blocks = Blocks(Guid.NewGuid(), [Value("layout", CentredOnImage), Value("image", Media(ImageWithAltText)), Value("backgroundVideo", Media(Video, "umbracoMediaVideo"))]);
+        await session.BackOffice.CallAsync(HttpMethod.Post, "/document", new
+        {
+            id = page,
+            parent = new { id = Seeded.Home },
+            documentType = new { id = Seeded.ContentPageType },
+            template = new { id = Seeded.ContentPageTemplate },
+            values = new[] { Value("title", name), Value("blocks", blocks) },
+            variants = new[] { new DocumentVariant(name) },
+        }, Cancel);
+        try
+        {
+            using (var visitor = await site.Web.GetAsync($"/{page}", Cancel))
+            {
+                visitor.StatusCode.ShouldBe(System.Net.HttpStatusCode.NotFound, "the page is a draft");
+            }
+
+            using var entered = await session.BackOffice.SendAsync(HttpMethod.Post, "/preview", null, Cancel);
+            entered.EnsureSuccessStatusCode();
+            var cookie = entered.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith("UMB_PREVIEW=", StringComparison.Ordinal)).Split(';')[0];
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"/{page}");
+            request.Headers.Add("Cookie", cookie);
+            using var response = await site.Web.SendAsync(request, Cancel);
+            response.EnsureSuccessStatusCode();
+
+            var header = RenderedPage.MainOf(await response.Content.ReadAsStringAsync(Cancel)).Only("c-page-header");
+            header.One("h1").Text().ShouldBe(name);
+            header.One("video").GetAttribute("src").ShouldBe("/media/fixtures/page-header-video.mp4");
+            header.All("button.c-page-header__control").ShouldHaveSingleItem();
+        }
+        finally
+        {
+            await session.TrashAsync(page, Cancel);
+        }
+    }
+
     private static void ShouldHaveNoVideo(IElement header)
     {
         header.All("video, button").ShouldBeEmpty();
@@ -223,13 +270,18 @@ public sealed class PageHeaderFallbackTests(SiteFixture site)
         }
     }
 
-    /// <summary>A page published a moment ago, once the site serves it: a bounded wait on the cache, not a sleep (ES-043).</summary>
+    /// <summary>
+    /// A page published a moment ago, once the site serves it: a bounded wait on the cache, not a sleep (ES-043). Asked for
+    /// with a client of its own, because the fixture's sends a slow request again, which would render the page, and log its
+    /// warnings, twice.
+    /// </summary>
     private async Task<IElement> MainOnceItAnswersAsync(string path)
     {
+        using var client = new HttpClient { BaseAddress = site.Web.BaseAddress, Timeout = TimeSpan.FromSeconds(60) };
         var deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(30);
         while (true)
         {
-            using var response = await site.Web.GetAsync(path, Cancel);
+            using var response = await client.GetAsync(path, Cancel);
             if (response.IsSuccessStatusCode || DateTimeOffset.UtcNow > deadline)
             {
                 response.EnsureSuccessStatusCode();

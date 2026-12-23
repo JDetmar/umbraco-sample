@@ -44,6 +44,14 @@ On macOS use VoiceOver with Safari: turn it on with Cmd+F5 (Fn+Cmd+F5, or press 
 6. On the form: each field announces its label and whether it is required. After sending, the page reloads and the error summary or the thank-you message is read out.
 7. On the background video fixture: the video is never announced. After the banner's text and link comes a button named "Pause background video"; pressing it pauses the video, and the name becomes "Play background video".
 
+## 3. Background video on an iPhone
+
+No automated browser stands in for Safari on a phone. The fixtures are not on dev, so open the sample site's `/sustainability/` there; its clip is bands of colour that replace the header image.
+
+1. After the page loads, the video plays inside the banner, never full screen and with no player controls of Safari's own. After three plays the image returns.
+2. The button in the banner's corner pauses and plays it.
+3. Turn on Low Power Mode (Settings > Battery) and reload. If Safari does not play the video, the image stays and the button offers to play it; pressing the button plays it inside the banner.
+
 ## Recording a run
 
 Add one `evidence` line to the ES-036 obligation "Periodic real keyboard and screen-reader assessment" in `docs/engineering-conformance.yml`: the date, who ran it, browser and screen reader with versions, the pages checked, and the problems found. Open an issue or a pull request for each problem. A run with no problems is still recorded. After the first recorded run, that obligation's status and DEV-008 are updated to match.

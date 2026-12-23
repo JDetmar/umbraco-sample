@@ -3,8 +3,8 @@
 // over it in every theme, and every case that keeps the still image. The script's own decisions are unit-tested in
 // frontend/test/page-header-video.test.mjs; this proves a browser and the site carry them out.
 //
-// The seed videos are two seconds long, so a run of three plays ends by itself after about six. A test that needs the
-// video to keep playing while it looks slows it down first.
+// The seed videos are two seconds long, so a run of three plays would end by itself after six, on a clock of its own.
+// Every test therefore plays them at a tenth of the speed, but for the one that waits for the run to end.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures.mjs';
 import { contrast, emptyPointOf, hexOf, openBanner, paintedAt, rgbOf, textBoxesOf } from './banner.mjs';
@@ -29,13 +29,21 @@ function videoRequests(page) {
   return requests;
 }
 
-/** Waits until the video is on screen and moving, then slows it so it is still playing when the test looks. */
+/** From its first play on, every video on the page plays at this rate. */
+const playAt = (page, rate) => page.addInitScript((value) => {
+  window.videoRate = value;
+  document.addEventListener('play', (event) => {
+    event.target.playbackRate = window.videoRate;
+  }, true);
+}, rate);
+
+test.beforeEach(({ page }) => playAt(page, 0.1));
+
+/** Waits until the video is on screen and moving, slowly enough to be still playing whenever the test looks. */
 async function playingSlowly(page) {
   await expect(named(page, pauseName)).toBeVisible();
   await expect(videoOf(page)).toBeVisible();
-  await videoOf(page).evaluate((video) => {
-    video.playbackRate = 0.1;
-  });
+  expect(await videoOf(page).evaluate((video) => video.playbackRate)).toBe(0.1);
   await expect.poll(() => videoOf(page).evaluate((video) => !video.paused && video.currentTime > 0)).toBe(true);
 }
 
@@ -67,6 +75,8 @@ test.describe('playing', () => {
         early: videos.filter((entry) => entry.startTime < navigation.loadEventStart).length,
       };
     });
+    // A small clip never outranks a photograph drawn larger, so this holds the image to being the largest paint; that the
+    // video cannot come first rests on the next checks: it is not even requested until the page has loaded.
     expect(seen.largest).toBe('c-page-header__image');
     expect(seen.shift).toBe(0);
     expect(seen.videos).toBeGreaterThan(0);
@@ -94,20 +104,28 @@ test.describe('playing', () => {
   });
 
   test('after three plays the image returns, and the control starts three more', async ({ page }) => {
-    // Counted in the page from before the first play. Sped up, so two runs stay well inside the test's time.
+    // Recorded in the page, so a slow machine cannot miss a state. Sped up, so two runs stay well inside the test's time.
+    await playAt(page, 2);
     await page.addInitScript(() => {
       window.ends = 0;
+      window.names = [];
       document.addEventListener('ended', () => { window.ends += 1; }, true);
-      document.addEventListener('play', (event) => { event.target.playbackRate = 2; }, true);
+      document.addEventListener('DOMContentLoaded', () => {
+        const name = document.querySelector('.c-page-header__control .visually-hidden');
+        const note = () => { if (window.names.at(-1) !== name.textContent) window.names.push(name.textContent); };
+        note();
+        new MutationObserver(note).observe(name, { childList: true, characterData: true, subtree: true });
+      });
     });
     await page.goto(everyField);
+    const names = [playName];
     for (const ends of [3, 6]) {
-      await expect(named(page, pauseName)).toBeVisible();
-      await expect(videoOf(page)).toBeVisible();
-      await expect(named(page, playName)).toBeVisible({ timeout: 15_000 });
+      await expect.poll(() => page.evaluate(() => window.ends), { timeout: 12_000 }).toBe(ends);
+      await expect(named(page, playName)).toBeVisible();
       await expect(videoOf(page)).toBeHidden();
-      expect(await page.evaluate(() => window.ends)).toBe(ends);
       await expect(page.locator('.c-page-header__image')).toBeVisible();
+      names.push(pauseName, playName);
+      expect(await page.evaluate(() => window.names), 'the control never offered to play during a run').toEqual(names);
       if (ends === 3) await controlOf(page).click();
     }
   });

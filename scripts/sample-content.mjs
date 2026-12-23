@@ -314,7 +314,7 @@ export function sampleFiles(schemaRoot) {
   mediaItem(sample('annual-review.pdf'), 'Annual review', sizes['sample/annual-review.pdf'], 60);
   mediaItem(sample('fact-sheet.txt'), 'Fact sheet', sizes['sample/fact-sheet.txt'], 61);
 
-  // No page shows it yet; the post-deployment smoke test asks for it (scripts/smoke.sh).
+  // The Sustainability page header plays it, and the post-deployment smoke test asks for it (scripts/smoke.sh).
   const video = sample(`${SAMPLE_VERSION}/background.mp4`);
   mediaItem(video, 'Background video', sizes[video], 62, 'umbracoMediaVideo');
 

@@ -62,7 +62,16 @@ class Video extends Events {
 /** A page whose header has a video, still loading, in a browser with these preferences. */
 function open({ reducedMotion = false, connection, readyState = 'interactive', withControl = true } = {}) {
   const classes = new Set();
-  const name = { textContent: play };
+  const names = [];
+  const name = {
+    set textContent(value) {
+      if (names.at(-1) !== value) names.push(value);
+    },
+    get textContent() {
+      return names.at(-1);
+    },
+  };
+  name.textContent = play;
   const control = Object.assign(new Events(), {
     hidden: true,
     classList: { toggle: (value, on) => (on ? classes.add(value) : classes.delete(value)) },
@@ -79,6 +88,8 @@ function open({ reducedMotion = false, connection, readyState = 'interactive', w
   return {
     video,
     control,
+    /** Every name the control has had, in order. */
+    names,
     load: () => window.fire('load'),
     click: () => control.fire('click'),
     preferReducedMotion(matches) {
@@ -132,6 +143,16 @@ test('the video plays three times, gives way to the image, and plays three more 
     assert.equal(page.video.requests, run * 3);
     if (run === 1) page.click();
   }
+});
+
+test('the control never offers to play between one play and the next', () => {
+  const page = open();
+  page.load();
+  page.video.reachEnd();
+  page.video.reachEnd();
+  assert.deepEqual(page.names, [play, pause]);
+  page.video.reachEnd();
+  assert.deepEqual(page.names, [play, pause, play]);
 });
 
 test('pausing keeps the frame and the count, and playing continues the run', () => {
@@ -205,6 +226,15 @@ test('asking for reduced motion while the video plays pauses it, and taking it b
   assert.deepEqual(page.state, paused);
   page.preferReducedMotion(false);
   assert.deepEqual(page.state, paused);
+});
+
+test('no longer asking for reduced motion leaves a video the visitor started playing', () => {
+  const page = open({ reducedMotion: true });
+  page.load();
+  page.click();
+  page.video.fire('playing');
+  page.preferReducedMotion(false);
+  assert.deepEqual(page.state, playing);
 });
 
 test('a video that cannot be fetched or decoded leaves the image alone', () => {

@@ -122,6 +122,7 @@ In print the video and the control are left out.
 
 The upload check holds a video to MP4 with H.264, 4 MB, 20 seconds and 1920 × 1080 pixels, with no sound and no location metadata (`VideoLimits`; what an editor sees is in the [editor's guide](../editors.md#background-video)).
 When the page renders, the mapper checks the type and the size that the media item records, so a file from before the limits does not play.
+Rendering never opens the file (ADR 0039), so one that is gone from storage while its media item still names it logs no warning: the visitor's browser cannot fetch it, and the header is as if it had no video.
 
 ## The hidden title
 
