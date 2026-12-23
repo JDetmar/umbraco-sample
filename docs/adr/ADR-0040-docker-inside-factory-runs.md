@@ -1,6 +1,6 @@
 # 0040. Docker inside factory runs
 
-- Status: Proposed
+- Status: Accepted by the owner on 2026-12-23 ([PR #291](https://github.com/JDetmar/umbraco-sample/pull/291))
 - Date: 2026-12-23
 - Decider: owner
 - Clauses: ES-005, ES-019, ES-040, ES-053, ES-054. Amends ADR 0035, which runs the factory in a container without Docker.
