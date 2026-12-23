@@ -15,15 +15,15 @@ jobs:
           curl -sSfLO https://github.com/nestybox/sysbox/releases/download/v0.7.2/sysbox-ce_0.7.2.linux_amd64.deb
           sudo apt-get update -q >/dev/null; sudo apt-get install -y -q fuse3 ./sysbox-ce_0.7.2.linux_amd64.deb | tail -n 1
           jq '. + {"default-runtime":"sysbox-runc"}' <(sudo cat /etc/docker/daemon.json) > /tmp/daemon.json; sudo cp /tmp/daemon.json /etc/docker/daemon.json; sudo systemctl restart docker
-          docker build -q -t sandbox:spike spike; docker run -d --name a -v /workspace sandbox:spike sh -c 'exec sleep infinity'
-          docker exec a git clone -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" .; docker cp spike/setup.sh a:/workspace/.factory/setup.sh
+          docker build -q -t sandbox:spike spike; docker run -d --name box -v /workspace sandbox:spike sh -c 'exec sleep infinity'
+          docker exec box git clone -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" .; docker cp spike/setup.sh box:/workspace/.factory/setup.sh
       - name: Setup as the factory would
-        run: time docker exec a bash .factory/setup.sh
+        run: time docker exec box bash .factory/setup.sh
       - name: The documented commands, as an agent would run them
         run: |
-          docker exec -d a sh -c 'setsid nohup make run > /tmp/run.log 2>&1'
-          time docker exec a sh -c 'for i in $(seq 120); do grep -qi "dashboard" /tmp/run.log && exit 0; sleep 3; done; exit 1'
-          time docker exec a make e2e-update-snapshots
-          docker exec a git status --short
+          docker exec -d box sh -c 'setsid nohup make run > /tmp/run.log 2>&1'
+          time docker exec box sh -c 'for i in $(seq 120); do grep -qi "dashboard" /tmp/run.log && exit 0; sleep 3; done; exit 1'
+          time docker exec box make e2e-update-snapshots
+          docker exec box git status --short
       - if: always()
-        run: docker exec a tail -n 40 /tmp/run.log
+        run: docker exec box tail -n 40 /tmp/run.log

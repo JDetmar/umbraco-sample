@@ -19,12 +19,11 @@ jobs:
       - run: |
           set +e; show() { echo "## $1"; sudo sh -c 'du -shx /var/lib/sysbox /var/lib/sysbox/*' 2>/dev/null || true; df -BM --output=used / | tail -n 1; }
           show start
-          docker run -d --name a -v /workspace sandbox:spike sh -c 'exec sleep infinity'; docker exec a sudo /usr/local/bin/start-docker
-          docker exec a docker pull -q mcr.microsoft.com/dotnet/sdk:10.0.405; show "after a pull"
-          time docker stop -t 10 a; show stopped
-          docker start a; docker exec a sudo /usr/local/bin/start-docker; docker exec a docker images; time docker stop -t 10 a
-          docker rm -v a; sleep 3; show removed
-          sudo find /var/lib/sysbox -maxdepth 3 | head -n 40
-          docker run -d --name b -v /workspace sandbox:spike sh -c 'exec sleep infinity'; docker exec b sh -c 'dockerd 2>&1 | tail -n 1'; docker rm -fv b; show "b removed"
+          docker run -d --name box -v /workspace sandbox:spike sh -c 'exec sleep infinity'; docker exec box sudo /usr/local/bin/start-docker
+          docker exec box docker pull -q mcr.microsoft.com/dotnet/sdk:10.0.405; show "after a pull"
+          time docker stop -t 10 box; show stopped
+          docker start box; docker exec box sudo /usr/local/bin/start-docker; docker exec box docker images; time docker stop -t 10 box
+          docker rm -v box; sleep 3; show removed
+          docker run -d --name box2 -v /workspace sandbox:spike sh -c 'exec sleep infinity'; docker exec box2 sh -c 'dockerd 2>&1 | tail -n 1'; docker rm -fv box2; show "b removed"
       - run: docker run --rm --runtime runc sandbox:spike sh -c 'cat /proc/self/uid_map; sudo /usr/local/bin/start-docker | tail -n 3'
         continue-on-error: true
