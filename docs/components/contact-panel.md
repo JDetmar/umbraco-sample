@@ -24,6 +24,14 @@ Email and phone have visible labels ("Email:", "Phone:") and are links built thr
 - The extension is `ext.`, `ext`, `extension`, `x` or `#`, in any case, then 1 to 7 digits that stand together. Spaces before and after the marker and one comma before it are allowed, so `202 555 0132 ext. 2`, `555-0132, Ext. 2`, `555-0132 X 2` and `555-0132x2` are all kept. The link carries the extension as an RFC 3966 parameter, built only from its digits: `tel:2025550132;ext=2`.
 - Anything else leaves the phone out: no main number (`ext. 2`), two extensions, digits split by a space (`ext. 1 2`), letters after the digits, more than 7 digits, a marker not listed (`ext:`, `extn`), a comma with no marker, two commas, or any other text such as "call me" or a label. No character of the field can add another parameter or a query to the link.
 
+## Colours
+
+The panel takes the theme's contact tokens (docs/themes.md): `color.contact.band` for its band, `color.contact.text` for its headings, the contact's name and its other text, `color.contact.muted` for the contact's role and the text paragraph, `color.contact.link` for its links, and `color.contact.focus` for its focus ring.
+The four themes make it a dark band, aliased to the inverse tokens; a theme may make it a light section instead, with no change to a shared stylesheet.
+The contact directory and key contacts share the contact markup but sit on light cards, and do not use these tokens.
+Links keep their underline, so colour is never the only cue (`e2e/tests/print.spec.mjs` checks it on the maximal fixture).
+The text, muted text and links are tested at 4.5:1 and the focus ring at 3:1 on the band in `frontend/test/tokens.test.mjs`.
+
 **Not rendered when** the heading is empty.
 
 **Fixtures:** the minimal fixture has the heading only. The maximal fixture has text, a contact with every field, a phone number with brackets and spaces, and a link to the contact page.
