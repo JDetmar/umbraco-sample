@@ -460,17 +460,32 @@ public sealed class Mp4InspectorTests
     }
 
     [Fact]
-    public void The_most_boxes_a_file_may_have_is_512()
+    public void The_most_boxes_a_file_may_have_is_512_wherever_they_are()
     {
-        // The plain file has 13 the reader visits, the file type counted twice: once to recognise it, once in passing.
-        const int inThePlainFile = 13;
+        // ftyp, moov, mvhd, trak, tkhd, mdia, mdhd, hdlr, minf, vmhd, stbl, stsd, stts and avc1.
+        const int inThePlainFile = 14;
         byte[] Free(int count) => Join([.. Enumerable.Repeat(Box("free"), count)]);
-        var most = Enumerable.Range(0, Mp4Inspector.MaxBoxes + 1).Last(count => IsAccepted(new Mp4Builder { AfterMovie = Free(count) }));
 
-        (most + inThePlainFile).ShouldBeInRange(Mp4Inspector.MaxBoxes - 2, Mp4Inspector.MaxBoxes + 2);
-        Refusal(new Mp4Builder { AfterMovie = Free(Mp4Inspector.MaxBoxes) }).ShouldBe(VideoRefusalReason.Unreadable);
-        Refusal(new Mp4Builder { InMovie = Box("udta", Free(Mp4Inspector.MaxBoxes)) }).ShouldBe(VideoRefusalReason.Unreadable);
-        Refusal(new Mp4Builder { InMovie = Box("meta", Keys([.. Enumerable.Repeat("a", Mp4Inspector.MaxBoxes)])) }).ShouldBe(VideoRefusalReason.Unreadable);
+        // Each place, and the boxes it adds around the ones counted.
+        var plain = new Mp4Builder { AfterMovie = [] };
+        var places = new (string Name, int Around, Func<int, Mp4Builder> With)[]
+        {
+            ("file", 0, count => plain with { AfterMovie = Free(count) }),
+            ("moov", 0, count => plain with { InMovie = Free(count) }),
+            ("trak", 0, count => plain with { InTrack = Free(count) }),
+            ("mdia", 0, count => plain with { InMedia = Free(count) }),
+            ("udta", 1, count => plain with { InMovie = Box("udta", Free(count)) }),
+            ("meta", 1, count => plain with { InMovie = Box("meta", Free(count)) }),
+            ("keys", 2, count => plain with { InMovie = Box("meta", Keys([.. Enumerable.Repeat("a", count)])) }),
+            ("ilst", 2, count => plain with { InMovie = Box("meta", Box("ilst", Free(count))) }),
+            ("everywhere", 0, count => plain with { InMedia = Free(100), InTrack = Free(100), InMovie = Free(100), AfterMovie = Free(count - 300) }),
+        };
+        foreach (var (name, around, with) in places)
+        {
+            var most = Mp4Inspector.MaxBoxes - inThePlainFile - around;
+            IsAccepted(with(most)).ShouldBeTrue(name);
+            Refusal(with(most + 1)).ShouldBe(VideoRefusalReason.Unreadable, name);
+        }
     }
 
     // Generated files.
