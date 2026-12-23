@@ -21,8 +21,14 @@ export const describeCommand = (root) => [
   ['aspire', 'describe', '--apphost', appHostPath(root), '--format', 'Json', '--non-interactive', '--nologo'],
 ];
 
-/** The Aspire states a site does not leave by itself, so waiting for its URL would only hide the failure. */
+/** The Aspire states a resource does not leave by itself, so waiting would only hide the failure. */
 const finalStates = new Set(['FailedToStart', 'Exited', 'Finished', 'RuntimeUnhealthy', 'Stopping']);
+
+/**
+ * What the sites wait for (AppHost.cs). When one of these fails, a site stays Waiting, so its own state never says so.
+ * Named rather than every resource, because the AppHost's build step is meant to finish.
+ */
+const siteDependencies = ['sql', 'map-stub'];
 
 /** The stack runs, but a site has no URL yet: the one failure that waiting can cure. */
 class StackStartingError extends Error {
@@ -32,10 +38,13 @@ class StackStartingError extends Error {
   }
 }
 
-/** Fails when a site's state is final, whether or not it still lists a URL. */
-function refuseFinalState(resources, name) {
-  const state = resources.find((candidate) => candidate.displayName === name)?.state;
-  if (finalStates.has(state)) throw new Error(`'${name}' is not running (state: ${state}); the Aspire dashboard shows its log.`);
+/** Fails when one of the named resources is in a final state, whether or not it still lists a URL. */
+function refuseFinalState(resources, names) {
+  for (const { displayName, state } of resources) {
+    if (names.includes(displayName) && finalStates.has(state)) {
+      throw new Error(`'${displayName}' is not running (state: ${state}); the Aspire dashboard shows its log.`);
+    }
+  }
 }
 
 /**
@@ -74,11 +83,16 @@ export function stackTarget(output, appHost) {
   }
   if (!Array.isArray(resources)) throw new Error(`The Aspire CLI's description of ${appHost} lists no resources.`);
   // Both sites first, so one that failed is reported at once even while the other is still starting.
-  for (const name of ['web', 'multisite']) refuseFinalState(resources, name);
-  return {
-    flagshipUrl: siteUrl(resources, 'web').origin,
-    multiSitePort: siteUrl(resources, 'multisite').port,
-  };
+  refuseFinalState(resources, ['web', 'multisite']);
+  try {
+    return {
+      flagshipUrl: siteUrl(resources, 'web').origin,
+      multiSitePort: siteUrl(resources, 'multisite').port,
+    };
+  } catch (error) {
+    if (error instanceof StackStartingError) refuseFinalState(resources, siteDependencies);
+    throw error;
+  }
 }
 
 /**
