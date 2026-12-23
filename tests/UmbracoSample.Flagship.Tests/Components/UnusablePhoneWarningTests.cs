@@ -254,10 +254,13 @@ public sealed class UnusablePhoneWarningTests
     private static IReadOnlyList<string> Numbers(string type, params (string Alias, object Value)[] values) =>
         UnusablePhoneWarning.RefusedNumbers(
             type,
-            [.. values.Select(item => (item.Alias, BlockListEditor, (object?)(item.Value is string text ? text : Json(item.Value))))],
+            [.. values.Select(item => (item.Alias, BlockListEditor, Stored(item.Value)))],
             PanelKey,
             CardKey,
             Editor);
+
+    /// <summary>A property's stored value: text as it is, anything else as JSON.</summary>
+    private static string Stored(object value) => value is string text ? text : Json(value);
 
     /// <summary>The shared schema's nested Block Lists: a directory's groups and a group's contacts; any other property is text.</summary>
     private static string? Editor(Guid type, string alias) =>
@@ -274,8 +277,11 @@ public sealed class UnusablePhoneWarningTests
     {
         contentTypeKey = type,
         key = Guid.NewGuid(),
-        values = values.Select(value => new { alias = value.Alias, culture = (string?)null, segment = (string?)null, value = value.Value }).ToArray(),
+        values = values.Select(value => new PropertyValue(value.Alias, null, null, value.Value)).ToArray(),
     };
 
-    private static string Json(object value) => JsonSerializer.Serialize(value);
+    private static string Json(object value) => JsonSerializer.Serialize(value, JsonSerializerOptions.Web);
+
+    /// <summary>One entry of a block's <c>values</c>, written with the camel-case names Umbraco stores.</summary>
+    private sealed record PropertyValue(string Alias, string? Culture, string? Segment, object Value);
 }
