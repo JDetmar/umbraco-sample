@@ -1,0 +1,9 @@
+# In issue 254 the first plan's new `docs/themes.md` rows put the hero title on heading tracking in one row and display tracking in the next, and gave a tracking range that left out harbour's `0.005em`, so a critique round went on fixing docs wording, as on #253, #255, #256 and #259.
+Kind: factory
+Source: https://github.com/JDetmar/umbraco-sample/issues/254 ; .factory/run/critique-round-1.md (Required, ES-037), plan.md (step 5, line 35 and the reply at line 54), usage.md rows 3-6; frontend/src/components/hero.css (lines 15-20), frontend/tokens/themes/harbour/font.json (`letter-spacing`, about line 37-39), frontend/build/<theme>/tokens.json; steps settle_plan.plan and settle_plan.critique (plan visit 2 of 6, round 1); inbox notes for #253, #255, #256 and #259
+- The code part of the plan was right the first time. The revise round was spent only on two facts the plan stated about values it had not read. The first plan and critique took 1.9 + 1.7 minutes (claude $0.99), and the revision and second critique another 0.4 + 1.0 minutes (claude $0.39).
+- Five themes runs in a row lost a critique or review finding to `docs/themes.md` wording. The causes: a range or list of per-theme values, which component reads which token, or a sentence that contradicts or overclaims a nearby one.
+- Before a plan writes a `docs/themes.md` row, it should look up two things and cite them in the plan:
+  - Every theme's value: `grep -n -A3 '<token>' frontend/tokens/themes/*/*.json`, or the resolved values in `frontend/build/<theme>/tokens.json` after `make frontend`.
+  - Every rule that reads the token: `grep -rn 'var(--<token-css-name>)' frontend/src`.
+- Write values out per theme ("`0` in plain, `-0.02em` in spruce, ...") rather than as a range, and reread the rows on either side of the new one for contradictions.
