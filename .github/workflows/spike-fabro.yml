@@ -1,0 +1,40 @@
+name: spike-fabro
+on:
+  push:
+    branches: [spike/containers-in-sandbox]
+    paths: ["spike/fabro/**", ".github/workflows/spike-fabro.yml"]
+permissions:
+  contents: read
+jobs:
+  fabro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      FABRO_HOME: /tmp/fs/home
+      FABRO_TELEMETRY: "off"
+      S: http://127.0.0.1:32276
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Sysbox as the default runtime
+        run: |
+          curl -sSfLO https://github.com/nestybox/sysbox/releases/download/v0.7.2/sysbox-ce_0.7.2.linux_amd64.deb
+          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q fuse3 ./sysbox-ce_0.7.2.linux_amd64.deb | tail -n 2
+          jq '. + {"default-runtime":"sysbox-runc"}' <(sudo cat /etc/docker/daemon.json) > /tmp/daemon.json
+          sudo cp /tmp/daemon.json /etc/docker/daemon.json; sudo systemctl restart docker
+      - run: docker build -q -t sandbox:spike spike
+      - name: An unmodified Fabro server, with an environment like the factory's
+        run: |
+          curl -sSfLO https://github.com/fabro-sh/fabro/releases/download/v0.449.0-nightly.1/fabro-x86_64-unknown-linux-gnu.tar.gz
+          echo "4fdefd82158ee2be03a32502a0fca0d0bc7eb6fde409ccacb2d5984c0128f94b  fabro-x86_64-unknown-linux-gnu.tar.gz" | sha256sum -c
+          mkdir -p /tmp/fs/x; tar xzf fabro-*.tar.gz -C /tmp/fs/x; sudo cp /tmp/fs/x/*/fabro /usr/local/bin/fabro
+          printf '_version = 1\n\n[server.auth]\nmethods = ["dev-token"]\n' > /tmp/fs/settings.toml
+          T=fabro_dev_$(openssl rand -hex 32); echo "::add-mask::$T"; echo "$T" > /tmp/fs/tok
+          FABRO_DEV_TOKEN=$T SESSION_SECRET=$(openssl rand -hex 32) nohup fabro server start --foreground --storage-dir /tmp/fs/st --bind 127.0.0.1:32276 --config /tmp/fs/settings.toml > /tmp/fs/srv.log 2>&1 &
+          sleep 8; T=$(cat /tmp/fs/tok); fabro auth login --server $S --dev-token "$T"
+          curl -sSf -XPOST -H "Authorization: Bearer $T" -H 'content-type: application/json' $S/api/v1/environments -d '{"id":"factory","provider":"docker","cwd":null,"image":{"docker":"sandbox:spike","dockerfile":null},"resources":{"cpu":4,"memory":"8GB","disk":null},"network":{"mode":"allow_all","allow":[]},"lifecycle":{"preserve":false,"stop_on_terminal":true,"auto_stop":null},"labels":{},"env":{}}'
+      - name: Run
+        run: cd spike/fabro && fabro run --server $S --environment factory --auto-approve --no-upgrade-check workflow.toml
+      - if: always()
+        run: |
+          c=$(docker ps -aq --filter label=petri.run | head -n 1); docker inspect "$c" --format 'runtime={{.HostConfig.Runtime}} privileged={{.HostConfig.Privileged}} mem={{.HostConfig.Memory}} user={{.Config.User}}'
+          for f in out.txt it-tail.txt; do echo "== $f"; docker cp "$c:/workspace/$f" - | tar xO; done; tail -n 20 /tmp/fs/srv.log | cut -c1-300

@@ -1,0 +1,9 @@
+digraph Probe {
+  graph [goal="Start and check an Aspire stack inside a Fabro run", default_max_retries=0]
+  start [shape=Mdiamond]
+  exit [shape=Msquare]
+  engine [shape=parallelogram, label="Start Docker", timeout="3m", script="id > out.txt; cat /proc/self/uid_map >> out.txt; sudo /usr/local/bin/start-docker && docker info --format '{{.ServerVersion}} {{.Driver}}' >> out.txt"]
+  clone [shape=parallelogram, label="Clone", timeout="3m", script="git clone -q --depth 1 https://github.com/JDetmar/umbraco-sample repo"]
+  stack [shape=parallelogram, label="Aspire integration tests", timeout="25m", script="cd repo && export CI=true && make frontend > ../fe.log 2>&1 && make build > ../build.log 2>&1 && make test-integration > ../it.log 2>&1; r=$?; tail -n 25 ../it.log > ../it-tail.txt; echo exit=$r >> ../out.txt; exit $r"]
+  start -> engine -> clone -> stack -> exit
+}
