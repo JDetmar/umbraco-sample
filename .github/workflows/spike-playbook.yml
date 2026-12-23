@@ -1,0 +1,32 @@
+name: spike-playbook
+on:
+  push:
+    branches: [spike/containers-in-sandbox]
+    paths: ["spike/playbook/**", ".github/workflows/spike-playbook.yml"]
+permissions:
+  contents: read
+jobs:
+  playbook:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Ubuntu's own Docker, as on the real machine, with a running server and an old container
+        run: |
+          sudo systemctl stop docker docker.socket; sudo apt-get purge -y -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin moby-engine moby-cli 2>&1 | tail -n 2
+          sudo rm -f /etc/docker/daemon.json; sudo apt-get update -q >/dev/null; sudo apt-get install -y -q docker.io docker-compose-v2 docker-buildx ansible 2>&1 | tail -n 2
+          sudo systemctl start docker; sudo docker version --format '{{.Server.Version}}'; uname -r
+          cd spike/playbook && sudo docker compose up -d --wait; sudo docker run --name old alpine true
+      - name: First run, dry run after it, second run
+        run: |
+          cd spike/playbook; ansible-playbook -i localhost, play.yml; echo "== second"; ansible-playbook -i localhost, play.yml; echo "== check mode"; ansible-playbook -i localhost, --check play.yml
+      - name: Server pinned to runc, sandboxes on Sysbox
+        run: |
+          cd spike/playbook; sed -i 's/restart: unless-stopped/&\n    runtime: runc/' compose.yaml; sudo docker compose up -d --wait
+          sudo docker inspect playbook-server-1 --format '{{.HostConfig.Runtime}} {{.State.Status}}'; sudo docker exec playbook-server-1 docker ps --format '{{.Names}}'
+          sudo docker exec playbook-server-1 docker run -d --name sb docker:29-dind sleep infinity; sudo docker inspect sb --format 'runtime={{.HostConfig.Runtime}} privileged={{.HostConfig.Privileged}}'
+          sudo docker exec -d sb dockerd; sleep 8; sudo docker exec sb docker run --rm alpine sh -c 'cat /proc/self/uid_map; wget -qO- https://api.github.com/zen'
+          sudo systemctl reboot --dry-run >/dev/null 2>&1; sudo systemctl restart docker; sleep 5; sudo docker ps; systemctl is-active sysbox
+          echo "disk before removing"; sudo du -sh /var/lib/sysbox; sudo docker rm -fv sb; sudo du -sh /var/lib/sysbox
+      - if: always()
+        run: sudo journalctl -u docker -u sysbox-mgr -u sysbox-fs --no-pager | tail -n 40; cat /etc/docker/daemon.json

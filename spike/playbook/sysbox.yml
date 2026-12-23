@@ -1,0 +1,102 @@
+# Sysbox: lets a container run its own Docker daemon without --privileged and without the host's socket.
+# Included by install-fabro.yml; the decision and its limits are in docs/adr/0002-fabro-on-a-dedicated-vm.md.
+#
+# Fabro has no setting for a container runtime, so Sysbox becomes Docker's default runtime and every sandbox gets it.
+# A container that must keep plain runc says so (`runtime: runc`), as the Fabro server does in files/fabro/compose.yaml.
+#
+# Order matters. Sysbox's installer refuses to run beside existing containers unless daemon.json already has its two
+# network settings, and Docker refuses to start when daemon.json names a default runtime it does not know. So the
+# network settings go in first, then the package, then the final file.
+#
+# The network settings move Docker's own bridge off 172.17.0.0/16, which the Docker inside a sandbox uses. Applying
+# them restarts Docker, which stops running sandboxes: run this between factory runs.
+
+- name: Read the Docker daemon configuration
+  ansible.builtin.stat:
+    path: /etc/docker/daemon.json
+  register: docker_daemon_json
+
+- name: Write the Docker network settings Sysbox needs
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: |
+      {
+          "bip": "172.20.0.1/16",
+          "default-address-pools": [
+              {"base": "172.25.0.0/16", "size": 24}
+          ]
+      }
+    owner: root
+    group: root
+    mode: "0644"
+  when: not docker_daemon_json.stat.exists
+  register: docker_network_settings
+
+- name: Restart Docker with the new network settings
+  ansible.builtin.systemd:
+    name: docker
+    state: restarted
+  when: docker_network_settings.changed
+
+# fuse3 is named because the package depends on `fuse`, but Sysbox runs `fusermount3`.
+- name: Install what the Sysbox package needs
+  ansible.builtin.apt:
+    name: [fuse3, jq, rsync, iptables, lsb-release]
+    state: present
+
+- name: Read the installed Sysbox version
+  ansible.builtin.command:
+    argv: [dpkg-query, --show, "--showformat=${Version}", sysbox-ce]
+  changed_when: false
+  check_mode: false   # read-only; check mode needs the answer too
+  failed_when: false
+  register: sysbox_installed
+
+- name: Download the Sysbox package
+  ansible.builtin.get_url:
+    url: "https://github.com/nestybox/sysbox/releases/download/v{{ sysbox_version }}/sysbox-ce_{{ sysbox_version }}.linux_amd64.deb"
+    checksum: "sha256:{{ sysbox_sha256 }}"
+    dest: "/var/cache/apt/archives/sysbox-ce_{{ sysbox_version }}.deb"
+    mode: "0644"
+  when: sysbox_installed.stdout != sysbox_version ~ '.linux'
+
+- name: Install Sysbox
+  ansible.builtin.apt:
+    deb: "/var/cache/apt/archives/sysbox-ce_{{ sysbox_version }}.deb"
+  when: sysbox_installed.stdout != sysbox_version ~ '.linux'
+
+- name: Make Sysbox the default container runtime
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: |
+      {
+          "bip": "172.20.0.1/16",
+          "default-address-pools": [
+              {"base": "172.25.0.0/16", "size": 24}
+          ],
+          "default-runtime": "sysbox-runc",
+          "runtimes": {
+              "sysbox-runc": {"path": "/usr/bin/sysbox-runc"}
+          }
+      }
+    owner: root
+    group: root
+    mode: "0644"
+  register: docker_runtime_settings
+
+# A reload is enough for the runtime and leaves running containers alone.
+- name: Reload Docker with the new runtime
+  ansible.builtin.systemd:
+    name: docker
+    state: reloaded
+  when: docker_runtime_settings.changed
+
+- name: Read Docker's default runtime
+  ansible.builtin.command:
+    argv: [docker, info, --format, "{% raw %}{{.DefaultRuntime}}{% endraw %}"]
+  changed_when: false
+  register: docker_default_runtime
+  retries: 5
+  delay: 2
+  until: docker_default_runtime.stdout == 'sysbox-runc'
+  when: not ansible_check_mode

@@ -1,0 +1,8 @@
+- hosts: localhost
+  connection: local
+  become: true
+  vars:
+    sysbox_version: 0.7.2
+    sysbox_sha256: 50cde0e1124c2f028792ca66ab6b3949730ec38768dca1ef93d669802275ddd9
+  tasks:
+    - ansible.builtin.include_tasks: sysbox.yml

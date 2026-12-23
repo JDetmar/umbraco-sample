@@ -1,0 +1,6 @@
+services:
+  server:
+    image: docker:29-cli
+    command: ["sleep", "infinity"]
+    restart: unless-stopped
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
