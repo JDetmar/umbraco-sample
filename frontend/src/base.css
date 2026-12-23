@@ -28,7 +28,8 @@ body {
   background: var(--color-background);
 }
 
-/* Headings take the theme's family, weight, colour, case and tracking (docs/themes.md, "Shape and type"). */
+/* Headings take the theme's family, weight, colour, case and tracking (docs/themes.md, "Shape and type"); h1 takes the
+   display family, weight, case, line height and tracking instead, below. */
 h1,
 h2,
 h3 {
@@ -56,9 +57,12 @@ picture > source {
 }
 
 h1 {
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-display);
   font-size: var(--font-size-h1);
   line-height: var(--font-line-height-display);
   letter-spacing: var(--font-letter-spacing-display);
+  text-transform: var(--font-case-display);
 }
 
 h2 {

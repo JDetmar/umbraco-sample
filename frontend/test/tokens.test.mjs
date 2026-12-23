@@ -85,16 +85,27 @@ export function headingSizeFailure(theme, tokens) {
 }
 
 /**
- * Why a theme's smallest h1 is not large text, or null when it is: 24px, or 18.66px at a heading weight of 700 or more
+ * Why a theme's smallest h1 is not large text, or null when it is: 24px, or 18.66px at a display weight of 700 or more
  * (WCAG 2.2 large text). The page header title is an h1 alone on its image at 3:1 (ScrimTitle), which only large text
- * may use; it takes its weight from font.weight.heading (base.css).
+ * may use; it takes its weight from font.weight.display (base.css).
  */
 export function largeTitleFailure(theme, tokens) {
   const px = smallestPx(tokens.FontSizeH1);
   if (px === null) return `${theme}: FontSizeH1 ${JSON.stringify(tokens.FontSizeH1)} is not in a size form the test can read`;
-  const bold = Number(tokens.FontWeightHeading) >= 700;
+  const bold = Number(tokens.FontWeightDisplay) >= 700;
   if (px >= 24 || (bold && px >= 18.66)) return null;
-  return `${theme}: the smallest h1 is ${px}px at weight ${tokens.FontWeightHeading}, below large text (24px, or 18.66px at 700 or more), which the 3:1 title-on-image pair needs`;
+  return `${theme}: the smallest h1 is ${px}px at weight ${tokens.FontWeightDisplay}, below large text (24px, or 18.66px at 700 or more), which the 3:1 title-on-image pair needs`;
+}
+
+/**
+ * Why a theme's display weight is under 400, or null when it is not. The h1 takes font.weight.display (base.css), and
+ * any theme can put the page title on an image, where a light face thins the strokes the 3:1 title pair relies on. A
+ * missing or non-numeric weight fails.
+ */
+export function displayWeightFailure(theme, tokens) {
+  const value = tokens.FontWeightDisplay;
+  if (Number(value) >= 400) return null;
+  return `${theme}: FontWeightDisplay ${JSON.stringify(value)} is under 400; the page title can sit on an image in any theme`;
 }
 
 // [foreground, background, minimum ratio, why]
@@ -410,6 +421,11 @@ for (const theme of themes) {
     assert.equal(failure, null, failure ?? undefined);
   });
 
+  test(`${theme}: the display weight is at least 400`, () => {
+    const failure = displayWeightFailure(theme, tokens);
+    assert.equal(failure, null, failure ?? undefined);
+  });
+
   test(`${theme}: colour tokens are opaque six-digit hex values`, () => {
     for (const [name, value] of Object.entries(tokens).filter(([key]) => key.startsWith('Color'))) {
       assert.match(value, /^#[0-9a-f]{6}$/i, `${name} must be #rrggbb so contrast is computed on the real colour`);
@@ -503,18 +519,41 @@ test('a theme with a heading size in another form fails and names each token', (
   assert.match(headingSizeFailure('sized', { ...sizes, FontSizeH1: 'clamp(1.5rem, 0rem + 4vw, 5rem)' }) ?? '', /^sized: FontSizeH1 /);
 });
 
-test('the smallest h1 must be 24px, or 18.66px at a weight of 700 or more', () => {
-  const h1 = (px, weight) => ({ FontSizeH1: `${px / 16}rem`, FontWeightHeading: weight });
+test('the smallest h1 must be 24px, or 18.66px at a display weight of 700 or more', () => {
+  const h1 = (px, weight) => ({ FontSizeH1: `${px / 16}rem`, FontWeightDisplay: weight });
   assert.equal(largeTitleFailure('t', h1(24, 600)), null);
   assert.match(largeTitleFailure('t', h1(23.99, 600)) ?? '', /^t: the smallest h1 is 23\.99px at weight 600, below large text/);
   assert.equal(largeTitleFailure('t', h1(18.66, 700)), null);
   assert.match(largeTitleFailure('t', h1(18.65, 700)) ?? '', /below large text/);
   assert.equal(largeTitleFailure('t', h1(18.66, '700')), null, 'a weight written as a string still counts as bold');
   assert.match(largeTitleFailure('t', h1(19, 650)) ?? '', /below large text/);
+  // The h1 takes the display weight, so a bold heading weight no longer counts.
+  assert.match(
+    largeTitleFailure('t', { FontSizeH1: '1.16625rem', FontWeightHeading: 700, FontWeightDisplay: 600 }) ?? '',
+    /^t: the smallest h1 is 18\.66px at weight 600, below large text/,
+  );
   // The floor is read, not the maximum: 22.4px at the smallest viewport, 48px at the largest.
-  assert.match(largeTitleFailure('t', { FontSizeH1: 'clamp(1.4rem, 1rem + 2vw, 3rem)', FontWeightHeading: 600 }) ?? '', /22\.4px/);
-  assert.match(largeTitleFailure('t', { FontSizeH1: '24px', FontWeightHeading: 700 }) ?? '', /not in a size form/);
-  assert.match(largeTitleFailure('t', { FontWeightHeading: 700 }) ?? '', /not in a size form/);
+  assert.match(largeTitleFailure('t', { FontSizeH1: 'clamp(1.4rem, 1rem + 2vw, 3rem)', FontWeightDisplay: 600 }) ?? '', /22\.4px/);
+  assert.match(largeTitleFailure('t', { FontSizeH1: '24px', FontWeightDisplay: 700 }) ?? '', /not in a size form/);
+  assert.match(largeTitleFailure('t', { FontWeightDisplay: 700 }) ?? '', /not in a size form/);
+});
+
+test('the display weight must be at least 400', () => {
+  assert.match(
+    displayWeightFailure('light', { FontWeightDisplay: 399 }) ?? '',
+    /^light: FontWeightDisplay 399 is under 400; the page title can sit on an image in any theme$/,
+  );
+  assert.match(displayWeightFailure('t', { FontWeightDisplay: 0 }) ?? '', /^t: FontWeightDisplay 0 is under 400/);
+  assert.equal(displayWeightFailure('t', { FontWeightDisplay: 400 }), null);
+  assert.equal(displayWeightFailure('t', { FontWeightDisplay: 700 }), null);
+  assert.equal(displayWeightFailure('t', { FontWeightDisplay: '400' }), null, 'a weight written as a string still counts');
+  assert.match(displayWeightFailure('t', {}) ?? '', /^t: FontWeightDisplay undefined is under 400/);
+  assert.match(displayWeightFailure('t', { FontWeightDisplay: 'bold' }) ?? '', /^t: FontWeightDisplay "bold" is under 400/);
+  assert.match(
+    displayWeightFailure('t', { FontWeightHeading: 700, FontWeightDisplay: 300 }) ?? '',
+    /^t: FontWeightDisplay 300/,
+    'the heading weight is not read',
+  );
 });
 
 test('the colour policy catches every kind of raw colour', () => {

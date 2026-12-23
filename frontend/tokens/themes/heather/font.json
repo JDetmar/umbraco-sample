@@ -19,11 +19,19 @@
           "serif"
         ],
         "$description": "A book serif already installed on the device; the site downloads no font."
+      },
+      "display": {
+        "$value": "{font.family.heading}",
+        "$description": "The page's one h1; the hero title keeps the heading face."
       }
     },
     "weight": {
       "heading": {
         "$value": 700
+      },
+      "display": {
+        "$value": "{font.weight.heading}",
+        "$description": "The page's one h1; the hero title keeps the heading weight."
       }
     },
     "letter-spacing": {
