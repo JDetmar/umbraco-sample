@@ -27,6 +27,7 @@ Email and phone have visible labels ("Email:", "Phone:") and are links built thr
 Publishing a page with a phone number that is left out shows a warning in the back office, and the page still publishes (`UnusablePhoneWarning` in `src/UmbracoSample.Components`).
 The warning names the page and quotes the number as written, up to 40 characters; it lists at most five numbers and counts the rest.
 It covers the same four places that use this rule: a contact panel, a contact directory's cards (even one with no name), a person page and an office page.
+It reads blocks only from Block List fields, so a block's JSON pasted into a text field as an example gives no warning.
 An empty field and a number that is kept give no warning.
 Publishing a section with all its pages gives none, like the [missing-owner warning](../editors.md#page-ownership-and-review-dates), and neither does a page published again only because the section above it was.
 The number can be personal data, so it is sent only to the user who published and is never logged.

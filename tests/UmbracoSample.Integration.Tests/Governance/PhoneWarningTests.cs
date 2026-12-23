@@ -9,7 +9,8 @@ namespace UmbracoSample.Integration.Tests.Governance;
 /// Issue 250 (docs/components/contact-panel.md): publishing a page with a phone number the site leaves off succeeds, and
 /// the response carries one warning in <c>Umb-Notifications</c> that names the page and quotes the number as written,
 /// for a contact panel, a contact directory's card, a person and an office. An empty field, or a number that links, gives
-/// none, and so does a page re-published only because its section was. The test pages are published and count in the
+/// none, and so does a page re-published only because its section was, which still comes back. The site's logs never hold
+/// the number. The test pages are published and count in the
 /// governance summary while they exist, so the tests run in the governance collection and move them to the recycle bin.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -32,24 +33,36 @@ public sealed class PhoneWarningTests(SiteFixture site)
     private static readonly Guid Offices = Guid.Parse("c29aa77c-df2f-5f38-99c3-cf4af2e5d484");
 
     [Fact]
-    public async Task A_contact_panel_and_a_directory_card_with_refused_numbers_give_one_warning_and_publish()
+    public async Task A_contact_panel_and_a_directory_card_with_refused_numbers_give_one_warning_publish_and_are_not_logged()
     {
         using var session = await SignInAsync(site.Web, site, Cancel);
         var name = Unique("Refused contact numbers");
         var key = Guid.NewGuid();
+
+        // A synthetic number no other test writes, so its absence from the logs is this publish's.
+        var marker = $"Call {Guid.NewGuid().ToString("N")[..16]}";
+        await using var siteLogs = new SiteLogs(site);
         try
         {
             // The card has a name because the schema requires one; a card without a name is the fast tests' case.
             var blocks = Blocks(
                 Block(ContactPanelType, ("heading", "Talk to us"), ("contactName", "Ada Example"), ("contactPhone", " Phone: 202 555 0132")),
-                Directory(Block(ContactCardType, ("name", "Grace Example"), ("phone", "202 555 0133 / 202 555 0134"))));
-            using var created = await session.BackOffice.SendAsync(HttpMethod.Post, "/document/create-and-publish", ContentPage(key, Seeded.Home, name, blocks), Cancel);
+                Directory(Block(ContactCardType, ("name", "Grace Example"), ("phone", marker))));
+            using (var created = await session.BackOffice.SendAsync(HttpMethod.Post, "/document/create-and-publish", ContentPage(key, Seeded.Home, name, blocks), Cancel))
+            {
+                created.StatusCode.ShouldBe(HttpStatusCode.Created);
+                var warning = Warnings(created).ShouldHaveSingleItem();
+                warning.ShouldContain($"on {name}");
+                warning.ShouldContain("\" Phone: 202 555 0132\"");
+                warning.ShouldContain($"\"{marker}\"");
+            }
 
-            created.StatusCode.ShouldBe(HttpStatusCode.Created);
-            var warning = Warnings(created).ShouldHaveSingleItem();
-            warning.ShouldContain($"on {name}");
-            warning.ShouldContain("\" Phone: 202 555 0132\"");
-            warning.ShouldContain("\"202 555 0133 / 202 555 0134\"");
+            // The governance list logs a line when it is sent; once that line, written after the publish, is captured,
+            // anything the publish logged is captured too.
+            var rows = (await GovernanceList.DownloadAsync(site.Web, session.BackOffice.ExposedCookie, null, Cancel)).Rows;
+            rows.ShouldContain(row => row["Page"] == name);
+            var logs = await siteLogs.UntilAsync($"Governance list sent: {rows.Count} rows");
+            logs.ShouldNotContain(marker, Case.Sensitive, "the site's logs never hold the number");
         }
         finally
         {
@@ -116,8 +129,9 @@ public sealed class PhoneWarningTests(SiteFixture site)
         try
         {
             var child = Guid.NewGuid();
+            var childName = Unique("Refused child");
             var blocks = Blocks(Block(ContactPanelType, ("heading", "Talk to us"), ("contactName", "Ada Example"), ("contactPhone", "Phone: 202 555 0132")));
-            using (var created = await session.BackOffice.SendAsync(HttpMethod.Post, "/document/create-and-publish", ContentPage(child, section, Unique("Refused child"), blocks), Cancel))
+            using (var created = await session.BackOffice.SendAsync(HttpMethod.Post, "/document/create-and-publish", ContentPage(child, section, childName, blocks), Cancel))
             {
                 created.StatusCode.ShouldBe(HttpStatusCode.Created);
                 Warnings(created).ShouldHaveSingleItem("the child itself was published");
@@ -128,6 +142,8 @@ public sealed class PhoneWarningTests(SiteFixture site)
 
             republished.StatusCode.ShouldBe(HttpStatusCode.OK);
             Warnings(republished).ShouldBeEmpty("the child comes back only because its section was published");
+            (await GovernanceList.DownloadAsync(site.Web, session.BackOffice.ExposedCookie, null, Cancel)).Rows
+                .ShouldContain(row => row["Page"] == childName, "the child is back on the published site");
         }
         finally
         {

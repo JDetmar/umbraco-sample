@@ -8,7 +8,8 @@ namespace UmbracoSample.Flagship.Tests.Components;
 /// The warning on publishing a page with a phone number the site leaves off (docs/components/contact-panel.md, issue
 /// 250): the rule is <see cref="ContactModel.PhoneLink"/> itself; numbers are read from a contact panel and a contact
 /// card at any depth, in both stored forms of a nested Block List, and from a person or office page; the message
-/// quotes each number as saved, up to 40 characters, and lists at most five.
+/// quotes each number as saved, up to 40 characters, and lists at most five. Only Block List values are walked, chosen by
+/// property editor at every level, so a block pasted as JSON into a text field is never read.
 /// </summary>
 public sealed class UnusablePhoneWarningTests
 {
@@ -17,6 +18,9 @@ public sealed class UnusablePhoneWarningTests
     private static readonly Guid DirectoryKey = Guid.Parse("3f647284-2f26-4200-a924-768a7d9c9a21");
     private static readonly Guid GroupKey = Guid.Parse("3e1c691d-26f3-42e4-8fed-e3cbf28302ae");
     private static readonly Guid OtherKey = Guid.Parse("9c3a0f4e-5b1d-4e8a-a2f7-6d0c1b2e3f40");
+
+    private const string BlockListEditor = "Umbraco.BlockList";
+    private const string TextEditor = "Umbraco.TextBox";
 
     private const string Advice = "Enter the number alone, with at most one extension, such as 202 555 0132 ext. 2.";
 
@@ -89,7 +93,7 @@ public sealed class UnusablePhoneWarningTests
     {
         var value = Blocks(Block(PanelKey, ("contactPhone", "Phone: 202 555 0132")));
 
-        UnusablePhoneWarning.RefusedNumbers("contentPage", [("blocks", Json(value))], null, null).ShouldBeEmpty();
+        UnusablePhoneWarning.RefusedNumbers("contentPage", [("blocks", BlockListEditor, Json(value))], null, null, Editor).ShouldBeEmpty();
     }
 
     [Fact]
@@ -109,7 +113,7 @@ public sealed class UnusablePhoneWarningTests
     [InlineData("{} trailing")]
     public void A_value_that_does_not_parse_gives_nothing_and_the_page_s_phone_is_still_read(string broken)
     {
-        UnusablePhoneWarning.RefusedNumbers("person", [("blocks", broken), ("phone", "Phone: 202 555 0132")], PanelKey, CardKey)
+        UnusablePhoneWarning.RefusedNumbers("person", [("blocks", BlockListEditor, broken), ("phone", TextEditor, "Phone: 202 555 0132")], PanelKey, CardKey, Editor)
             .ShouldBe(["Phone: 202 555 0132"]);
     }
 
@@ -120,8 +124,31 @@ public sealed class UnusablePhoneWarningTests
         var escaped = "{\"contentData\": [{\"contentTypeKey\": \"" + PanelKey + "\", \"values\": [{\"alias\": \"contactPhone\", \"value\": \"\\uD800\"}]}]}";
         var raw = "{\"contentData\": [{\"contentTypeKey\": \"" + PanelKey + "\", \"values\": [{\"alias\": \"contactPhone\", \"value\": \"x" + '\uD800' + "\"}]}]}";
 
-        UnusablePhoneWarning.RefusedNumbers("contentPage", [("escaped", escaped)], PanelKey, CardKey).ShouldBeEmpty();
-        UnusablePhoneWarning.RefusedNumbers("contentPage", [("raw", raw)], PanelKey, CardKey).ShouldBe(["x\uFFFD"], "the lone surrogate is replaced before the parse");
+        UnusablePhoneWarning.RefusedNumbers("contentPage", [("escaped", BlockListEditor, escaped)], PanelKey, CardKey, Editor).ShouldBeEmpty();
+        UnusablePhoneWarning.RefusedNumbers("contentPage", [("raw", BlockListEditor, raw)], PanelKey, CardKey, Editor).ShouldBe(["x\uFFFD"], "the lone surrogate is replaced before the parse");
+    }
+
+    [Fact]
+    public void A_block_pasted_into_a_text_field_is_not_read_and_the_empty_phone_gives_nothing()
+    {
+        // A person's shortBio is plain text: an editor can paste a contact panel's JSON there as an example.
+        var example = Json(Blocks(Block(PanelKey, ("contactPhone", "Phone: 202 555 0132"))));
+
+        UnusablePhoneWarning.RefusedNumbers("person", [("phone", TextEditor, ""), ("shortBio", "Umbraco.TextArea", example)], PanelKey, CardKey, Editor)
+            .ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_block_pasted_into_a_text_field_inside_a_block_is_not_read()
+    {
+        // The card's name and a directory's heading are text, not Block Lists, in either stored form.
+        var example = Blocks(Block(PanelKey, ("contactPhone", "Phone: 202 555 0132")));
+        var value = Blocks(
+            Block(CardKey, ("name", Json(example)), ("phone", "")),
+            Block(DirectoryKey, ("heading", Json(example))),
+            Block(DirectoryKey, ("heading", example)));
+
+        Numbers("contentPage", ("blocks", value)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -139,7 +166,7 @@ public sealed class UnusablePhoneWarningTests
     {
         var deep = "{\"a\":" + new string('[', 200) + new string(']', 200) + "}";
 
-        UnusablePhoneWarning.RefusedNumbers("person", [("deep", deep), ("phone", "Phone: 1")], PanelKey, CardKey).ShouldBe(["Phone: 1"]);
+        UnusablePhoneWarning.RefusedNumbers("person", [("deep", BlockListEditor, deep), ("phone", TextEditor, "Phone: 1")], PanelKey, CardKey, Editor).ShouldBe(["Phone: 1"]);
     }
 
     /// <summary>
@@ -169,12 +196,12 @@ public sealed class UnusablePhoneWarningTests
     [InlineData("person")]
     [InlineData("office")]
     public void A_person_s_or_an_office_s_refused_phone_is_returned(string type) =>
-        UnusablePhoneWarning.RefusedNumbers(type, [("phone", "Phone: 202 555 0132"), ("email", "Phone: 1")], PanelKey, CardKey)
+        UnusablePhoneWarning.RefusedNumbers(type, [("phone", TextEditor, "Phone: 202 555 0132"), ("email", TextEditor, "Phone: 1")], PanelKey, CardKey, Editor)
             .ShouldBe(["Phone: 202 555 0132"]);
 
     [Fact]
     public void A_phone_on_another_page_type_is_ignored() =>
-        UnusablePhoneWarning.RefusedNumbers("contentPage", [("phone", "Phone: 202 555 0132")], PanelKey, CardKey).ShouldBeEmpty();
+        UnusablePhoneWarning.RefusedNumbers("contentPage", [("phone", TextEditor, "Phone: 202 555 0132")], PanelKey, CardKey, Editor).ShouldBeEmpty();
 
     [Fact]
     public void No_refused_number_is_no_message() => UnusablePhoneWarning.Message([]).ShouldBeNull();
@@ -223,8 +250,18 @@ public sealed class UnusablePhoneWarningTests
         UnusablePhoneWarning.Message([("A", number)])!.ShouldStartWith($"The phone number \"{new string('a', 39)}…\" on A ");
     }
 
+    /// <summary>Each value is a page property using the Block List editor.</summary>
     private static IReadOnlyList<string> Numbers(string type, params (string Alias, object Value)[] values) =>
-        UnusablePhoneWarning.RefusedNumbers(type, [.. values.Select(item => (item.Alias, (object?)(item.Value is string text ? text : Json(item.Value))))], PanelKey, CardKey);
+        UnusablePhoneWarning.RefusedNumbers(
+            type,
+            [.. values.Select(item => (item.Alias, BlockListEditor, (object?)(item.Value is string text ? text : Json(item.Value))))],
+            PanelKey,
+            CardKey,
+            Editor);
+
+    /// <summary>The shared schema's nested Block Lists: a directory's groups and a group's contacts; any other property is text.</summary>
+    private static string? Editor(Guid type, string alias) =>
+        (type == DirectoryKey && alias == "groups") || (type == GroupKey && alias == "contacts") ? BlockListEditor : TextEditor;
 
     /// <summary>A Block List value shaped as Umbraco stores it.</summary>
     private static object Blocks(params object[] blocks) => new
