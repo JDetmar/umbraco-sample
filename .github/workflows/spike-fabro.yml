@@ -34,8 +34,8 @@ jobs:
           sleep 8; T=$(cat /tmp/fs/tok); fabro auth login --server $S --dev-token "$T"
           curl -sSf -XPOST -H "Authorization: Bearer $T" -H 'content-type: application/json' $S/api/v1/environments -d '{"id":"factory","provider":"docker","cwd":null,"image":{"docker":"sandbox:spike","dockerfile":null},"resources":{"cpu":4,"memory":"8GB","disk":null},"network":{"mode":"allow_all","allow":[]},"lifecycle":{"preserve":false,"stop_on_terminal":true,"auto_stop":null},"labels":{},"env":{}}'
       - name: Run
-        run: cd spike/fabro && fabro run --server $S --environment factory --auto-approve --no-upgrade-check workflow.toml
+        run: cp -r spike/fabro /tmp/wf && cd /tmp/wf && fabro run --server $S --environment factory --auto-approve --no-upgrade-check workflow.toml
       - if: always()
         run: |
           c=$(docker ps -aq --filter label=petri.run | head -n 1); docker inspect "$c" --format 'runtime={{.HostConfig.Runtime}} privileged={{.HostConfig.Privileged}} mem={{.HostConfig.Memory}} user={{.Config.User}}'
-          for f in out.txt it-tail.txt; do echo "== $f"; docker cp "$c:/workspace/$f" - | tar xO; done; tail -n 20 /tmp/fs/srv.log | cut -c1-300
+          docker inspect "$c" --format "cpus={{.HostConfig.NanoCpus}} quota={{.HostConfig.CpuQuota}} mem={{.HostConfig.Memory}}"; for f in out.txt fe.log build.log it.log; do echo "== $f"; docker cp "$c:/workspace/$f" - | tar xO | tail -n 45; done; true
