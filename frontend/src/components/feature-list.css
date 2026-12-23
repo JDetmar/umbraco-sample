@@ -32,7 +32,7 @@
 
 .c-feature__heading {
   margin-block: 0 var(--space-s);
-  font-size: var(--font-size-l);
+  font-size: var(--font-size-h3);
 }
 
 .c-feature__text,

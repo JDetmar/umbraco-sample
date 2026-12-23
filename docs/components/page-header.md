@@ -82,7 +82,7 @@ At the four themes' values, white text over a white photograph is 4.59:1 under `
 The theme's inverse colours are not used on the image.
 On the 54% overlay over a white photograph, `color.focus-inverse` and `color.inverse-accent` reach only 2.0:1 to 3.3:1 in the four themes, and `color.on-inverse-muted` would need a black overlay of 63% to 67%, or one in the theme's `color.inverse` of 75% to 79%.
 So the eyebrow, the intro, the link and the focus ring all use `color.on-image`, and the link keeps its underline.
-The title is large text (38 to 60 px), so 3:1 is its minimum; everything else needs 4.5:1.
+The title is large text (the theme's `font.size.h1`, 38 to 60 px in the four themes), so 3:1 is its minimum; everything else needs 4.5:1.
 
 ## The hidden title
 

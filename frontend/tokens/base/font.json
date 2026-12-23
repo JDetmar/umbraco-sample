@@ -20,15 +20,15 @@
       },
       "l": {
         "$value": "clamp(1.3125rem, 1.23rem + 0.36vw, 1.5rem)",
-        "$description": "21 to 24px: h3 and card titles."
+        "$description": "21 to 24px: the four themes' h3 size (font.size.h3), and card-sized text that is not a heading."
       },
       "xl": {
         "$value": "clamp(1.875rem, 1.6rem + 1.19vw, 2.5rem)",
-        "$description": "30 to 40px: h2."
+        "$description": "30 to 40px: the four themes' h2 size (font.size.h2), and large figures that are not headings."
       },
       "xxl": {
         "$value": "clamp(2.375rem, 1.76rem + 2.62vw, 3.75rem)",
-        "$description": "38 to 60px: h1."
+        "$description": "38 to 60px: the four themes' h1 size (font.size.h1)."
       }
     },
     "weight": {

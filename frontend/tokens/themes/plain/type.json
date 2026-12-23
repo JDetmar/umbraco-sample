@@ -9,7 +9,10 @@
       "button": { "$value": "normal" }
     },
     "size": {
-      "button": { "$value": "1em", "$description": "The size of the text around the button." }
+      "button": { "$value": "1em", "$description": "The size of the text around the button." },
+      "h1": { "$value": "{font.size.xxl}", "$description": "h1, the page header title and the hero title." },
+      "h2": { "$value": "{font.size.xl}", "$description": "h2." },
+      "h3": { "$value": "{font.size.l}", "$description": "h3, and the heading elements of components: card, panel and result titles." }
     },
     "weight": {
       "button": { "$value": "{font.weight.heading}" }

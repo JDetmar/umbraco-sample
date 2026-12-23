@@ -56,7 +56,7 @@
 
 .c-tabs__panel-heading {
   margin-block: 0 var(--space-s);
-  font-size: var(--font-size-l);
+  font-size: var(--font-size-h3);
 }
 
 .c-tabs__text > :first-child {

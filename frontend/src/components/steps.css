@@ -32,7 +32,7 @@
 
 .c-step__title {
   margin-block: var(--space-s) var(--space-xs);
-  font-size: var(--font-size-l);
+  font-size: var(--font-size-h3);
 }
 
 .c-step__text {
