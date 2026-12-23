@@ -69,8 +69,8 @@ FLAGSHIP_TESTED_LIBRARIES := UmbracoSample.Components UmbracoSample.Views Umbrac
 
 # A test project that references coverlet.MTP reports the coverage of the assembly it is named after, and only that
 # one, so a floor measures that assembly's own tests. The Flagship tests also report the shared libraries moved out of the
-# site (ADR 0020), until those get test projects of their own. Coverage is a diagnostic (ES-002): only assemblies in
-# tests/coverage-floors.json can fail the build. The stale-report cleanup names its directory literally on purpose.
+# site (ADR 0020), until those get test projects of their own. Coverage is a diagnostic (ES-002): only a floor in
+# tests/coverage-floors.json, or a report that measured nothing, can fail the build. The stale-report cleanup names its directory literally on purpose.
 test: build ## Fast tests (builds the solution first): unit and policy tests, no containers; reports coverage (floor on the domain only); runs every project, then lists failures
 	@find artifacts/coverage -name '*.cobertura.*xml' -delete 2>/dev/null || true
 	@scripts/run-steps.sh $(DRY_RUN) test "$(MAKE)" $(FAST_TEST_STEPS)

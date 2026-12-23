@@ -163,9 +163,21 @@ export const fastTests = {
   note: 'The integration tests are measured in their own job (`make test-integration`), and the module script in the end-to-end job. Only assemblies with a floor can fail the build.',
 };
 
+// True when the merged reports hold no assembly, or no line in any assembly: for example when the profiler did not
+// attach. Such a report must not read as full coverage, so toMarkdown says that nothing was measured instead.
+export function measuredNothing(summary) {
+  return summary.every((row) => row.lines === 0);
+}
+
+export const nothingMeasured = 'Nothing was measured. The reports contain no measured lines.';
+
 // options: { title, note, files }. `files` adds a collapsed table of every file below full line coverage, with the
 // lines no test ran, so a reader can go from the summary straight to the untested code.
 export function toMarkdown(summary, floors, { title = fastTests.title, note = fastTests.note, files = false } = {}) {
+  if (measuredNothing(summary)) {
+    return `### ${title}\n\n${nothingMeasured}\n`;
+  }
+
   const rate = (value, covered, total) => (total === 0 ? 'n/a' : `${value.toFixed(1)}% (${covered}/${total})`);
   const cell = (row) => `${rate(row.line, row.covered, row.lines)} | ${rate(row.branch, row.branchesHit, row.branches)}`;
   const out = [`### ${title}`, '', note, '', '| Assembly / area | Lines | Branches | Floor |', '|---|---|---|---|'];
