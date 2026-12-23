@@ -4,7 +4,8 @@
   /* Dark bands print as body text on the page background. Tokens, not selectors: each theme's theme.css loads after
      the shared styles and sets its bands from these tokens, so a selector here would lose to it. The call to action's
      button colour is the on-accent white, and its border uses it, so it turns dark too. The key figures' band, text,
-     labels and rule follow, and their focus ring takes the one for a light ground. */
+     labels and rule follow, and so do the contact panel's band, text, muted text and links; the focus ring of each
+     takes the one for a light ground. */
   :root {
     --color-inverse: var(--color-background);
     --color-cta-band: var(--color-background);
@@ -19,6 +20,11 @@
     --color-figures-label: var(--color-text);
     --color-figures-rule: var(--color-text);
     --color-figures-focus: var(--color-focus);
+    --color-contact-band: var(--color-background);
+    --color-contact-text: var(--color-text);
+    --color-contact-muted: var(--color-text);
+    --color-contact-link: var(--color-text);
+    --color-contact-focus: var(--color-focus);
   }
 
   /* What paper has no use for: the page chrome that only navigates, and the forms. The wordmark and footer print. */

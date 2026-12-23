@@ -127,6 +127,10 @@ const sharedPairs = [
   ['ColorFiguresText', 'ColorFiguresBand', 4.5, 'key figures heading and figures'],
   ['ColorFiguresLabel', 'ColorFiguresBand', 4.5, 'key figure labels'],
   ['ColorFiguresFocus', 'ColorFiguresBand', 3, 'focus outline on the key figures'],
+  ['ColorContactText', 'ColorContactBand', 4.5, 'contact panel headings, name and text'],
+  ['ColorContactMuted', 'ColorContactBand', 4.5, 'contact panel role and text paragraph'],
+  ['ColorContactLink', 'ColorContactBand', 4.5, 'links in the contact panel'],
+  ['ColorContactFocus', 'ColorContactBand', 3, 'focus outline on the contact panel'],
   // No stylesheet sets background-coloured text on the accent today (buttons use on-accent, and the call to action its own roles); kept so
   // a theme whose on-accent differs from its background stays safe if one does.
   ['ColorBackground', 'ColorAccent', 4.5, 'background-coloured text on the accent'],
@@ -357,6 +361,18 @@ test('the key figures take no inverse token and are not in the shared inverse gr
   assert.deepEqual(inverseTokens, [], 'src/components/key-figures.css: use the color.figures.* tokens in place of these');
   const named = source('../src/patterns.css').match(/\.c-key-figure[a-z0-9_-]*/gi) ?? [];
   assert.deepEqual(named, [], 'src/patterns.css: take the key figures out of the inverse group; their colours live in key-figures.css');
+});
+
+// The contact panel takes every colour from color.contact.* (docs/themes.md), so a theme can make it light without
+// touching a shared stylesheet: its stylesheet names no inverse token, and the shared inverse group does not name it. The
+// directory and key contacts share contact.css but sit on light cards. Its links' underline is checked in the browser
+// (e2e/tests/print.spec.mjs).
+test('the contact panel takes no inverse token and is not in the shared inverse group', () => {
+  const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const inverseTokens = source('../src/components/contact.css').match(/--[a-z0-9-]*inverse[a-z0-9-]*/gi) ?? [];
+  assert.deepEqual(inverseTokens, [], 'src/components/contact.css: use the color.contact.* tokens in place of these');
+  const named = source('../src/patterns.css').match(/\.c-contact-panel[a-z0-9_-]*/gi) ?? [];
+  assert.deepEqual(named, [], 'src/patterns.css: take the contact panel out of the inverse group; its colours live in contact.css');
 });
 
 test('every theme has its own list of contrast pairs', () => {

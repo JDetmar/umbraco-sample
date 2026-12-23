@@ -41,6 +41,13 @@ test('a printed page hides the chrome, shows every accordion item and tab panel,
   await expect(detailsText).toBeHidden();
   await expect(referenceText).toBeHidden();
 
+  // On screen every link in the contact panel keeps its underline, so colour is never the only cue (ES-035,
+  // docs/components/contact-panel.md): the computed value, so a rule anywhere that removes it fails here.
+  const contactLines = await page.locator('.c-contact-panel a[href]')
+    .evaluateAll((links) => links.map((el) => getComputedStyle(el).textDecorationLine));
+  expect(contactLines.length, 'the fixture has links in the contact panel').toBeGreaterThan(0);
+  expect(contactLines).toEqual(contactLines.map(() => 'underline'));
+
   await page.emulateMedia({ media: 'print' });
 
   await expect(page.locator('.c-nav')).toBeHidden();
@@ -56,12 +63,12 @@ test('a printed page hides the chrome, shows every accordion item and tab panel,
   await expect(detailsText).toBeVisible();
   await expect(referenceText).toBeVisible();
 
-  // The dark bands (the key figures, from their own color.figures.* tokens, and the spruce footer from the theme's own
-  // rules) print as body text on the page background: compared with the resolved tokens, so a white-on-white band names
-  // both colours.
+  // The dark bands (the key figures and the contact panel, from their own color.figures.* and color.contact.* tokens,
+  // and the spruce footer from the theme's own rules) print as body text on the page background: each container's
+  // computed colours are compared with the resolved tokens, so a white-on-white band names both colours.
   const text = await colourOf(page, '--color-text');
   const background = await colourOf(page, '--color-background');
-  for (const band of ['.c-key-figures', '.c-footer']) {
+  for (const band of ['.c-key-figures', '.c-contact-panel', '.c-footer']) {
     expect(await coloursOf(page, band), band).toEqual({ color: text, background });
   }
 

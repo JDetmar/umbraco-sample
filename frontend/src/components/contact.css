@@ -1,8 +1,26 @@
 /* docs/components/contact-panel.md and docs/components/contact-directory.md */
-/* The panel is an inverse band (src/patterns.css). */
+/* The panel is a band in the theme's contact colours (color.contact.*, docs/themes.md). The directory and key contacts
+   sit on light cards and do not use them. */
 .c-contact-panel {
   max-width: var(--measure-text);
   margin-block: var(--space-xl);
+  padding: var(--space-l-plus) var(--space-l);
+  border-radius: var(--radius-band);
+  background: var(--color-contact-band);
+  color: var(--color-contact-text);
+}
+
+.c-contact-panel :is(h1, h2, h3) {
+  color: var(--color-contact-text);
+}
+
+/* Colour only: links keep the underline from base.css, so colour is never the only cue. */
+.c-contact-panel a {
+  color: var(--color-contact-link);
+}
+
+.c-contact-panel :focus-visible {
+  outline-color: var(--color-contact-focus);
 }
 
 .c-contact-panel__heading,
@@ -41,12 +59,12 @@
 }
 
 .c-contact-panel .c-contact__name {
-  color: var(--color-on-inverse);
+  color: var(--color-contact-text);
 }
 
 .c-contact-panel .c-contact__role,
 .c-contact-panel__text {
-  color: var(--color-on-inverse-muted);
+  color: var(--color-contact-muted);
 }
 
 .c-contact__methods {

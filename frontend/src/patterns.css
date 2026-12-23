@@ -126,8 +126,7 @@
 
 /* Inverse bands: a rounded dark panel inside the page column. Text, links and the focus ring flip. A page header with
    its title on an image is not one: it has its own colours, tested over the photograph (components/page-header.css). */
-.c-page-header:not(.c-page-header--on-image),
-.c-contact-panel {
+.c-page-header:not(.c-page-header--on-image) {
   padding: var(--space-l-plus) var(--space-l);
   border-radius: var(--radius-band);
   background: var(--color-inverse);
@@ -135,14 +134,11 @@
 }
 
 .c-page-header:not(.c-page-header--on-image) :is(h1, h2, h3),
-.c-contact-panel :is(h1, h2, h3),
-.c-page-header:not(.c-page-header--on-image) a,
-.c-contact-panel a {
+.c-page-header:not(.c-page-header--on-image) a {
   color: var(--color-on-inverse);
 }
 
-.c-page-header:not(.c-page-header--on-image) :focus-visible,
-.c-contact-panel :focus-visible {
+.c-page-header:not(.c-page-header--on-image) :focus-visible {
   outline-color: var(--color-focus-inverse);
 }
 

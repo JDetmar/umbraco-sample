@@ -39,6 +39,14 @@
       "label": { "$value": "{color.on-inverse-muted}" },
       "rule": { "$value": "{color.inverse-accent}", "$description": "The rule above each figure: decoration, with no contrast pair." }
     },
+    "contact": {
+      "$description": "The contact panel (docs/components/contact-panel.md): a band with a heading, short text, a contact and a link. The contact directory and key contacts do not use these.",
+      "band": { "$value": "{color.inverse}" },
+      "text": { "$value": "{color.on-inverse}", "$description": "Headings, the contact's name and the panel's other text." },
+      "muted": { "$value": "{color.on-inverse-muted}", "$description": "The contact's role and the panel's text paragraph." },
+      "link": { "$value": "{color.on-inverse}" },
+      "focus": { "$value": "{color.focus-inverse}" }
+    },
     "callout": {
       "info": { "$value": "{color.link}" },
       "note": { "$value": "#6b7280" },
