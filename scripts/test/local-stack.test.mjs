@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { appHostPath, describeCommand, stackTarget } from '../local-stack.mjs';
+import { appHostPath, describeCommand, stackTarget, waitForStack } from '../local-stack.mjs';
 
 // The shape `aspire describe --format Json` prints (Aspire CLI 17.0.1), cut down to what is read. The ports are an
 // isolated run's random ones.
@@ -58,9 +58,74 @@ test('output that is not the expected JSON is refused with what was printed', ()
   assert.throws(() => stackTarget('{}', appHost), /lists no resources/);
 });
 
+// The wait, with a clock that only the wait itself moves. Each answer is what the CLI prints at one look, and the last
+// one is repeated.
+const waitWith = async (...answers) => {
+  const seen = { looks: 0, elapsed: 0, lines: [] };
+  const describe = () => answers[Math.min(seen.looks++, answers.length - 1)];
+  const clock = { now: () => seen.elapsed, sleep: async (ms) => { seen.elapsed += ms; }, log: (line) => seen.lines.push(line) };
+  try {
+    seen.target = await waitForStack(describe, appHost, clock);
+  } catch (error) {
+    seen.error = error.message;
+  }
+  return seen;
+};
+const target = { flagshipUrl: 'http://localhost:50943', multiSitePort: '50940' };
+
+test('a running stack is found at the first look, with nothing said', async () => {
+  assert.deepEqual(await waitWith(described(web, multiSite)), { looks: 1, elapsed: 0, lines: [], target });
+});
+
+test('a stack that is starting is asked again every five seconds until both sites have a URL, and says so once', async () => {
+  const seen = await waitWith(
+    described(resource('web', [], 'Waiting')),
+    described(resource('web', [], 'Starting'), resource('multisite', [], 'Waiting')),
+    described(web),
+    described(web, resource('multisite', [], 'SomeStateAddedLater')),
+    described(web, resource('multisite', [], null)),
+    described(web, multiSite),
+  );
+  assert.deepEqual(seen.target, target);
+  assert.equal(seen.looks, 6);
+  assert.equal(seen.elapsed, 25_000);
+  assert.deepEqual(seen.lines, ["Waiting up to 300 seconds for this checkout's stack to start: 'web' is Waiting."]);
+});
+
+test('with no stack running from this checkout it fails at the first look, and at once when the stack stops during the wait', async () => {
+  const none = await waitWith('');
+  assert.match(none.error, /^No stack is running from this checkout/);
+  assert.deepEqual([none.looks, none.lines], [1, []]);
+
+  const stopped = await waitWith(described(resource('web', [], 'Starting')), '');
+  assert.match(stopped.error, /^No stack is running from this checkout/);
+  assert.equal(stopped.looks, 2);
+});
+
+for (const state of ['FailedToStart', 'Exited', 'Finished', 'RuntimeUnhealthy', 'Stopping']) {
+  test(`a site that is ${state} fails at the first look and is named, even while the other is starting or it still lists a URL`, async () => {
+    for (const answer of [
+      described(resource('web', [], state), multiSite),
+      described(resource('web', [], 'Waiting'), resource('multisite', [], state)),
+      described(web, { ...multiSite, state }),
+    ]) {
+      const seen = await waitWith(answer);
+      assert.match(seen.error, new RegExp(`^'(web|multisite)' is not running \\(state: ${state}\\)`));
+      assert.deepEqual([seen.looks, seen.lines], [1, []]);
+    }
+  });
+}
+
+test('the wait ends after five minutes and names the last state seen', async () => {
+  const seen = await waitWith(described(resource('web', [], 'Waiting')), described(resource('web', [], 'Starting')));
+  assert.equal(seen.error, "The stack did not start within 300 seconds; at the last look 'web' is Starting.");
+  assert.equal(seen.elapsed, 300_000);
+  assert.equal(seen.lines.length, 1);
+});
+
 // Run for real, through a symlinked checkout path: it either prints a target or fails and says why, never prints
 // nothing and succeeds. It asks the real Aspire CLI (make restore), so the answer depends on whether this checkout runs
-// a stack; both answers are fine.
+// a stack; both answers are fine, and --no-wait keeps a stack that is just starting from holding the test.
 test('run through a symlinked path, it prints a target or fails, and never succeeds silently', async () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
   const folder = mkdtempSync(join(tmpdir(), 'local-stack-'));
@@ -69,7 +134,7 @@ test('run through a symlinked path, it prints a target or fails, and never succe
     symlinkSync(root, link);
     const result = await new Promise((resolve) => {
       // ES-043: a bounded wait; the CLI answers in a few seconds.
-      execFile(process.execPath, [join(link, 'scripts', 'local-stack.mjs')], { cwd: root, timeout: 90_000 }, (error, stdout, stderr) =>
+      execFile(process.execPath, [join(link, 'scripts', 'local-stack.mjs'), '--no-wait'], { cwd: root, timeout: 90_000 }, (error, stdout, stderr) =>
         resolve({ code: error ? (error.code ?? 'killed') : 0, stdout, stderr }));
     });
     if (result.code === 0) {
