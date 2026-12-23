@@ -108,6 +108,23 @@ export function displayWeightFailure(theme, tokens) {
   return `${theme}: FontWeightDisplay ${JSON.stringify(value)} is under 400; the page title can sit on an image in any theme`;
 }
 
+// Field height (ES-035, docs/themes.md "Shape and type"): a theme may make form fields taller with size.field, never
+// lower than size.target, the shared 44px minimum. Both are read as built, and only as <n>rem, so no unit or function
+// can hide a lower height.
+/**
+ * Why a theme's size.field is lower than its size.target, or is not a plain rem length, or null when the field is at
+ * least the target.
+ */
+export function fieldHeightFailure(theme, tokens) {
+  const [field, target] = [tokens.SizeField, tokens.SizeTarget];
+  const [fieldRem, targetRem] = [field, target].map((value) => (typeof value === 'string' ? fixedRem.exec(value) : null));
+  if (!fieldRem || !targetRem) {
+    return `${theme}: SizeField ${JSON.stringify(field)} and SizeTarget ${JSON.stringify(target)} must both be <n>rem`;
+  }
+  if (Number(fieldRem[1]) >= Number(targetRem[1])) return null;
+  return `${theme}: SizeField ${field} is lower than SizeTarget ${target}; a theme may make fields taller, never lower`;
+}
+
 // [foreground, background, minimum ratio, why]
 // The focus outline is offset from the element (base.css), so it is drawn against the band behind it: background,
 // paper or surface on light bands, the inverse colour on dark ones; never against a button's own fill.
@@ -271,6 +288,10 @@ test('no theme redefines a base token', () => {
 test('every theme sets the same tokens', () => {
   const sets = themes.map((theme) => [theme, sharedTokenPaths(tokenPaths(`themes/${theme}`))]);
   for (const [theme, paths] of sets.slice(1)) assert.deepEqual(paths, sets[0][1], `${theme} differs from ${sets[0][0]}`);
+  // Parity alone would pass if every theme left the same token out, so the reference theme must name the form tokens.
+  for (const path of ['font.size.label', 'font.weight.label', 'size.field']) {
+    assert.ok(sets[0][1].includes(path), `${sets[0][0]} does not set ${path}`);
+  }
 });
 
 // Not every theme defines a chrome.* token, so a shared stylesheet that used one would fall back to nothing in the
@@ -416,6 +437,11 @@ for (const theme of themes) {
     assert.equal(failure, null, failure ?? undefined);
   });
 
+  test(`${theme}: size.field is at least size.target, both in rem`, () => {
+    const failure = fieldHeightFailure(theme, tokens);
+    assert.equal(failure, null, failure ?? undefined);
+  });
+
   test(`${theme}: the smallest h1 is large text, as the 3:1 title-on-image pair assumes`, () => {
     const failure = largeTitleFailure(theme, tokens);
     assert.equal(failure, null, failure ?? undefined);
@@ -517,6 +543,24 @@ test('a theme with a heading size in another form fails and names each token', (
   assert.match(failure, /^sized: FontSizeH2 "32px", FontSizeH3 undefined must be/);
   assert.doesNotMatch(failure, /FontSizeH1/);
   assert.match(headingSizeFailure('sized', { ...sizes, FontSizeH1: 'clamp(1.5rem, 0rem + 4vw, 5rem)' }) ?? '', /^sized: FontSizeH1 /);
+});
+
+test('a field may be as tall as the target or taller, never lower, and both are read only as <n>rem', () => {
+  const sized = (field, target = '2.75rem') => fieldHeightFailure('t', { SizeField: field, SizeTarget: target });
+  for (const [field, target] of [['2.75rem', '2.75rem'], ['3rem', '2.75rem'], ['3.5rem', '2.75rem'], ['.5rem', '.25rem']]) {
+    assert.equal(sized(field, target), null, `rejected ${field} against ${target}`);
+  }
+  for (const lower of ['2.5rem', '2.7499rem', '0rem']) {
+    assert.equal(sized(lower), `t: SizeField ${lower} is lower than SizeTarget 2.75rem; a theme may make fields taller, never lower`);
+  }
+  for (const rejected of [
+    '44px', '2.75em', 'calc(2.75rem + 1px)', 'clamp(2.75rem, 2rem + 1vw, 3rem)', 'var(--size-target)', '2.75rem ',
+    '-3rem', '', undefined, '2.75REM',
+  ]) {
+    assert.match(sized(rejected) ?? '', /^t: SizeField .* must both be <n>rem$/, `accepted ${JSON.stringify(rejected)}`);
+  }
+  assert.equal(sized('3rem', '44px'), 't: SizeField "3rem" and SizeTarget "44px" must both be <n>rem');
+  assert.match(fieldHeightFailure('t', { SizeTarget: '2.75rem' }) ?? '', /^t: SizeField undefined and SizeTarget "2\.75rem" must both be <n>rem$/);
 });
 
 test('the smallest h1 must be 24px, or 18.66px at a display weight of 700 or more', () => {

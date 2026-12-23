@@ -10,5 +10,9 @@
   "inset": {
     "$type": "dimension",
     "cta": { "$value": "{space.l}", "$description": "The call to action's inner padding at the sides, which sets its band apart from the page." }
+  },
+  "size": {
+    "$type": "dimension",
+    "field": { "$value": "{size.target}", "$description": "The least height of form fields. A theme may make it taller, never lower than size.target (tokens.test.mjs)." }
   }
 }
