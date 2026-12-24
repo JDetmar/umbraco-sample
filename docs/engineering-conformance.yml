@@ -9,7 +9,7 @@
 standard_version: "6.2"
 repository: umbraco-sample
 owner: repository-owner
-updated: 2026-12-14
+updated: 2026-12-24
 
 clauses:
   ES-001:
@@ -98,6 +98,9 @@ clauses:
       - obligation: Destructive contraction occurs in a later deployment, after consumers have stopped relying on the old shape
         status: deviation
         deviation: DEV-005
+      - obligation: Migrations are tested against representative synthetic or appropriately de-identified volume and shape
+        status: deviation
+        deviation: DEV-031
   ES-015:
     status: compliant
     evidence:
@@ -636,3 +639,15 @@ deviations:
       - A secret is found in a committed uSync file.
       - uSync or the shared schema moves to another folder or file format.
       - gitleaks adds a rule that reports uSync item keys differently, or the generic-api-key rule changes.
+
+  - id: DEV-031
+    kind: gap
+    clauses: [ES-014]
+    obligations:
+      - Migrations are tested against representative synthetic or appropriately de-identified volume and shape
+    summary: "Every test and smoke test in CI imports the schema into an empty database. None imports a new version of it into a database that holds the one before, which is what every deploy does. Pull request 293 added a property between two others of the page header block. On 2026-12-24 /health/schema answered Unhealthy on both dev stacks after the deploy and the smoke test failed, though every check on the pull request had passed. Reproduced by starting the build before it and then the build itself on one database: the first import stored the new property with the next one's sort order, and the second start's import put it right."
+    consequence: "A schema change that imports differently into an existing database is found only by the deploy. In production that would be after the release is live. This one showed two fields in the wrong order in the back office until the next start; another could do more."
+    compensating_controls: "The deploy's smoke test checks /health/schema, and the log line names the item; dev deploys first and holds only synthetic content; docs/content-flow.md says where to put a new property."
+    owner: repository-owner
+    opened: 2026-12-24
+    disposition: "Before any production environment, add a CI step that starts the image last published from main on an empty database, then the image under test on the same database, and requires /health/schema to be Healthy without another restart. Close when that step fails on the schema change in pull request 293."
