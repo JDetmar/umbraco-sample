@@ -221,6 +221,9 @@ sequenceDiagram
    The flagship has no seed content in this mode.
 2. Make the change in the flagship's back office.
    Each save rewrites the matching file in `src/UmbracoSample.Schema/uSync/Root`.
+   Put a new property last on its tab, after every property that is already deployed.
+   One placed between others can get the wrong sort order when uSync first imports it into a database that already has the type, because another property still holds its place: `/health/schema` then reports drift and the deploy's smoke test fails, until the next start imports the files again.
+   No check before the merge sees this, because each starts from an empty database (ledger DEV-031).
 3. Stop it, start `make run`, and check the change against the seed content.
    If seed content needs a new property, change the generator or the fixtures.
 4. Commit the schema files with the code that uses them, and open a pull request.
