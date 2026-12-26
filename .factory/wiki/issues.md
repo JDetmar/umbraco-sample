@@ -14,7 +14,7 @@ For whoever writes or corrects an issue before it gets `factory:ready`. It comes
 | How to reproduce | Steps on a page that exists, such as a `/fixture-…/` page |
 | Current behaviour on `main` | File, selector or method, and the lines that do it. Checked on the day of filing |
 | Proposed change | The method, exact enough to build. It is the default: the agents may replace it only over a real fault |
-| Owner rulings | Decisions the owner has made, in words the owner approved. They close a point. They count only in an issue the owner opened |
+| Owner rulings | Decisions the owner has made, in words the owner approved. They close a point. By the factory's own documentation they count only in an issue the owner opened |
 | Out of scope | What not to build. It binds both agents, so put tempting extras here |
 | Acceptance criteria | What must be true, each one testable, and what proves it. End with "No other proof is needed" |
 | Files likely affected | Code, tests, docs and generated files |
