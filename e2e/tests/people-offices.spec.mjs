@@ -1,7 +1,8 @@
 // People and office journeys (TST-12): leadership tabs by keyboard, the photo's square on a card without a photo only
-// in a group where someone has one, the office finder by region then text, and the finder without script. axe and visual baselines for leadership, a bio and the finder run through pages.mjs.
+// in a group where someone has one, the office finder by region then text, and the finder without script. axe and visual
+// baselines for leadership, a bio and the finder run through pages.mjs.
 import { expect, test } from './fixtures.mjs';
-import { finderPage, leadershipPage, leadershipWithoutPhotosPage } from './pages.mjs';
+import { finderPage, leadershipPage, leadershipSinglePage, leadershipWithoutPhotosPage } from './pages.mjs';
 
 const count = (page) => page.locator('.c-listing__count');
 const offices = (page) => page.locator('.c-office-card');
@@ -31,6 +32,17 @@ const squares = [
   ['Board', [['Robin Example', false], ['Avery Example', true], ['Quinn Sample', false]]],
 ];
 
+async function expectSquares(list, group, people) {
+  const cards = list.locator('.c-person-card');
+  await expect(cards).toHaveCount(people.length);
+  for (const [i, [name, square]] of people.entries()) {
+    const card = cards.nth(i);
+    await expect(card.getByRole('heading', { level: 3 })).toHaveText(name);
+    const drawn = await card.evaluate((el) => getComputedStyle(el, '::before').content !== 'none');
+    expect(drawn, `${group}: ${name}`).toBe(square);
+  }
+}
+
 test('a card without a photo keeps the square only where someone in its group has a photo', async ({ page }) => {
   await page.goto(leadershipWithoutPhotosPage.path);
   const tablist = page.getByRole('tablist', { name: 'Fixture leadership without photos' });
@@ -38,15 +50,18 @@ test('a card without a photo keeps the square only where someone in its group ha
     await tablist.getByRole('tab', { name: group }).click();
     const panel = page.getByRole('tabpanel', { name: group });
     await expect(panel).toBeVisible();
-    const cards = panel.locator('.c-person-card');
-    await expect(cards).toHaveCount(people.length);
-    for (const [i, [name, square]] of people.entries()) {
-      const card = cards.nth(i);
-      await expect(card.getByRole('heading', { level: 3 })).toHaveText(name);
-      const drawn = await card.evaluate((el) => getComputedStyle(el, '::before').content !== 'none');
-      expect(drawn, `${group}: ${name}`).toBe(square);
-    }
+    await expectSquares(panel, group, people);
   }
+});
+
+test('a page with one group keeps the square for a first person without a photo', async ({ page }) => {
+  await page.goto(leadershipSinglePage.path);
+  await expect(page.getByRole('tablist')).toHaveCount(0);
+  await expectSquares(page.locator('.c-leadership'), 'Board', [
+    ['Casey Example', true],
+    ['Jamie Example', false],
+    ['Drew Sample', false],
+  ]);
 });
 
 test('a visitor finds an office by region, then by city', async ({ page }) => {

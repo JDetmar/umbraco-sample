@@ -25,4 +25,4 @@ A person without a photo keeps an empty square as wide as the card, but only in 
 When nobody in the group has a photo, no card draws the square.
 The view marks a group that has a photo (`c-leadership__people--photos`), so the square is there from the first paint, wherever the first photo is in the group.
 
-**Fixtures:** `/fixture-leadership/` with an executive team and a board of six each; `/fixture-leadership-single/` with one group of three; `/fixture-leadership-without-photos/` with a group of two people who have no photo (no squares) and a board of three where only the second has none (one square).
+**Fixtures:** `/fixture-leadership/` with an executive team and a board of six each; `/fixture-leadership-single/` with one group of three, the first without a photo (one square, there before any photo arrives); `/fixture-leadership-without-photos/` with a group of two people who have no photo (no squares) and a board of three where only the second has none (one square).
