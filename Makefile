@@ -26,7 +26,7 @@ SHORT_FLAGS = $(if $(findstring =,$(FIRST_FLAGS)),,$(filter-out --% -C% -E% -f% 
 DRY_RUN = $(if $(findstring n,$(SHORT_FLAGS))$(filter -n,$(MAKEFLAGS)),--dry-run)
 ASPIRE_RUN := dotnet aspire run --apphost src/UmbracoSample.AppHost/UmbracoSample.AppHost.csproj$(if $(ISOLATED), --isolated)
 
-.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test test-scripts coverage-report mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
+.PHONY: help bootstrap restore lockfiles-check build format format-check frontend frontend-test frontend-audit test test-scripts coverage-report mutation mutation-domain mutation-components test-integration e2e e2e-update-snapshots lighthouse image upgrade-check smoke validate secrets vuln vendor-advisories run schema spec-kit-lock spec-kit-audit spec-kit-refresh clean infra-test infra-preview infra-dns-records infra-stack-init
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-22s %s\n", $$1, $$2}'
@@ -128,6 +128,9 @@ image: frontend ## Build a host's container image: make image (the flagship, umb
 	  multisite) docker build -f src/UmbracoSample.MultiSite/Dockerfile --build-arg SOURCE_REVISION="$$(git rev-parse HEAD)" -t umbraco-sample-multisite:local . ;; \
 	  *) echo "HOST must be flagship or multisite, not '$(HOST)'." >&2; exit 2 ;; \
 	esac
+
+upgrade-check: ## Upgrade the last published image's database with IMAGE (default umbraco-sample:local, from make image) and require a matching schema; FROM=<image> starts from another
+	scripts/upgrade-check.sh "$(or $(IMAGE),umbraco-sample:local)" $(if $(FROM),"$(FROM)")
 
 e2e: ## End-to-end, accessibility and visual tests against the stack this checkout runs (make run first; needs Docker or Podman)
 	scripts/e2e.sh

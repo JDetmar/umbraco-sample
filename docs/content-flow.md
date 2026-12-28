@@ -128,12 +128,12 @@ The `make schema` column describes the flagship; the multi-site host runs as und
 
 | | `make schema` | `make run` | CI | dev | production |
 |---|---|---|---|---|---|
-| Database | New every start | New every start | New every run | Kept between deploys | Kept |
+| Database | New every start | New every start | New every run; the upgrade check keeps one between two images | Kept between deploys | Kept |
 | Imports | Shared schema only (Root mode) | Shared schema, then the host's folder (`FirstBootGroup: All`) | As `make run`; the image smoke test imports the image's own files | Shared schema and sample content at every start (`ImportAtStartup: All`, set in `infra/`) | Shared schema and the host's own types at every start (`ImportAtStartup: Settings`) |
 | Fixtures | No | Yes | Yes, except the image smoke test | No (not in the image) | No |
 | Seed media written | Files only (no media items to show them) | Yes | Yes | Yes (sample only) | No |
 | Back-office save writes files | Schema only, into `src/UmbracoSample.Schema` | Everything, into the host's folder; shared types are locked | No one edits | No (`ExportOnSave: None`) | No (`ExportOnSave: None`) |
-| `/health/schema` | Not checked; the endpoint answers | Not checked; the endpoint answers | Integration test and image smoke test | Smoke test after every deploy, and the daily dev check | No stack yet |
+| `/health/schema` | Not checked; the endpoint answers | Not checked; the endpoint answers | Integration test, image smoke test and upgrade check | Smoke test after every deploy, and the daily dev check | No stack yet |
 
 The settings are in each host's `appsettings.json` (deployed environments) and `appsettings.Development.json` (your machine and CI), the AppHost (`make schema`) and `UsyncImportGroup` in `infra/UmbracoSample.Infra/SiteInfrastructure.cs` (dev).
 
@@ -209,7 +209,7 @@ sequenceDiagram
     BO->>Repo: uSync writes src/UmbracoSample.Schema/uSync/Root
     You->>You: Restart under make run to see it with seed content
     You->>Repo: Commit and open a pull request
-    Repo->>CI: Build, tests, integration (/health/schema), e2e
+    Repo->>CI: Build, tests, integration (/health/schema), upgrade check, e2e
     You->>Repo: Merge to main once CI is green and the PR is reviewed
     Repo->>Dev: CD deploys the image, which imports schema and seed content at startup
     CI->>Dev: The deploy job's smoke test checks /health/schema is Healthy
@@ -223,7 +223,7 @@ sequenceDiagram
    Each save rewrites the matching file in `src/UmbracoSample.Schema/uSync/Root`.
    Put a new property last on its tab, after every property that is already deployed.
    One placed between others can get the wrong sort order when uSync first imports it into a database that already has the type, because another property still holds its place: `/health/schema` then reports drift and the deploy's smoke test fails, until the next start imports the files again.
-   No check before the merge sees this, because each starts from an empty database (ledger DEV-031).
+   CI's upgrade check fails on this before the merge: it imports your change into a database made by the last published image (`make image`, then `make upgrade-check`, runs it on your machine; its limits are in ledger DEV-031).
 3. Stop it, start `make run`, and check the change against the seed content.
    If seed content needs a new property, change the generator or the fixtures.
 4. Commit the schema files with the code that uses them, and open a pull request.
