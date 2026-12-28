@@ -32,10 +32,11 @@ pages.push(listingPage, { name: 'article-listing-filtered', path: '/fixture-arti
 
 // People and offices (docs/components/people.md, leadership.md, office-finder.md).
 export const leadershipPage = { name: 'leadership', path: '/fixture-leadership/' };
+export const leadershipWithoutPhotosPage = { name: 'leadership-without-photos', path: '/fixture-leadership-without-photos/' };
 export const bioPage = { name: 'bio', path: '/people/alex-example/' };
 export const finderPage = { name: 'office-finder', path: '/fixture-offices/' };
 export const officePage = { name: 'office', path: '/fixture-offices/northbridge-office/' };
-pages.push(leadershipPage, bioPage, finderPage, officePage);
+pages.push(leadershipPage, leadershipWithoutPhotosPage, bioPage, finderPage, officePage);
 
 // Landing, service and industry pages (docs/components/landing.md, service-and-industry.md).
 export const landingPage = { name: 'landing', path: '/fixture-expertise/' };

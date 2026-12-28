@@ -1,5 +1,7 @@
 ﻿@* A leadership page (docs/components/leadership.md). With two or more groups it is the tabs pattern, with the same
-   markup and no-script behaviour as the Tabs block, so the site module enhances it; with one group, a plain list. *@
+   markup and no-script behaviour as the Tabs block, so the site module enhances it; with one group, a plain list.
+   A group in which someone has a photo is marked `c-leadership__people--photos`, so the stylesheet can keep the photo's
+   square for the others from the first paint. *@
 @inherits UmbracoViewPage
 @inject UmbracoSample.Components.People.PeopleCatalog People
 @{
@@ -26,7 +28,7 @@
                 var group = leadership.Groups[i];
                 <section class="c-tabs__panel" id="@leadership.PanelId(i)" aria-labelledby="@leadership.PanelId(i)-title">
                     <h2 class="c-tabs__panel-heading" id="@leadership.PanelId(i)-title">@group.Label</h2>
-                    <ul class="c-leadership__people">
+                    <ul class="c-leadership__people@(group.People.Any(p => p.Photo is not null) ? " c-leadership__people--photos" : string.Empty)">
                         @foreach (var person in group.People)
                         {
                             <li>@await Html.PartialAsync("Components/PersonCard", person)</li>
@@ -43,7 +45,7 @@ else
     {
         <section class="c-leadership">
             <h2 class="c-leadership__heading">@group.Label</h2>
-            <ul class="c-leadership__people">
+            <ul class="c-leadership__people@(group.People.Any(p => p.Photo is not null) ? " c-leadership__people--photos" : string.Empty)">
                 @foreach (var person in group.People)
                 {
                     <li>@await Html.PartialAsync("Components/PersonCard", person)</li>
