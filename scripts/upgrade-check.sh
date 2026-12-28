@@ -10,7 +10,7 @@
 # the files, not that every value survived.
 # Usage: scripts/upgrade-check.sh <image under test> [<earlier image>]
 #   The earlier image is by default the one main published for the closest earlier commit (scripts/ancestor-image.mjs).
-#   Where nothing was published yet, the check is skipped with a warning.
+#   Where no public image from before this change is found, the check is skipped with a warning.
 # Needs: Docker or Podman (CONTAINER_RUNTIME=podman), curl, Node, and GNU coreutils timeout (scripts/pull-image.sh).
 set -euo pipefail
 
@@ -20,10 +20,14 @@ runtime="${CONTAINER_RUNTIME:-docker}"
 start_seconds="${UPGRADE_START_SECONDS:-240}" # ES-043: the longest one start, with its import, may take
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
+if ! "$runtime" image inspect "$image" > /dev/null 2>&1; then
+  echo "There is no local image $image. Build it with make image first." >&2
+  exit 2
+fi
 if [[ -z "$earlier" ]]; then
   earlier="$(cd "$root" && node scripts/ancestor-image.mjs)"
   if [[ -z "$earlier" ]]; then
-    message="Upgrade check skipped: no image was published before this change, so there is no database to upgrade."
+    message="Upgrade check skipped: found no public image from before this change to upgrade from. If this repository has published one, make its package public."
     if [[ "${GITHUB_ACTIONS:-}" == true ]]; then echo "::warning::$message"; else echo "$message" >&2; fi
     exit 0
   fi
@@ -69,7 +73,7 @@ fail() { # fail <container> <message>
 
 # Starts an image on the database and waits until it is ready and its own import has finished.
 start_site() { # start_site <container> <image>
-  local container="$1" before status ready='' deadline
+  local container="$1" before status='' ready='' address deadline
   before="$(import_status)"
   # The deployed site's settings (infra/UmbracoSample.Infra/SiteInfrastructure.cs): it upgrades its own database, and dev
   # imports the seed content with the schema at every start. Without the upgrade setting, a CMS version that migrates the
@@ -86,7 +90,6 @@ start_site() { # start_site <container> <image>
     -e Umbraco__CMS__WebRouting__UmbracoApplicationUrl=http://localhost:8080/ \
     -e uSync__Settings__ImportAtStartup=All \
     "$2" > /dev/null
-  site_url="http://$("$runtime" port "$container" 8080/tcp | head -n 1)"
 
   # Ready can come before the import when the CMS migrates the database first, so both are waited for. The status is this
   # start's own once it differs from the one before it.
@@ -95,6 +98,8 @@ start_site() { # start_site <container> <image>
     if [[ "$("$runtime" inspect --format '{{.State.Running}}' "$container")" != true ]]; then
       fail "$container" "$2 stopped while it was starting."
     fi
+    address="$("$runtime" port "$container" 8080/tcp 2> /dev/null | head -n 1 || true)"
+    site_url="http://$address"
     ready="$(curl --silent --max-time 10 "$site_url/health/ready" || true)"
     status="$(import_status)"
     if [[ "$ready" == Healthy && "$status" != "$before" && "$status" == *'"State":"Completed"'* ]]; then

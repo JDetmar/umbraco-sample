@@ -58,6 +58,33 @@ test('a registry that recovers is asked again', async () => {
   assert.equal((await ancestorImage('owner/site', ['c1'], registry([], { manifest }))).commit, 'c1');
 });
 
+test('the waits between attempts grow and are jittered', async () => {
+  const waits = [];
+  const down = registry([], { manifest: () => new Response(null, { status: 503 }) });
+  await assert.rejects(ancestorImage('owner/site', ['c1'], { ...down, wait: async (ms) => { waits.push(ms); } }));
+  assert.equal(waits.length, 2);
+  assert.ok(waits[0] >= 2_000 && waits[0] < 3_000 && waits[1] >= 4_000 && waits[1] < 5_000, `waited ${waits}`);
+  assert.ok(waits.some((ms) => ms % 1_000 !== 0), `no jitter in ${waits}`);
+});
+
+test("a repository's first commit has nothing to upgrade from, but a checkout without history is an error", async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'ancestor-image-'));
+  try {
+    const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd, stdio: 'ignore' });
+    const source = join(folder, 'source');
+    git(folder, 'init', '-b', 'main', source);
+    git(source, 'commit', '--allow-empty', '-m', 'first');
+    assert.deepEqual(earlierCommits(source), []);
+    assert.match((await ancestorImage('owner/new', [], registry([]))).none, /first commit/);
+
+    git(source, 'commit', '--allow-empty', '-m', 'second');
+    git(folder, 'clone', '--depth', '1', `file://${source}`, 'shallow');
+    assert.throws(() => earlierCommits(join(folder, 'shallow')), /no history/);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 test('in a merge commit, as CI checks out a pull request, the search starts at main and leaves out the branch', () => {
   const folder = mkdtempSync(join(tmpdir(), 'ancestor-image-'));
   try {

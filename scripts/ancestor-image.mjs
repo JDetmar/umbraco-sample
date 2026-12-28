@@ -7,9 +7,9 @@
 // `sha-<commit>` image. In a pull request build HEAD is GitHub's merge commit, whose first parent is main. Some commits
 // have no image, because a newer push cancelled their build.
 //
-// Prints nothing, with the reason on stderr, when the registry confirms there is no such image, as in a new repository
-// before its first publish. Any other registry answer is an error, so a fault there never passes for "nothing to test".
-// The package is public, so no sign-in is needed.
+// Prints nothing, with the reason on stderr, when there is no such image, as in a new repository before its first publish.
+// Any other registry answer is an error, so a fault there never passes for "nothing to test". The package is public, so no
+// sign-in is needed; a private one cannot be told from a missing one, so it also counts as no image.
 // Usage: node scripts/ancestor-image.mjs [<owner>/<repository>]
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -37,7 +37,7 @@ async function request(url, options, { fetch, wait }) {
       failure = `failed: ${error.cause?.message ?? error.message}`;
     }
     if (attempt === 3) throw new Error(`${url} ${failure}`);
-    await wait(attempt * 2_000);
+    await wait(attempt * 2_000 + Math.random() * 1_000);
   }
 }
 
@@ -48,6 +48,7 @@ async function request(url, options, { fetch, wait }) {
  * @returns {Promise<{image: string, commit: string} | {none: string}>}
  */
 export async function ancestorImage(repository, commits, { fetch = globalThis.fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms)) } = {}) {
+  if (commits.length === 0) return { none: 'this is the first commit' };
   const network = { fetch, wait };
   const signIn = await request(`${REGISTRY}/token?service=ghcr.io&scope=repository:${repository}:pull`, {}, network);
   // The answer for a package that does not exist, and for a private one: GHCR does not say which.
@@ -68,8 +69,15 @@ export async function ancestorImage(repository, commits, { fetch = globalThis.fe
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
-/** The commits before HEAD, closest first, following first parents. */
-export const earlierCommits = (cwd = process.cwd()) => git(cwd, 'rev-list', '--first-parent', `--max-count=${COMMITS_TO_TRY}`, 'HEAD^1').split('\n');
+/** The commits before HEAD, closest first, following first parents; none for a repository's first commit. */
+export function earlierCommits(cwd = process.cwd()) {
+  const commits = git(cwd, 'rev-list', '--first-parent', `--max-count=${COMMITS_TO_TRY + 1}`, 'HEAD').split('\n').slice(1);
+  // A checkout of one commit looks the same as a first commit, but there the earlier ones are only missing.
+  if (commits.length === 0 && git(cwd, 'rev-parse', '--is-shallow-repository') === 'true') {
+    throw new Error('this checkout has no history; fetch more than one commit');
+  }
+  return commits;
+}
 
 /** `<owner>/<name>` of this repository on GitHub, from CI or from the origin remote. */
 export function repositoryName(cwd = process.cwd(), env = process.env) {

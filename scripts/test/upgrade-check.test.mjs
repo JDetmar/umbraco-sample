@@ -17,7 +17,8 @@ const runtime = `#!/usr/bin/env bash
 echo "$*" >> "$STATE/calls"
 case "$1" in
   run) for last in "$@"; do :; done; case "$*" in *mssql*|*sql-image*) ;; *) echo "$last" > "$STATE/site";; esac ;;
-  port) echo 127.0.0.1:5000 ;;
+  image) case "$*" in *missing*) exit 1 ;; esac ;;
+  port) if [ "$(cat "$STATE/site")" = tested ] && [ -n "$TESTED_STOPS" ]; then exit 1; fi; echo 127.0.0.1:5000 ;;
   inspect) if [ "$(cat "$STATE/site")" = tested ] && [ -n "$TESTED_STOPS" ]; then echo false; else echo true; fi ;;
   exec) case "$*" in *StartupImport*) case "$(cat "$STATE/site" 2> /dev/null)" in earlier) echo "$EARLIER_IMPORT" ;; tested) echo "$TESTED_IMPORT" ;; esac ;; esac ;;
   logs) echo '{"@m":"Health check schema: 1 schema item(s) differ from the uSync files in this build: ContentTypeHandler:pageHeaderBlock."}' ;;
@@ -97,13 +98,20 @@ test('the image published before this change is the default start', async () => 
 test('where nothing was published yet, the check is skipped and says so', async () => {
   const { code, stdout, stderr, calls } = await upgrade({}, lookup('exit 0'));
   assert.equal(code, 0);
-  assert.match(stderr, /Upgrade check skipped: no image was published before this change/);
+  assert.match(stderr, /Upgrade check skipped: found no public image from before this change/);
   assert.doesNotMatch(stdout, /ok/);
-  assert.equal(calls, '');
+  assert.doesNotMatch(calls, /^run /m);
 });
 
 test('a failed look-up fails the check instead of skipping it', async () => {
   const { code, calls } = await upgrade({}, lookup('exit 1'));
   assert.notEqual(code, 0);
-  assert.equal(calls, '');
+  assert.doesNotMatch(calls, /^run /m);
+});
+
+test('an image under test that was never built is named before anything starts', async () => {
+  const { code, stderr, calls } = await upgrade({}, { args: ['missing', 'earlier'] });
+  assert.equal(code, 2);
+  assert.match(stderr, /no local image missing\. Build it with make image/);
+  assert.doesNotMatch(calls, /^run /m);
 });
