@@ -1,0 +1,10 @@
+# An issue's group-wide `:has()` selector would have moved a visible name while the page arrived, so the view now writes a modifier class on the list instead.
+Kind: convention
+Source: https://github.com/JDetmar/umbraco-sample/issues/298; `src/UmbracoSample.Views/Views/Leadership.cshtml`, `frontend/src/components/people-offices.css`, `docs/components/README.md` ("Nothing on screen moves while the page arrives"), `.factory/run/critique-round-1.md`, `.factory/run/review-round-1.md`
+
+The issue proposed `.c-leadership__people:has(.c-person-card__photo) .c-person-card:not(:has(.c-person-card__photo))::before`. An editor can put a person without a photo first in a group. The browser can paint that card before the later photo card arrives, so the `:has()` is false at first paint and turns true later, which inserts a card-wide square above a name that is already visible. The critique's reduced Chromium probe streamed the markup in two chunks and measured the heading moving 416 CSS px at 412 px wide and about 247 px at 1280 px; the old per-card rule moved 0 px. `layout-stability.spec.mjs` would not have caught it, because the fixture's mixed group starts with a photo.
+
+What to do:
+- Any selector where `:has()`, `:nth-last-child`, `~` or a similar rule makes an element's box depend on content that comes after it in the source breaks the first-paint rule. Have the view compute the fact and write a modifier class on the opening tag (here `c-leadership__people--photos`, set when `group.People.Any(p => p.Photo is not null)`, in both the tabbed and plain branches). That is the same conditional-class pattern as `MediaText.cshtml` and `FeatureList.cshtml`. Use the same check that gates the element, so the class and the card always agree.
+- If the issue's "Out of scope" rules out view changes, the fix needs Justin (see the factory note for this issue).
+- The placeholder is a square as wide as the card. Photos keep their own aspect ratio (`WidePortraitTests` publishes a 480 × 270 one), so the names line up only when the photos are square. Round 1 of the review sent back docs that copied the issue's "lines up the names" with no condition.

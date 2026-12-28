@@ -1,0 +1,7 @@
+# The first critique said `revise` for a finding whose only fix lay outside the issue's "Out of scope", so a second plan and critique round went by before the question reached Justin.
+Kind: factory
+Source: https://github.com/JDetmar/umbraco-sample/issues/298; steps settle_plan.plan, settle_plan.critique and settle_plan.verdict (plan visit 3 of 6); `.factory/run/critique-round-1.md`, `.factory/run/critique-round-2.md`, `.factory/run/ruling.md`, `.factory/run/usage.md`
+
+Critique round 1 found a blocking layout shift and said "Revise the CSS step ... Preserve ... the owner's limits on changes to views". Under those limits no CSS-only fix exists. The planner could only keep the issue's selector and offer two options, and critique round 2 then said `ask_justin`. Justin answered "I Authorize the narrow view change". The extra round was sessions 5 and 6 in usage.md: claude-opus-5-5 for 2.0 min, $0.6643, and gpt-6.2-sol for 1.6 min with 572,149 input tokens. After the ruling, plan, critique, implement and one review fix each ran once.
+
+What a later critique should do: before writing `revise`, check that at least one fix it would accept stays inside the issue's "Out of scope" list and the owner's rulings. If none does, end with `VERDICT: ask_justin` in the same round and write the options and a recommendation in `disagreements.md`, as round 2 did here. An issue the owner wrote and labelled "None needed" under owner decisions can still need one.
