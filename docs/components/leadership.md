@@ -21,7 +21,7 @@ A group without a label or anyone complete to show is left out, and so is a pers
 Each profile shows the photo, the name as an `h3` link to the bio page (the card's only link), the job title and the short bio.
 The photo is one card in a grid of 14rem columns (`people-offices.css`), so its `sizes` is `(min-width: 76rem) 18rem, (min-width: 34rem) 50vw, 100vw`, with the widths the [person](people.md) photo offers: 400 px if that is strictly below the smaller of 480 px and the file's own width, then that smaller width, never wider than the file.
 
-A person without a photo keeps an empty square the size of the photo, so the names in a row line up, but only in a group where someone has a photo.
+A person without a photo keeps an empty square as wide as the card, but only in a group where someone has a photo; the names in a row line up when the photos are square, and a photo of another shape is taller or shorter than the square.
 When nobody in the group has a photo, no card draws the square.
 The view marks a group that has a photo (`c-leadership__people--photos`), so the square is there from the first paint, wherever the first photo is in the group.
 

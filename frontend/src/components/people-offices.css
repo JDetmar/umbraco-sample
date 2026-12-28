@@ -76,7 +76,7 @@
   margin: 0;
 }
 
-/* A leader without a photo keeps the photo's square, so the names in a row line up, but only in a group where someone has a photo (the view marks it, so the square is there from the first paint): when nobody has one, there is nothing to line up with. Decorative: no text, no image. */
+/* A leader without a photo keeps a square as wide as the card, but only in a group where someone has a photo (the view marks it, so the square is there from the first paint): when nobody has one, there is nothing to line up with. The names in a row line up when the photos are square; a photo of another shape keeps its own ratio. Decorative: no text, no image. */
 .c-leadership__people--photos .c-person-card:not(:has(.c-person-card__photo))::before {
   content: '';
   aspect-ratio: 1;
