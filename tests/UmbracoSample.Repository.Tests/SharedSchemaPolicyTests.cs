@@ -67,6 +67,19 @@ public sealed partial class SharedSchemaPolicyTests
             "These host files override shared schema items. Change a shared item in the shared folder through `make schema` (ADR 0025).");
     }
 
+    [Fact]
+    public void Only_the_host_the_upgrade_check_covers_has_types_of_its_own()
+    {
+        // CI upgrades an earlier image's database with the flagship's image alone (scripts/upgrade-check.sh, ledger DEV-031),
+        // because every other host imports the same shared schema and nothing more.
+        HostNames()
+            .Where(host => host != "UmbracoSample.Flagship")
+            .SelectMany(host => Directory.EnumerateDirectories(Path.Join(Src, host, "uSync")).SelectMany(version => SchemaFolders.Select(folder => Path.Join(version, folder))))
+            .Where(Directory.Exists)
+            .Select(folder => Path.GetRelativePath(Src, folder).Replace('\\', '/'))
+            .ShouldBeEmpty("This host now has types of its own, which no check imports into an existing database: run the upgrade check for it too, in ci.yml's image-host job, before adding them.");
+    }
+
     [Theory]
     [MemberData(nameof(Hosts))]
     public void A_host_imports_the_shared_schema_first(string host)

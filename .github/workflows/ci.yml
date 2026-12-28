@@ -152,6 +152,8 @@ jobs:
       IMAGE_TAG: ${{ matrix.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 51 # the upgrade check looks for a published image among the last 50 commits (scripts/ancestor-image.mjs)
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -240,6 +242,14 @@ jobs:
       - name: Each site serves its own pages (multi-site host)
         if: matrix.host == 'multisite'
         run: scripts/smoke-sites.sh 8080
+
+      # A deploy imports the schema into a database that an earlier image made; the steps above start from an empty one
+      # (ES-014, ledger DEV-031). The flagship alone: the multi-site host has no types of its own, which a policy test
+      # keeps so, and would repeat the same import.
+      - name: Upgrade the last published image's database
+        if: matrix.host == 'flagship'
+        timeout-minutes: 12
+        run: make upgrade-check IMAGE="${IMAGE_TAG}"
 
       - name: The database user tool starts from the image (ADR 0017)
         run: |
